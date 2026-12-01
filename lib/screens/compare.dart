@@ -21,10 +21,10 @@ class CompareScreen extends StatefulWidget {
   final VoidCallback? onSendToAbd;
   const CompareScreen({super.key, this.onSendToAbd});
   @override
-  State<CompareScreen> createState() => _CompareScreenState();
+  State<CompareScreen> createState() => CompareScreenState();
 }
 
-class _CompareScreenState extends State<CompareScreen> {
+class CompareScreenState extends State<CompareScreen> {
   final repo = BibleRepo();
   // The page's 0.11.0 defaults: SVD, Beblia LA, Beblia GNA, KJV.
   final selected = <String>{'SVD', 'BEBLIA_LA', 'BEBLIA_GNA', 'KJV'};
@@ -33,6 +33,96 @@ class _CompareScreenState extends State<CompareScreen> {
   int bookIdx = 0, chapter = 1;
   int verse = 0; // 0 = all
   bool hideTashkeel = false, loading = true;
+  bool showDifferences = true; // the page's default (state.showDifferences)
+  // The page's المرجع per language (referenceByLang). ar: SVD; other languages have no reference.
+  final refByLang = const {'ar': 'SVD'};
+  static String _lang(String api) => api.startsWith('grc')
+      ? 'el'
+      : api.startsWith('hbo')
+          ? 'he'
+          : api.startsWith('lat')
+              ? 'la'
+              : api == 'KJV'
+                  ? 'en'
+                  : 'ar';
+
+  /// Word-level difference against the reference text, the page's LCS alignment:
+  /// returns (word, isDifferent) for each word of [cmpText].
+  static List<(String, bool)> diffWords(String baseText, String cmpText, bool ar) {
+    String norm(String s) {
+      if (ar) {
+        return s
+            .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED]'), '')
+            .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
+            .replaceAll('ى', 'ي')
+            .replaceAll('ة', 'ه')
+            .trim();
+      }
+      return s.toLowerCase().replaceAll(RegExp(r'[^0-9A-Za-zÀ-ɏͰ-῿Ѐ-ԯ֑-׿؀-ۿ]'), '');
+    }
+
+    final a = baseText.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final b = cmpText.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final aa = a.map(norm).toList(), bb = b.map(norm).toList();
+    final n = aa.length, m = bb.length;
+    if (n * m > 160000) {
+      final freq = <String, int>{};
+      for (final x in aa) freq[x] = (freq[x] ?? 0) + 1;
+      return [
+        for (var k = 0; k < m; k++)
+          () {
+            final key = bb[k];
+            final c = freq[key] ?? 0;
+            if (c > 0) {
+              freq[key] = c - 1;
+              return (b[k], false);
+            }
+            return (b[k], true);
+          }()
+      ];
+    }
+    final dp = List.generate(n + 1, (_) => List.filled(m + 1, 0));
+    for (var i = n - 1; i >= 0; i--) {
+      for (var j = m - 1; j >= 0; j--) {
+        dp[i][j] = aa[i] == bb[j] ? dp[i + 1][j + 1] + 1 : (dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1]);
+      }
+    }
+    final aligned = List.filled(m, false);
+    var i = 0, j = 0;
+    while (i < n && j < m) {
+      if (aa[i] == bb[j]) {
+        aligned[j] = true;
+        i++;
+        j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        i++;
+      } else {
+        j++;
+      }
+    }
+    return [for (var k = 0; k < m; k++) (b[k], !aligned[k])];
+  }
+
+  /// Verse text with diff words highlighted like the page's .diff-highlight
+  /// (dark: bg rgba(255,107,0,.18), text #ffb380; the 1px accent underline is approximated).
+  Widget _verseText(BibleVersion v, int n) {
+    final raw = data[v.api]![n]!;
+    final shown = hideTashkeel ? stripTashkeel(raw) : raw;
+    final style = TextStyle(fontSize: fontSize, height: 1.75, color: AsfarPalette.text);
+    final refId = refByLang[_lang(v.api)];
+    final refText = (showDifferences && refId != null && refId != v.api && selected.contains(refId)) ? (data[refId] ?? const {})[n] : null;
+    if (refText == null) return Text(shown, style: style);
+    final words = diffWords(hideTashkeel ? stripTashkeel(refText) : refText, shown, _lang(v.api) == 'ar');
+    const diffBg = Color(0x2EFF6B00), diffFg = Color(0xFFFFB380);
+    return Text.rich(TextSpan(children: [
+      for (var k = 0; k < words.length; k++) ...[
+        if (k > 0) TextSpan(text: ' ', style: style),
+        words[k].$2
+            ? TextSpan(text: words[k].$1, style: style.copyWith(backgroundColor: diffBg, color: diffFg))
+            : TextSpan(text: words[k].$1, style: style),
+      ],
+    ]));
+  }
   double fontSize = 19;
   String? error;
   final data = <String, Map<int, String>>{};
@@ -313,6 +403,7 @@ class _CompareScreenState extends State<CompareScreen> {
               widget.onSendToAbd?.call();
             }),
             _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', () => setState(() => hideTashkeel = !hideTashkeel)),
+            _pill(showDifferences ? 'إخفاء الفروق' : 'إظهار الفروق', () => setState(() => showDifferences = !showDifferences)),
             _round('−', () => setState(() => fontSize = (fontSize - 1).clamp(12, 40))),
             Text(arabicDigits(fontSize.round()), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             _round('＋', () => setState(() => fontSize = (fontSize + 1).clamp(12, 40))),
@@ -375,7 +466,7 @@ class _CompareScreenState extends State<CompareScreen> {
                       const SizedBox(height: 6),
                       Directionality(
                         textDirection: v.rtl ? TextDirection.rtl : TextDirection.ltr,
-                        child: SizedBox(width: double.infinity, child: Text(hideTashkeel ? stripTashkeel(data[v.api]![n]!) : data[v.api]![n]!, style: TextStyle(fontSize: fontSize, height: 1.75, color: AsfarPalette.text))),
+                        child: SizedBox(width: double.infinity, child: _verseText(v, n)),
                       ),
                     ]),
                   ),
