@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/quran_repo.dart';
 import 'home.dart' show svgIcon;
@@ -33,6 +34,7 @@ class _QuranScreenState extends State<QuranScreen> {
       final a = await repo.ayahs(n);
       if (!mounted) return;
       setState(() { ayahs = a; loading = false; });
+      Reminders.setLastReading('سورة ${surahs[n - 1].name}');
     } catch (e) {
       if (!mounted) return;
       setState(() { error = 'تعذر تحميل السورة. تحقق من الاتصال ثم أعد المحاولة.'; loading = false; });

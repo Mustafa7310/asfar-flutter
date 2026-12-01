@@ -6,6 +6,7 @@ import 'screens/drawer.dart';
 import 'screens/read_hub.dart';
 import 'screens/nav.dart';
 import 'screens/quran.dart';
+import 'core/reminders.dart';
 import 'screens/downloads.dart';
 
 void main() => runApp(const AsfarApp());
@@ -36,7 +37,26 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => HomePageState();
 }
 
-class HomePageState extends State<HomePage> {
+class HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    Reminders.markOpened();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) Reminders.plan();
+    if (state == AppLifecycleState.resumed) Reminders.markOpened();
+  }
+
   final _key = GlobalKey<ScaffoldState>();
   String page = 'home';
 
