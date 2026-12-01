@@ -7,6 +7,7 @@ import 'screens/read_hub.dart';
 import 'screens/nav.dart';
 import 'screens/quran.dart';
 import 'screens/bible.dart';
+import 'screens/compare.dart';
 import 'core/reminders.dart';
 import 'screens/downloads.dart';
 
@@ -78,6 +79,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return const DownloadsScreen();
       case 'quran':
         return QuranScreen(onSourceBack: () => go('read'));
+      case 'compare':
+        return const CompareScreen();
       case 'bible':
         return BibleScreen(onSourceBack: () => go('read'));
       default:
