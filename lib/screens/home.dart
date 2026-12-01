@@ -15,7 +15,7 @@ class AsfarHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AsfarPalette.header,
+      decoration: const BoxDecoration(color: AsfarPalette.header, border: Border(bottom: BorderSide(color: AsfarPalette.border))),
       child: SafeArea(
         bottom: false,
         child: Column(children: [
@@ -43,24 +43,32 @@ class AsfarHeader extends StatelessWidget {
                 Expanded(
                   child: Container(
                     height: 46,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.only(right: 15, left: 7),
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                     child: Row(children: [
                       svgIcon('search', AsfarPalette.muted, 16),
                       const SizedBox(width: 8),
                       const Expanded(
-                        child: Text('ابحث أو اكتب موضعًا: يو 3:16 · البقرة 255',
-                            maxLines: 1, overflow: TextOverflow.clip,
-                            style: TextStyle(fontSize: 15, color: AsfarPalette.muted)),
+                        child: ClipRect(
+                          child: Text('ابحث أو اكتب موضعًا: يو 3:16 · البقرة 255',
+                              maxLines: 1, softWrap: false, overflow: TextOverflow.clip,
+                              style: TextStyle(fontSize: 15, color: AsfarPalette.muted)),
+                        ),
                       ),
-                      svgIcon('search_mode', AsfarPalette.muted, 16),
+                      SizedBox(width: 34, height: 34, child: Center(child: svgIcon('search_mode', AsfarPalette.muted, 16))),
+                      const SizedBox(width: 6),
+                      Container(
+                        width: 100, height: 34, alignment: Alignment.center,
+                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+                        child: const Text('بحث شامل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                      ),
                     ]),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Container(
                   height: 46,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  width: 66,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
                   child: const Text('بحث', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
@@ -133,7 +141,7 @@ class _Tile extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           const SizedBox(height: 4),
           Expanded(
             child: Text(t.sub, maxLines: 2, overflow: TextOverflow.ellipsis,
