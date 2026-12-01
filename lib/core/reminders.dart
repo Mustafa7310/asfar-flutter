@@ -1,6 +1,5 @@
 import 'notify.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -33,10 +32,9 @@ class Reminders {
     try {
       await Notify.init();
       tzdata.initializeTimeZones();
-      tz.setLocalLocation(tz.getLocation(await FlutterTimezone.getLocalTimezone()));
       await _p.cancelAll();
       final p = await SharedPreferences.getInstance();
-      final now = tz.TZDateTime.now(tz.local);
+      final now = DateTime.now();
       final candidates = <(String, String, int)>[]; // title, body, delay in days
       final reading = p.getString('asfar_last_reading_label_v1');
       if (reading != null) candidates.add(('أكمل القراءة', 'توقفت عند $reading', 1));
@@ -47,8 +45,9 @@ class Reminders {
       var day = 1;
       for (final c in candidates) {
         // one per day, always at 10:00 local time (outside 22:00-08:00)
-        var at = tz.TZDateTime(tz.local, now.year, now.month, now.day, 10).add(Duration(days: day > c.$3 ? day : c.$3));
-        day = at.difference(now).inDays + 2;
+        final local = DateTime(now.year, now.month, now.day, 10).add(Duration(days: day > c.$3 ? day : c.$3));
+        final at = tz.TZDateTime.from(local, tz.UTC); // same instant as 10:00 local
+        day = local.difference(DateTime(now.year, now.month, now.day)).inDays + 1;
         await _p.zonedSchedule(
           id++, c.$1, c.$2, at,
           const NotificationDetails(android: AndroidNotificationDetails('reminders', 'تذكيرات', importance: Importance.defaultImportance)),
