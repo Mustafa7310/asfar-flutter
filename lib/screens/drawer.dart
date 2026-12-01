@@ -4,6 +4,7 @@ import '../core/bubbles.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import 'home.dart' show svgIcon;
+import '../data/quran_repo.dart' show arabicDigits;
 
 class _Item {
   final String id, icon, label;
@@ -198,6 +199,14 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
                         ),
                       ),
                   ]),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                  Text('حجم خط الواجهة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    const Spacer(),
+                    _uiFontBtn('−', t.uiFontSize > 13 ? () => t.stepUiFont(-1) : null),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(arabicDigits(t.uiFontSize), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
+                    _uiFontBtn('＋', t.uiFontSize < 21 ? () => t.stepUiFont(1) : null),
+                  ]),
                 ]),
               );
             },
@@ -215,6 +224,15 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
     );
   }
 }
+
+Widget _uiFontBtn(String t, VoidCallback? f) => GestureDetector(
+      onTap: f,
+      child: Container(
+        width: 30, height: 30, alignment: Alignment.center,
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.border)),
+        child: Text(t, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: f == null ? AsfarPalette.muted : AsfarPalette.text)),
+      ),
+    );
 
 class _Label extends StatelessWidget {
   final String t;

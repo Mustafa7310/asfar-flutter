@@ -70,6 +70,8 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
 
   ThemeMode mode = ThemeMode.dark;
   String palette = 'p3';
+  // حجم خط الواجهة (asfar_ui_font_size_v1): default 16, range 13-21 like the page
+  int uiFontSize = 16;
   Brightness _platform = WidgetsBinding.instance.platformDispatcher.platformBrightness;
   bool _started = false;
 
@@ -86,6 +88,7 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
       mode = m == 'light' ? ThemeMode.light : m == 'system' ? ThemeMode.system : ThemeMode.dark;
       final pal = p.getString(_kPalette) ?? 'p3';
       palette = AsfarPalettes.order.contains(pal) ? pal : 'p3';
+      uiFontSize = ((p.getInt('asfar_ui_font_size_v1') ?? 16)).clamp(13, 21);
     } catch (_) {}
     notifyListeners();
   }
@@ -103,6 +106,12 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
   void setMode(ThemeMode m) {
     mode = m;
     SharedPreferences.getInstance().then((p) => p.setString(_kMode, m == ThemeMode.light ? 'light' : m == ThemeMode.system ? 'system' : 'dark'));
+    notifyListeners();
+  }
+
+  void stepUiFont(int delta) {
+    uiFontSize = (uiFontSize + delta).clamp(13, 21);
+    SharedPreferences.getInstance().then((p) => p.setInt('asfar_ui_font_size_v1', uiFontSize));
     notifyListeners();
   }
 

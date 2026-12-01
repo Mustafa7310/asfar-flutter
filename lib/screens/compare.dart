@@ -204,6 +204,11 @@ class CompareScreenState extends State<CompareScreen> {
     SharedPreferences.getInstance().then((p) => p.setString('asfar_compare_hl_v1', jsonEncode(highlights.map((a, b) => MapEntry(a, b.map((x, y) => MapEntry('$x', y)))))));
   }
 
+  void _setFont(int delta) {
+    setState(() => fontSize = (fontSize + delta).clamp(12, 32));
+    SharedPreferences.getInstance().then((p) => p.setDouble('asfar_compare_font_size_v1', fontSize));
+  }
+
   void _setFocus(bool f) {
     setState(() => focus = f);
     focusMode.value = f;
@@ -228,6 +233,7 @@ class CompareScreenState extends State<CompareScreen> {
         setState(() {
           if (o is List) order = [for (final x in o) '$x'];
           highlightColor = hlColors.containsKey(c) ? c : 'yellow';
+          fontSize = (p.getDouble('asfar_compare_font_size_v1') ?? 19).clamp(12, 32);
           highlights = {for (final e in h.entries) e.key as String: {for (final x in (e.value as Map).entries) int.tryParse(x.key as String) ?? -1: x.value as String}..remove(-1)};
         });
       } catch (_) {}
@@ -512,9 +518,9 @@ class CompareScreenState extends State<CompareScreen> {
             }),
             _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', () => setState(() => hideTashkeel = !hideTashkeel)),
             _pill(showDifferences ? 'إخفاء الفروق' : 'إظهار الفروق', () => setState(() => showDifferences = !showDifferences)),
-            _round('−', () => setState(() => fontSize = (fontSize - 1).clamp(12, 40))),
+            _round('−', () => _setFont(-1)),
             Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            _round('＋', () => setState(() => fontSize = (fontSize + 1).clamp(12, 40))),
+            _round('＋', () => _setFont(1)),
             _pill('☷ ترتيب', () => setState(() => reorderMode = !reorderMode)),
             _pill('تمييز', () => setState(() => highlightMode = !highlightMode)),
           ]),
