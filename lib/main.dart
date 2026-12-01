@@ -9,6 +9,7 @@ import 'screens/quran.dart';
 import 'screens/bible.dart';
 import 'screens/compare.dart';
 import 'screens/library.dart';
+import 'screens/notes.dart';
 import 'core/reminders.dart';
 import 'screens/downloads.dart';
 
@@ -82,6 +83,10 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return QuranScreen(onSourceBack: () => go('read'));
       case 'library':
         return LibraryScreen(onBack: () => go('home'));
+      case 'notes':
+        return const NotesScreen();
+      case 'saved':
+        return const SavedScreen();
       case 'compare':
         return const CompareScreen();
       case 'bible':
