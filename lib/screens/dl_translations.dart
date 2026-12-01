@@ -5,9 +5,10 @@ import '../data/dl_catalog.dart';
 import '../data/dl_service.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import '../data/translation_store.dart';
+import 'dl_ui.dart';
 
 /// Downloads tab "الترجمات": the page's grouped accordion of all Bible translations
-/// (static catalog + live HelloAO editions), with download/cancel/delete per row.
+/// (static catalog + live HelloAO editions), with download/stop/delete per card.
 class TranslationsDownloadsTab extends StatefulWidget {
   const TranslationsDownloadsTab({super.key});
   @override
@@ -15,9 +16,15 @@ class TranslationsDownloadsTab extends StatefulWidget {
 }
 
 class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
+  /// Cards shown per group before the page's «عرض المزيد» button (measured on the live page).
+  static const limit = 24;
+
   List<DlVersion>? versions;
   Set<String> downloaded = {};
+  Set<String> completeIds = {};
+  Map<String, int> sizes = {};
   final open = <String>{};
+  final more = <String>{};
   String q = '';
   String? error;
 
@@ -42,10 +49,27 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
     try {
       final v = await DlCatalogService.all();
       final ids = await TranslationStore.downloadedIds();
-      if (mounted) setState(() { versions = v; downloaded = ids; });
+      final comp = <String>{};
+      final sz = <String, int>{};
+      for (final id in ids) {
+        if (await TranslationStore.isComplete(id)) comp.add(id);
+        final rec = await TranslationStore.record(id);
+        if (rec != null) sz[id] = rec.toString().length;
+      }
+      if (mounted) setState(() { versions = v; downloaded = ids; completeIds = comp; sizes = sz; });
     } catch (_) {
       if (mounted) setState(() => error = 'تعذر تحميل قائمة الترجمات.');
     }
+  }
+
+  /// The page's formatAsfarBytes: Arabic digits, ٫ separator, ك.ب under a megabyte.
+  static String fmtBytes(int n) {
+    final mb = n >= 1048576;
+    const en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const ar = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    var v = (mb ? n / 1048576 : n / 1024).toStringAsFixed(1).replaceAll('.', '٫');
+    for (var i = 0; i < 10; i++) { v = v.replaceAll(en[i], ar[i]); }
+    return '$v ${mb ? 'م.ب' : 'ك.ب'}';
   }
 
   String _coverage(DlVersion v) {
@@ -55,22 +79,27 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
     return 'التغطية حسب الكتالوج';
   }
 
-  String? _size(DlVersion v) {
-    if (v.bundle != null && v.bundle!.bytes > 0) {
-      final mb = (v.bundle!.bytes / 1048576).toStringAsFixed(1);
-      const en = ['0','1','2','3','4','5','6','7','8','9'];
-      const ar = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
-      var s = mb;
-      for (var i = 0; i < 10; i++) { s = s.replaceAll(en[i], ar[i]); }
-      return 'الحجم المتوقع: ≈$s م.ب';
-    }
+  String _size(DlVersion v) {
+    if (v.bundle != null && v.bundle!.bytes > 0) return 'تنزيل المصدر: ${fmtBytes(v.bundle!.bytes)} · الحجم المحفوظ يختلف بعد التحويل';
     if (v.source == 'beblia') return 'الحجم المتوقع: ≈٢٫٥ م.ب';
-    return null;
+    return 'حجم تقديري غير متاح قبل أخذ عينة من الفصول.';
+  }
+
+  Future<void> _download(DlVersion v) async {
+    try {
+      await TranslationDownloader.download(v);
+    } catch (_) {}
+    _load();
+  }
+
+  Future<void> _delete(DlVersion v) async {
+    await TranslationStore.delete(v.id);
+    _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (error != null) return Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted)));
+    if (error != null) return Padding(padding: EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted)));
     final vs = versions;
     if (vs == null) return Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent)));
     final groups = <String>[];
@@ -81,152 +110,124 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
       if (!groups.contains(p.group)) groups.add(p.group);
     }
     final prog = TranslationDownloader.progress.value;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    var anyVisible = false;
+    final groupWidgets = <Widget>[
+      for (final g in groups)
+        Builder(builder: (context) {
+          final items = vs.where((v) => v.group == g && (q.isEmpty || '${v.name} ${v.group} ${v.id} ${dlKindLabels[v.kind] ?? ''}'.toLowerCase().contains(q))).toList()
+            ..sort((a, b) => a.name.compareTo(b.name));
+          final phs = dlPlaceholders.where((p) => p.group == g && (q.isEmpty || '${p.name} ${dlKindLabels[p.kind] ?? p.kind} ${p.reason}'.toLowerCase().contains(q))).toList();
+          if (items.isEmpty && phs.isEmpty) return const SizedBox.shrink();
+          anyVisible = true;
+          final isOpen = open.contains(g) || q.isNotEmpty;
+          final showAll = more.contains(g) || q.isNotEmpty;
+          final shownItems = showAll ? items : items.take(limit).toList();
+          final shownPhs = showAll ? phs : phs.take(shownItems.length >= limit ? 0 : limit - shownItems.length).toList();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            DlGroupHead(
+              title: g,
+              count: '${arabicDigits(items.length + phs.length)} ترجمة',
+              open: isOpen,
+              onToggle: () => setState(() => open.contains(g) ? open.remove(g) : open.add(g)),
+            ),
+            if (isOpen)
+              DlGroupBody([
+                for (final v in shownItems) _card(v, prog[v.id]),
+                for (final p in shownPhs) _ph(p),
+                if (!showAll && items.length + phs.length > limit)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: DlBtn('عرض المزيد', onTap: () => setState(() => more.add(g))),
+                    ),
+                  ),
+              ]),
+          ]);
+        }),
+    ];
+    return DlColumn([
+      DlIntro('تنزيلات الترجمات', [
+        dlPara('نزّل الترجمة كاملة مرة واحدة. بعد اكتمال التنزيل ستظهر في المقارنة والقراءة وإعدادات البحث، وستُقرأ النصوص من ذاكرة الجهاز بدل طلبها من الإنترنت مع كل تغيير.', size: 14, lh: 22.4),
+        dlBadges([
+          dlBadge('كل الترجمات: ${arabicDigits(vs.length)}'),
+          dlBadge('تم تنزيلها: ${arabicDigits(downloaded.length)}', accent: true),
+        ]),
+        DlInput('ابحث عن ترجمة أو لغة...', (v) => setState(() => q = v.trim().toLowerCase())),
+      ], titleWeight: 700),
+      ...groupWidgets,
+      if (!anyVisible)
         Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('تنزيلات الترجمات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            const SizedBox(height: 8),
-             Text('نزّل الترجمة كاملة مرة واحدة. بعد اكتمال التنزيل ستظهر في المقارنة والقراءة وإعدادات البحث، وستُقرأ النصوص من ذاكرة الجهاز بدل طلبها من الإنترنت مع كل تغيير.',
-                style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 6, children: [
-              _pill('كل الترجمات: ${arabicDigits(vs.length + dlPlaceholders.length)}', AsfarPalette.muted, AsfarPalette.inset),
-              _pill('تم تنزيلها: ${arabicDigits(downloaded.length)}', AsfarPalette.accent, AsfarPalette.accent.withValues(alpha: .12)),
-            ]),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 40,
-              child: TextField(
-                onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
-                style: TextStyle(fontSize: 14, color: AsfarPalette.text),
-                decoration: InputDecoration(
-                  hintText: 'ابحث عن ترجمة أو لغة...', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
-                  filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 15),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                ),
-              ),
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: dlCardDeco(),
+          child: Text('لا توجد نتائج.', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+        ),
+    ]);
+  }
+
+  Widget _card(DlVersion v, DlProgress? p) {
+    final isDl = downloaded.contains(v.id);
+    final isComplete = completeIds.contains(v.id);
+    final busy = p != null;
+    final incomplete = isDl && !isComplete;
+    final note = '${v.note ?? ''}${v.id == 'BEBLIA_2018' ? ' • النص الرقمي يتضمن الأسفار القانونية الثانية، وتطبيق أسفار يعرض الأسفار الـ 66 حاليًا' : ''}${const {'eng_nna', 'eng_our', 'eng_nmv', 'eng_ojb'}.contains(v.id) ? ' • تحتوي شروحًا مدمجة' : ''}';
+    return DlCard(
+      pad: const EdgeInsets.all(12),
+      lineGap: 4,
+      actionsAlign: AlignmentDirectional.centerStart,
+      title: [
+        TextSpan(text: v.name),
+        dlTagSpan(dlKindLabels[v.kind] ?? 'ترجمة'),
+        WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: dlBadge(_coverage(v)))),
+      ],
+      lines: [
+        dlLine(note),
+        if (busy) ...[
+          dlProgress(p.total > 0 ? p.done / p.total : null),
+          dlLine('${arabicDigits(p.done)} / ${arabicDigits(p.total)} إصحاح — ${p.message.isEmpty ? 'جارٍ التنزيل' : p.message}'),
+          dlLine('جارٍ حساب الحجم التقديري...'),
+        ] else if (isComplete) ...[
+          Text('✓ محفوظة على هذا الجهاز', style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.accent)),
+          dlLine(sizes.containsKey(v.id) ? 'الحجم الفعلي: ${fmtBytes(sizes[v.id]!)}' : 'الحجم الفعلي يُحسب…'),
+        ] else if (incomplete) ...[
+          dlLine('غير مكتملة — يمكن استكمال التنزيل من حيث توقف.'),
+          dlLine(sizes.containsKey(v.id) ? 'المحفوظ حتى الآن: ${fmtBytes(sizes[v.id]!)} · الإجمالي المتوقع يتحدد أثناء التنزيل' : 'الحجم المحفوظ يُحسب…'),
+        ] else
+          dlLine(_size(v)),
+      ],
+      actions: [
+        if (busy)
+          DlBtn('إيقاف', fontSize: 12.5, onTap: () => TranslationDownloader.cancel(v.id))
+        else if (isComplete)
+          DlBtn('حذف', fontSize: 12.5, onTap: () => _delete(v))
+        else
+          DlBtn(incomplete ? 'استكمال التنزيل' : 'تنزيل الترجمة كاملة', accent: true, icon: !incomplete, fontSize: 12.5, onTap: () => _download(v)),
+      ],
+    );
+  }
+
+  /// The page's .asfar-card-unavailable: one row, text on one side, the badge on the other.
+  Widget _ph(DlPlaceholder p) => Opacity(
+        opacity: .55,
+        child: Container(
+          padding: const EdgeInsets.all(12.8),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text.rich(TextSpan(children: [TextSpan(text: p.name), dlTagSpan(dlKindLabels[p.kind] ?? 'ترجمة')]),
+                    style: TextStyle(fontSize: 15, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                const SizedBox(height: 4),
+                dlLine(p.reason),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Text('غير متوفرة حالياً', style: TextStyle(fontSize: 12.5, height: 1.65, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
             ),
           ]),
         ),
-        const SizedBox(height: 16),
-        for (final g in groups) ...[
-          Builder(builder: (context) {
-            final items = vs.where((v) => v.group == g && (q.isEmpty || '${v.name} ${v.group} ${v.id}'.toLowerCase().contains(q))).toList()..sort((a, b) => a.name.compareTo(b.name));
-            final phs = dlPlaceholders.where((p) => p.group == g && (q.isEmpty || '${p.name} ${p.group}'.toLowerCase().contains(q))).toList();
-            if (items.isEmpty && phs.isEmpty) return const SizedBox.shrink();
-            final isOpen = open.contains(g) || q.isNotEmpty;
-            return Column(children: [
-                GestureDetector(
-                  onTap: () => setState(() => open.contains(g) ? open.remove(g) : open.add(g)),
-                  behavior: HitTestBehavior.opaque,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
-                    child: Row(children: [
-                      Expanded(child: Text(g, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                        child: Text('${arabicDigits(items.length + phs.length)} ترجمة', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted, height: 1.6)),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        width: 34, height: 34, alignment: Alignment.center,
-                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                        child: Text(isOpen ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AsfarPalette.text, height: 1.1)),
-                      ),
-                    ]),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                if (isOpen) ...[
-                  for (final v in items) _row(v, prog[v.id]),
-                  for (final ph in phs)
-                    ListTile(
-                      dense: true,
-                      title: Text(ph.name, style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
-                      subtitle: Text('${dlKindLabels[ph.kind] ?? ph.kind} · ${ph.reason}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                    ),
-                ],
-              ]);
-          }),
-        ],
-        const SizedBox(height: 8),
-      ]),
-    );
-  }
-
-  Widget _pill(String t, Color c, Color bg) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-        child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c)),
       );
-
-  Widget _row(DlVersion v, DlProgress? p) {
-    final isDl = downloaded.contains(v.id);
-    final subtitle = [dlKindLabels[v.kind] ?? v.kind, _coverage(v), _size(v)].whereType<String>().join(' · ');
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(v.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-        const SizedBox(height: 2),
-        Text(subtitle, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-        const SizedBox(height: 8),
-        if (p != null) ...[
-          LinearProgressIndicator(value: p.total > 0 ? p.done / p.total : null, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset),
-          const SizedBox(height: 6),
-          Row(children: [
-            Expanded(child: Text('${p.message} · ${arabicDigits(p.done)}/${arabicDigits(p.total)}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-            GestureDetector(
-              onTap: () => TranslationDownloader.cancel(v.id),
-              child: Text('إلغاء', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
-            ),
-          ]),
-        ] else
-          Row(children: [
-            const Spacer(),
-            if (isDl)
-              GestureDetector(
-                onTap: () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (c) => AlertDialog(
-                      backgroundColor: AsfarPalette.card,
-                      content: Text('حذف النسخة المحمّلة من هذا الجهاز؟', style: TextStyle(color: AsfarPalette.text)),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-                        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('حذف', style: TextStyle(color: Colors.redAccent))),
-                      ],
-                    ),
-                  );
-                  if (ok == true) {
-                    await TranslationStore.delete(v.id);
-                    setState(() => downloaded.remove(v.id));
-                  }
-                },
-                child: const Text('حذف', style: TextStyle(fontSize: 13, color: Colors.redAccent)),
-              )
-            else
-              GestureDetector(
-                onTap: () async {
-                  try {
-                    await TranslationDownloader.download(v);
-                  } catch (_) {}
-                  final ids = await TranslationStore.downloadedIds();
-                  if (mounted) setState(() => downloaded = ids);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.accent.withValues(alpha: .35))),
-                  child: Text('تنزيل الترجمة كاملة', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
-                ),
-              ),
-          ]),
-      ]),
-    );
-  }
 }

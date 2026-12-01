@@ -9,11 +9,8 @@ import '../data/btafsir_html.dart';
 import '../data/btafsir_parse.dart';
 import '../data/btafsir_repo.dart';
 import '../data/quran_repo.dart' show arabicDigits;
+import 'dl_ui.dart';
 import 'home.dart' show svgIcon;
-
-String _num(String s) => s.split('').map((c) => RegExp(r'\d').hasMatch(c) ? arabicDigits(int.parse(c)) : c.replaceAll('.', '٫')).join();
-
-String _bytesLabel(int b) => b < 1048576 ? '${arabicDigits((b / 1024).round())} ك.ب' : '${_num((b / 1048576).toStringAsFixed(1))} م.ب';
 
 final _supported = btafsirBooks;
 
@@ -264,7 +261,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
                 padding: const EdgeInsets.only(top: 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(it.fromV == it.toV && it.fromCh == it.toCh ? 'آية ${arabicDigits(it.fromV)}' : 'الآيات ${arabicDigits(it.fromV)}–${arabicDigits(it.toV)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
-                  if (it.title.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(it.title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
+                  if (it.title.isNotEmpty) Padding(padding: EdgeInsets.only(top: 2), child: Text(it.title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
                   const SizedBox(height: 4),
                   ..._html(it.html, ltr),
                 ]),
@@ -341,14 +338,16 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
   final open = <String>{};
   final have = <String, int>{};
   final progress = <String, double>{};
+  final pcounts = <String, (int, int)>{};
   final estimate = <String, int>{};
   final failed = <String>{};
   final estimating = <String>{};
+  String q = '';
 
   @override
   void initState() {
     super.initState();
-    for (final b in _supported) {
+    for (final b in btafsirBooks) {
       if (isBundled(b.id)) continue;
       BTafsirRepo.has(b.id).then((h) async {
         if (!h) return;
@@ -359,8 +358,8 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
   }
 
   Future<void> _estimateGroup(String school) async {
-    for (final b in _supported.where((x) => x.school == school)) {
-      if (isBundled(b.id) || have.containsKey(b.id) || estimate.containsKey(b.id) || estimating.contains(b.id)) continue;
+    for (final b in btafsirBooks.where((x) => x.school == school)) {
+      if (isBundled(b.id) || b.source == 'aquifer' || have.containsKey(b.id) || estimate.containsKey(b.id) || estimating.contains(b.id)) continue;
       estimating.add(b.id);
       final e = await repo.estimate(b.id);
       estimating.remove(b.id);
@@ -378,7 +377,7 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
       final run = isHtmlItem(b.id) ? repo.downloadHtml : repo.download;
       await run(b.id, onProgress: (p) {
         final f = p.total == 0 ? 0.0 : p.done / p.total;
-        if (mounted) setState(() => progress[b.id] = f);
+        if (mounted) setState(() { progress[b.id] = f; pcounts[b.id] = (p.done, p.total); });
         final pct = (f * 100).round();
         if (pct != last && pct % 5 == 0) { last = pct; Notify.downloadProgress(nid, b.nameAr, f); }
       });
@@ -396,130 +395,149 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
     if (mounted) setState(() => have.remove(b.id));
   }
 
-  Widget _chip(String t, Color c, Color bg) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-        child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
-      );
+  /// The page's commentaryBytesLabel: Arabic digits, ٫ separator, drops a trailing .0, ك.ب under a megabyte.
+  static String _fmt(int n) {
+    final mb = n >= 1048576;
+    const en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const ar = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    var v = (mb ? n / 1048576 : n / 1024).toStringAsFixed(1);
+    if (v.endsWith('.0')) v = v.substring(0, v.length - 2);
+    v = v.replaceAll('.', '٫');
+    for (var i = 0; i < 10; i++) { v = v.replaceAll(en[i], ar[i]); }
+    return '$v ${mb ? 'م.ب' : 'ك.ب'}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final all = btafsirBooks;
-    return Column(children: [
-      Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16),
-        padding: const EdgeInsets.all(15),
-        width: double.infinity,
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('تفاسير الكتاب المقدس', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 19, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            _chip('${arabicDigits(all.length)} تفسير', AsfarPalette.muted, AsfarPalette.inset),
-            _chip('تم تنزيلها: ${arabicDigits(have.length + _supported.where((b) => isBundled(b.id)).length)}', AsfarPalette.accent, AsfarPalette.accent.withValues(alpha: .12)),
-          ]),
-          const SizedBox(height: 10),
-           Text('كل تفسير يُنزَّل كاملًا (كل الفصول) ليُقرأ دون اتصال. يمكن أيضًا القراءة مباشرة بدون تنزيل.',
-              style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
-        ]),
-      ),
+    var anyVisible = false;
+    final groupWidgets = <Widget>[
       for (final school in btafsirSchools.keys)
-        if (all.any((b) => b.school == school)) ..._group(school, [for (final b in all) if (b.school == school) b]),
-    ]);
-  }
-
-  List<Widget> _group(String school, List<BTafsirBook> items) {
-    final isOpen = open.contains(school);
-    return [
-      GestureDetector(
-        onTap: () {
-          setState(() { isOpen ? open.remove(school) : open.add(school); });
-          if (!isOpen) _estimateGroup(school);
-        },
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          height: 52,
-          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-          child: Row(children: [
-            Expanded(child: Text(btafsirSchools[school]!, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-            Text(arabicDigits(items.length), style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
-            const SizedBox(width: 12),
-            Container(
-              width: 30, height: 30, alignment: Alignment.center,
-              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-              child: Text(isOpen ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+        Builder(builder: (context) {
+          final items = all.where((b) => b.school == school && (q.isEmpty || '${b.nameAr} ${b.author}'.contains(q))).toList()
+            ..sort((a, b) => a.nameAr.compareTo(b.nameAr));
+          final phs = btafsirPlaceholders.where((p) => p.$1 == school && (q.isEmpty || '${p.$2} ${p.$3}'.contains(q))).toList();
+          if (items.isEmpty && phs.isEmpty) return const SizedBox.shrink();
+          anyVisible = true;
+          final isOpen = open.contains(school) || q.isNotEmpty;
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            DlGroupHead(
+              title: btafsirSchools[school]!,
+              count: '${arabicDigits(items.length + phs.length)} تفسير',
+              open: isOpen,
+              onToggle: () {
+                setState(() => open.contains(school) ? open.remove(school) : open.add(school));
+                if (!isOpen) _estimateGroup(school);
+              },
             ),
-          ]),
-        ),
-      ),
-      if (isOpen) for (final b in items) _card(b),
+            if (isOpen)
+              DlGroupBody([
+                for (final b in items) _card(b),
+                for (final p in phs) _ph(p),
+              ]),
+          ]);
+        }),
     ];
+    return DlColumn([
+      DlIntro('تنزيلات التفاسير', [
+        dlBadges([
+          dlBadge('كل التفاسير: ${arabicDigits(all.length + btafsirPlaceholders.length)}'),
+          dlBadge('تم تنزيلها: ${arabicDigits(have.length)}', accent: true),
+        ]),
+        dlPara('تُحفظ التفاسير على الجهاز وتُقرأ منها دون اتصال بعد اكتمال التنزيل.'),
+        DlInput('ابحث عن تفسير أو مؤلف...', (v) => setState(() => q = v.trim())),
+      ], titleWeight: 700),
+      ...groupWidgets,
+      if (!anyVisible)
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: dlCardDeco(),
+          child: Text('لا توجد نتائج.', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+        ),
+    ]);
   }
 
   Widget _card(BTafsirBook b) {
     final p = progress[b.id];
+    final saved = have.containsKey(b.id);
+    final busy = p != null;
     final est = estimate[b.id];
-    final lines = <String>[
-      if (b.author.isNotEmpty) b.author,
-      btafsirLangNames[b.lang] ?? b.lang,
-      if (b.note.isNotEmpty) b.note,
-    ];
     String size;
-    if (isBundled(b.id)) {
-      size = 'مضمّن في ملف التطبيق · ≈${_bytesLabel(htmlEstimates[b.id] ?? 0)}';
-    } else if (p != null) {
-      size = est == null ? 'جارٍ التنزيل…' : 'نُزّل ${_bytesLabel((est * p).round())} · المتبقي ${_bytesLabel((est * (1 - p)).round())}';
-    } else if (have.containsKey(b.id)) {
-      size = 'الحجم ${_bytesLabel(have[b.id]!)}';
+    if (busy) {
+      size = 'جارٍ حساب الحجم التقديري...';
+    } else if (isBundled(b.id)) {
+      size = 'مضمّن في ملف التطبيق؛ الحفظ المحلي: ≈${_fmt(htmlEstimates[b.id] ?? 0)}';
+    } else if (b.source == 'aquifer') {
+      size = 'الحجم المتوقع: ≈${_fmt(htmlEstimates[b.id] ?? 0)}';
     } else if (est != null) {
-      size = 'حجم تقديري ≈${_bytesLabel(est)}';
+      size = 'حجم تقديري ≈${_fmt(est)} (من عينة ٤ فصول)';
     } else {
-      size = b.supported ? 'جارٍ تقدير الحجم…' : '';
+      size = 'جارٍ أخذ عينة لتقدير الحجم…';
     }
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.all(14),
-      width: double.infinity,
-      decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(b.nameAr, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-        const SizedBox(height: 6),
-        Text(lines.join(' · '), style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted)),
-        if (size.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(size, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
-        if (b.attribution.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(b.attribution, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-        const SizedBox(height: 12),
-        if (failed.contains(b.id)) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
-        if (isBundled(b.id))
-          Text('متاح للقراءة دون تنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))
-        else if (p != null)
-          Row(children: [
-            Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: p, minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),
-            const SizedBox(width: 10),
-            Text('${arabicDigits((p * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
-            const SizedBox(width: 10),
-            GestureDetector(onTap: () => BTafsirRepo.stop(b.id), child: const Text('إيقاف', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFEF4444)))),
-          ])
-        else if (have.containsKey(b.id))
-          Row(children: [
-            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
-            const Spacer(),
-            GestureDetector(onTap: () => _del(b), child: const Text('حذف', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFEF4444)))),
-          ])
+    return DlCard(
+      pad: const EdgeInsets.all(12),
+      lineGap: 4,
+      actionsAlign: AlignmentDirectional.centerStart,
+      title: [
+        TextSpan(text: b.nameAr),
+        dlTagSpan(btafsirSchools[b.school] ?? b.school),
+        WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: dlBadge(btafsirCoverage(b.id)))),
+      ],
+      lines: [
+        Text.rich(
+          TextSpan(children: [
+            TextSpan(text: btafsirMetaLine(b)),
+            if (btafsirHasLicenseLink(b)) TextSpan(text: ' صفحة الترخيص', style: TextStyle(color: AsfarPalette.accent)),
+          ]),
+          style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.muted),
+        ),
+        if (b.note.isNotEmpty) dlLine(b.note),
+        if (failed.contains(b.id))
+          const Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, height: 1.65, color: Color(0xFFEF4444))),
+        if (b.attribution.isNotEmpty) dlLine('الإسناد: ${b.attribution}'),
+        if (busy) ...[
+          dlProgress(p),
+          dlLine('${arabicDigits(pcounts[b.id]?.$1 ?? 0)} / ${arabicDigits(pcounts[b.id]?.$2 ?? 0)} جارٍ التنزيل'),
+          dlLine(size),
+        ] else if (saved)
+          Text('✓ محفوظة على هذا الجهاز · الحجم ${_fmt(have[b.id]!)}', style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.accent))
         else
-          GestureDetector(
-            onTap: () => _get(b),
-            child: Container(
-              width: 90, height: 33, alignment: Alignment.center,
-              decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('تنزيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-                const SizedBox(width: 8),
-                svgIcon('dr_downloads', Colors.white, 16),
-              ]),
-            ),
-          ),
-      ]),
+          dlLine(size),
+      ],
+      actions: [
+        if (busy)
+          DlBtn('إيقاف', fontSize: 12.5, onTap: () => BTafsirRepo.stop(b.id))
+        else if (saved)
+          DlBtn('حذف', fontSize: 12.5, onTap: () => _del(b))
+        else
+          DlBtn('تنزيل', accent: true, icon: true, fontSize: 12.5, onTap: () => _get(b)),
+      ],
     );
   }
+
+  /// The page's .asfar-card-unavailable: one row, text on one side, the badge on the other.
+  Widget _ph((String, String, String) p) => Opacity(
+        opacity: .55,
+        child: Container(
+          padding: const EdgeInsets.all(12.8),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text.rich(TextSpan(children: [TextSpan(text: p.$2), dlTagSpan(btafsirSchools[p.$1] ?? p.$1)]),
+                    style: TextStyle(fontSize: 15, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                const SizedBox(height: 4),
+                dlLine(p.$3),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Text('غير متوفرة حالياً', style: TextStyle(fontSize: 12.5, height: 1.65, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+            ),
+          ]),
+        ),
+      );
 }

@@ -4,9 +4,10 @@ import '../core/theme.dart';
 import '../data/analysis_catalog.g.dart';
 import '../data/analysis_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
-import 'home.dart' show svgIcon;
+import 'dl_ui.dart';
+import 'interlinear.dart';
 
-String _mb(int bytes) => (bytes / 1048576).toStringAsFixed(2);
+String _mb(int bytes) => (bytes / 1e6).toStringAsFixed(2);
 String _count(int n) {
   final s = n.toString();
   final b = StringBuffer();
@@ -16,6 +17,27 @@ String _count(int n) {
   }
   return b.toString();
 }
+
+const _tbeshReason =
+    'غير متوفر حاليًا: رأس الملف يشترط إذن Online Bible لإعادة استخدام تعريفات Meaning؛ لم نحصل على الإذن، ولا نخلط الرخصة العامة بهذا القيد.';
+
+const _tanzilNotice = 'Tanzil Quran Text \n'
+    '  Copyright (C) 2007-2021 Tanzil Project\n'
+    '  License: Creative Commons Attribution 3.0 \n\n'
+    '  This copy of the Quran text is carefully produced, highly \n'
+    '  verified and continuously monitored by a group of specialists \n'
+    '  in Tanzil Project.\n\n'
+    '  TERMS OF USE:\n \n'
+    '  - Permission is granted to copy and distribute verbatim copies \n'
+    '    of this text, but CHANGING IT IS NOT ALLOWED.\n\n'
+    '  - This Quran text can be used in any website or application, \n'
+    '    provided that its source (Tanzil Project) is clearly indicated, \n'
+    '    and a link is made to tanzil.net to enable users to keep\n'
+    '    track of changes.\n\n'
+    '  - This copyright notice shall be included in all verbatim copies \n'
+    '    of the text, and shall be reproduced appropriately in all files \n'
+    '    derived from or containing substantial portion of this text.\n\n'
+    '  Please check updates at: http://tanzil.net/updates/';
 
 /// Content of the Downloads tab "التحليل اللغوي". Put it in the tab body list:
 ///   if (tab == 7) const AnalysisTab()
@@ -29,12 +51,14 @@ class _AnalysisTabState extends State<AnalysisTab> {
   final have = <String>{};
   final prog = <String, double>{};
   final fail = <String>{};
+  final cancelReq = <String>{};
   bool originalHave = false;
   double? originalProg;
   bool originalFail = false;
+  String q = '';
 
-  // Held packs have no verified source yet; the web page does not list them.
-  List<AnalysisPack> get _packs => analysisPacks.where((p) => p.bytes > 0).toList();
+  // Held packs (TBESH) stay listed, shown disabled with their reason like the web.
+  List<AnalysisPack> get _packs => analysisPacks;
 
   @override
   void initState() {
@@ -44,6 +68,7 @@ class _AnalysisTabState extends State<AnalysisTab> {
 
   Future<void> _refresh() async {
     for (final p in _packs) {
+      if (p.bytes == 0) continue;
       final h = await AnalysisStore.hasFiles(p.files);
       if (!mounted) return;
       setState(() { if (h) { have.add(p.id); } else { have.remove(p.id); } });
@@ -57,18 +82,25 @@ class _AnalysisTabState extends State<AnalysisTab> {
     setState(() { prog[p.id] = 0; fail.remove(p.id); });
     await Notify.init();
     var last = -1;
+    var cancelled = false;
     try {
-      await AnalysisStore.download(p.files, onProgress: (f) {
+      await AnalysisStore.download(p.files, isCancelled: () => cancelReq.contains(p.id), onProgress: (f) {
         if (mounted) setState(() => prog[p.id] = f);
         final pct = (f * 100).round();
         if (pct != last && pct % 5 == 0) { last = pct; Notify.downloadProgress(nid, p.title, f); }
       });
       Notify.downloadDone(nid, p.title);
     } catch (_) {
-      Notify.downloadFailed(nid, p.title);
-      if (mounted) setState(() => fail.add(p.id));
+      cancelled = cancelReq.contains(p.id);
+      if (cancelled) {
+        // Web parity: cancel removes the partially downloaded pack.
+        await AnalysisStore.delete(p.files);
+      } else {
+        Notify.downloadFailed(nid, p.title);
+        if (mounted) setState(() => fail.add(p.id));
+      }
     }
-    if (mounted) setState(() => prog.remove(p.id));
+    if (mounted) setState(() { prog.remove(p.id); cancelReq.remove(p.id); });
     _refresh();
   }
 
@@ -93,8 +125,14 @@ class _AnalysisTabState extends State<AnalysisTab> {
     _refresh();
   }
 
-  Future<bool> _confirm(String msg) async {
-    final acc = Theme.of(context).colorScheme.primary;
+  Future<void> _delete(AnalysisPack p) async {
+    // Web parity: pack delete has no confirmation dialog.
+    await AnalysisStore.delete(p.files);
+    _refresh();
+  }
+
+  Future<void> _deleteOriginal() async {
+    // Web parity: the original pack delete asks once ("حذف حزمة اللغة الأصلية من هذا الجهاز؟").
     final r = await showDialog<bool>(
       context: context,
       builder: (c) => Dialog(
@@ -103,175 +141,147 @@ class _AnalysisTabState extends State<AnalysisTab> {
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(msg, style: TextStyle(fontSize: 15, height: 1.7, color: AsfarPalette.text)),
+            Text('حذف حزمة اللغة الأصلية من هذا الجهاز؟', style: TextStyle(fontSize: 15, height: 1.7, color: AsfarPalette.text)),
             const SizedBox(height: 16),
             Row(children: [
-              _Pill('حذف', acc, Colors.white, () => Navigator.pop(c, true)),
+              DlBtn('حذف', accent: true, onTap: () => Navigator.pop(c, true)),
               const SizedBox(width: 8),
-              _Pill('إلغاء', AsfarPalette.inset, AsfarPalette.text, () => Navigator.pop(c, false)),
+              DlBtn('إلغاء', onTap: () => Navigator.pop(c, false)),
             ]),
           ]),
         ),
       ),
     );
-    return r == true;
-  }
-
-  Future<void> _delete(AnalysisPack p) async {
-    if (!await _confirm('حذف «${p.title}» من هذا الجهاز؟')) return;
-    await AnalysisStore.delete(p.files);
-    _refresh();
-  }
-
-  Future<void> _deleteOriginal() async {
-    if (!await _confirm('حذف حزمة اللغة الأصلية من هذا الجهاز؟')) return;
+    if (r != true) return;
     await AnalysisStore.delete(originalPackFiles());
     _refresh();
   }
 
-  void _license(AnalysisPack p) {
-    showDialog<void>(
-      context: context,
-      builder: (c) => Dialog(
-        backgroundColor: AsfarPalette.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: AsfarPalette.border)),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(p.title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            const SizedBox(height: 10),
-            Text('الترخيص: ${p.license}', style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
-            const SizedBox(height: 6),
-            Text(p.credit, style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
-            const SizedBox(height: 16),
-            _Pill('إغلاق', AsfarPalette.inset, AsfarPalette.text, () => Navigator.pop(c)),
-          ]),
-        ),
+  void _openInterlinear() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Scaffold(
+        backgroundColor: AsfarPalette.bg,
+        body: SafeArea(child: InterlinearScreen(code: 'Gen', chapter: 1, onBack: () => Navigator.of(context).pop())),
+      ),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final op = originalBytesLabel();
+    final visible = _packs.where((p) {
+      if (q.isEmpty) return true;
+      final s = '${p.title} ${p.credit}'.toLowerCase();
+      return s.contains(q);
+    }).toList();
+    final children = <Widget>[
+      DlIntro('تنزيلات التحليل اللغوي', [
+        Align(alignment: AlignmentDirectional.centerStart, child: dlBadge('تم تنزيلها: ${arabicDigits(have.length)} / ${arabicDigits(_packs.length)}', accent: true)),
+        dlPara('الحزم اختيارية، تُنزّل من المصدر أو المرآة المثبتة وتُحفظ على هذا الجهاز فقط. لا بيانات لغوية مضمّنة ولا ضغط إضافي. الفحص لا ينزّل حزمًا تلقائيًا. النسخة الاحتياطية الشاملة تشمل الحزم المحفوظة. ويمكن إعادة تنزيلها هنا. حذف بيانات المتصفح يحذفها.', size: 12.5, lh: 20.6),
+        dlPara('تغييرات البيانات المحلية: استخراج الحقول وتحويل الصيغة وإزالة تنسيق HTML الآمن. BDB من OpenScriptures غير مكتمل؛ النسخة البديلة غير المختصرة منفصلة. صفوف TAHOT وTAGNT تتضمن قراءات بديلة وليست عدد كلمات طبعة واحدة. LSJ مختارات الكتاب المقدس وليست كل المعجم الكلاسيكي.', size: 12.5, lh: 20.6),
+        DlInput('ابحث في الحزم…', (v) => setState(() => q = v.trim().toLowerCase())),
+      ], gap: 12, titleWeight: 700),
+      for (final p in visible) _packCard(p),
+      _originalCard(op),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(height: i == 1 ? 16 : 12), children[i]],
+      ]),
+    );
+  }
+
+  Widget _packCard(AnalysisPack p) {
+    final held = p.bytes == 0;
+    final ready = have.contains(p.id);
+    final f = prog[p.id];
+    final busy = f != null;
+    final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(p.title, style: TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+      const SizedBox(height: 6),
+      Text('${_count(p.count)} سجل · ${_mb(p.bytes)} MB تنزيل أصلي', style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.muted)),
+      if (p.id == 'quran') ...[
+        const SizedBox(height: 6),
+        Text(_tanzilNotice, style: TextStyle(fontSize: 10, height: 1.7, color: AsfarPalette.text)),
+      ],
+      if (held) ...[
+        const SizedBox(height: 6),
+        Text(_tbeshReason, style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.muted)),
+      ],
+      if (fail.contains(p.id)) ...[
+        const SizedBox(height: 6),
+        const Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444))),
+      ],
+      if (busy) ...[
+        const SizedBox(height: 6),
+        Text(f == 0 ? 'جارٍ التنزيل…' : 'جارٍ التنزيل ${(f * 100).floor()}% · ${(f * p.bytes / 1e6).toStringAsFixed(2)} MB',
+            style: TextStyle(fontSize: 14, height: 1.65, color: AsfarPalette.text)),
+        dlProgress(f),
+      ],
+    ]);
+    final btn = held
+        ? const DlBtn('غير متوفر حاليًا', fontSize: 12.5)
+        : busy
+            ? DlBtn('إلغاء التنزيل', accent: true, fontSize: 12.5, onTap: () => setState(() => cancelReq.add(p.id)))
+            : ready
+                ? DlBtn('حذف', fontSize: 12.5, onTap: () => _delete(p))
+                : DlBtn('تنزيل', accent: true, icon: true, fontSize: 12.5, onTap: () => _get(p));
+    return Opacity(
+      opacity: held ? .55 : 1,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: dlCardDeco(),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(child: content),
+          const SizedBox(width: 12),
+          btn,
+        ]),
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final acc = Theme.of(context).colorScheme.primary;
-    final op = originalBytesLabel();
-    return Column(children: [
-      // Combined original-language pack
-      _Card(children: [
-        Text('حزمة اللغة الأصلية (عبري ويوناني)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-        const SizedBox(height: 6),
-         Text(
+  Widget _originalCard(String op) {
+    final busy = originalProg != null;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: dlCardDeco(),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('حزمة اللغة الأصلية (عبري ويوناني)', style: TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        const SizedBox(height: 4),
+        Text(
           'بين السطور الرقمي لكل كلمة في العهدين، مع رقم سترونج والتحليل الصرفي والمعجم وعدد الورود. المصدر STEPBible.org (Tyndale House)، ترخيص CC BY 4.0. تُنزَّل من GitHub بتثبيت إصدار معيّن وتُفحص ببصمة SHA-256.',
-          style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted),
+          style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.muted),
         ),
-        const SizedBox(height: 12),
-        _Actions(
-          acc: acc,
-          progress: originalProg,
-          failed: originalFail,
-          have: originalHave,
-          label: 'تنزيل (~$op ميجا)',
-          onGet: _getOriginal,
-          onDelete: _deleteOriginal,
+        const SizedBox(height: 8),
+        Text(
+          originalHave ? 'منزّلة. تعمل بلا إنترنت.' : 'غير منزّلة. الحجم الإجمالي للتنزيل نحو $op ميجابايت.',
+          style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.muted),
         ),
-      ]),
-      for (final p in _packs)
-        _Card(children: [
-          Text(p.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        if (originalFail) ...[
           const SizedBox(height: 6),
-          Text('${_count(p.count)} سجل · ${_mb(p.bytes)} MB تنزيل أصلي', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+          const Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444))),
+        ],
+        if (busy) ...[
+          const SizedBox(height: 6),
+          Text('جارٍ التنزيل والفحص: ${(originalProg! * 100).round()}٪', style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.muted)),
+          dlProgress(originalProg),
+        ] else ...[
           const SizedBox(height: 12),
-          _Actions(
-            acc: acc,
-            progress: prog[p.id],
-            failed: fail.contains(p.id),
-            have: have.contains(p.id),
-            label: 'تنزيل',
-            onGet: () => _get(p),
-            onDelete: () => _delete(p),
-            extra: _Pill('نص الترخيص', AsfarPalette.inset, AsfarPalette.text, () => _license(p)),
-          ),
-        ]),
-    ]);
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (!originalHave)
+              DlBtn('تنزيل (~$op ميجا)', accent: true, icon: true, height: 42, onTap: _getOriginal)
+            else ...[
+              DlBtn('فتح بين السطور', height: 42, onTap: _openInterlinear),
+              DlBtn('حذف الحزمة', height: 42, onTap: _deleteOriginal),
+            ],
+          ]),
+        ],
+      ]),
+    );
   }
 
   String originalBytesLabel() => (originalPackBytes() / 1048576).toStringAsFixed(0);
-}
-
-class _Card extends StatelessWidget {
-  final List<Widget> children;
-  const _Card({required this.children});
-  @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-      );
-}
-
-class _Pill extends StatelessWidget {
-  final String t;
-  final Color bg, fg;
-  final VoidCallback onTap;
-  const _Pill(this.t, this.bg, this.fg, this.onTap);
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 33,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-          child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg)),
-        ),
-      );
-}
-
-class _Actions extends StatelessWidget {
-  final Color acc;
-  final double? progress;
-  final bool failed, have;
-  final String label;
-  final VoidCallback onGet, onDelete;
-  final Widget? extra;
-  const _Actions({required this.acc, required this.progress, required this.failed, required this.have, required this.label, required this.onGet, required this.onDelete, this.extra});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = progress;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      if (failed)
-        const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
-      if (p != null)
-        Row(children: [
-          Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: p, minHeight: 8, color: acc, backgroundColor: AsfarPalette.inset))),
-          const SizedBox(width: 10),
-          Text('${arabicDigits((p * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
-        ])
-      else
-        Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          if (have) ...[
-            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: acc)),
-            _Pill('حذف', AsfarPalette.inset, AsfarPalette.text, onDelete),
-          ] else
-            GestureDetector(
-              onTap: onGet,
-              child: Container(
-                height: 33,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: acc, borderRadius: BorderRadius.circular(999)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-                  const SizedBox(width: 8),
-                  svgIcon('dr_downloads', Colors.white, 16),
-                ]),
-              ),
-            ),
-          if (extra != null) extra!,
-        ]),
-    ]);
-  }
 }

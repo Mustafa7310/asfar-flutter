@@ -35,7 +35,9 @@ class DlBtn extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final bool accent, icon;
-  const DlBtn(this.label, {super.key, this.onTap, this.accent = false, this.icon = false});
+  final double fontSize;
+  final double height;
+  const DlBtn(this.label, {super.key, this.onTap, this.accent = false, this.icon = false, this.fontSize = 13.5, this.height = 38});
   @override
   Widget build(BuildContext context) {
     final fg = accent ? Colors.white : AsfarPalette.text;
@@ -44,12 +46,12 @@ class DlBtn extends StatelessWidget {
       child: Opacity(
         opacity: onTap == null ? .5 : 1,
         child: Container(
-          constraints: const BoxConstraints(minWidth: 104, minHeight: 38),
+          constraints: BoxConstraints(minWidth: 104, minHeight: height),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
           child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
             if (icon) ...[dlIcon(fg), const SizedBox(width: 6)],
-            Flexible(child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, height: 1.65, fontWeight: FontWeight.w700, color: fg))),
+            Flexible(child: Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: fontSize, height: 1.65, fontWeight: FontWeight.w700, color: fg))),
           ]),
         ),
       ),
@@ -65,7 +67,7 @@ class DlTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-        child: Text(text, style:  TextStyle(fontSize: 11, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+        child: Text(text, style: TextStyle(fontSize: 11, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
       );
 }
 
@@ -115,9 +117,9 @@ class DlInput extends StatelessWidget {
         height: 40,
         child: TextField(
           onChanged: onChanged,
-          style:  TextStyle(fontSize: 14, color: AsfarPalette.text),
+          style: TextStyle(fontSize: 14, color: AsfarPalette.text),
           decoration: InputDecoration(
-            hintText: hint, hintStyle:  TextStyle(color: AsfarPalette.muted, fontSize: 14),
+            hintText: hint, hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
             filled: true, fillColor: AsfarPalette.inset, isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
           ),
@@ -132,20 +134,24 @@ class DlCard extends StatelessWidget {
   final List<Widget> actions;
   final double opacity;
   final Widget? extra;
-  const DlCard({super.key, required this.title, this.lines = const [], this.actions = const [], this.opacity = 1, this.extra});
+  final EdgeInsets pad;
+  final double lineGap;
+  final AlignmentDirectional actionsAlign;
+  const DlCard({super.key, required this.title, this.lines = const [], this.actions = const [], this.opacity = 1, this.extra,
+      this.pad = const EdgeInsets.symmetric(horizontal: 16, vertical: 14), this.lineGap = 3, this.actionsAlign = AlignmentDirectional.centerEnd});
   @override
   Widget build(BuildContext context) {
     final w = Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: pad,
       decoration: dlCardDeco(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text.rich(TextSpan(children: title), style:  TextStyle(fontSize: 15, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-        for (final l in lines) ...[const SizedBox(height: 3), l],
+        Text.rich(TextSpan(children: title), style: TextStyle(fontSize: 15, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        for (final l in lines) ...[SizedBox(height: lineGap), l],
         if (extra != null) extra!,
         if (actions.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Align(alignment: AlignmentDirectional.centerEnd, child: Wrap(spacing: 8, runSpacing: 8, children: actions)),
+          Align(alignment: actionsAlign, child: Wrap(spacing: 8, runSpacing: 8, children: actions)),
         ],
       ]),
     );
@@ -154,7 +160,7 @@ class DlCard extends StatelessWidget {
 }
 
 /// A muted line in a card (`text-xs neu-muted`, 12.5 / 1.65).
-Widget dlLine(String t) => Text(t, style:  TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.muted));
+Widget dlLine(String t) => Text(t, style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.muted));
 
 InlineSpan dlTagSpan(String t) => WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: DlTag(t)));
 
@@ -176,14 +182,14 @@ class DlUnavailable extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: dlCardDeco(),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style:  TextStyle(fontSize: 15, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text(title, style: TextStyle(fontSize: 15, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             if (reason.isNotEmpty) ...[const SizedBox(height: 4), dlLine(reason)],
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
               margin: const EdgeInsetsDirectional.only(start: 4),
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-              child: Text(badge, style:  TextStyle(fontSize: 12.5, height: 1.65, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+              child: Text(badge, style: TextStyle(fontSize: 12.5, height: 1.65, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
             ),
           ]),
         ),
@@ -203,20 +209,20 @@ class DlGroupHead extends StatelessWidget {
         onTap: onToggle,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
-          decoration:  BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
           child: Row(children: [
             Expanded(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 2.4, vertical: 5.6),
-                decoration:  BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
-                child: Text(title, style:  TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+                child: Text(title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
               ),
             ),
             const SizedBox(width: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-              child: Text(count, style:  TextStyle(fontSize: 11.5, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+              child: Text(count, style: TextStyle(fontSize: 11.5, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
             ),
             const SizedBox(width: 10),
             if (chevron)
@@ -229,7 +235,7 @@ class DlGroupHead extends StatelessWidget {
               Container(
                 width: 41, height: 42, alignment: Alignment.center,
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                child: Text(open ? '−' : '+', style:  TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                child: Text(open ? '−' : '+', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
               ),
           ]),
         ),

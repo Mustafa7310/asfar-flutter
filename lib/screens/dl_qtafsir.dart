@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../data/qtafsir.g.dart';
 import '../data/qtafsir_repo.dart';
-import '../data/quran_repo.dart' show arabicDigits;
+import 'dl_ui.dart';
 
-/// Downloads tab "تفاسير القرآن الكريم": the page's p92 panel — 28 available tafsirs
-/// in 7 schools with full-book download, and 24 unavailable ones with their reasons.
+/// Downloads tab "تفاسير القرآن الكريم": the page's p90 panel — 28 available tafsirs
+/// in 7 groups with full-book download, and 24 unavailable ones with their reasons.
 class QTafsirDownloadsTab extends StatefulWidget {
   const QTafsirDownloadsTab({super.key});
   @override
@@ -17,15 +17,9 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
   final repo = QTafsirRepo();
   final open = <int>{};
   final counts = <String, int>{};
-  final progress = <String, int>{};
-  final cancelled = <String>{};
+  final busy = <String>{};
+  String msg = '';
   String q = '';
-
-  Widget _pill(String t, Color c, Color bg) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-        child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c)),
-      );
 
   @override
   void initState() {
@@ -40,142 +34,100 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('تنزيلات تفاسير القرآن الكريم', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 6, children: [
-              _pill('${qTafsirBooks.length} تفسيرًا متاحًا', AsfarPalette.muted, AsfarPalette.inset),
-              _pill('${qTafsirUnavailable.length} غير متوفر حاليًا', AsfarPalette.muted, AsfarPalette.inset),
-            ]),
-            const SizedBox(height: 8),
-             Text('تُحمَّل عند الطلب سورة سورة أثناء القراءة، أو نزّل الكتاب كله من هنا. التفاصيل في القائمة الجانبية ← التراخيص والمصادر.',
-                style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 40,
-              child: TextField(
-                onChanged: (v) => setState(() => q = v.trim()),
-                style: TextStyle(fontSize: 14, color: AsfarPalette.text),
-                decoration: InputDecoration(
-                  hintText: 'ابحث عن تفسير أو مؤلف...', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
-                  filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 15),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                ),
-              ),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 16),
-        for (final g in qTafsirGroups.entries) ...[
-          Builder(builder: (context) {
-            final books = qTafsirBooks.where((b) => b.$5 == g.key && (q.isEmpty || '${b.$2} ${b.$3}'.contains(q))).toList();
-            final unav = qTafsirUnavailable.where((u) => u.$3 == g.key && (q.isEmpty || '${u.$1} ${u.$2}'.contains(q))).toList();
-            if (books.isEmpty && unav.isEmpty) return const SizedBox.shrink();
-            final isOpen = open.contains(g.key) || q.isNotEmpty;
-            return Column(children: [
-                GestureDetector(
-                  onTap: () => setState(() => open.contains(g.key) ? open.remove(g.key) : open.add(g.key)),
-                  behavior: HitTestBehavior.opaque,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
-                    child: Row(children: [
-                      Expanded(child: Text(g.value, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                        child: Text('${books.length + unav.length} تفسير', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted, height: 1.6)),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        width: 34, height: 34, alignment: Alignment.center,
-                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                        child: Text(isOpen ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AsfarPalette.text, height: 1.1)),
-                      ),
-                    ]),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                if (isOpen) ...[
-                  for (final b in books) _row(b),
-                  for (final u in unav)
-                    ListTile(
-                      dense: true,
-                      title: Text(u.$2.isEmpty ? u.$1 : '${u.$1} · ${u.$2}', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
-                      subtitle: Text(u.$4, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                    ),
-                ],
-              ]);
-          }),
-        ],
-        const SizedBox(height: 8),
-      ]),
+  /// The page's dlAll: loops the 114 surahs, reporting "تنزيل X: السورة n من 114" in the
+  /// intro message line; on failure "توقف التنزيل عند السورة n: err"; on success "اكتمل تنزيل X".
+  Future<void> _dlAll((String, String, String, int?, int, String) b) async {
+    setState(() => busy.add(b.$1));
+    var last = 0;
+    try {
+      await repo.downloadAll(b.$1, onProgress: (d) {
+        last = d;
+        if (mounted) setState(() { counts[b.$1] = d; msg = 'تنزيل ${b.$2}: السورة $d من 114'; });
+      });
+      if (mounted) setState(() => msg = 'اكتمل تنزيل ${b.$2}');
+    } catch (e) {
+      if (mounted) setState(() => msg = 'توقف التنزيل عند السورة ${last + 1}: ${'$e'.replaceFirst('Exception: ', '')}');
+    }
+    if (mounted) setState(() => busy.remove(b.$1));
+    _refresh();
+  }
+
+  Future<void> _rm((String, String, String, int?, int, String) b) async {
+    await repo.deleteAll(b.$1);
+    _refresh();
+  }
+
+  Widget _card((String, String, String, int?, int, String) b) {
+    final n = counts[b.$1] ?? 0;
+    return DlCard(
+      pad: const EdgeInsets.all(12),
+      lineGap: 4,
+      actionsAlign: AlignmentDirectional.centerStart,
+      title: [TextSpan(text: b.$2)],
+      lines: [
+        dlLine(b.$3),
+        dlLine(n > 0 ? 'السور المحفوظة: $n من 114' : 'غير محفوظ بعد'),
+      ],
+      actions: [
+        DlBtn('تنزيل', accent: true, icon: true, fontSize: 12.5, onTap: busy.contains(b.$1) ? null : () => _dlAll(b)),
+        if (n > 0) DlBtn('حذف', fontSize: 12.5, onTap: () => _rm(b)),
+      ],
     );
   }
 
-  Widget _row((String, String, String, int?, int, String) b) {
-    final slug = b.$1;
-    final n = counts[slug] ?? 0;
-    final full = n >= 114;
-    final p = progress[slug];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${b.$2} · ${b.$3}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-        const SizedBox(height: 2),
-        Text(full ? 'محمّل بالكامل' : n > 0 ? '${arabicDigits(n)} من ١١٤ سورة على الجهاز' : 'يُجلب سورة سورة أثناء القراءة',
-            style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-        const SizedBox(height: 8),
-        if (p != null) ...[
-          LinearProgressIndicator(value: p / 114, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset),
-          const SizedBox(height: 6),
-          Row(children: [
-            Expanded(child: Text('تنزيل الكتاب · ${arabicDigits(p)}/١١٤', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-            GestureDetector(
-              onTap: () => cancelled.add(slug),
-              child: Text('إلغاء', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+  Widget _ucard((String, String, int, String) u) => Opacity(
+        opacity: .55,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: dlCardDeco(),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(u.$1, style: TextStyle(fontSize: 15, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            const SizedBox(height: 4),
+            dlLine(u.$2.isEmpty ? u.$4 : '${u.$2} · ${u.$4}'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Text('غير متوفر حالياً', style: TextStyle(fontSize: 12.5, height: 1.65, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
             ),
           ]),
-        ] else
-          Row(children: [
-            const Spacer(),
-            if (full || n > 0)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 14),
-                child: GestureDetector(
-                  onTap: () async {
-                    await repo.deleteAll(slug);
-                    _refresh();
-                  },
-                  child: const Text('حذف', style: TextStyle(fontSize: 13, color: Colors.redAccent)),
-                ),
-              ),
-            if (!full)
-              GestureDetector(
-                onTap: () async {
-                  setState(() { progress[slug] = n; cancelled.remove(slug); });
-                  await repo.downloadAll(slug,
-                      onProgress: (d) { if (mounted) setState(() => progress[slug] = d); },
-                      cancelled: () => cancelled.contains(slug));
-                  if (mounted) setState(() => progress.remove(slug));
-                  _refresh();
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.accent.withValues(alpha: .35))),
-                  child: Text('تنزيل الكتاب كله', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
-                ),
-              ),
-          ]),
-      ]),
-    );
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return DlColumn([
+      DlIntro('تنزيلات تفاسير القرآن الكريم', [
+        dlBadges([
+          dlBadge('${qTafsirBooks.length} تفسيرًا متاحًا'),
+          dlBadge('${qTafsirUnavailable.length} غير متوفر حالياً'),
+        ]),
+        dlPara('تُحمَّل عند الطلب سورة سورة أثناء القراءة، أو نزّل الكتاب كله من هنا. التفاصيل في القائمة الجانبية ← التراخيص والمصادر.'),
+        DlInput('ابحث عن تفسير أو مؤلف...', (v) => setState(() => q = v.trim())),
+        Text(msg, style: TextStyle(fontSize: 12, height: 1.65, color: AsfarPalette.muted)),
+      ], titleWeight: 700),
+      for (final g in qTafsirGroups.entries)
+        Builder(builder: (context) {
+          final books = qTafsirBooks.where((b) => b.$5 == g.key && (q.isEmpty || '${b.$2} ${b.$3}'.contains(q))).toList();
+          final unav = qTafsirUnavailable.where((u) => u.$3 == g.key && (q.isEmpty || '${u.$1} ${u.$2}'.contains(q))).toList();
+          if (books.isEmpty && unav.isEmpty) return const SizedBox.shrink();
+          final isOpen = open.contains(g.key) || q.isNotEmpty;
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            DlGroupHead(
+              title: g.value,
+              count: '${books.length + unav.length} تفسير',
+              open: isOpen,
+              chevron: false,
+              onToggle: () => setState(() => open.contains(g.key) ? open.remove(g.key) : open.add(g.key)),
+            ),
+            if (isOpen)
+              DlGroupBody([
+                for (final b in books) _card(b),
+                for (final u in unav) _ucard(u),
+              ]),
+          ]);
+        }),
+    ]);
   }
 }

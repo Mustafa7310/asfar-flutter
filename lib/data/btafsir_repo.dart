@@ -124,7 +124,8 @@ class BTafsirRepo {
       final total = bs.fold<int>(0, (n, b) => n + (b.last - b.first + 1));
       final picks = <(BBook, int)>[
         (bs.first, bs.first.first),
-        (bs[bs.length ~/ 2], (bs[bs.length ~/ 2].first + bs[bs.length ~/ 2].last) ~/ 2),
+        (bs[bs.length ~/ 3], (bs[bs.length ~/ 3].first + bs[bs.length ~/ 3].last) ~/ 2),
+        (bs[(bs.length * 2) ~/ 3], (bs[(bs.length * 2) ~/ 3].first + bs[(bs.length * 2) ~/ 3].last) ~/ 2),
         (bs.last, bs.last.last),
       ];
       var bytes = 0, n = 0;

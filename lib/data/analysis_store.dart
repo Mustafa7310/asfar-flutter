@@ -37,10 +37,11 @@ class AnalysisStore {
 
   /// Downloads missing files in order. Each file is checked against its pinned SHA-256 by [Downloader].
   /// Progress is reported over the total bytes of all files.
-  static Future<void> download(List<AnalysisFile> files, {void Function(double)? onProgress}) async {
+  static Future<void> download(List<AnalysisFile> files, {void Function(double)? onProgress, bool Function()? isCancelled}) async {
     final total = files.fold<int>(0, (a, f) => a + f.bytes);
     var done = 0;
     for (final f in files) {
+      if (isCancelled?.call() ?? false) throw StateError('cancelled');
       final name = analysisFileName(f);
       if (await _dl.exists(name)) {
         done += f.bytes;
@@ -50,6 +51,7 @@ class AnalysisStore {
       await _dl.fetch(f.url, name, sha: f.sha, onProgress: (fr) {
         onProgress?.call(total == 0 ? 0 : (done + fr * f.bytes) / total);
       });
+      if (isCancelled?.call() ?? false) throw StateError('cancelled');
       done += f.bytes;
     }
     onProgress?.call(1);
