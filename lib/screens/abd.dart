@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import '../core/theme.dart';
 
 const _kCfg = 'asfar_abd_cfg_v1';
@@ -21,6 +22,67 @@ class AbdConfig {
   static AbdConfig from(Map<String, dynamic> j) => AbdConfig(
       baseUrl: j['u'] ?? 'https://api.openai.com/v1', model: j['m'] ?? '', key: j['k'] ?? '', sources: j['s'] ?? false, channels: j['c'] ?? '');
   bool get ready => key.isNotEmpty && model.isNotEmpty;
+}
+
+/// Entry point for other screens: AbdBridge.sendTable(markdown) queues a message for Abd.
+/// The caller then navigates to 'ai'; AbdScreen sends it on open (or at once if already open).
+class AbdBridge {
+  static final pending = ValueNotifier<String?>(null);
+  static void sendTable(String markdown, {String lead = 'قارن بين هذه النصوص وبيّن الفروق:'}) => pending.value = '$lead\n\n$markdown';
+  static void ask(String text) => pending.value = text;
+
+  /// In-app draggable bubble setting (enabled from Abd settings and the side menu).
+  static final bubbleOn = ValueNotifier<bool>(false);
+  static const _kB = 'asfar_abd_inapp_bubble_v1';
+  static Future<void> loadBubble() async => bubbleOn.value = (await SharedPreferences.getInstance()).getBool(_kB) ?? false;
+  static Future<void> setBubble(bool v) async {
+    bubbleOn.value = v;
+    await (await SharedPreferences.getInstance()).setBool(_kB, v);
+  }
+}
+
+/// Draggable in-app bubble. Put once in the root Stack: AbdInAppBubble(onOpen: () => go('ai')).
+/// Hide it while on the Abd page by passing hidden: true.
+class AbdInAppBubble extends StatefulWidget {
+  final VoidCallback onOpen;
+  final bool hidden;
+  const AbdInAppBubble({super.key, required this.onOpen, this.hidden = false});
+  @override
+  State<AbdInAppBubble> createState() => _AbdInAppBubbleState();
+}
+
+class _AbdInAppBubbleState extends State<AbdInAppBubble> {
+  Offset? pos;
+  @override
+  void initState() {
+    super.initState();
+    AbdBridge.loadBubble();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: AbdBridge.bubbleOn,
+      builder: (_, on, __) {
+        if (!on || widget.hidden) return const SizedBox.shrink();
+        final sz = MediaQuery.of(context).size;
+        pos ??= Offset(sz.width - 70, sz.height * .6);
+        return Positioned(
+          left: pos!.dx.clamp(0, sz.width - 56), top: pos!.dy.clamp(40, sz.height - 140),
+          child: GestureDetector(
+            onTap: widget.onOpen,
+            onPanUpdate: (d) => setState(() => pos = pos! + d.delta),
+            onPanEnd: (_) => setState(() => pos = Offset(pos!.dx < sz.width / 2 ? 8 : sz.width - 64, pos!.dy)),
+            child: Container(
+              width: 56, height: 56,
+              decoration: const BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))]),
+              child: const Icon(Icons.auto_awesome, color: Colors.white, size: 26),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class AbdMsg {
@@ -71,13 +133,50 @@ class _AbdScreenState extends State<AbdScreen> {
   final msgs = <AbdMsg>[];
   final input = TextEditingController();
   final scroll = ScrollController();
-  bool busy = false, settings = false;
+  bool busy = false, settings = false, listening = false, plus = false;
   String? error;
+  final stt = SpeechToText();
 
   @override
   void initState() {
     super.initState();
     _load();
+    AbdBridge.pending.addListener(_takePending);
+  }
+
+  void _takePending() {
+    final t = AbdBridge.pending.value;
+    if (t == null) return;
+    AbdBridge.pending.value = null;
+    setState(() => settings = false);
+    _send(t);
+  }
+
+  @override
+  void dispose() {
+    AbdBridge.pending.removeListener(_takePending);
+    stt.stop();
+    super.dispose();
+  }
+
+  Future<void> _mic() async {
+    if (listening) {
+      await stt.stop();
+      setState(() => listening = false);
+      return;
+    }
+    final ok = await stt.initialize(onStatus: (st) {
+      if ((st == 'done' || st == 'notListening') && mounted) setState(() => listening = false);
+    }, onError: (_) { if (mounted) setState(() => listening = false); });
+    if (!ok) {
+      setState(() => error = 'تعذر تشغيل الإدخال الصوتي. تحقق من إذن الميكروفون.');
+      return;
+    }
+    setState(() { listening = true; error = null; });
+    await stt.listen(localeId: 'ar_SA', onResult: (r) {
+      input.text = r.recognizedWords;
+      input.selection = TextSelection.collapsed(offset: input.text.length);
+    });
   }
 
   Future<void> _load() async {
@@ -91,6 +190,7 @@ class _AbdScreenState extends State<AbdScreen> {
       }
     }
     if (mounted) setState(() {});
+    _takePending();
   }
 
   Future<void> _persist() async {
@@ -146,6 +246,7 @@ class _AbdScreenState extends State<AbdScreen> {
       child: Column(children: [
         _header(),
         Expanded(child: settings ? _Settings(cfg: cfg, bubbleSettings: widget.bubbleSettings, onChanged: () { _saveCfg(); setState(() {}); }) : _chat()),
+        if (plus && !settings) _plusMenu(),
         if (!settings) _composer(),
       ]),
     );
@@ -242,12 +343,44 @@ class _AbdScreenState extends State<AbdScreen> {
     await _send('اقترح مصادر للاستزادة (كتب عربية ومقاطع يوتيوب ذات صلة) حول موضوع الرد السابق.$ch');
   }
 
+  Widget _plusMenu() {
+    Widget item(IconData i, String t, VoidCallback f, {bool on = false}) => GestureDetector(
+          onTap: f, behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+            child: Row(children: [
+              Icon(i, size: 20, color: on ? AsfarPalette.accent : AsfarPalette.text),
+              const SizedBox(width: 12),
+              Expanded(child: Text(t, style: TextStyle(fontSize: 14, color: on ? AsfarPalette.accent : AsfarPalette.text))),
+              if (on) const Icon(Icons.check, size: 18, color: AsfarPalette.accent),
+            ]),
+          ),
+        );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        item(Icons.menu_book_outlined, 'مصادر للاستزادة (تجريبي)', () { setState(() => cfg.sources = !cfg.sources); _saveCfg(); }, on: cfg.sources),
+        item(Icons.bubble_chart_outlined, 'الفقاعة العائمة داخل التطبيق', () => AbdBridge.setBubble(!AbdBridge.bubbleOn.value), on: AbdBridge.bubbleOn.value),
+        item(Icons.tune, 'إعدادات العبد العبراني', () => setState(() { plus = false; settings = true; })),
+      ]),
+    );
+  }
+
   Widget _composer() => Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: AsfarPalette.border))),
         child: SafeArea(
           top: false,
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            GestureDetector(
+              onTap: () => setState(() => plus = !plus),
+              child: Container(
+                width: 44, height: 44, margin: const EdgeInsetsDirectional.only(end: 8),
+                decoration: BoxDecoration(color: plus ? AsfarPalette.accent.withValues(alpha: .16) : AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
+                child: AnimatedRotation(turns: plus ? .125 : 0, duration: const Duration(milliseconds: 150), child: Icon(Icons.add, size: 22, color: plus ? AsfarPalette.accent : AsfarPalette.text)),
+              ),
+            ),
             Expanded(
               child: Container(
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(22), border: Border.all(color: AsfarPalette.border)),
@@ -260,6 +393,14 @@ class _AbdScreenState extends State<AbdScreen> {
               ),
             ),
             const SizedBox(width: 8),
+            GestureDetector(
+              onTap: _mic,
+              child: Container(
+                width: 44, height: 44, margin: const EdgeInsetsDirectional.only(end: 8),
+                decoration: BoxDecoration(color: listening ? AsfarPalette.accent : AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
+                child: Icon(listening ? Icons.stop_rounded : Icons.mic_none_rounded, size: 22, color: listening ? Colors.white : AsfarPalette.text),
+              ),
+            ),
             GestureDetector(
               onTap: _send,
               child: Container(
@@ -442,6 +583,20 @@ class _SettingsState extends State<_Settings> {
         _btn(ok == true ? 'نجح الاتصال' : ok == false ? 'فشل الاتصال' : 'اختبار الاتصال', _test,
             accent: ok == null, color: ok == true ? const Color(0xFF22A55B) : ok == false ? const Color(0xFFD64545) : null),
         if (detail != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(detail!, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+      ]),
+      _card('الفقاعة العائمة داخل التطبيق', [
+        _row('إظهار فقاعة العبد داخل التطبيق', ValueListenableBuilder<bool>(
+          valueListenable: AbdBridge.bubbleOn,
+          builder: (_, on, __) => GestureDetector(
+            onTap: () => AbdBridge.setBubble(!on),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150), width: 46, height: 26, padding: const EdgeInsets.all(3),
+              alignment: on ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+              decoration: BoxDecoration(color: on ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(13), border: Border.all(color: AsfarPalette.border)),
+              child: Container(width: 20, height: 20, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+            ),
+          ),
+        )),
       ]),
       if (widget.bubbleSettings != null) widget.bubbleSettings!,
       _card('مصادر للاستزادة (تجريبي)', [

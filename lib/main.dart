@@ -111,13 +111,16 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return Scaffold(
       key: _key,
       endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai'}.contains(id)) go(id); }),
-      body: Column(children: [
+      body: Stack(children: [Column(children: [
         home
             ? const AsfarHeader()
             : page == 'ai'
             ? const SizedBox.shrink()
             : ScreenHeader(title: _titles[page] ?? '', onBack: () => go(const {'quran', 'bible', 'sunna', 'tafsir_quran'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer()),
         Expanded(child: body()),
+      ]),
+        // Abd bubble is off by default (the page ships it off); the bubbles piece will drive this setting.
+        Positioned.fill(child: AbdInAppBubble(onOpen: () => go('ai'), hidden: true)),
       ]),
       bottomNavigationBar: (home || page == 'ai') ? null : AsfarBottomBar(current: const {'quran', 'bible', 'sunna', 'tafsir_quran'}.contains(page) ? 'read' : page, onTap: go),
     );
