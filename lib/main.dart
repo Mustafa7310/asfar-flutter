@@ -101,7 +101,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final home = page == 'home';
     return Scaffold(
       key: _key,
-      endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (id == 'downloads') go('downloads'); }),
+      endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (const {'downloads', 'notes', 'saved', 'library', 'compare'}.contains(id)) go(id); }),
       body: Column(children: [
         home
             ? const AsfarHeader()
