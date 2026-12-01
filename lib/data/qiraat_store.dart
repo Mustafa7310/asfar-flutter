@@ -117,7 +117,7 @@ class QiraatStore {
   static Future<QiraatData> download() async {
     final r = await http.get(Uri.parse(url)).timeout(const Duration(minutes: 3));
     if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
-    final body = utf8.decode(const GZipCodec().decode(r.bodyBytes));
+    final body = utf8.decode(GZipCodec().decode(r.bodyBytes));
     final rec = await compute(_processRaw, body);
     final data = QiraatData.fromJson(rec);
     await (await _file()).writeAsString(jsonEncode(data.toJson()));
