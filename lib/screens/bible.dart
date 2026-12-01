@@ -1,5 +1,5 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/nav_target.dart';
 import '../core/verse_marks.dart';
 import '../core/reminders.dart';
@@ -30,14 +30,32 @@ class _BibleScreenState extends State<BibleScreen> {
   Map<String, String> highlights = {};
   bool loading = true;
   String? error;
-  double fontSize = 17;
+  // The page's asfar_read_font_size_v1: default ٢٠, steps of 1, clamped ١٢–٣٤.
+  double fontSize = 20;
+  bool focusMode = false;
+  final scroll = ScrollController();
+  final verseKeys = <int, GlobalKey>{};
 
   @override
   void initState() {
     super.initState();
     if (NavTarget.bibleBook != null) { bookIdx = NavTarget.bibleBook! - 1; chapter = NavTarget.bibleChapter ?? 1; NavTarget.clear(); }
+    _loadFont();
     _load();
     _loadMarks();
+  }
+
+  Future<void> _loadFont() async {
+    final p = await SharedPreferences.getInstance();
+    final v = p.getDouble('asfar_read_font_size_v1');
+    if (v != null && mounted) setState(() => fontSize = v);
+  }
+
+  Future<void> _setFont(double v) async {
+    final c = v.clamp(12, 40).toDouble();
+    setState(() => fontSize = c);
+    final p = await SharedPreferences.getInstance();
+    await p.setDouble('asfar_read_font_size_v1', c);
   }
 
   Future<void> _loadMarks() async {
@@ -62,47 +80,102 @@ class _BibleScreenState extends State<BibleScreen> {
     }
   }
 
-  Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
+  /// The page's asfar-option-sheet: anchored popover with a title bar (×), a
+  /// "تصفية سريعة..." filter field and a list of rows (label + optional sub +
+  /// ✓ on the selected one). Rendered as a bottom sheet in the app.
+  Future<T?> _choiceSheet<T>(String title, List<(String, String, T)> items, T? selected) => showModalBottomSheet<T>(
         context: context,
         backgroundColor: AsfarPalette.card,
         isScrollControlled: true,
-        builder: (c) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-            child: ListView(shrinkWrap: true, children: [
-              for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, i.$2)),
-            ]),
-          ),
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+        builder: (c) {
+          var filter = '';
+          return StatefulBuilder(builder: (c, setS) {
+            final shown = [for (final i in items) if (filter.isEmpty || i.$1.contains(filter)) i];
+            return SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .6),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 10, 16, 6),
+                    child: Row(children: [
+                      Expanded(child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+                      GestureDetector(
+                        onTap: () => Navigator.pop(c),
+                        child: Padding(padding: EdgeInsets.all(6), child: Icon(Icons.close, size: 18, color: AsfarPalette.muted)),
+                      ),
+                    ]),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                    child: TextField(
+                      onChanged: (v) => setS(() => filter = v),
+                      style: TextStyle(fontSize: 13, color: AsfarPalette.text),
+                      decoration: const InputDecoration(hintText: 'تصفية سريعة...', isDense: true),
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView(shrinkWrap: true, children: [
+                      for (final i in shown)
+                        InkWell(
+                          onTap: () => Navigator.pop(c, i.$3),
+                          child: Container(
+                            color: i.$3 == selected ? AsfarPalette.accent.withValues(alpha: .18) : null,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            child: Row(children: [
+                              SizedBox(width: 20, child: i.$3 == selected ? Icon(Icons.check, size: 16, color: AsfarPalette.accent) : null),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(i.$1, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                                  if (i.$2.isNotEmpty) Text(i.$2, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                                ]),
+                              ),
+                            ]),
+                          ),
+                        ),
+                    ]),
+                  ),
+                ]),
+              ),
+            );
+          });
+        },
       );
 
+  /// A brick-layout dropdown field (neu-select ds-dd): rounded-14 inset box
+  /// with a chevron, 38px tall like the page's pick buttons.
   Widget _field(String t, VoidCallback f, {double? w}) => GestureDetector(
         onTap: f,
         child: Container(
-          width: w, height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
+          width: w, height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
             Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
           ]),
         ),
       );
 
-  Widget _round(String t, VoidCallback f) => GestureDetector(
+  Widget _round(String t, VoidCallback? f) => GestureDetector(
         onTap: f,
         child: Container(
           width: 32, height: 32, alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
-          child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: f == null ? AsfarPalette.muted : AsfarPalette.text)),
         ),
       );
 
-  Widget _navBtn(String t, VoidCallback? f) => GestureDetector(
+  /// ds-pager-btn with the arrow icon on the text's outer side, like the page.
+  Widget _navBtn(String t, VoidCallback? f, {required bool arrowFirst}) => GestureDetector(
         onTap: f,
         child: Container(
           height: 40, alignment: Alignment.center,
           decoration: BoxDecoration(color: f == null ? AsfarPalette.card : AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: f == null ? AsfarPalette.muted : AsfarPalette.text)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (arrowFirst) ...[svgIcon('back', f == null ? AsfarPalette.muted : AsfarPalette.text, 15), const SizedBox(width: 6)],
+            Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: f == null ? AsfarPalette.muted : AsfarPalette.text)),
+            if (!arrowFirst) ...[const SizedBox(width: 6), Transform.flip(flipX: true, child: svgIcon('back', f == null ? AsfarPalette.muted : AsfarPalette.text, 15))],
+          ]),
         ),
       );
 
@@ -123,138 +196,199 @@ class _BibleScreenState extends State<BibleScreen> {
   Widget build(BuildContext context) {
     final book = books.isEmpty ? null : books[bookIdx];
     final dir = ver.rtl ? TextDirection.rtl : TextDirection.ltr;
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+    return ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       SizedBox(
         height: 36,
         child: Row(children: [
           GestureDetector(
             onTap: widget.onSourceBack,
             child: Container(
-              width: 135, height: 36,
+              height: 36, padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                const SizedBox(width: 8),
                 svgIcon('back', AsfarPalette.text, 16),
+                const SizedBox(width: 8),
+                Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
               ]),
             ),
           ),
-          Text('الكتاب المقدس', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
+          const Spacer(),
+          Text('الكتاب المقدس', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
       ),
-      const SizedBox(height: 14),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-        child: Column(children: [
-          _field('الترجمة: ${ver.shortName}', () async {
-            final v = await _sheet<BibleVersion>([for (final x in bibleVersions) (x.name, x)]);
-            if (v != null) { ver = v; _load(); }
-          }),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(child: _field(book?.name ?? '', () async {
-              if (books.isEmpty) return;
-              final i = await _sheet<int>([for (var k = 0; k < books.length; k++) (books[k].name, k)]);
-              if (i != null) { bookIdx = i; chapter = 1; _load(); }
-            })),
-            const SizedBox(width: 10),
-            _field('إصحاح ${arabicDigits(chapter)}', () async {
-              if (book == null) return;
-              final c = await _sheet<int>([for (var k = 1; k <= book.chapters; k++) ('إصحاح ${arabicDigits(k)}', k)]);
-              if (c != null) { chapter = c; _load(); }
-            }, w: 130),
-          ]),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 38,
-            child: Row(children: [
-              Container(
-                width: 177, height: 38, padding: const EdgeInsets.symmetric(horizontal: 6),
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+      const SizedBox(height: 12),
+      if (!focusMode) ...[
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+          child: Column(children: [
+            // The page's full-width primary translation button (ds-dd-primary).
+            GestureDetector(
+              onTap: () async {
+                final v = await _choiceSheet<BibleVersion>('اختر ترجمة للقراءة المتصلة', [for (final x in bibleVersions) (x.name, '${x.api} • ${x.rtl ? "RTL" : "LTR"}', x)], ver);
+                if (v != null) { ver = v; _load(); }
+              },
+              child: Container(
+                height: 44, padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
-                  const SizedBox(width: 6),
-                  Text('حجم الخط', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
-                  const Spacer(),
-                  _round('−', () => setState(() => fontSize = (fontSize - 1).clamp(12, 40))),
-                  SizedBox(width: 30, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
-                  _round('＋', () => setState(() => fontSize = (fontSize + 1).clamp(12, 40))),
+                  Expanded(child: Text(ver.name, textAlign: TextAlign.right, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+                  Icon(Icons.keyboard_arrow_down, size: 18, color: AsfarPalette.muted),
                 ]),
               ),
-              const Spacer(),
+            ),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: _field(book?.name ?? '', () async {
+                if (books.isEmpty) return;
+                final i = await _choiceSheet<int>('اختر السفر', [for (var k = 0; k < books.length; k++) (books[k].name, '${arabicDigits(books[k].chapters)} إصحاح', k)], bookIdx);
+                if (i != null) { bookIdx = i; chapter = 1; _load(); }
+              })),
+              const SizedBox(width: 8),
+              _field('إصحاح ${arabicDigits(chapter)}', () async {
+                if (book == null) return;
+                final c = await _choiceSheet<int>('اختر الإصحاح', [for (var k = 1; k <= book.chapters; k++) (arabicDigits(k), '', k)], chapter);
+                if (c != null) { chapter = c; _load(); }
+              }, w: 110),
+              const SizedBox(width: 8),
+              _field('اختر العدد (${arabicDigits(verses.length)})', () async {
+                if (verses.isEmpty) return;
+                final v = await _choiceSheet<int>('اختر العدد', [('الكل', '', 0), for (final k in verses.keys) (arabicDigits(k), '', k)], null);
+                if (v != null && v > 0) {
+                  final key = verseKeys[v];
+                  if (key != null && key.currentContext != null) Scrollable.ensureVisible(key.currentContext!, duration: const Duration(milliseconds: 250), alignment: .3);
+                }
+              }, w: 118),
+            ]),
+            const SizedBox(height: 8),
+            Row(children: [
+              // فحص لغوي pill (the page's data-asfar20-inspector button).
               GestureDetector(
                 onTap: books.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => Scaffold(backgroundColor: AsfarPalette.bg, body: SafeArea(child: InterlinearScreen(code: bookCodes[bookIdx], chapter: chapter, onBack: () => Navigator.of(context).pop()))))),
                 child: Container(
                   height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text('اللغة الأصلية', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  child: Text('فحص لغوي', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Container(
+                  height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                  child: Row(children: [
+                    Text('حجم نص القراءة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                    const Spacer(),
+                    _round('−', fontSize <= 12 ? null : () => _setFont(fontSize - 1)),
+                    SizedBox(width: 28, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
+                    _round('＋', fontSize >= 40 ? null : () => _setFont(fontSize + 1)),
+                  ]),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => setState(() => focusMode = !focusMode),
+                child: Container(
+                  width: 40, height: 40, alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                  child: Icon(Icons.center_focus_strong, size: 20, color: AsfarPalette.text),
                 ),
               ),
             ]),
+          ]),
+        ),
+        const SizedBox(height: 6),
+        Text('اضغط على كل عدد تريد إضافته إلى مجموعة المقارنة، ويمكنك تحديد أعداد متعددة', style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+        const SizedBox(height: 10),
+      ] else ...[
+        Align(
+          alignment: Alignment.centerLeft,
+          child: GestureDetector(
+            onTap: () => setState(() => focusMode = false),
+            child: Container(
+              width: 40, height: 40, alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Icon(Icons.close_fullscreen, size: 20, color: AsfarPalette.text),
+            ),
           ),
-        ]),
-      ),
-      const SizedBox(height: 20),
+        ),
+        const SizedBox(height: 10),
+      ],
       Container(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-        child: Column(children: [
-          if (loading) Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: AsfarPalette.accent)),
-          if (error != null) Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
-          if (!loading && error == null)
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (loading) Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
+          if (error != null) Padding(padding: EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
+          if (!loading && error == null) ...[
+            Container(
+              padding: const EdgeInsets.only(bottom: 12),
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+              child: Text('${book!.name} — الإصحاح ${arabicDigits(chapter)}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            ),
             Directionality(
               textDirection: dir,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                for (final e in verses.entries)
-                  Builder(builder: (context) {
-                    final noteKey = '${ver.api}|${bookIdx + 1}|$chapter|${e.key}';
-                    final hi = highlights[noteKey];
-                    final refLabel = '${books.isEmpty ? '' : books[bookIdx].name} $chapter : ${e.key}';
-                    // The page's «تفسير» verse action: opens the commentary panel on this verse.
-                    final openCommentary = bookIdx < canonBooks.length
-                        ? () => CommentaryPanel.show(context, bookNo: bookIdx + 1, chapter: chapter, verse: e.key, refLabel: refLabel, onGoDownloads: widget.onDownloads)
-                        : null;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: GestureDetector(
-                        onLongPress: () => VerseMarks.showActions(
-                          context, noteKey, refLabel,
-                          onChanged: _loadMarks,
-                          onCommentary: openCommentary,
-                        ),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: hi != null ? VerseMarks.colors[hi] : null,
-                            borderRadius: BorderRadius.circular(7),
+              child: Text.rich(
+                TextSpan(children: [
+                  for (final e in verses.entries) ...[
+                    () {
+                      final noteKey = '${ver.api}|${bookIdx + 1}|$chapter|${e.key}';
+                      final refLabel = '${books.isEmpty ? '' : books[bookIdx].name} $chapter : ${e.key}';
+                      final openCommentary = bookIdx < canonBooks.length
+                          ? () => CommentaryPanel.show(context, bookNo: bookIdx + 1, chapter: chapter, verse: e.key, refLabel: refLabel, onGoDownloads: widget.onDownloads)
+                          : null;
+                      verseKeys[e.key] = verseKeys[e.key] ?? GlobalKey();
+                      return WidgetSpan(
+                        alignment: PlaceholderAlignment.baseline,
+                        baseline: TextBaseline.alphabetic,
+                        child: GestureDetector(
+                          key: verseKeys[e.key],
+                          onTap: () => VerseMarks.showActions(
+                            context, noteKey, refLabel,
+                            bookName: books.isEmpty ? '' : books[bookIdx].name, chapter: chapter, verse: e.key,
+                            versionName: ver.name,
+                            onChanged: _loadMarks,
+                            onCommentary: openCommentary,
+                            onInterlinear: () => Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => Scaffold(backgroundColor: AsfarPalette.bg, body: SafeArea(child: InterlinearScreen(code: bookCodes[bookIdx], chapter: chapter, onBack: () => Navigator.of(context).pop()))))),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 2),
-                          child: Text.rich(TextSpan(children: [
-                            TextSpan(
-                              text: '${ver.rtl ? arabicDigits(e.key) : e.key} ',
-                              style: TextStyle(fontSize: fontSize * .7, color: AsfarPalette.accent, fontWeight: FontWeight.w700),
-                              recognizer: TapGestureRecognizer()..onTap = () => VerseMarks.showActions(
-                                context, noteKey, refLabel,
-                                onChanged: _loadMarks,
-                                onCommentary: openCommentary,
-                              ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: highlights[noteKey] != null ? VerseMarks.colors[highlights[noteKey]] : null,
+                              borderRadius: BorderRadius.circular(7),
                             ),
-                            TextSpan(text: e.value, style: TextStyle(fontSize: fontSize, height: 1.9, color: AsfarPalette.text)),
-                          ])),
+                            padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 2),
+                            child: Text.rich(TextSpan(children: [
+                              TextSpan(
+                                text: '﴿${ver.rtl ? arabicDigits(e.key) : e.key}﴾ ',
+                                style: TextStyle(fontSize: fontSize * .78, color: AsfarPalette.accent, fontWeight: FontWeight.w400),
+                              ),
+                              TextSpan(text: e.value.endsWith(' ') ? e.value : '${e.value} ', style: TextStyle(fontSize: fontSize, height: 2.2, color: AsfarPalette.text)),
+                            ])),
+                          ),
                         ),
-                      ),
-                    );
-                  }),
+                      );
+                    }(),
+                  ],
+                ]),
+                textAlign: TextAlign.justify,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.only(top: 16),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AsfarPalette.border))),
+              child: Row(children: [
+                Expanded(child: _navBtn('الإصحاح السابق', (bookIdx == 0 && chapter == 1) ? null : () => _step(-1), arrowFirst: true)),
+                const SizedBox(width: 6),
+                Expanded(child: _navBtn('الإصحاح التالي', (bookIdx == books.length - 1 && chapter == books[bookIdx].chapters) ? null : () => _step(1), arrowFirst: false)),
               ]),
             ),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(child: _navBtn('الإصحاح السابق', books.isEmpty || (bookIdx == 0 && chapter == 1) ? null : () => _step(-1))),
-            const SizedBox(width: 6),
-            Expanded(child: _navBtn('الإصحاح التالي', books.isEmpty || (bookIdx == books.length - 1 && chapter == books[bookIdx].chapters) ? null : () => _step(1))),
-          ]),
+          ],
         ]),
       ),
     ]);
-  }
+ }
 }
