@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
+import 'abd.dart' show AbdBridge;
 import '../data/quran_repo.dart' show arabicDigits, stripTashkeel;
 
 /// Verse-by-verse comparison across several translations. Translation names use the theme accent (user edit, Dec 1).
 class CompareScreen extends StatefulWidget {
-  const CompareScreen({super.key});
+  final VoidCallback? onSendToAbd;
+  const CompareScreen({super.key, this.onSendToAbd});
   @override
   State<CompareScreen> createState() => _CompareScreenState();
 }
@@ -159,6 +161,16 @@ class _CompareScreenState extends State<CompareScreen> {
           ]),
           const SizedBox(height: 12),
           Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            _pill('أرسل إلى العبد', () {
+              final vs = bibleVersions.where((v) => selected.contains(v.api)).toList();
+              if (vs.isEmpty || data.isEmpty) return;
+              final b = StringBuffer('| العدد | ${vs.map((v) => v.shortName).join(' | ')} |\n|---|${vs.map((_) => '---').join('|')}|\n');
+              for (final n in nums) {
+                b.writeln('| ${book?.name ?? ''} $chapter:$n | ${vs.map((v) => (data[v.api]?[n] ?? '').replaceAll('|', '/')).join(' | ')} |');
+              }
+              AbdBridge.sendTable(b.toString());
+              widget.onSendToAbd?.call();
+            }),
             _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', () => setState(() => hideTashkeel = !hideTashkeel)),
             _round('−', () => setState(() => fontSize = (fontSize - 1).clamp(12, 40))),
             Text(arabicDigits(fontSize.round()), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),

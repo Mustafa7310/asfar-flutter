@@ -3,6 +3,8 @@ import '../core/nav_target.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
+import '../data/original_lang.dart' show bookCodes;
+import 'interlinear.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
 
@@ -165,6 +167,16 @@ class _BibleScreenState extends State<BibleScreen> {
                   SizedBox(width: 30, child: Center(child: Text(arabicDigits(fontSize.round()), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
                   _round('＋', () => setState(() => fontSize = (fontSize + 1).clamp(12, 40))),
                 ]),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: books.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => Scaffold(backgroundColor: AsfarPalette.bg, body: SafeArea(child: InterlinearScreen(code: bookCodes[bookIdx], chapter: chapter, onBack: () => Navigator.of(context).pop()))))),
+                child: Container(
+                  height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                  child: const Text('اللغة الأصلية', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                ),
               ),
             ]),
           ),

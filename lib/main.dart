@@ -109,7 +109,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'saved':
         return const SavedScreen();
       case 'compare':
-        return const CompareScreen();
+        return CompareScreen(onSendToAbd: () => go('ai'));
       case 'sunna':
         return SunnaScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'jewish':
