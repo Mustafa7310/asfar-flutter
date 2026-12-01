@@ -1,0 +1,160 @@
+import 'package:flutter/material.dart';
+import '../core/reminders.dart';
+import '../core/theme.dart';
+import '../data/qtafsir.g.dart';
+import '../data/qtafsir_repo.dart';
+import '../data/quran_repo.dart';
+import 'home.dart' show svgIcon;
+
+class QTafsirScreen extends StatefulWidget {
+  final VoidCallback onSourceBack;
+  const QTafsirScreen({super.key, required this.onSourceBack});
+  @override
+  State<QTafsirScreen> createState() => _QTafsirScreenState();
+}
+
+class _QTafsirScreenState extends State<QTafsirScreen> {
+  final repo = QTafsirRepo();
+  List<Surah> surahs = [];
+  String slug = 'ar-tafsir-ibn-kathir';
+  int s = 1, a = 1;
+  String text = '';
+  String? note, error;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      if (surahs.isEmpty) surahs = await QuranRepo().surahs();
+      if (a > surahs[s - 1].ayahCount) a = 1;
+      final r = await repo.ayah(slug, s, a);
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        text = r.$1.isEmpty ? 'لا يوجد تعليق على هذه الآية في هذا الكتاب.' : r.$1;
+        note = r.$3 ? 'هذا التعليق مشترك مع الآية ${arabicDigits(r.$2)} (المصدر يجمع عدة آيات في تعليق واحد).' : null;
+      });
+      Reminders.setLastReading('تفسير ${surahs[s - 1].name} ${arabicDigits(a)}');
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { loading = false; error = 'تعذر تحميل التفسير. تحقق من الاتصال ثم أعد المحاولة.'; });
+    }
+  }
+
+  Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
+        context: context,
+        backgroundColor: AsfarPalette.card,
+        isScrollControlled: true,
+        builder: (c) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
+            child: ListView(shrinkWrap: true, children: [
+              for (final i in items) ListTile(title: Text(i.$1, style: const TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _field(String t, VoidCallback f, {double? w}) => GestureDetector(
+        onTap: f,
+        child: Container(
+          width: w, height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+          child: Row(children: [
+            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+            const Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
+          ]),
+        ),
+      );
+
+  Widget _nav(String t, VoidCallback? f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          height: 40, alignment: Alignment.center,
+          decoration: BoxDecoration(color: f == null ? AsfarPalette.card : AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: f == null ? AsfarPalette.muted : AsfarPalette.text)),
+        ),
+      );
+
+  void _step(int d) {
+    var ns = s, na = a + d;
+    if (na < 1) { if (ns == 1) return; ns--; na = surahs[ns - 1].ayahCount; }
+    else if (na > surahs[ns - 1].ayahCount) { if (ns == 114) return; ns++; na = 1; }
+    s = ns; a = na;
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final book = qTafsirBooks.firstWhere((b) => b.$1 == slug);
+    final cur = surahs.isEmpty ? null : surahs[s - 1];
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+      SizedBox(
+        height: 36,
+        child: Row(children: [
+          GestureDetector(
+            onTap: widget.onSourceBack,
+            child: Container(
+              width: 135, height: 36,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                const SizedBox(width: 8),
+                svgIcon('back', AsfarPalette.text, 16),
+              ]),
+            ),
+          ),
+          const Text('تفاسير القرآن الكريم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+        child: Column(children: [
+          _field('${book.$2} · ${book.$3}', () async {
+            final v = await _sheet<String>([for (final b in qTafsirBooks) ('${b.$2} · ${b.$3}', b.$1)]);
+            if (v != null) { slug = v; _load(); }
+          }),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: _field(cur == null ? '' : '${arabicDigits(cur.number)}. ${cur.name}', () async {
+              if (surahs.isEmpty) return;
+              final v = await _sheet<int>([for (final x in surahs) ('${arabicDigits(x.number)}. ${x.name}', x.number)]);
+              if (v != null) { s = v; a = 1; _load(); }
+            })),
+            const SizedBox(width: 10),
+            _field('آية ${arabicDigits(a)}', () async {
+              if (cur == null) return;
+              final v = await _sheet<int>([for (var k = 1; k <= cur.ayahCount; k++) ('آية ${arabicDigits(k)}', k)]);
+              if (v != null) { a = v; _load(); }
+            }, w: 120),
+          ]),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (loading) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
+          if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
+          if (!loading && error == null) Text(text, style: const TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text)),
+          if (note != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(note!, style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(child: _nav('الآية السابقة', surahs.isEmpty || (s == 1 && a == 1) ? null : () => _step(-1))),
+        const SizedBox(width: 6),
+        Expanded(child: _nav('الآية التالية', surahs.isEmpty || (s == 114 && a == surahs[113].ayahCount) ? null : () => _step(1))),
+      ]),
+    ]);
+  }
+}

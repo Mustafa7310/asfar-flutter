@@ -11,6 +11,7 @@ import 'screens/compare.dart';
 import 'screens/library.dart';
 import 'screens/notes.dart';
 import 'screens/sunna.dart';
+import 'screens/qtafsir.dart';
 import 'core/reminders.dart';
 import 'screens/downloads.dart';
 
@@ -67,7 +68,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   static const _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني 2.2',
-    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات',
+    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات',
   };
 
   void go(String p) => setState(() => page = p);
@@ -77,7 +78,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'home':
         return HomeScreen(onOpen: go);
       case 'read':
-        return ReadHub(onOpen: (id) { if (const {'quran', 'bible', 'sunna'}.contains(id)) go(id); });
+        return ReadHub(onOpen: (id) { if (const {'quran', 'bible', 'sunna', 'tafsir_quran'}.contains(id)) go(id); });
       case 'downloads':
         return const DownloadsScreen();
       case 'quran':
@@ -92,6 +93,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return const CompareScreen();
       case 'sunna':
         return SunnaScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
+      case 'tafsir_quran':
+        return QTafsirScreen(onSourceBack: () => go('read'));
       case 'bible':
         return BibleScreen(onSourceBack: () => go('read'));
       default:
@@ -108,10 +111,10 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       body: Column(children: [
         home
             ? const AsfarHeader()
-            : ScreenHeader(title: _titles[page] ?? '', onBack: () => go(const {'quran', 'bible', 'sunna'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer()),
+            : ScreenHeader(title: _titles[page] ?? '', onBack: () => go(const {'quran', 'bible', 'sunna', 'tafsir_quran'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer()),
         Expanded(child: body()),
       ]),
-      bottomNavigationBar: (home || page == 'ai') ? null : AsfarBottomBar(current: const {'quran', 'bible', 'sunna'}.contains(page) ? 'read' : page, onTap: go),
+      bottomNavigationBar: (home || page == 'ai') ? null : AsfarBottomBar(current: const {'quran', 'bible', 'sunna', 'tafsir_quran'}.contains(page) ? 'read' : page, onTap: go),
     );
   }
 }
