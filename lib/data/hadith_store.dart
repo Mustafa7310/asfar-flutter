@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'downloader.dart';
 
@@ -45,6 +47,20 @@ class HadithStore {
     final dir = await getApplicationSupportDirectory();
     final raw = await File('${dir.path}/downloads/${file(b)}').readAsString();
     return compute(_parse, raw);
+  }
+
+  static final _mem = <String, List<Hadith>>{};
+
+  /// The page's online reading (0.11.0): a book opened without downloading is fetched,
+  /// SHA-256 checked against the pinned digest, and kept in memory only.
+  static Future<List<Hadith>> loadOnline(HadithBook b) async {
+    final hit = _mem[b.id];
+    if (hit != null) return hit;
+    final r = await http.get(Uri.parse('${hadithBase}ara-${b.id}.min.json')).timeout(const Duration(seconds: 60));
+    if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
+    if (sha256.convert(r.bodyBytes).toString() != b.sha) throw Exception('فشل فحص السلامة (sha256)');
+    final l = await compute(_parse, utf8.decode(r.bodyBytes));
+    return _mem[b.id] = l;
   }
 }
 

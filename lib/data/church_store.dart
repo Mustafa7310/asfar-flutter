@@ -120,15 +120,31 @@ class ChurchStore {
     await tmp.rename(f.path);
   }
 
+  /// Fetches and converts an edition's parts without saving them: the page's online reading
+  /// (0.11.0 churchOnlineLoad), same fetch + SHA-256 checks + conversion as [save].
+  static Future<List<ChPart>> fetchParts(ChEdition e, {void Function(double)? onProgress}) async {
+    final raw = await _fetchRawParts(e, onProgress: onProgress);
+    final titles = {for (final p in e.parts) p.$1: p.$2};
+    return [
+      for (final p in raw)
+        ChPart('${p['id']}', titles['${p['id']}'] ?? '${p['id']}', [for (final x in p['p'] as List) ChPara.fromJson(x)]),
+    ];
+  }
+
   /// Saves an edition: bundled ones are copied from assets (no network); the rest are fetched,
   /// checked against the pinned SHA-256 of every source file, then converted to paragraphs.
   static Future<void> save(ChEdition e, {void Function(double)? onProgress}) async {
+    final parts = await _fetchRawParts(e, onProgress: onProgress);
+    await _write(e, parts);
+    onProgress?.call(1);
+  }
+
+  static Future<List<Map<String, dynamic>>> _fetchRawParts(ChEdition e, {void Function(double)? onProgress}) async {
     if (e.packed != null) {
       final d = await rootBundle.load('assets/church/p${e.packed}.json.gz');
       final parts = await compute(_unpack, d.buffer.asUint8List());
       onProgress?.call(1);
-      await _write(e, parts);
-      return;
+      return parts;
     }
     final j = e.j;
     final kind = e.kind;
@@ -156,9 +172,8 @@ class ChurchStore {
         client.close();
       }
       final parts = await compute(_recipe, {'recipe': rd.buffer.asUint8List(), 'texts': texts});
-      await _write(e, parts);
       onProgress?.call(1);
-      return;
+      return parts;
     }
     // group the card's inputs by source file so each file is fetched and parsed once
     final byUrl = <String, Map<String, dynamic>>{};
@@ -198,8 +213,7 @@ class ChurchStore {
     }
     final want = {for (final p in e.parts) p.$1};
     if (want.isNotEmpty && !want.every((id) => parts.any((p) => p['id'] == id))) throw Exception('missing part');
-    await _write(e, parts);
-    onProgress?.call(1);
+    return parts;
   }
 }
 

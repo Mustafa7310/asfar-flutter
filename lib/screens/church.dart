@@ -113,8 +113,9 @@ class _ChurchScreenState extends State<ChurchScreen> {
     if (open != null) {
       return ChurchReader(key: ValueKey(open!.id), edition: open!, hooks: widget.hooks, onBack: () => setState(() => open = null));
     }
-    final items = cat == null ? <ChEdition>[] : (cat!.items.where((e) => saved.contains(e.id) && _match(e, q, lang)).toList()..sort(_cmp));
-    final langs = {for (final e in cat?.items ?? <ChEdition>[]) if (saved.contains(e.id)) e.lang};
+    // 0.11.0 parity: every catalogue work opens here; unsaved ones are fetched online (kept in memory only).
+    final items = cat == null ? <ChEdition>[] : (cat!.items.where((e) => _match(e, q, lang)).toList()..sort(_cmp));
+    final langs = {for (final e in cat?.items ?? <ChEdition>[]) e.lang};
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       SizedBox(
         height: 36,
@@ -137,28 +138,7 @@ class _ChurchScreenState extends State<ChurchScreen> {
       const SizedBox(height: 14),
       if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
       if (cat == null && error == null) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
-      if (cat != null && saved.isEmpty)
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: _card(),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('لا توجد أعمال محفوظة بعد', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            const SizedBox(height: 8),
-            const Text('احفظ الأعمال التي تريد قراءتها من التنزيلات ← التقليد الكنسي. بعد الحفظ تُقرأ بدون اتصال.', style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.muted)),
-            const SizedBox(height: 14),
-            GestureDetector(
-              onTap: widget.onDownloads,
-              child: Container(
-                height: 40, padding: const EdgeInsets.symmetric(horizontal: 20),
-                decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
-                child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('فتح التنزيلات', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-                ]),
-              ),
-            ),
-          ]),
-        ),
-      if (cat != null && saved.isNotEmpty) ...[
+      if (cat != null) ...[
         _search('ابحث في العنوان أو المؤلف', (v) => setState(() { q = v.trim(); shown = 30; })),
         const SizedBox(height: 10),
         SizedBox(
@@ -182,6 +162,7 @@ class _ChurchScreenState extends State<ChurchScreen> {
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   _tag(chLangNames[e.lang] ?? e.lang, c: _kPurple),
                   _tag(chSourceNames[e.source] ?? e.source),
+                  if (!saved.contains(e.id)) _tag('عبر الإنترنت'),
                 ]),
               ]),
             ),
@@ -213,6 +194,8 @@ class _ChurchReaderState extends State<ChurchReader> {
   int idx = 0;
   double fs = 16;
   bool loading = true;
+  bool online = false;
+  double prog = 0;
   String? error;
   final scroll = ScrollController();
 
@@ -231,7 +214,14 @@ class _ChurchReaderState extends State<ChurchReader> {
   Future<void> _load() async {
     try {
       final p = await SharedPreferences.getInstance();
-      final ps = await ChurchStore.read(widget.edition);
+      final isSaved = (await ChurchStore.saved()).contains(widget.edition.id);
+      // Not saved: fetch online into memory, like the page (0.11.0).
+      if (!isSaved && mounted) setState(() => online = true);
+      final ps = isSaved
+          ? await ChurchStore.read(widget.edition)
+          : await ChurchStore.fetchParts(widget.edition, onProgress: (f) {
+              if (mounted) setState(() => prog = f);
+            });
       if (!mounted) return;
       setState(() {
         parts = ps;
@@ -241,7 +231,10 @@ class _ChurchReaderState extends State<ChurchReader> {
       });
       Reminders.setLastReading('التقليد الكنسي: ${widget.edition.title}');
     } catch (_) {
-      if (mounted) setState(() { loading = false; error = 'تعذر فتح هذا العمل. احذفه من التنزيلات ثم نزّله مرة أخرى.'; });
+      if (mounted) setState(() {
+        loading = false;
+        error = online ? 'تعذر الجلب عبر الإنترنت. تحقق من الاتصال، أو نزّل العمل من التنزيلات ← التقليد الكنسي.' : 'تعذر فتح هذا العمل. احذفه من التنزيلات ثم نزّله مرة أخرى.';
+      });
     }
   }
 
@@ -375,7 +368,19 @@ class _ChurchReaderState extends State<ChurchReader> {
         ]),
       ),
       const SizedBox(height: 14),
-      if (loading) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
+      if (loading)
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.all(30),
+            child: Column(children: [
+              const CircularProgressIndicator(color: AsfarPalette.accent),
+              if (online) ...[
+                const SizedBox(height: 12),
+                Text('جارٍ الجلب عبر الإنترنت ${arabicDigits((prog * 100).round())}٪', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+              ],
+            ]),
+          ),
+        ),
       if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
       if (part != null)
         Container(

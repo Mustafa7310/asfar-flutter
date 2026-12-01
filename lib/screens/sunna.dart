@@ -27,19 +27,26 @@ class _SunnaScreenState extends State<SunnaScreen> {
     _init();
   }
 
+  String? error;
+
   Future<void> _init() async {
     final h = <HadithBook>[];
     for (final b in hadithBooks) { if (await HadithStore.has(b)) h.add(b); }
     have = h;
-    if (h.isNotEmpty) { await _open(h.first); } else { setState(() => loading = false); }
+    // 0.11.0 parity: every book opens here; one not downloaded is fetched online (memory only).
+    await _open(hadithBooks.first);
   }
 
   Future<void> _open(HadithBook b) async {
-    setState(() { loading = true; cur = b; page = 0; q = ''; });
-    final l = await HadithStore.load(b);
-    if (!mounted) return;
-    setState(() { all = l; loading = false; });
-    Reminders.setLastReading(b.name);
+    setState(() { loading = true; cur = b; page = 0; q = ''; error = null; });
+    try {
+      final l = await HadithStore.has(b) ? await HadithStore.load(b) : await HadithStore.loadOnline(b);
+      if (!mounted) return;
+      setState(() { all = l; loading = false; });
+      Reminders.setLastReading(b.name);
+    } catch (_) {
+      if (mounted) setState(() { all = []; loading = false; error = 'تعذر الجلب عبر الإنترنت. تحقق من الاتصال، أو نزّل الكتاب من التنزيلات ← السنة النبوية.'; });
+    }
   }
 
   @override
@@ -68,32 +75,17 @@ class _SunnaScreenState extends State<SunnaScreen> {
         ]),
       ),
       const SizedBox(height: 14),
-      if (!loading && have.isEmpty)
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-          child: Column(children: [
-            const Text('لا توجد كتب محفوظة. نزّل الكتب من التنزيلات ← السنة النبوية.', style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.muted)),
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: widget.onDownloads,
-              child: Container(height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
-                  decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
-                  child: const Text('فتح التنزيلات', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white))),
-            ),
-          ]),
-        )
-      else ...[
+      ...[
         SizedBox(
           height: 36,
           child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final b in have)
+            for (final b in hadithBooks)
               GestureDetector(
                 onTap: () => _open(b),
                 child: Container(
                   margin: const EdgeInsetsDirectional.only(end: 8), padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
                   decoration: BoxDecoration(color: cur == b ? AsfarPalette.text : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text(b.name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: cur == b ? AsfarPalette.bg : AsfarPalette.text)),
+                  child: Text(have.contains(b) ? b.name : '${b.name} · عبر الإنترنت', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: cur == b ? AsfarPalette.bg : AsfarPalette.text)),
                 ),
               ),
           ]),
@@ -114,7 +106,8 @@ class _SunnaScreenState extends State<SunnaScreen> {
         ),
         const SizedBox(height: 12),
         if (loading) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
-        if (!loading) Text('${arabicDigits(list.length)} حديث', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+        if (error != null) Text(error!, style: const TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
+        if (!loading && error == null) Text('${arabicDigits(list.length)} حديث', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
         const SizedBox(height: 8),
         for (final h in shown)
           Container(
