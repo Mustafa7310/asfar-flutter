@@ -5,6 +5,7 @@ import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
 import '../data/btafsir.g.dart';
+import '../data/btafsir_html.dart';
 import '../data/btafsir_parse.dart';
 import '../data/btafsir_repo.dart';
 import '../data/quran_repo.dart' show arabicDigits;
@@ -14,7 +15,7 @@ String _num(String s) => s.split('').map((c) => RegExp(r'\d').hasMatch(c) ? arab
 
 String _bytesLabel(int b) => b < 1048576 ? '${arabicDigits((b / 1024).round())} ك.ب' : '${_num((b / 1048576).toStringAsFixed(1))} م.ب';
 
-final _supported = [for (final b in btafsirBooks) if (b.supported) b];
+final _supported = btafsirBooks;
 
 /// Bible tafsir reader: pick a commentary, a book and a chapter; the text comes from the device when downloaded, else live.
 class BTafsirScreen extends StatefulWidget {
@@ -32,6 +33,9 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
   String book = 'MAT';
   int ch = 1;
   BChapter? data;
+  List<HItem> items = [];
+  String introHtml = '';
+  Map<String, int> chapCount = {};
   bool loading = true, offline = false;
   String? error;
   double fs = 16;
@@ -58,13 +62,16 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
   Future<void> _loadBooks({bool keepPos = false}) async {
     setState(() { loading = true; error = null; });
     try {
-      final b = await repo.books(com.id);
       if (names.isEmpty) {
         try {
           final bb = await BibleRepo().books('arb_gna');
           names = {for (final x in bb) x.id.toUpperCase(): x.name};
+          chapCount = {for (final x in bb) x.id.toUpperCase(): x.chapters};
         } catch (_) {}
       }
+      final b = isHtmlItem(com.id)
+          ? [for (final c in canonBooks) BBook(c, 1, chapCount[c] ?? 1, '')]
+          : await repo.books(com.id);
       if (b.isEmpty) throw Exception('empty');
       books = b;
       if (!keepPos || !b.any((x) => x.code == book)) {
@@ -83,10 +90,20 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
   Future<void> _load() async {
     setState(() { loading = true; error = null; });
     try {
-      offline = await BTafsirRepo.has(com.id);
-      final d = await repo.chapter(com.id, book, ch);
-      if (!mounted) return;
-      setState(() { data = d; loading = false; });
+      offline = isBundled(com.id) || await BTafsirRepo.has(com.id);
+      if (isHtmlItem(com.id)) {
+        final hb = await repo.htmlBook(com.id, book);
+        if (!mounted) return;
+        setState(() {
+          items = hb?.chapters[ch] ?? [];
+          introHtml = ch == 1 ? (hb?.intro ?? '') : '';
+          loading = false;
+        });
+      } else {
+        final d = await repo.chapter(com.id, book, ch);
+        if (!mounted) return;
+        setState(() { data = d; loading = false; });
+      }
       final p = await SharedPreferences.getInstance();
       await p.setString('asfar_btafsir_pos', '${com.id}|$book|$ch');
       Reminders.setLastReading('${com.nameAr} · ${_name(book)} ${arabicDigits(ch)}');
@@ -213,7 +230,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
       ),
       const SizedBox(height: 10),
       Row(children: [
-        Text(offline ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من المصدر', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        Text(isBundled(com.id) ? 'مضمّن في التطبيق' : offline ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من المصدر', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         const Spacer(),
         _sizeBtn('أ−', () => _setFs(fs - 1)),
         const SizedBox(width: 6),
@@ -239,7 +256,20 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (loading) Center(child: Padding(padding: const EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
           if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
-          if (!loading && error == null && d != null) ...[
+          if (!loading && error == null && isHtmlItem(com.id)) ...[
+            if (introHtml.isNotEmpty) ..._html(introHtml, ltr, muted: true),
+            if (items.isEmpty && introHtml.isEmpty) const Text('لا يوجد تعليق على هذا الفصل في هذا التفسير.', style: TextStyle(color: AsfarPalette.muted)),
+            for (final it in items)
+              Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(it.fromV == it.toV && it.fromCh == it.toCh ? 'آية ${arabicDigits(it.fromV)}' : 'الآيات ${arabicDigits(it.fromV)}–${arabicDigits(it.toV)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
+                  if (it.title.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(it.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
+                  const SizedBox(height: 4),
+                  ..._html(it.html, ltr),
+                ]),
+              ),
+          ] else if (!loading && error == null && d != null) ...[
             if (d.intro.isNotEmpty) _text(d.intro, ltr, muted: true),
             if (d.verses.isEmpty && d.intro.isEmpty) const Text('لا يوجد تعليق على هذا الفصل في هذا التفسير.', style: TextStyle(color: AsfarPalette.muted)),
             for (final e in d.verses.entries)
@@ -270,6 +300,26 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
     return 'المصدر: HelloAO (Free Use Bible API) · ${com.nameAr}$who · اللغة: ${btafsirLangNames[com.lang] ?? com.lang}';
   }
 
+  List<Widget> _html(String html, bool ltr, {bool muted = false}) => [
+        for (final p in htmlParagraphs(html))
+          Directionality(
+            textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: Text.rich(
+                  TextSpan(children: [
+                    for (final r in p)
+                      TextSpan(text: r.text, style: TextStyle(fontWeight: r.bold ? FontWeight.w800 : null, fontStyle: r.italic ? FontStyle.italic : null)),
+                  ]),
+                  style: TextStyle(fontSize: fs, height: 1.85, color: muted ? AsfarPalette.muted : AsfarPalette.text),
+                ),
+              ),
+            ),
+          ),
+      ];
+
   Widget _text(String t, bool ltr, {bool muted = false}) => Directionality(
         textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
         child: SizedBox(
@@ -299,6 +349,7 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
   void initState() {
     super.initState();
     for (final b in _supported) {
+      if (isBundled(b.id)) continue;
       BTafsirRepo.has(b.id).then((h) async {
         if (!h) return;
         final n = await BTafsirRepo.savedBytes(b.id);
@@ -309,7 +360,7 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
 
   Future<void> _estimateGroup(String school) async {
     for (final b in _supported.where((x) => x.school == school)) {
-      if (have.containsKey(b.id) || estimate.containsKey(b.id) || estimating.contains(b.id)) continue;
+      if (isBundled(b.id) || have.containsKey(b.id) || estimate.containsKey(b.id) || estimating.contains(b.id)) continue;
       estimating.add(b.id);
       final e = await repo.estimate(b.id);
       estimating.remove(b.id);
@@ -324,7 +375,8 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
     await Notify.init();
     var last = -1;
     try {
-      await repo.download(b.id, onProgress: (p) {
+      final run = isHtmlItem(b.id) ? repo.downloadHtml : repo.download;
+      await run(b.id, onProgress: (p) {
         final f = p.total == 0 ? 0.0 : p.done / p.total;
         if (mounted) setState(() => progress[b.id] = f);
         final pct = (f * 100).round();
@@ -364,7 +416,7 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             _chip('${arabicDigits(all.length)} تفسير', AsfarPalette.muted, AsfarPalette.inset),
-            _chip('تم تنزيلها: ${arabicDigits(have.length)}', AsfarPalette.accent, AsfarPalette.accent.withValues(alpha: .12)),
+            _chip('تم تنزيلها: ${arabicDigits(have.length + _supported.where((b) => isBundled(b.id)).length)}', AsfarPalette.accent, AsfarPalette.accent.withValues(alpha: .12)),
           ]),
           const SizedBox(height: 10),
           const Text('كل تفسير يُنزَّل كاملًا (كل الفصول) ليُقرأ دون اتصال. يمكن أيضًا القراءة مباشرة بدون تنزيل.',
@@ -414,7 +466,9 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
       if (b.note.isNotEmpty) b.note,
     ];
     String size;
-    if (p != null) {
+    if (isBundled(b.id)) {
+      size = 'مضمّن في ملف التطبيق · ≈${_bytesLabel(htmlEstimates[b.id] ?? 0)}';
+    } else if (p != null) {
       size = est == null ? 'جارٍ التنزيل…' : 'نُزّل ${_bytesLabel((est * p).round())} · المتبقي ${_bytesLabel((est * (1 - p)).round())}';
     } else if (have.containsKey(b.id)) {
       size = 'الحجم ${_bytesLabel(have[b.id]!)}';
@@ -436,8 +490,8 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
         if (b.attribution.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(b.attribution, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted))),
         const SizedBox(height: 12),
         if (failed.contains(b.id)) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
-        if (!b.supported)
-          const Text('غير متاح في التطبيق حاليًا', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))
+        if (isBundled(b.id))
+          Text('متاح للقراءة دون تنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))
         else if (p != null)
           Row(children: [
             Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: p, minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),

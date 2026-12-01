@@ -2,7 +2,7 @@
 class BTafsirBook {
   final String id, source, nameAr, author, school, lang, note, attribution;
   const BTafsirBook(this.id, this.source, this.nameAr, this.author, this.school, this.lang, this.note, this.attribution);
-  bool get supported => source == 'helloao';
+  bool get supported => true;
 }
 
 const btafsirSchools = <String, String>{

@@ -1,13 +1,25 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'btafsir_html.dart';
 import 'btafsir_parse.dart';
 
 const _upstream = 'https://bible.helloao.org/api';
 const _mirror = 'https://mustafa7310.github.io/asfar-content/api';
+
+/// Aquifer repos (CC BY-SA 4.0) behind the three Arabic HTML-item commentaries.
+const aquiferRepos = {'biblica-arb': 'BiblicaStudyNotes', 'aquifer-osn-arb': 'AquiferOpenStudyNotes', 'uw-tn-arb': 'UWTranslationNotes'};
+
+/// Page estimates: SWORD ones ship inside the app, Aquifer ones are 66 files from GitHub.
+const htmlEstimates = {'quoting-passages': 183000, 'glossa-ordinaria': 6600000, 'biblica-arb': 2621440, 'aquifer-osn-arb': 31457280, 'uw-tn-arb': 120586240};
+
+bool isBundled(String id) => id == 'quoting-passages' || id == 'glossa-ordinaria';
+bool isHtmlItem(String id) => isBundled(id) || aquiferRepos.containsKey(id);
 
 class BProgress {
   final int done, total;
@@ -105,6 +117,7 @@ class BTafsirRepo {
   Future<int?> estimate(String id) async {
     final c = _est[id];
     if (c != null) return c;
+    if (htmlEstimates.containsKey(id)) return htmlEstimates[id];
     try {
       final bs = await books(id);
       if (bs.isEmpty) return null;
@@ -126,6 +139,78 @@ class BTafsirRepo {
     } catch (_) {
       return null;
     }
+  }
+
+
+  // ---- HTML-item commentaries (SWORD bundled in the app, Aquifer from GitHub) ----
+
+  static final _htmlBooks = <String, HBook?>{};
+  static final _swordAsset = <String, Map<String, dynamic>>{};
+
+  static String _nn(String code) => (canonBooks.indexOf(code) + 1).toString().padLeft(2, '0');
+
+  Future<String?> _htmlRaw(String id, String code) async {
+    final nn = _nn(code);
+    if (isBundled(id)) {
+      final m = _swordAsset[id] ??= jsonDecode(await rootBundle.loadString('assets/commentary/$id.json')) as Map<String, dynamic>;
+      final e = m[nn];
+      if (e == null) return null;
+      final raw = gzip.decode(base64Decode('${e['gz']}'));
+      if (sha256.convert(raw).toString() != '${e['sha256']}') throw Exception('بصمة بيانات التفسير غير مطابقة.');
+      return utf8.decode(raw);
+    }
+    final dir = await _dir(id);
+    final f = File('${dir.path}/$nn.json');
+    if (await f.exists()) return await f.readAsString();
+    final url = 'https://raw.githubusercontent.com/BibleAquifer/${aquiferRepos[id]}/main/arb/json/$nn.content.json';
+    final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 40));
+    if (r.statusCode == 404) return null;
+    if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
+    return utf8.decode(r.bodyBytes);
+  }
+
+  /// One book of an HTML-item commentary, or null when the commentary has nothing for it.
+  Future<HBook?> htmlBook(String id, String code) async {
+    final key = '$id|$code';
+    if (_htmlBooks.containsKey(key)) return _htmlBooks[key];
+    final raw = await _htmlRaw(id, code);
+    final b = raw == null ? null : parseHtmlBook(jsonDecode(raw) as List<dynamic>, canonBooks.indexOf(code) + 1);
+    return _htmlBooks[key] = b;
+  }
+
+  /// Aquifer download: the 66 book files, one after the other (a missing file is stored as empty).
+  Future<void> downloadHtml(String id, {void Function(BProgress p)? onProgress}) async {
+    _cancel[id] = false;
+    final dir = await _dir(id);
+    var bytes = 0;
+    for (var i = 0; i < canonBooks.length; i++) {
+      if (_cancel[id] == true) throw Exception('stopped');
+      final nn = _nn(canonBooks[i]);
+      final f = File('${dir.path}/$nn.json');
+      if (!await f.exists()) {
+        Object? last;
+        String? raw;
+        var ok = false;
+        for (var a = 0; a < 3 && !ok; a++) {
+          try {
+            final url = 'https://raw.githubusercontent.com/BibleAquifer/${aquiferRepos[id]}/main/arb/json/$nn.content.json';
+            final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 90));
+            if (r.statusCode == 404) { raw = '[]'; ok = true; }
+            else if (r.statusCode == 200) { raw = utf8.decode(r.bodyBytes); ok = true; }
+            else { throw Exception('HTTP ${r.statusCode}'); }
+          } catch (e) {
+            last = e;
+            await Future.delayed(Duration(seconds: 2 * (a + 1)));
+          }
+        }
+        if (!ok) throw last ?? Exception('network');
+        await f.writeAsString(raw!);
+      }
+      bytes += await f.length();
+      onProgress?.call(BProgress(i + 1, canonBooks.length));
+    }
+    await File('${dir.path}/.done').writeAsString('$bytes');
+    _htmlBooks.removeWhere((k, _) => k.startsWith('$id|'));
   }
 
   static void stop(String id) => _cancel[id] = true;
@@ -179,6 +264,7 @@ class BTafsirRepo {
     final dir = Directory('${d.path}/downloads/btafsir_$id');
     if (await dir.exists()) await dir.delete(recursive: true);
     _chapters.removeWhere((k, _) => k.startsWith('$id/'));
+    _htmlBooks.removeWhere((k, _) => k.startsWith('$id|'));
     final p = await SharedPreferences.getInstance();
     await p.remove('asfar_btafsir_$id');
   }

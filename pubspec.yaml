@@ -28,6 +28,8 @@ flutter:
   assets:
     - assets/icons/
     - assets/church/
+    - assets/commentary/quoting-passages.json
+    - assets/commentary/glossa-ordinaria.json
   fonts:
     - family: AsfarMessiri
       fonts:
