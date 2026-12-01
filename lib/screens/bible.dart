@@ -1,5 +1,7 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../core/nav_target.dart';
+import '../core/verse_marks.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
@@ -22,6 +24,7 @@ class _BibleScreenState extends State<BibleScreen> {
   int bookIdx = 0;
   int chapter = 1;
   Map<int, String> verses = {};
+  Map<String, String> highlights = {};
   bool loading = true;
   String? error;
   double fontSize = 17;
@@ -31,6 +34,12 @@ class _BibleScreenState extends State<BibleScreen> {
     super.initState();
     if (NavTarget.bibleBook != null) { bookIdx = NavTarget.bibleBook! - 1; chapter = NavTarget.bibleChapter ?? 1; NavTarget.clear(); }
     _load();
+    _loadMarks();
+  }
+
+  Future<void> _loadMarks() async {
+    final h = await VerseMarks.highlights();
+    if (mounted) setState(() => highlights = h);
   }
 
   Future<void> _load() async {
@@ -42,6 +51,7 @@ class _BibleScreenState extends State<BibleScreen> {
       final v = await repo.verses(ver, bookIdx, books[bookIdx].id, chapter);
       if (!mounted) return;
       setState(() { verses = v; loading = false; if (v.isEmpty) error = 'لا يوجد نص لهذا الإصحاح في هذه الترجمة.'; });
+      _loadMarks();
       Reminders.setLastReading('${books[bookIdx].name} ${arabicDigits(chapter)}');
     } catch (_) {
       if (!mounted) return;
@@ -194,13 +204,37 @@ class _BibleScreenState extends State<BibleScreen> {
               textDirection: dir,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 for (final e in verses.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text.rich(TextSpan(children: [
-                      TextSpan(text: '${ver.rtl ? arabicDigits(e.key) : e.key} ', style: TextStyle(fontSize: fontSize * .7, color: AsfarPalette.accent, fontWeight: FontWeight.w700)),
-                      TextSpan(text: e.value, style: TextStyle(fontSize: fontSize, height: 1.9, color: AsfarPalette.text)),
-                    ])),
-                  ),
+                  Builder(builder: (context) {
+                    final noteKey = '${ver.api}|${bookIdx + 1}|$chapter|${e.key}';
+                    final hi = highlights[noteKey];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: GestureDetector(
+                        onLongPress: () => VerseMarks.showActions(
+                          context, noteKey, '${books.isEmpty ? '' : books[bookIdx].name} $chapter : ${e.key}',
+                          onChanged: _loadMarks,
+                        ),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: hi != null ? VerseMarks.colors[hi] : null,
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 2),
+                          child: Text.rich(TextSpan(children: [
+                            TextSpan(
+                              text: '${ver.rtl ? arabicDigits(e.key) : e.key} ',
+                              style: TextStyle(fontSize: fontSize * .7, color: AsfarPalette.accent, fontWeight: FontWeight.w700),
+                              recognizer: TapGestureRecognizer()..onTap = () => VerseMarks.showActions(
+                                context, noteKey, '${books.isEmpty ? '' : books[bookIdx].name} $chapter : ${e.key}',
+                                onChanged: _loadMarks,
+                              ),
+                            ),
+                            TextSpan(text: e.value, style: TextStyle(fontSize: fontSize, height: 1.9, color: AsfarPalette.text)),
+                          ])),
+                        ),
+                      ),
+                    );
+                  }),
               ]),
             ),
           const SizedBox(height: 16),

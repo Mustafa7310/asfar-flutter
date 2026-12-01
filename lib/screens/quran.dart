@@ -1,6 +1,8 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../core/nav_target.dart';
 import '../core/reminders.dart';
+import '../core/verse_marks.dart';
 import '../core/theme.dart';
 import '../data/quran_repo.dart';
 import '../data/riwaya_store.dart';
@@ -26,12 +28,19 @@ class _QuranScreenState extends State<QuranScreen> {
   List<RiwayaSurah> rSurahs = [];
   String rFamily = 'AsfarHafs';
   bool loading = true;
+  Map<String, String> highlights = {};
 
   @override
   void initState() {
     super.initState();
     final t = NavTarget.quranSurah; NavTarget.clear();
     _load(t ?? 1);
+    _loadMarks();
+  }
+
+  Future<void> _loadMarks() async {
+    final h = await VerseMarks.highlights();
+    if (mounted) setState(() => highlights = h);
   }
 
   Future<void> _load(int n) async {
@@ -117,10 +126,18 @@ class _QuranScreenState extends State<QuranScreen> {
     for (var i = 0; i < ayahs.length; i++) {
       var t = ayahs[i];
       if (hideTashkeel) t = stripTashkeel(t);
-      spans.add(TextSpan(text: '$t ', style: TextStyle(fontFamily: rFamily, fontSize: fontSize, height: 53 / 22, color: AsfarPalette.text)));
+      final noteKey = 'quran|$surah|${riwaya?.key ?? 0}|${i + 1}';
+      final hi = highlights[noteKey];
+      final refLabel = 'سورة ${riwaya != null ? rSurahs[surah - 1].name : (surahs.isEmpty ? '' : surahs[surah - 1].name)} : ${i + 1}';
+      spans.add(TextSpan(
+          text: '$t ',
+          style: TextStyle(
+              fontFamily: rFamily, fontSize: fontSize, height: 53 / 22, color: AsfarPalette.text,
+              backgroundColor: hi != null ? VerseMarks.colors[hi] : null)));
       spans.add(TextSpan(
           text: '﴿${arabicDigits(i + 1)}﴾ ',
-          style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: fontSize * .78, height: 53 / 22 * 22 / (fontSize * .78), color: AsfarPalette.accent)));
+          style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: fontSize * .78, height: 53 / 22 * 22 / (fontSize * .78), color: AsfarPalette.accent),
+          recognizer: TapGestureRecognizer()..onTap = () => VerseMarks.showActions(context, noteKey, refLabel, onChanged: _loadMarks)));
     }
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       SizedBox(
