@@ -5,6 +5,7 @@ import '../core/account_sync.dart';
 import '../core/personal.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
+import 'notebook.dart';
 
 Widget _btn(String t, VoidCallback f, {bool accent = false, double h = 40}) => GestureDetector(
       onTap: f,
@@ -156,6 +157,7 @@ class _NotesScreenState extends State<NotesScreen> {
             GestureDetector(onTap: () { notes.remove(n); _save(); }, child: const Icon(Icons.close, size: 18, color: AsfarPalette.muted)),
           ]),
         ),
+      const NotebookSection(),
     ]);
   }
 }
