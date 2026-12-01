@@ -8,6 +8,8 @@ import 'package:asfar/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
   testWidgets('home render for parity check', (tester) async {
     tester.view.physicalSize = const Size(824, 1830); // 412x915 css px at 2x
     tester.view.devicePixelRatio = 2;
