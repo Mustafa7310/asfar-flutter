@@ -27,6 +27,7 @@ import 'core/reminders.dart';
 import 'screens/downloads.dart';
 import 'core/account_sync.dart';
 import 'core/personal.dart';
+import 'data/refs.dart';
 import 'data/sync_client.dart';
 import 'screens/account.dart';
 import 'screens/guide.dart';
@@ -67,6 +68,36 @@ class _AsfarAppState extends State<AsfarApp> {
   }
 }
 
+void _headerSearchImpl(BuildContext context, String text, String scope, bool topic, void Function(String page) go) {
+  final r = parseRef(text);
+  if (r == null) {
+    showDialog(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('البحث', style: TextStyle(color: AsfarPalette.text)),
+        content: Text('البحث النصي الكامل غير متاح في التطبيق بعد. اكتب إحالة مثل «تكوين 1:1» أو «ق 2:255» للانتقال إليها.', style: TextStyle(color: AsfarPalette.muted, height: 1.7)),
+        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('حسناً'))],
+      ),
+    );
+    return;
+  }
+  switch (r.c) {
+    case 'bible':
+      NavTarget.compareBook = r.b - 1;
+      NavTarget.compareChapter = r.ch;
+      NavTarget.compareVerse = r.v1;
+      go('compare');
+    case 'quran':
+      NavTarget.quranSurah = r.s;
+      go('quran');
+    case 'hadith':
+      go('sunna');
+    default:
+      go('compare');
+  }
+}
+
 class HomePage extends StatefulWidget {
    HomePage({super.key});
   @override
@@ -74,6 +105,8 @@ class HomePage extends StatefulWidget {
 }
 
 class HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  void _onHeaderSearch(String text, String scope, bool topic) => _headerSearchImpl(context, text, scope, topic, go);
+
   AsfarSync? _sync;
 
   @override
@@ -183,7 +216,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account', 'guide', 'sources'}.contains(id)) go(id); }),
       body: Stack(children: [Column(children: [
         home
-            ? const AsfarHeader()
+            ? AsfarHeader(onSearch: _onHeaderSearch, onLogo: () => _key.currentState?.openEndDrawer())
             : page == 'ai'
             ? const SizedBox.shrink()
             : ValueListenableBuilder<bool>(

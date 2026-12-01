@@ -4,5 +4,8 @@ class NavTarget {
   static int? bibleChapter;
   static int? quranSurah;
   static int? downloadsTab;
-  static void clear() { bibleBook = bibleChapter = quranSurah = downloadsTab = null; }
+  static int? compareBook; // 0-based index into BibleRepo books
+  static int? compareChapter;
+  static int? compareVerse; // 0 = all
+  static void clear() { bibleBook = bibleChapter = quranSurah = downloadsTab = compareBook = compareChapter = compareVerse = null; }
 }

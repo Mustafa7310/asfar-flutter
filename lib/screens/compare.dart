@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/account_sync.dart';
+import '../core/nav_target.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
@@ -288,6 +289,13 @@ class CompareScreenState extends State<CompareScreen> {
   @override
   void initState() {
     super.initState();
+    final cb = NavTarget.compareBook;
+    if (cb != null) {
+      bookIdx = cb;
+      chapter = NavTarget.compareChapter ?? 1;
+      verse = NavTarget.compareVerse ?? 0;
+      NavTarget.compareBook = NavTarget.compareChapter = NavTarget.compareVerse = null;
+    }
     _load();
     Future(() async {
       try {
