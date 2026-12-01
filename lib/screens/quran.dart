@@ -1,4 +1,6 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import '../core/nav_target.dart';
 import '../core/reminders.dart';
@@ -66,6 +68,121 @@ class _QuranScreenState extends State<QuranScreen> {
   String rFamily = 'AsfarQuranUnicode';
   bool loading = true;
   Map<String, String> highlights = {};
+  bool pickingRiwaya = false, lingCheck = false, focus = false;
+  static const _fsKey = 'asfar_compare_font_size_v1'; // shared with the comparison page, range 12-32 like the web
+
+  Future<void> _loadFont() async {
+    final v = (await SharedPreferences.getInstance()).getString(_fsKey);
+    final n = v == null ? null : double.tryParse(v);
+    if (n != null && mounted) setState(() => fontSize = n.clamp(12, 32).toDouble());
+  }
+
+  Future<void> _setFont(double v) async {
+    setState(() => fontSize = v.clamp(12, 32).toDouble());
+    (await SharedPreferences.getInstance()).setString(_fsKey, fontSize.round().toString());
+  }
+
+  Future<void> _pickSurah() async {
+    if (surahs.isEmpty) return;
+    final n = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .7),
+          child: ListView(shrinkWrap: true, children: [
+            for (final x in surahs)
+              ListTile(
+                selected: x.number == surah,
+                title: Text('${arabicDigits(x.number)}. ${x.name} (${arabicDigits(x.ayahCount)})', style: TextStyle(color: x.number == surah ? AsfarPalette.accent : AsfarPalette.text, fontSize: 14, fontWeight: FontWeight.w600)),
+                onTap: () => Navigator.pop(c, x.number),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (n != null && n != surah) _load(n);
+  }
+
+  Future<void> _verseSheet(String key, String refLabel, String ayahText, int n) async {
+    final hi = await VerseMarks.highlights();
+    final notes = await VerseMarks.notes();
+    final ctl = TextEditingController(text: notes[key] ?? '');
+    var saved = (notes[key] ?? '').isNotEmpty;
+    String? color = hi[key];
+    if (!mounted) return;
+    final sName = riwaya != null ? rSurahs[surah - 1].name : (surahs.isEmpty ? '' : surahs[surah - 1].name);
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(builder: (c, set) {
+        Widget ib(IconData i, VoidCallback f, {bool accent = false}) => GestureDetector(
+              onTap: f,
+              child: Container(width: 36, height: 36, margin: const EdgeInsetsDirectional.only(end: 6),
+                  decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, shape: BoxShape.circle),
+                  child: Icon(i, size: 18, color: accent ? Colors.white : AsfarPalette.text)),
+            );
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(14),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Text('الآية ${arabicDigits(n)}', style:  TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                  const Spacer(),
+                  ib(Icons.close, () => Navigator.pop(c)),
+                ]),
+                Text('القرآن الكريم · $sName:$n', style:  TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                 Text('النص القرآني', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: ctl, maxLines: 4,
+                  style:  TextStyle(color: AsfarPalette.text, fontSize: 14),
+                  decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع...'),
+                  onChanged: (_) => set(() => saved = false),
+                ),
+                if (saved)  Padding(padding: EdgeInsets.only(top: 6), child: Text('محفوظ', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+                const SizedBox(height: 10),
+                Row(children: [
+                  for (final name in const ['yellow', 'green', 'blue', 'red'])
+                    GestureDetector(
+                      onTap: () async {
+                        color = color == name ? null : name;
+                        await VerseMarks.setHighlight(key, color);
+                        set(() {});
+                        _loadMarks();
+                      },
+                      child: Container(
+                        width: 32, height: 32, margin: const EdgeInsetsDirectional.only(end: 6),
+                        decoration: BoxDecoration(color: VerseMarks.colors[name], shape: BoxShape.circle, border: Border.all(color: color == name ? AsfarPalette.accent : AsfarPalette.border, width: color == name ? 2 : 1)),
+                      ),
+                    ),
+                  const Spacer(),
+                  ib(Icons.save_outlined, () async {
+                    await VerseMarks.setNote(key, ctl.text);
+                    set(() => saved = ctl.text.trim().isNotEmpty);
+                  }, accent: true),
+                  ib(Icons.delete_outline, () async {
+                    ctl.clear();
+                    await VerseMarks.setNote(key, null);
+                    set(() => saved = false);
+                  }),
+                ]),
+                const SizedBox(height: 10),
+                Row(children: [
+                  ib(Icons.copy, () => Clipboard.setData(ClipboardData(text: '$ayahText ﴿${arabicDigits(n)}﴾\n$refLabel'))),
+                ]),
+              ]),
+            ),
+          ),
+        );
+      }),
+    );
+    ctl.dispose();
+  }
 
   @override
   void initState() {
@@ -73,6 +190,7 @@ class _QuranScreenState extends State<QuranScreen> {
     final t = NavTarget.quranSurah; NavTarget.clear();
     _load(t ?? 1);
     _loadMarks();
+    _loadFont();
   }
 
   Future<void> _loadMarks() async {
@@ -102,21 +220,8 @@ class _QuranScreenState extends State<QuranScreen> {
     }
   }
 
-  Future<void> _pickRiwaya() async {
-    final have = riwayat;
-    if (!mounted) return;
-    final choice = await showModalBottomSheet<Object>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      builder: (c) => SafeArea(
-        child: ListView(shrinkWrap: true, children: [
-          ListTile(title: Text('حفص عن عاصم', style: TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, 'hafs')),
-          for (final r in have)
-            ListTile(title: Text('${r.name} عن ${r.qari}', style: TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, r)),
-        ]),
-      ),
-    );
-    if (choice == null) return;
+  Future<void> _choose(Object choice) async {
+    setState(() => pickingRiwaya = false);
     if (choice == 'hafs') {
       setState(() { riwaya = null; rFamily = 'AsfarQuranUnicode'; });
     } else {
@@ -136,13 +241,26 @@ class _QuranScreenState extends State<QuranScreen> {
     _load(surah);
   }
 
+  Widget _riwayaItem(String t, bool sel, VoidCallback f) => GestureDetector(
+        onTap: f,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: 38, margin: const EdgeInsets.only(bottom: 0), padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(color: sel ? AsfarPalette.accent.withOpacity(.14) : null, borderRadius: BorderRadius.circular(12)),
+          child: Row(children: [
+            Expanded(child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? AsfarPalette.accent : AsfarPalette.text))),
+            if (sel)  Icon(Icons.check, size: 18, color: AsfarPalette.accent),
+          ]),
+        ),
+      );
+
   Widget _pill(String t, {VoidCallback? onTap, double? w}) => GestureDetector(
         onTap: onTap,
         child: Container(
           width: w, height: 36, alignment: Alignment.center,
           padding: EdgeInsets.zero,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+          child: Text(t, style:  TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
         ),
       );
 
@@ -150,8 +268,8 @@ class _QuranScreenState extends State<QuranScreen> {
         onTap: f,
         child: Container(
           width: 32, height: 32, alignment: Alignment.center,
-          decoration: BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
-          child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          decoration:  BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
+          child: Text(t, style:  TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         ),
       );
 
@@ -172,11 +290,12 @@ class _QuranScreenState extends State<QuranScreen> {
       spans.add(TextSpan(
           text: '﴿${arabicDigits(i + 1)}﴾',
           style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: fontSize * .78, height: 2.4 / .78, color: AsfarPalette.accent),
-          recognizer: TapGestureRecognizer()..onTap = () => VerseMarks.showActions(context, noteKey, refLabel, onChanged: _loadMarks)));
+          recognizer: TapGestureRecognizer()..onTap = () => _verseSheet(noteKey, refLabel, t, i + 1)));
       spans.add(const WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: SizedBox(width: 3.76)));
       spans.add(TextSpan(text: ' ', style: base));
     }
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+    return Stack(children: [
+    ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       SizedBox(
         height: 36,
         child: Row(children: [
@@ -186,72 +305,88 @@ class _QuranScreenState extends State<QuranScreen> {
               width: 135, height: 36,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                const SizedBox(width: 8),
+                 Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                 SizedBox(width: 8),
                 svgIcon('back', AsfarPalette.text, 16),
               ]),
             ),
           ),
-          Text('القرآن الكريم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
+           Text('القرآن الكريم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
       ),
-      const SizedBox(height: 14),
+       SizedBox(height: 14),
       Container(
         height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x28FAFAFA))),
+        padding:  EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color:  Color(0x28FAFAFA))),
         child: GestureDetector(
-          onTap: _pickRiwaya,
+          onTap: () => setState(() => pickingRiwaya = !pickingRiwaya),
           behavior: HitTestBehavior.opaque,
           child: Row(children: [
-            Text('الرواية: ${riwaya?.name ?? 'حفص'}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-            const Spacer(),
-            AsfarGlyph('down', size: 14, stroke: 2.4, color: Color(0xFF8A909A)),
+            Text('الرواية: ${riwaya?.name ?? 'حفص'}', style:  TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+             Spacer(),
+             AsfarGlyph('down', size: 14, stroke: 2.4, color: Color(0xFF8A909A)),
           ]),
         ),
       ),
-      Container(
+      if (pickingRiwaya)
+        Container(
+          padding:  EdgeInsets.all(6),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+          child: Column(children: [
+            _riwayaItem('حفص عن عاصم (المدمجة)', riwaya == null, () => _choose('hafs')),
+            for (final r in riwayat) _riwayaItem('${r.name} عن ${r.qari} (عبر الإنترنت)', riwaya?.key == r.key, () => _choose(r)),
+          ]),
+        ),
+      if (!focus) Container(
         height: 140,
-        padding: const EdgeInsets.all(14),
+        padding:  EdgeInsets.all(14),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(children: [
           SizedBox(
             height: 44,
             child: Row(children: [
-              Container(
-                width: 102, height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
+              GestureDetector(onTap: _pickSurah, child: Container(
+                width: 102, height: 44, padding:  EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
                   Expanded(child: Text(cur == null ? '' : '${arabicDigits(cur.number)}. ${cur.name} (${arabicDigits(cur.ayahCount)})', maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+                      style:  TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
                   AsfarGlyph('down', size: 14, stroke: 2.4, color: Color(0xFF8A909A)),
                 ]),
-              ),
+              )),
               const SizedBox(width: 11),
               _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', w: 122, onTap: () => setState(() => hideTashkeel = !hideTashkeel)),
-              const SizedBox(width: 11),
-              _pill('فحص لغوي', w: 102),
+               SizedBox(width: 11),
+              GestureDetector(
+                onTap: () => setState(() => lingCheck = !lingCheck),
+                child: Container(
+                  width: 102, height: 36, alignment: Alignment.center,
+                  decoration: BoxDecoration(color: lingCheck ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                  child: Text(lingCheck ? 'إيقاف الفحص' : 'فحص لغوي', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: lingCheck ? Colors.white : AsfarPalette.text)),
+                ),
+              ),
             ]),
           ),
-          const SizedBox(height: 19),
+           SizedBox(height: 19),
           SizedBox(
             height: 40,
             child: Row(children: [
               Container(
-                width: 177, height: 38, padding: const EdgeInsets.symmetric(horizontal: 6),
+                width: 177, height: 38, padding:  EdgeInsets.symmetric(horizontal: 6),
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                 child: Row(children: [
-                  const SizedBox(width: 6),
-                  Text('حجم الخط', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
-                  const Spacer(),
-                  _round('−', () => setState(() => fontSize = (fontSize - 1).clamp(14, 48))),
-                  SizedBox(width: 30, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
-                  _round('＋', () => setState(() => fontSize = (fontSize + 1).clamp(14, 48))),
+                   SizedBox(width: 6),
+                   Text('حجم الخط', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                   Spacer(),
+                  _round('−', () => _setFont(fontSize - 1)),
+                  SizedBox(width: 30, child: Center(child: Text(arabicDigits(fontSize.round()), style:  TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
+                  _round('＋', () => _setFont(fontSize + 1)),
                 ]),
               ),
-              const Spacer(),
+               Spacer(),
               GestureDetector(
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _QuranFocus(spans: spans))),
+                onTap: () => setState(() => focus = true),
                 child: Container(width: 40, height: 40, alignment: Alignment.center,
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                     child: AsfarGlyph('focus', size: 21, stroke: 1.8)),
@@ -263,19 +398,33 @@ class _QuranScreenState extends State<QuranScreen> {
       const SizedBox(height: 20),
       Container(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: lingCheck ? AsfarPalette.accent : AsfarPalette.border, style: BorderStyle.solid)),
         child: Column(children: [
-          if (loading) Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: AsfarPalette.accent)),
-          if (error != null) Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
+          if (loading)  Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: AsfarPalette.accent)),
+          if (error != null) Padding(padding: const EdgeInsets.all(24), child: Text(error!, style:  TextStyle(color: AsfarPalette.muted))),
           if (!loading && error == null) Text.rich(TextSpan(children: spans), textAlign: TextAlign.justify),
-          const SizedBox(height: 20),
-          Row(children: [
+          if (!focus) const SizedBox(height: 20),
+          if (!focus) Row(children: [
             Expanded(child: _navBtn('السورة السابقة', surah > 1 ? () => _load(surah - 1) : null, prev: true)),
             const SizedBox(width: 6),
             Expanded(child: _navBtn('السورة التالية', surah < 114 ? () => _load(surah + 1) : null)),
           ]),
         ]),
       ),
+    ]),
+    if (focus)
+      Positioned(top: 12, left: 12, child: GestureDetector(
+        onTap: () => setState(() => focus = false),
+        child: Container(width: 133, height: 34, alignment: Alignment.center,
+            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+            child:  Text('إنهاء وضع التركيز', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+      )),
+    if (lingCheck)
+      Positioned(left: 14, right: 14, bottom: 14, child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+        child:  Text('انقر كلمة لفحصها. التمييز وتحديد الفقرات يتوقفان مؤقتًا حتى إيقاف الفحص.', style: TextStyle(fontSize: 13, color: AsfarPalette.text, height: 1.5)),
+      )),
     ]);
   }
 
@@ -292,36 +441,4 @@ class _QuranScreenState extends State<QuranScreen> {
       ),
     );
   }
-}
-
-/// Focus mode (page: body.asfar39-focus): only the text card, with an exit button at the top corner.
-class _QuranFocus extends StatelessWidget {
-  final List<InlineSpan> spans;
-  const _QuranFocus({required this.spans});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AsfarPalette.bg,
-        body: SafeArea(
-          child: Stack(children: [
-            ListView(padding: const EdgeInsets.fromLTRB(16, 20, 16, 20), children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-                decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-                child: Text.rich(TextSpan(children: spans), textAlign: TextAlign.justify),
-              ),
-            ]),
-            Positioned(
-              top: 12, left: 12,
-              child: GestureDetector(
-                onTap: () => Navigator.of(context).pop(),
-                child: Container(
-                  height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
-                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text('إنهاء وضع التركيز', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                ),
-              ),
-            ),
-          ]),
-        ),
-      );
 }
