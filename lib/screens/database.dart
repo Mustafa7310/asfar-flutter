@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
+import '../data/sync_client.dart';
 import '../data/web_backup.dart';
 import 'pc_widgets.dart' show PcField, pcSheet;
 
@@ -19,7 +21,8 @@ bool _isCache(String k) => _cachePrefixes.any(k.startsWith);
 bool _isSecret(String k) => _secretHints.any(k.toLowerCase().contains);
 
 class DatabaseScreen extends StatefulWidget {
-  const DatabaseScreen({super.key});
+  final AsfarSync? sync;
+  const DatabaseScreen({super.key, this.sync});
   @override
   State<DatabaseScreen> createState() => _DatabaseScreenState();
 }
@@ -28,14 +31,55 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   String mode = 'merge'; // 'replace' | 'merge'
   String status = '';
   bool busy = false;
+  SyncState? syncState;
+  StreamSubscription<SyncState>? _sub;
   final link = TextEditingController();
   final pasted = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    final s = widget.sync;
+    if (s != null) {
+      syncState = s.state;
+      _sub = s.states.listen((st) { if (mounted) setState(() => syncState = st); });
+    }
+  }
+
+  @override
   void dispose() {
+    _sub?.cancel();
     link.dispose();
     pasted.dispose();
     super.dispose();
+  }
+
+  Future<void> _syncNow() async {
+    final s = widget.sync;
+    if (s == null) return;
+    setState(() => busy = true);
+    try { await s.syncNow(); } finally { if (mounted) setState(() => busy = false); }
+  }
+
+  Future<void> _resolveSync() async {
+    final s = widget.sync;
+    if (s == null) return;
+    final r = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: const Text('حل تعارض المزامنة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        content: const Text('عُدّل نفس العنصر على جهازين. اختر النسخة التي تُعتمد عند التعارض. بقية البيانات تُدمج دون فقد.', style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.text)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('احتفظ بما على هذا الجهاز')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('اعتمد نسخة الحساب')),
+        ],
+      ),
+    );
+    if (r != null) {
+      setState(() => busy = true);
+      try { await s.resolveConflicts(preferRemote: r); } finally { if (mounted) setState(() => busy = false); }
+    }
   }
 
   void _say(String s) { if (mounted) setState(() => status = s); }
@@ -246,7 +290,18 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         const SizedBox(height: 6),
         const Text('تلقائية بعد تسجيل الدخول، وتشمل الملاحظات والتظليل والإعدادات والصورة، دون التنزيلات ومفاتيح API. تشفير على جهازك؛ حد المزامنة ١ ميجابايت للبيانات المشفرة. لا توجد رسوم، وقد تتوقف عند استهلاك الحصة المجانية.', style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
         const SizedBox(height: 6),
-        const Text('سجّل الدخول لمزامنة بياناتك الشخصية.', style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
+        Text(
+          syncState?.message ?? 'سجّل الدخول لمزامنة بياناتك الشخصية.',
+          style: TextStyle(fontSize: 12.5, height: 1.7, color: syncState?.phase == SyncPhase.error ? Colors.red.shade400 : AsfarPalette.muted),
+        ),
+        if (widget.sync != null) ...[
+          const SizedBox(height: 10),
+          _Btn('مزامنة الآن / إعادة المحاولة', AsfarPalette.inset, AsfarPalette.text, busy || !(widget.sync!.signedIn) ? null : _syncNow, full: true),
+          if (syncState?.phase == SyncPhase.conflicts) ...[
+            const SizedBox(height: 10),
+            _Btn('حل تعارض المزامنة', AsfarPalette.inset, AsfarPalette.text, busy ? null : _resolveSync, full: true),
+          ],
+        ],
         if (status.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(status, style: TextStyle(fontSize: 12.5, height: 1.7, color: acc)),

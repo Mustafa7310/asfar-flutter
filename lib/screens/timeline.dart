@@ -19,14 +19,22 @@ class _TimelineViewState extends State<TimelineView> {
   bool map = false;
   int sel = -1;
 
-  Widget _seg(String t, bool on, VoidCallback f) => Expanded(
-        child: GestureDetector(
-          onTap: f,
-          child: Container(
-            height: 40, alignment: Alignment.center,
-            decoration: BoxDecoration(color: on ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-            child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? Colors.white : AsfarPalette.text)),
-          ),
+  // The page's single header row: رجوع, title, the two view buttons, المفاهيم (0.8.8 p89-row).
+  Widget _hdrBtn(String t, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+          child: Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        ),
+      );
+
+  Widget _segBtn(String t, bool on, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
+          decoration: BoxDecoration(color: on ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+          child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? Colors.white : AsfarPalette.text)),
         ),
       );
 
@@ -39,9 +47,13 @@ class _TimelineViewState extends State<TimelineView> {
   Widget build(BuildContext context) {
     final d = ParallelsData.instance;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
-      PcTitle('الخط الزمني والخريطة', back: 'المفاهيم', onBack: widget.onConcepts),
-      const SizedBox(height: 12),
-      Row(children: [_seg('الخط الزمني', !map, () => setState(() => map = false)), const SizedBox(width: 8), _seg('الخريطة', map, () => setState(() => map = true))]),
+      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        _hdrBtn('رجوع', widget.onClose),
+        const Text('الخط الزمني والخريطة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        _segBtn('الخط الزمني', !map, () => setState(() => map = false)),
+        _segBtn('الخريطة', map, () => setState(() => map = true)),
+        _hdrBtn('المفاهيم', widget.onConcepts),
+      ]),
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),

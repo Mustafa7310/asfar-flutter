@@ -102,7 +102,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   static const _titles = {
-    'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني 2.2', 'database': 'قاعدة البيانات',
+    'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني', 'database': 'قاعدة البيانات',
     'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الحساب والمزامنة', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
   };
 
@@ -146,7 +146,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'concepts':
         return ConceptsScreen(openTopic: subId, onOpenRef: openRef, onOpenParallel: (id) { subId = id; go('parallels'); }, onOpenNotes: (t) => go('notes'));
       case 'database':
-        return const DatabaseScreen();
+        return DatabaseScreen(sync: _sync);
       case 'ai':
         return SafeArea(bottom: false, child: AbdScreen(onBack: () => go('home')));
       case 'tafsir_quran':
