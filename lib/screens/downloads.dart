@@ -16,6 +16,7 @@ import '../data/riwayat.g.dart';
 import 'analysis.dart';
 import 'church.dart';
 import 'dl_qtafsir.dart';
+import 'qiraat_table.dart';
 import 'dl_translations.dart';
 import 'jewish.dart';
 import 'btafsir.dart';
@@ -298,6 +299,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
         ]),
       ),
+      const QiraatDownloadCard(),
       for (final g in groups.entries) ...[
         Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: Text(g.key, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
         for (final r in g.value) _card(r),
