@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'quran_repo.dart';
 import 'bible_repo.dart';
+import 'bolls_repo.dart';
 import 'hadith_store.dart';
 import 'parallels_data.g.dart';
 
@@ -18,8 +19,11 @@ const corpusNames = {
   'hadith': 'الحديث الشريف',
 };
 
-/// Bible version used for parallels and concepts. The lead can point this at the app's current reading version.
-String parallelsBibleApi = 'arb_gna';
+/// Bible version used for parallels and concepts. 'SVD' (the page's default, via bolls.life) or any other bolls id
+/// (KJV...) works, and so does a HelloAO id such as 'arb_gna' (it contains '_'). The lead can set this from the app's reading version.
+String parallelsBibleApi = 'SVD';
+
+const _bollsNames = {'SVD': 'فاندايك (SVD)', 'KJV': 'King James Version (KJV)'};
 
 class Ref {
   final String c; // bible | quran | sefaria | hadith | external
@@ -245,13 +249,14 @@ Future<RefText> loadRefText(Ref it) async {
 
 Future<RefText> _loadRaw(Ref it) async {
   if (it.c == 'bible') {
-    final map = await BibleRepo().chapter(parallelsBibleApi, _usfm[it.b - 1], it.ch);
+    final helloao = parallelsBibleApi.contains('_');
+    final map = helloao ? await BibleRepo().chapter(parallelsBibleApi, _usfm[it.b - 1], it.ch) : await BollsRepo().chapter(parallelsBibleApi, it.b, it.ch);
     final from = it.v1 == 0 ? 1 : it.v1;
     final to = it.v1 == 0 ? (map.keys.isEmpty ? 0 : map.keys.reduce((a, b) => a > b ? a : b)) : (it.v2 == 0 ? it.v1 : it.v2);
     final lines = [for (var v = from; v <= to; v++) if (map[v] != null) RefLine(v, map[v]!)];
     if (lines.isEmpty) throw RefLoadError('النص غير متاح في الترجمة الحالية.');
     final v = bibleVersions.where((x) => x.api == parallelsBibleApi);
-    return RefText(lines, v.isEmpty ? parallelsBibleApi : v.first.shortName);
+    return RefText(lines, v.isNotEmpty ? v.first.shortName : (_bollsNames[parallelsBibleApi] ?? parallelsBibleApi));
   }
   if (it.c == 'quran') {
     final ay = await QuranRepo().ayahs(it.s);
