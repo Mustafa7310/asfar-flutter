@@ -113,20 +113,101 @@ class CompareScreenState extends State<CompareScreen> {
     final style = TextStyle(fontSize: fontSize, height: 1.75, color: AsfarPalette.text);
     final refId = refByLang[_lang(v.api)];
     final refText = (showDifferences && refId != null && refId != v.api && selected.contains(refId)) ? (data[refId] ?? const {})[n] : null;
-    if (refText == null) return Text(shown, style: style);
+    if (refText == null) {
+      final hl = highlights['${v.api}|$bookIdx|$chapter|$n'] ?? const <int, String>{};
+      final ws = shown.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      if (highlightMode) {
+        return Wrap(spacing: 4, runSpacing: 2, children: [
+          for (var k = 0; k < ws.length; k++)
+            GestureDetector(
+              onTap: () => _toggleHl(v, n, k),
+              child: Container(color: hlColors[hl[k]]?.withValues(alpha: .45), child: Text(ws[k], style: style)),
+            ),
+        ]);
+      }
+      if (hl.isEmpty) return Text(shown, style: style);
+      return Text.rich(TextSpan(children: [
+        for (var k = 0; k < ws.length; k++) ...[
+          if (k > 0) TextSpan(text: ' ', style: style),
+          TextSpan(text: ws[k], style: hlColors[hl[k]] != null ? style.copyWith(backgroundColor: hlColors[hl[k]]!.withValues(alpha: .45)) : style),
+        ],
+      ]));
+    }
     final words = diffWords(hideTashkeel ? stripTashkeel(refText) : refText, shown, _lang(v.api) == 'ar');
     const diffBg = Color(0x2EFF6B00), diffFg = Color(0xFFFFB380);
+    final hl = highlights['${v.api}|$bookIdx|$chapter|$n'] ?? const <int, String>{};
+    Color? bg(int k) {
+      final c = hlColors[hl[k]];
+      return c != null ? c.withValues(alpha: .45) : null;
+    }
+    if (highlightMode) {
+      return Wrap(spacing: 4, runSpacing: 2, children: [
+        for (var k = 0; k < words.length; k++)
+          GestureDetector(
+            onTap: () => _toggleHl(v, n, k),
+            child: Container(
+              color: bg(k) ?? (words[k].$2 ? diffBg : null),
+              child: Text(words[k].$1, style: style.copyWith(color: bg(k) == null && words[k].$2 ? diffFg : style.color)),
+            ),
+          ),
+      ]);
+    }
     return Text.rich(TextSpan(children: [
       for (var k = 0; k < words.length; k++) ...[
         if (k > 0) TextSpan(text: ' ', style: style),
-        words[k].$2
-            ? TextSpan(text: words[k].$1, style: style.copyWith(backgroundColor: diffBg, color: diffFg))
-            : TextSpan(text: words[k].$1, style: style),
+        bg(k) != null
+            ? TextSpan(text: words[k].$1, style: style.copyWith(backgroundColor: bg(k)))
+            : words[k].$2
+                ? TextSpan(text: words[k].$1, style: style.copyWith(backgroundColor: diffBg, color: diffFg))
+                : TextSpan(text: words[k].$1, style: style),
       ],
     ]));
   }
   double fontSize = 19;
   String? error;
+  // ☷ ترتيب: manual version order (the page's compareReorderMode + data-move-ver buttons)
+  bool reorderMode = false;
+  List<String> order = [];
+  // تمييز: manual word highlights (the page's btn-compare-highlight + 4-color picker)
+  bool highlightMode = false;
+  String highlightColor = 'yellow';
+  Map<String, Map<int, String>> highlights = {}; // "api|bookIdx|chapter|verse" -> word index -> color
+  static const hlColors = {'yellow': Color(0xFFFACC15), 'red': Color(0xFFEF4444), 'green': Color(0xFF22C55E), 'blue': Color(0xFF3B82F6)};
+  static const hlNames = {'yellow': 'أصفر', 'red': 'أحمر', 'green': 'أخضر', 'blue': 'أزرق'};
+  // focus-shortcut39: hide chrome and keep only the comparison
+  static final focusMode = ValueNotifier<bool>(false);
+  bool focus = false;
+
+  List<BibleVersion> get _ordered {
+    final sel = bibleVersions.where((v) => selected.contains(v.api)).toList();
+    if (order.isEmpty) return sel;
+    final byApi = {for (final v in sel) v.api: v};
+    final out = [for (final a in order) if (byApi.containsKey(a)) byApi.remove(a)!];
+    out.addAll(byApi.values);
+    return out;
+  }
+
+  void _moveVersion(String api, int delta) {
+    final l = _ordered.map((v) => v.api).toList();
+    final i = l.indexOf(api);
+    final j = i + delta;
+    if (i < 0 || j < 0 || j >= l.length) return;
+    final t = l[i]; l[i] = l[j]; l[j] = t;
+    setState(() => order = l);
+    SharedPreferences.getInstance().then((p) => p.setString('asfar_compare_order_v1', jsonEncode(l)));
+  }
+
+  void _toggleHl(BibleVersion v, int n, int idx) {
+    final k = '${v.api}|$bookIdx|$chapter|$n';
+    final m = highlights.putIfAbsent(k, () => {});
+    setState(() { m.containsKey(idx) ? m.remove(idx) : m[idx] = highlightColor; });
+    SharedPreferences.getInstance().then((p) => p.setString('asfar_compare_hl_v1', jsonEncode(highlights.map((a, b) => MapEntry(a, b.map((x, y) => MapEntry('$x', y)))))));
+  }
+
+  void _setFocus(bool f) {
+    setState(() => focus = f);
+    focusMode.value = f;
+  }
   final data = <String, Map<int, String>>{};
 
   @override
@@ -137,6 +218,18 @@ class CompareScreenState extends State<CompareScreen> {
       try {
         final ids = await TranslationStore.downloadedIds();
         if (mounted) setState(() => downloaded = ids);
+      } catch (_) {}
+      try {
+        final p = await SharedPreferences.getInstance();
+        final o = jsonDecode(p.getString('asfar_compare_order_v1') ?? '[]');
+        final h = jsonDecode(p.getString('asfar_compare_hl_v1') ?? '{}') as Map;
+        final c = p.getString('asfar_highlight_color') ?? 'yellow';
+        if (!mounted) return;
+        setState(() {
+          if (o is List) order = [for (final x in o) '$x'];
+          highlightColor = hlColors.containsKey(c) ? c : 'yellow';
+          highlights = {for (final e in h.entries) e.key as String: {for (final x in (e.value as Map).entries) int.tryParse(x.key as String) ?? -1: x.value as String}..remove(-1)};
+        });
       } catch (_) {}
     });
   }
@@ -289,6 +382,12 @@ class CompareScreenState extends State<CompareScreen> {
     widget.onSendToAbd?.call();
   }
 
+  @override
+  void dispose() {
+    focusMode.value = false;
+    super.dispose();
+  }
+
   Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
         context: context,
         backgroundColor: AsfarPalette.card,
@@ -369,8 +468,9 @@ class CompareScreenState extends State<CompareScreen> {
     final book = books.isEmpty ? null : books[bookIdx];
     final maxVerse = data.values.fold<int>(0, (m, e) => e.keys.fold(m, (a, b) => b > a ? b : a));
     final nums = [for (var i = 1; i <= maxVerse; i++) if (verse == 0 || verse == i) i];
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
-      Container(
+    return Stack(children: [
+      ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+      if (!focus) Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(children: [
@@ -415,7 +515,30 @@ class CompareScreenState extends State<CompareScreen> {
             _round('−', () => setState(() => fontSize = (fontSize - 1).clamp(12, 40))),
             Text(arabicDigits(fontSize.round()), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             _round('＋', () => setState(() => fontSize = (fontSize + 1).clamp(12, 40))),
+            _pill('☷ ترتيب', () => setState(() => reorderMode = !reorderMode)),
+            _pill('تمييز', () => setState(() => highlightMode = !highlightMode)),
           ]),
+          if (highlightMode)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                for (final c in hlColors.entries)
+                  GestureDetector(
+                    onTap: () {
+                      setState(() => highlightColor = c.key);
+                      SharedPreferences.getInstance().then((p) => p.setString('asfar_highlight_color', c.key));
+                    },
+                    child: Container(
+                      width: 26, height: 26, margin: const EdgeInsets.symmetric(horizontal: 5),
+                      decoration: BoxDecoration(
+                        color: c.value,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: highlightColor == c.key ? AsfarPalette.text : Colors.transparent, width: 2),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
         ]),
       ),
       const SizedBox(height: 20),
@@ -462,7 +585,7 @@ class CompareScreenState extends State<CompareScreen> {
                 ]),
               ),
               Container(height: 1, color: AsfarPalette.border, margin: const EdgeInsets.only(bottom: 10)),
-              for (final v in bibleVersions.where((v) => selected.contains(v.api)))
+              for (final v in _ordered)
                 if ((data[v.api] ?? {})[n] != null)
                   Container(
                     width: double.infinity,
@@ -470,7 +593,13 @@ class CompareScreenState extends State<CompareScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 9, 16, 8),
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(v.name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                      Row(children: [
+                        Expanded(child: Text(v.name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
+                        if (reorderMode) ...[
+                          GestureDetector(onTap: () => _moveVersion(v.api, -1), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.arrow_upward, size: 15, color: AsfarPalette.muted))),
+                          GestureDetector(onTap: () => _moveVersion(v.api, 1), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.arrow_downward, size: 15, color: AsfarPalette.muted))),
+                        ],
+                      ]),
                       const SizedBox(height: 6),
                       Directionality(
                         textDirection: v.rtl ? TextDirection.rtl : TextDirection.ltr,
@@ -481,6 +610,19 @@ class CompareScreenState extends State<CompareScreen> {
             ]),
           ),
           ),
+    ]),
+      // focus-shortcut39: ثابت أسفل اليسار، يخفي كل شيء عدا المقارنة
+      Positioned(
+        left: 14, bottom: 34,
+        child: GestureDetector(
+          onTap: () => _setFocus(!focus),
+          child: Container(
+            width: 38, height: 38, alignment: Alignment.center,
+            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
+            child: Icon(focus ? Icons.fullscreen_exit : Icons.fullscreen, size: 18, color: AsfarPalette.text),
+          ),
+        ),
+      ),
     ]);
   }
 }

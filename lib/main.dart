@@ -172,13 +172,21 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ? const AsfarHeader()
             : page == 'ai'
             ? const SizedBox.shrink()
-            : ScreenHeader(title: _titles[page] ?? '', onBack: () => go(const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer()),
+            : ValueListenableBuilder<bool>(
+                valueListenable: CompareScreenState.focusMode,
+                builder: (_, f, __) => (f && page == 'compare')
+                    ? const SizedBox.shrink()
+                    : ScreenHeader(title: _titles[page] ?? '', onBack: () => go(const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer())),
         Expanded(child: body()),
       ]),
         // Abd bubble is off by default (the page ships it off); the bubbles piece will drive this setting.
         Positioned.fill(child: ValueListenableBuilder<bool>(valueListenable: Bubbles.abdOn, builder: (_, on, __) => AbdInAppBubble(onOpen: () => go('ai'), hidden: !on || page == 'ai'))),
       ]),
-      bottomNavigationBar: (home || page == 'ai') ? null : AsfarBottomBar(current: const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : page, onTap: go),
+      bottomNavigationBar: (home || page == 'ai')
+          ? null
+          : ValueListenableBuilder<bool>(
+              valueListenable: CompareScreenState.focusMode,
+              builder: (_, f, __) => (f && page == 'compare') ? const SizedBox.shrink() : AsfarBottomBar(current: const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : page, onTap: go)),
     );
   }
 }
