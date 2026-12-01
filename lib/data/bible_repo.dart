@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'bolls_repo.dart';
+import 'translation_store.dart';
 import 'beblia_repo.dart';
 
 class BibleVersion {
@@ -38,8 +39,14 @@ const bibleVersions = [
 
 class BibleRepo {
   /// Verses of one chapter for a version, from the right source (HelloAO, bolls.life or Beblia XML).
-  Future<Map<int, String>> verses(BibleVersion v, int bookIdx, String osis, int ch) =>
-      v.beblia != null ? BebliaRepo().chapter(v.beblia!, bookIdx + 1, ch) : v.bolls ? BollsRepo().chapter(v.api, bookIdx + 1, ch) : chapter(v.api, osis, ch);
+  /// A fully or partially downloaded translation (Downloads tab) is read from the device first.
+  Future<Map<int, String>> verses(BibleVersion v, int bookIdx, String osis, int ch) async {
+    for (final id in [v.api, 'HELLOAO_${v.api}']) {
+      final local = await TranslationStore.chapter(id, bookIdx + 1, ch);
+      if (local != null && local.isNotEmpty) return local;
+    }
+    return v.beblia != null ? BebliaRepo().chapter(v.beblia!, bookIdx + 1, ch) : v.bolls ? BollsRepo().chapter(v.api, bookIdx + 1, ch) : chapter(v.api, osis, ch);
+  }
 
   static const base = 'https://bible.helloao.org/api';
 

@@ -8,7 +8,8 @@ import 'package:path_provider/path_provider.dart';
 /// https://raw.githubusercontent.com/Beblia/Holy-Bible-XML-Format/master/<file>
 /// The XML (several MB) is cached on disk after the first fetch.
 class BebliaRepo {
-  static const _base = 'https://raw.githubusercontent.com/Beblia/Holy-Bible-XML-Format/master/';
+  static const base = 'https://raw.githubusercontent.com/Beblia/Holy-Bible-XML-Format/master/';
+  static const _base = base;
   static final _mem = <String, String>{};
 
   Future<String> _doc(String file) async {
@@ -32,6 +33,25 @@ class BebliaRepo {
       .replaceAll('&quot;', '"')
       .replaceAll('&apos;', "'")
       .replaceAll('&amp;', '&');
+
+  /// Whole-file parse: {bookNumber: {chapter: {verse: text}}}, for full-translation downloads.
+  static Map<int, Map<int, Map<int, String>>> parseAll(String doc) {
+    final out = <int, Map<int, Map<int, String>>>{};
+    for (final bm in RegExp(r'<BIBLEBOOK bnumber="(\d+)"[^>]*>([\s\S]*?)</BIBLEBOOK>').allMatches(doc)) {
+      final b = int.parse(bm.group(1)!);
+      final chs = <int, Map<int, String>>{};
+      for (final cm in RegExp(r'<CHAPTER cnumber="(\d+)"[^>]*>([\s\S]*?)</CHAPTER>').allMatches(bm.group(2)!)) {
+        final vs = <int, String>{};
+        for (final vm in RegExp(r'<VERSE vnumber="(\d+)"[^>]*>([\s\S]*?)</VERSE>').allMatches(cm.group(2)!)) {
+          final t = _unescape(vm.group(2)!.replaceAll(RegExp(r'<[^>]+>'), '')).replaceAll(RegExp(r'\s+'), ' ').trim();
+          if (t.isNotEmpty) vs[int.parse(vm.group(1)!)] = t;
+        }
+        if (vs.isNotEmpty) chs[int.parse(cm.group(1)!)] = vs;
+      }
+      if (chs.isNotEmpty) out[b] = chs;
+    }
+    return out;
+  }
 
   /// Verse number -> text for one chapter of one Beblia XML file. [bnumber] is 1..66.
   Future<Map<int, String>> chapter(String file, int bnumber, int ch) async {
