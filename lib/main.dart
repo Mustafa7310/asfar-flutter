@@ -11,6 +11,7 @@ import 'screens/compare.dart';
 import 'screens/library.dart';
 import 'screens/notes.dart';
 import 'screens/sunna.dart';
+import 'screens/abd.dart';
 import 'screens/qtafsir.dart';
 import 'core/reminders.dart';
 import 'screens/downloads.dart';
@@ -93,6 +94,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return const CompareScreen();
       case 'sunna':
         return SunnaScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
+      case 'ai':
+        return SafeArea(bottom: false, child: AbdScreen(onBack: () => go('home')));
       case 'tafsir_quran':
         return QTafsirScreen(onSourceBack: () => go('read'));
       case 'bible':
@@ -107,10 +110,12 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final home = page == 'home';
     return Scaffold(
       key: _key,
-      endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (const {'downloads', 'notes', 'saved', 'library', 'compare'}.contains(id)) go(id); }),
+      endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai'}.contains(id)) go(id); }),
       body: Column(children: [
         home
             ? const AsfarHeader()
+            : page == 'ai'
+            ? const SizedBox.shrink()
             : ScreenHeader(title: _titles[page] ?? '', onBack: () => go(const {'quran', 'bible', 'sunna', 'tafsir_quran'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer()),
         Expanded(child: body()),
       ]),
