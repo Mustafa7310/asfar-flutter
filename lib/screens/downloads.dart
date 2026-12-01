@@ -1,4 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import '../core/notify.dart';
 import '../core/theme.dart';
 import '../data/downloader.dart';
@@ -60,6 +67,51 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     } catch (e) {
       Notify.downloadFailed(nid, ntitle);
       if (mounted) setState(() { progress.remove(r.key); failed[r.key] = 'تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.'; });
+    }
+  }
+
+  /// The page's quranpedia path for Qunbul (0.11.0): one gzipped dump of all 114 surahs,
+  /// ayah-count verified, and the bundled font (same bytes the page embeds, SHA-256 checked).
+  Future<void> _getQunbul(Riwaya r) async {
+    const nid = 199;
+    const ntitle = 'رواية قنبل';
+    setState(() { progress[r.key] = 0; failed.remove(r.key); });
+    await Notify.init();
+    try {
+      final resp = await http.get(Uri.parse('https://quranpedia.net/dumps/mushafs-8.json.gz')).timeout(const Duration(seconds: 90));
+      if (resp.statusCode != 200) throw Exception('HTTP ${resp.statusCode}');
+      setState(() => progress[r.key] = .5);
+      final j = jsonDecode(utf8.decode(gzip.decode(resp.bodyBytes)));
+      final su = j['data']?['surahs'];
+      if (su is! List || su.length != 114) throw Exception('بنية الملف غير متوقعة، لم يُحفظ شيء');
+      var total = 0;
+      final surahs = <String, dynamic>{};
+      for (var i = 0; i < 114; i++) {
+        final s = su[i] as Map;
+        final ayahs = <String, dynamic>{};
+        for (final y in (s['ayahs'] as List)) {
+          ayahs['${y['number']}'] = {'words': [{'text': '${y['text']}'}]};
+          total++;
+        }
+        surahs['${i + 1}'] = {'name_ar': '${s['name']}'.replaceFirst('سورة ', ''), 'ayahs': ayahs};
+      }
+      if (total != r.ayat) throw Exception('عدد الآيات $total لا يطابق المتوقع ${r.ayat}، لم يُحفظ شيء');
+      final gz = gzip.encode(utf8.encode(jsonEncode({'surahs': surahs})));
+      final dir = await getApplicationSupportDirectory();
+      await File('${dir.path}/downloads/riwaya_qunbul.nested.json.gz').writeAsBytes(gz);
+      final fb = await rootBundle.load('assets/fonts/qunbul.ttf');
+      final fbytes = fb.buffer.asUint8List();
+      final h = await Sha256().hash(fbytes);
+      if (h.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join() != r.fontSha) throw Exception('فشل التحقق من بصمة الخط');
+      await File('${dir.path}/downloads/qunbul_font.ttf').writeAsBytes(fbytes);
+      Notify.downloadDone(nid, ntitle);
+      if (mounted) setState(() { progress.remove(r.key); done.add(r.key); });
+    } catch (e) {
+      Notify.downloadFailed(nid, ntitle);
+      if (mounted) {
+        final m = '$e';
+        setState(() { progress.remove(r.key); failed[r.key] = m.contains('بصمة') || m.contains('يطابق') || m.contains('بنية') ? m : 'تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.'; });
+      }
     }
   }
 

@@ -32,6 +32,7 @@ flutter:
     - assets/icons/
     - assets/church/
     - assets/commentary/quoting-passages.json
+    - assets/fonts/qunbul.ttf
     - assets/commentary/glossa-ordinaria.json
   fonts:
     - family: AsfarMessiri

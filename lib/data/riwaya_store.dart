@@ -31,7 +31,9 @@ class RiwayaStore {
     final fam = 'riwaya_${r.key}';
     if (_fonts.contains(fam)) return fam;
     final dir = await getApplicationSupportDirectory();
-    final bytes = await File('${dir.path}/downloads/${r.font}').readAsBytes();
+    // Qunbul has no font file on quran-ws; the page embeds it, the app bundles it and the download step copies it here.
+    final fname = r.font.isEmpty ? 'qunbul_font.ttf' : r.font;
+    final bytes = await File('${dir.path}/downloads/$fname').readAsBytes();
     final l = FontLoader(fam)..addFont(Future.value(ByteData.sublistView(bytes)));
     await l.load();
     _fonts.add(fam);
