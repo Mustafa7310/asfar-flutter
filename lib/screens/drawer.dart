@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/bubbles.dart';
 import '../core/theme.dart';
 import 'home.dart' show svgIcon;
 
@@ -78,8 +79,14 @@ class AsfarDrawer extends StatelessWidget {
               _ThemeSwitch(),
               _Row(const _Item('ai-prefs', 'dr_ai_prefs', 'إعدادات العبد العبراني'), () => onSelect('ai-prefs')),
               _Row(const _Item('tts', 'dr_tts', 'إعدادات الصوت'), () => onSelect('tts')),
-              _Row(const _Item('bubble', 'dr_bubble', 'فقاعة النوتة العائمة', 'تشغيل'), () => onSelect('bubble'), accent: true),
-              _Row(const _Item('aibubble', 'dr_aibubble', 'الفقاعة العائمة للعبد العبراني'), () => onSelect('aibubble')),
+              ValueListenableBuilder<bool>(
+                valueListenable: Bubbles.notebookOn,
+                builder: (_, on, __) => _Row(_Item('bubble', 'dr_bubble', 'فقاعة النوتة العائمة', on ? 'تشغيل' : 'إيقاف'), () => onSelect('bubble'), accent: on),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: Bubbles.abdOn,
+                builder: (_, on, __) => _Row(_Item('aibubble', 'dr_aibubble', 'الفقاعة العائمة للعبد العبراني', on ? 'تشغيل' : null), () => onSelect('aibubble'), accent: on),
+              ),
             ]),
           ),
         ]),

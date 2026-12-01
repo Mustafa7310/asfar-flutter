@@ -12,6 +12,7 @@ import 'screens/library.dart';
 import 'screens/notes.dart';
 import 'screens/sunna.dart';
 import 'screens/abd.dart';
+import 'core/bubbles.dart';
 import 'screens/database.dart';
 import 'screens/qtafsir.dart';
 import 'core/reminders.dart';
@@ -51,6 +52,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Reminders.markOpened();
+    Bubbles.init(onOpenNotebook: () => go('notes'), onOpenAbd: () => go('ai'));
   }
 
   @override
@@ -62,7 +64,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) Reminders.plan();
-    if (state == AppLifecycleState.resumed) Reminders.markOpened();
+    if (state == AppLifecycleState.resumed) { Reminders.markOpened(); Bubbles.onAppResumed(); }
   }
 
   final _key = GlobalKey<ScaffoldState>();
@@ -113,7 +115,9 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final home = page == 'home';
     return Scaffold(
       key: _key,
-      endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database'}.contains(id)) go(id); }),
+      endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (id == 'bubble') Bubbles.setNotebook(!Bubbles.notebookOn.value);
+        if (id == 'aibubble') Bubbles.setAbd(!Bubbles.abdOn.value);
+        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database'}.contains(id)) go(id); }),
       body: Stack(children: [Column(children: [
         home
             ? const AsfarHeader()
@@ -123,7 +127,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         Expanded(child: body()),
       ]),
         // Abd bubble is off by default (the page ships it off); the bubbles piece will drive this setting.
-        Positioned.fill(child: AbdInAppBubble(onOpen: () => go('ai'), hidden: true)),
+        Positioned.fill(child: ValueListenableBuilder<bool>(valueListenable: Bubbles.abdOn, builder: (_, on, __) => AbdInAppBubble(onOpen: () => go('ai'), hidden: !on || page == 'ai'))),
       ]),
       bottomNavigationBar: (home || page == 'ai') ? null : AsfarBottomBar(current: const {'quran', 'bible', 'sunna', 'tafsir_quran'}.contains(page) ? 'read' : page, onTap: go),
     );
