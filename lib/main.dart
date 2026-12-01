@@ -5,6 +5,7 @@ import 'screens/home.dart';
 import 'screens/drawer.dart';
 import 'screens/read_hub.dart';
 import 'screens/nav.dart';
+import 'screens/quran.dart';
 
 void main() => runApp(const AsfarApp());
 
@@ -40,7 +41,7 @@ class HomePageState extends State<HomePage> {
 
   static const _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني 2.2',
-    'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات',
+    'quran': 'القرآن الكريم', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات',
   };
 
   void go(String p) => setState(() => page = p);
@@ -50,7 +51,9 @@ class HomePageState extends State<HomePage> {
       case 'home':
         return HomeScreen(onOpen: go);
       case 'read':
-        return ReadHub(onOpen: (_) {});
+        return ReadHub(onOpen: (id) { if (id == 'quran') go('quran'); });
+      case 'quran':
+        return QuranScreen(onSourceBack: () => go('read'));
       default:
         return const SizedBox();
     }
@@ -65,10 +68,10 @@ class HomePageState extends State<HomePage> {
       body: Column(children: [
         home
             ? const AsfarHeader()
-            : ScreenHeader(title: _titles[page] ?? '', onBack: () => go('home'), onMenu: () => _key.currentState?.openEndDrawer()),
+            : ScreenHeader(title: _titles[page] ?? '', onBack: () => go(page == 'quran' ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer()),
         Expanded(child: body()),
       ]),
-      bottomNavigationBar: (home || page == 'ai') ? null : AsfarBottomBar(current: page, onTap: go),
+      bottomNavigationBar: (home || page == 'ai') ? null : AsfarBottomBar(current: page == 'quran' ? 'read' : page, onTap: go),
     );
   }
 }

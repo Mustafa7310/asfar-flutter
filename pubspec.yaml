@@ -28,4 +28,13 @@ flutter:
     - family: AsfarMessiri
       fonts:
         - asset: assets/fonts/Masiri.ttf
+    - family: AsfarQuranUnicode
+      fonts:
+        - asset: assets/fonts/AsfarQuranUnicode.ttf
+    - family: AsfarHafs
+      fonts:
+        - asset: assets/fonts/AsfarHafs.ttf
+    - family: AsfarHebrew
+      fonts:
+        - asset: assets/fonts/AsfarHebrew.ttf
 
