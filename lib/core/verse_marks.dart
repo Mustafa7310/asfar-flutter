@@ -81,7 +81,8 @@ class VerseMarks {
   }
 
   /// The page's verse-actions popover: five highlight colors (+إزالة) and the note editor.
-  static Future<void> showActions(BuildContext context, String key, String refLabel, {VoidCallback? onChanged}) async {
+  /// [onCommentary] adds the page's «تفسير» button (Bible only, never the Quran).
+  static Future<void> showActions(BuildContext context, String key, String refLabel, {VoidCallback? onChanged, VoidCallback? onCommentary}) async {
     final hi = await highlights();
     final notesMap = await notes();
     final note = TextEditingController(text: notesMap[key] ?? '');
@@ -126,6 +127,21 @@ class VerseMarks {
                     child: const Text('إزالة التظليل', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
                   ),
               ]),
+              if (onCommentary != null) ...[
+                const SizedBox(height: 14),
+                GestureDetector(
+                  onTap: () {
+                    Navigator.pop(c);
+                    onCommentary();
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
+                    child: const Center(child: Text('تفسير', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               TextField(
                 controller: note,

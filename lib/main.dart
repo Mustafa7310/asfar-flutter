@@ -152,7 +152,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'tafsir_quran':
         return QTafsirScreen(onSourceBack: () => go('read'));
       case 'bible':
-        return BibleScreen(onSourceBack: () => go('read'));
+        return BibleScreen(onSourceBack: () => go('read'), onDownloads: () { NavTarget.downloadsTab = 5; go('downloads'); });
       default:
         return const SizedBox();
     }

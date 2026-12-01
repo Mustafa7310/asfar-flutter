@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import '../core/nav_target.dart';
 import '../core/notify.dart';
 import '../core/theme.dart';
 import '../data/downloader.dart';
@@ -29,7 +30,8 @@ class DownloadsScreen extends StatefulWidget {
 }
 
 class _DownloadsScreenState extends State<DownloadsScreen> {
-  int tab = 0;
+  int tab = NavTarget.downloadsTab ?? 0;
+
   final dl = Downloader();
   final progress = <String, double>{};
   final done = <String>{};
@@ -38,6 +40,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   @override
   void initState() {
     super.initState();
+    NavTarget.downloadsTab = null; // one-shot
     for (final r in riwayat) {
       dl.exists('riwaya_${r.key}.nested.json.gz').then((e) {
         if (e && mounted) setState(() => done.add(r.key));

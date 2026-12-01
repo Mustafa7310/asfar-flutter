@@ -3,5 +3,6 @@ class NavTarget {
   static int? bibleBook; // 1..66
   static int? bibleChapter;
   static int? quranSurah;
-  static void clear() { bibleBook = bibleChapter = quranSurah = null; }
+  static int? downloadsTab;
+  static void clear() { bibleBook = bibleChapter = quranSurah = downloadsTab = null; }
 }

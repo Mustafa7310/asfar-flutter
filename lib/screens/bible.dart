@@ -6,13 +6,16 @@ import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
 import '../data/original_lang.dart' show bookCodes;
+import '../data/btafsir_parse.dart' show canonBooks;
+import 'commentary_panel.dart';
 import 'interlinear.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
 
 class BibleScreen extends StatefulWidget {
   final VoidCallback onSourceBack;
-  const BibleScreen({super.key, required this.onSourceBack});
+  final VoidCallback? onDownloads;
+  const BibleScreen({super.key, required this.onSourceBack, this.onDownloads});
   @override
   State<BibleScreen> createState() => _BibleScreenState();
 }
@@ -207,12 +210,18 @@ class _BibleScreenState extends State<BibleScreen> {
                   Builder(builder: (context) {
                     final noteKey = '${ver.api}|${bookIdx + 1}|$chapter|${e.key}';
                     final hi = highlights[noteKey];
+                    final refLabel = '${books.isEmpty ? '' : books[bookIdx].name} $chapter : ${e.key}';
+                    // The page's «تفسير» verse action: opens the commentary panel on this verse.
+                    final openCommentary = bookIdx < canonBooks.length
+                        ? () => CommentaryPanel.show(context, bookNo: bookIdx + 1, chapter: chapter, verse: e.key, refLabel: refLabel, onGoDownloads: widget.onDownloads)
+                        : null;
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: GestureDetector(
                         onLongPress: () => VerseMarks.showActions(
-                          context, noteKey, '${books.isEmpty ? '' : books[bookIdx].name} $chapter : ${e.key}',
+                          context, noteKey, refLabel,
                           onChanged: _loadMarks,
+                          onCommentary: openCommentary,
                         ),
                         child: Container(
                           decoration: BoxDecoration(
@@ -225,8 +234,9 @@ class _BibleScreenState extends State<BibleScreen> {
                               text: '${ver.rtl ? arabicDigits(e.key) : e.key} ',
                               style: TextStyle(fontSize: fontSize * .7, color: AsfarPalette.accent, fontWeight: FontWeight.w700),
                               recognizer: TapGestureRecognizer()..onTap = () => VerseMarks.showActions(
-                                context, noteKey, '${books.isEmpty ? '' : books[bookIdx].name} $chapter : ${e.key}',
+                                context, noteKey, refLabel,
                                 onChanged: _loadMarks,
+                                onCommentary: openCommentary,
                               ),
                             ),
                             TextSpan(text: e.value, style: TextStyle(fontSize: fontSize, height: 1.9, color: AsfarPalette.text)),
