@@ -187,10 +187,31 @@ class _QuranScreenState extends State<QuranScreen> {
   @override
   void initState() {
     super.initState();
-    final t = NavTarget.quranSurah; NavTarget.clear();
+    final t = NavTarget.quranSurah;
+    final rk = NavTarget.riwayaKey;
+    NavTarget.clear();
     _load(t ?? 1);
     _loadMarks();
     _loadFont();
+    if (rk != null) _openRiwaya(rk);
+  }
+
+  /// Opens a downloaded riwaya straight from the القراءات downloads tab (the page's «قراءة» button).
+  Future<void> _openRiwaya(String key) async {
+    Riwaya? r;
+    for (final e in riwayat) { if (e.key == key) { r = e; break; } }
+    if (r == null) return;
+    setState(() => loading = true);
+    try {
+      final o = await RiwayaStore.open(r);
+      rFamily = o.$1;
+      rSurahs = o.$2;
+      riwaya = r;
+      _load(surah);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { loading = false; error = 'تعذر جلب الرواية عبر الإنترنت. تحقق من الاتصال أو نزّلها من التنزيلات.'; });
+    }
   }
 
   Future<void> _loadMarks() async {

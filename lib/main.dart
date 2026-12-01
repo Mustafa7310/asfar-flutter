@@ -162,7 +162,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'read':
         return ReadHub(onOpen: (id) { if ( {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(id)) go(id); });
       case 'downloads':
-        return  DownloadsScreen();
+        return DownloadsScreen(onGo: go);
       case 'quran':
         return QuranScreen(onSourceBack: () => go('read'));
       case 'library':

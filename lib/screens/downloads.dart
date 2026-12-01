@@ -11,21 +11,48 @@ import '../core/notify.dart';
 import '../core/theme.dart';
 import '../data/downloader.dart';
 import '../data/hadith_store.dart';
-import '../data/quran_repo.dart' show arabicDigits;
 import '../data/riwayat.g.dart';
 import 'analysis.dart';
 import 'church.dart';
 import 'dl_qtafsir.dart';
+import 'dl_ui.dart';
 import 'qiraat_table.dart';
 import 'dl_translations.dart';
 import 'jewish.dart';
 import 'btafsir.dart';
-import 'home.dart' show svgIcon;
 
 const downloadTabs = ['القراءات', 'السنة النبوية', 'تفاسير القرآن الكريم', 'الترجمات', 'التقليد الكنسي', 'تفاسير الكتاب المقدس', 'التقليد اليهودي', 'التحليل اللغوي'];
 
+/// The ten qaris of the page's القراءات tab, in order, each with its two rawis.
+/// A null key marks a riwaya with no full text (the page's faded card).
+const _qGroups = <(String, List<(String, String?)>)>[
+  ('نافع المدني', [('قالون', 'qalun'), ('ورش', 'warsh')]),
+  ('ابن كثير المكي', [('البزي', 'bazzi'), ('قنبل', 'qunbul')]),
+  ('أبو عمرو البصري', [('الدوري', 'duri'), ('السوسي', 'susi')]),
+  ('ابن عامر الشامي', [('هشام', null), ('ابن ذكوان', null)]),
+  ('عاصم الكوفي', [('شعبة', 'shubah'), ('حفص', 'hafs')]),
+  ('حمزة الكوفي', [('خلف', null), ('خلاد', null)]),
+  ('الكسائي الكوفي', [('أبو الحارث', null), ('الدوري', null)]),
+  ('أبو جعفر المدني', [('ابن وردان', null), ('ابن جماز', null)]),
+  ('يعقوب البصري', [('رويس', null), ('روح', null)]),
+  ('خلف العاشر', [('إسحاق', null), ('إدريس', null)]),
+];
+
+/// Card title like the page: the qari without its trailing nisba (المدني/المكي/البصري/الشامي/الكوفي).
+String rawiTitle(String name, String qari) {
+  var q = qari;
+  for (final suf in const [' المدني', ' المكي', ' البصري', ' الشامي', ' الكوفي']) {
+    if (q.endsWith(suf)) {
+      q = q.substring(0, q.length - suf.length);
+      break;
+    }
+  }
+  return 'رواية $name عن $q';
+}
+
 class DownloadsScreen extends StatefulWidget {
-  const DownloadsScreen({super.key});
+  final void Function(String page)? onGo;
+  const DownloadsScreen({super.key, this.onGo});
   @override
   State<DownloadsScreen> createState() => _DownloadsScreenState();
 }
@@ -34,9 +61,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   int tab = NavTarget.downloadsTab ?? 0;
 
   final dl = Downloader();
-  final progress = <String, double>{};
-  final done = <String>{};
-  final failed = <String, String>{};
+  final qBusy = <String>{};
+  final qDone = <String>{};
+  final qMsg = <String, String>{};
 
   @override
   void initState() {
@@ -44,13 +71,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     NavTarget.downloadsTab = null; // one-shot
     for (final r in riwayat) {
       dl.exists('riwaya_${r.key}.nested.json.gz').then((e) {
-        if (e && mounted) setState(() => done.add(r.key));
+        if (e && mounted) setState(() => qDone.add(r.key));
       });
     }
   }
 
   Future<void> _get(Riwaya r) async {
-    setState(() { progress[r.key] = 0; failed.remove(r.key); });
+    setState(() { qBusy.add(r.key); qMsg[r.key] = 'جارٍ تنزيل النص…'; });
     final nid = 100 + riwayat.indexOf(r);
     final ntitle = 'رواية ${r.name}';
     await Notify.init();
@@ -59,18 +86,18 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       final base = 'https://raw.githubusercontent.com/quran-ws/quran-text/$riwayaCommit/data/';
       // Same paths as the page: mushaf/<key>.nested.json.gz (SHA-256 on the gz) and fonts/<font> (own SHA-256).
       await dl.fetch('${base}mushaf/${r.key}.nested.json.gz', 'riwaya_${r.key}.nested.json.gz', sha: r.sha, onProgress: (f) {
-        setState(() => progress[r.key] = f);
         final pct = (f * 100).round();
         if (pct != lastPct && pct % 5 == 0) { lastPct = pct; Notify.downloadProgress(nid, ntitle, f); }
       });
       if (r.font.isNotEmpty) {
+        if (mounted) setState(() => qMsg[r.key] = 'جارٍ تنزيل الخط…');
         await dl.fetch('${base}fonts/${r.font}', r.font, sha: r.fontSha);
       }
       Notify.downloadDone(nid, ntitle);
-      if (mounted) setState(() { progress.remove(r.key); done.add(r.key); });
+      if (mounted) setState(() { qBusy.remove(r.key); qDone.add(r.key); qMsg[r.key] = 'تم التنزيل والتحقق (${r.ayat} آية)'; });
     } catch (e) {
       Notify.downloadFailed(nid, ntitle);
-      if (mounted) setState(() { progress.remove(r.key); failed[r.key] = 'تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.'; });
+      if (mounted) setState(() { qBusy.remove(r.key); qMsg[r.key] = 'تعذر التنزيل: تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.'; });
     }
   }
 
@@ -79,12 +106,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   Future<void> _getQunbul(Riwaya r) async {
     const nid = 199;
     const ntitle = 'رواية قنبل';
-    setState(() { progress[r.key] = 0; failed.remove(r.key); });
+    setState(() { qBusy.add(r.key); qMsg[r.key] = 'جارٍ تنزيل النص…'; });
     await Notify.init();
     try {
       final resp = await http.get(Uri.parse('https://quranpedia.net/dumps/mushafs-8.json.gz')).timeout(const Duration(seconds: 90));
       if (resp.statusCode != 200) throw Exception('HTTP ${resp.statusCode}');
-      setState(() => progress[r.key] = .5);
       final j = jsonDecode(utf8.decode(gzip.decode(resp.bodyBytes)));
       final su = j['data']?['surahs'];
       if (su is! List || su.length != 114) throw Exception('بنية الملف غير متوقعة، لم يُحفظ شيء');
@@ -100,6 +126,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         surahs['${i + 1}'] = {'name_ar': '${s['name']}'.replaceFirst('سورة ', ''), 'ayahs': ayahs};
       }
       if (total != r.ayat) throw Exception('عدد الآيات $total لا يطابق المتوقع ${r.ayat}، لم يُحفظ شيء');
+      if (mounted) setState(() => qMsg[r.key] = 'جارٍ تنزيل الخط…');
       final gz = gzip.encode(utf8.encode(jsonEncode({'surahs': surahs})));
       final dir = await getApplicationSupportDirectory();
       await File('${dir.path}/downloads/riwaya_qunbul.nested.json.gz').writeAsBytes(gz);
@@ -109,21 +136,31 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       if (h.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join() != r.fontSha) throw Exception('فشل التحقق من بصمة الخط');
       await File('${dir.path}/downloads/qunbul_font.ttf').writeAsBytes(fbytes);
       Notify.downloadDone(nid, ntitle);
-      if (mounted) setState(() { progress.remove(r.key); done.add(r.key); });
+      if (mounted) setState(() { qBusy.remove(r.key); qDone.add(r.key); qMsg[r.key] = 'تم التنزيل والتحقق (${r.ayat} آية)'; });
     } catch (e) {
       Notify.downloadFailed(nid, ntitle);
       if (mounted) {
         final m = '$e';
-        setState(() { progress.remove(r.key); failed[r.key] = m.contains('بصمة') || m.contains('يطابق') || m.contains('بنية') ? m : 'تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.'; });
+        setState(() { qBusy.remove(r.key); qMsg[r.key] = 'تعذر التنزيل: ${m.contains('بصمة') || m.contains('يطابق') || m.contains('بنية') ? m : 'تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.'}'; });
       }
     }
   }
 
+  Future<void> _delRiwaya(Riwaya r) async {
+    await dl.delete('riwaya_${r.key}.nested.json.gz');
+    if (r.font.isNotEmpty) await dl.delete(r.font);
+    if (r.key == 'qunbul') await dl.delete('qunbul_font.ttf');
+    if (mounted) setState(() { qDone.remove(r.key); qMsg[r.key] = 'تم الحذف'; });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ListView(padding: const EdgeInsets.fromLTRB(0, 20, 0, 20), children: [
-      SizedBox(
-        height: 36,
+    return Column(children: [
+      // The page's tab bar: 52 high, padding 8/16, stays pinned while the list scrolls under it.
+      Container(
+        height: 52,
+        color: AsfarPalette.bg,
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -132,7 +169,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           itemBuilder: (_, i) => GestureDetector(
             onTap: () => setState(() => tab = i),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: tab == i ? AsfarPalette.text : null,
@@ -144,97 +182,153 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           ),
         ),
       ),
-      const SizedBox(height: 34),
-      if (tab == 0) ..._readings() else if (tab == 1) ..._hadith() else if (tab == 2) const QTafsirDownloadsTab() else if (tab == 3) const TranslationsDownloadsTab() else if (tab == 4) const ChurchDownloadsTab() else if (tab == 5) const BTafsirDownloadsTab() else if (tab == 6) const JewishDownloadsTab() else if (tab == 7) const AnalysisTab() else Padding(padding: const EdgeInsets.all(24), child: Text('هذا القسم قيد البناء.', style: TextStyle(color: AsfarPalette.muted))),
+      Expanded(
+        child: ListView(padding: EdgeInsets.zero, children: [
+          if (tab == 0)
+            DlColumn(_readings())
+          else if (tab == 1)
+            DlColumn(_hadith())
+          else if (tab == 2)
+            const QTafsirDownloadsTab()
+          else if (tab == 3)
+            const TranslationsDownloadsTab()
+          else if (tab == 4)
+            const ChurchDownloadsTab()
+          else if (tab == 5)
+            const BTafsirDownloadsTab()
+          else if (tab == 6)
+            const JewishDownloadsTab()
+          else if (tab == 7)
+            const AnalysisTab(),
+        ]),
+      ),
     ]);
   }
 
+  // ----- القراءات -----
+
+  Widget _rCard(Riwaya r) {
+    final busy = qBusy.contains(r.key);
+    final isDone = qDone.contains(r.key);
+    final msg = qMsg[r.key] ?? '';
+    final mb = ((r.bytes + r.fontBytes) / 1048576).toStringAsFixed(1);
+    return DlCard(
+      title: [TextSpan(text: rawiTitle(r.name, r.qari))],
+      lines: [
+        dlLine('${r.ayat} آية بترقيمها الخاص · نحو $mb ميغابايت مع الخط'),
+        if (msg.isNotEmpty) dlLine(msg),
+      ],
+      actions: [
+        if (isDone) ...[
+          DlBtn('قراءة', accent: true, onTap: () { NavTarget.riwayaKey = r.key; widget.onGo?.call('quran'); }),
+          DlBtn('حذف', onTap: () => _delRiwaya(r)),
+        ] else
+          DlBtn(busy ? '…' : 'تنزيل', accent: true, icon: !busy, onTap: busy ? null : () => r.sha.isEmpty ? _getQunbul(r) : _get(r)),
+      ],
+    );
+  }
+
+  /// The bundled Hafs card: description plus the accent badge stretched over the card width.
+  Widget _hafsCard() => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: dlCardDeco(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+           Text('رواية حفص عن عاصم', style: TextStyle(fontSize: 15, height: 1.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          const SizedBox(height: 3),
+          dlLine('الرواية المدمجة في التطبيق'),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            margin: const EdgeInsetsDirectional.only(start: 4),
+            decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(50)),
+            child:  Text('مدمجة', style: TextStyle(fontSize: 12.5, height: 1.65, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+          ),
+        ]),
+      );
+
+  Widget _qGroup(String qari, List<(String, String?)> rawis) {
+    final cards = <Widget>[
+      for (final w in rawis)
+        if (w.$2 == 'hafs')
+          _hafsCard()
+        else if (w.$2 == null)
+          DlUnavailable(rawiTitle(w.$1, qari), 'لا يوجد نص كامل بترخيص واضح')
+        else
+          _rCard(riwayat.firstWhere((e) => e.key == w.$2)),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Text(qari, style:  TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+      ),
+      const SizedBox(height: 16),
+      for (var i = 0; i < cards.length; i++) ...[if (i > 0) const SizedBox(height: 8), cards[i]],
+    ]);
+  }
+
+  List<Widget> _readings() => [
+        DlIntro('القراءات العشر', [
+          dlBadges([
+            dlBadge('20 رواية'),
+            dlBadge('متاحة: ${qDone.length + 1}', accent: true),
+            dlBadge('قابلة للتنزيل: 7'),
+          ]),
+          dlPara('الروايات الست تُنزَّل اختياريًا مع خطها، ولكل رواية ترقيمها المطبوع. الباقي غير متوفر كنص كامل، لكن «جدول فروق القراءات» أدناه يغطي الروايات العشرين. المصادر والتراخيص في القائمة الجانبية ← التراخيص والمصادر.'),
+        ], topGap: 16.6, firstGap: 16.6),
+        for (final g in _qGroups) _qGroup(g.$1, g.$2),
+        const QiraatDownloadCard(),
+      ];
+
+  // ----- السنة النبوية -----
+
   final hHave = <String>{};
-  final hProg = <String, double>{};
-  final hFail = <String>{};
+  final hBusy = <String>{};
+  final hOpen = <String>{};
+  String hMsg = '';
   bool hInit = false;
 
-  final hOpen = <String>{};
-
-  Widget _dlButton(VoidCallback onTap) => Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 104, height: 38, alignment: Alignment.center,
-            decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Text('تنزيل', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white)),
-              const SizedBox(width: 8),
-              svgIcon('dr_downloads', Colors.white, 16),
-            ]),
-          ),
-        ),
-      );
-
-  Widget _badge(String t) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-        child: Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted, height: 1.6)),
-      );
-
   Future<void> _getHadith(HadithBook b) async {
-    setState(() { hProg[b.id] = 0; hFail.remove(b.id); });
+    setState(() { hBusy.add(b.id); hMsg = 'تنزيل ${b.name}...'; });
     final nid = 200 + hadithBooks.indexOf(b);
     await Notify.init();
     var last = -1;
     try {
       await HadithStore.download(b, onProgress: (f) {
-        setState(() => hProg[b.id] = f);
         final pct = (f * 100).round();
         if (pct != last && pct % 5 == 0) { last = pct; Notify.downloadProgress(nid, b.name, f); }
       });
       Notify.downloadDone(nid, b.name);
-      if (mounted) setState(() { hProg.remove(b.id); hHave.add(b.id); });
-    } catch (_) {
+      if (mounted) setState(() { hBusy.remove(b.id); hHave.add(b.id); hMsg = 'تم تنزيل ${b.name} وفحص سلامته'; });
+    } catch (e) {
       Notify.downloadFailed(nid, b.name);
-      if (mounted) setState(() { hProg.remove(b.id); hFail.add(b.id); });
+      if (mounted) setState(() { hBusy.remove(b.id); hMsg = 'تعذر: $e'; });
     }
   }
 
-  Widget _hCard(HadithBook b) => Container(
-        margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Text(b.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            const SizedBox(width: 8),
-            _badge(hadithGroup(b)),
-          ]),
-          const SizedBox(height: 6),
-          Text('المؤلف: ${hadithAuthors[b.id]}', style: TextStyle(fontSize: 13.5, height: 1.6, color: AsfarPalette.muted)),
-          Text('الحجم التقريبي: ${hadithSizes[b.id]} · ${hHave.contains(b.id) ? 'محفوظ' : 'غير محفوظ'}', style: TextStyle(fontSize: 13.5, height: 1.6, color: AsfarPalette.muted)),
-          const SizedBox(height: 12),
-          if (hFail.contains(b.id)) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
-          if (hProg[b.id] != null)
-            Row(children: [
-              Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: hProg[b.id], minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),
-              const SizedBox(width: 10),
-              Text('${arabicDigits(((hProg[b.id] ?? 0) * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
-            ])
-          else if (hHave.contains(b.id))
-            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))
-          else
-            _dlButton(() => _getHadith(b)),
-        ]),
-      );
+  Future<void> _delHadith(HadithBook b) async {
+    await HadithStore.delete(b);
+    if (mounted) setState(() { hHave.remove(b.id); hMsg = 'تم الحذف'; });
+  }
 
-  Widget _introCard(String title, String desc, List<Widget> chips) => Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12), padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 6, children: chips),
-          const SizedBox(height: 8),
-          Text(desc, style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
-        ]),
-      );
+  Widget _hCard(HadithBook b) {
+    final have = hHave.contains(b.id);
+    final busy = hBusy.contains(b.id);
+    return DlCard(
+      title: [TextSpan(text: b.name), dlTagSpan(hadithGroup(b))],
+      lines: [
+        dlLine('المؤلف: ${hadithAuthors[b.id]}'),
+        dlLine('الحجم التقريبي: ${hadithSizes[b.id]} · ${have ? 'محفوظ على الجهاز' : 'غير محفوظ'}'),
+      ],
+      actions: [
+        if (have) ...[
+          DlBtn('فتح', onTap: () => widget.onGo?.call('sunna')),
+          DlBtn('حذف', onTap: () => _delHadith(b)),
+        ] else
+          DlBtn(busy ? 'جارٍ التنزيل...' : 'تنزيل', accent: true, icon: !busy, onTap: busy ? null : () => _getHadith(b)),
+      ],
+    );
+  }
 
   List<Widget> _hadith() {
     if (!hInit) {
@@ -246,97 +340,25 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final groups = <String, List<HadithBook>>{};
     for (final b in hadithBooks) { groups.putIfAbsent(hadithGroup(b), () => []).add(b); }
     return [
-      _introCard('تنزيلات السنة النبوية', 'يُحفظ الكتاب على الجهاز ويُقرأ دون اتصال. المصادر والتراخيص في القائمة الجانبية ← التراخيص والمصادر.', [
-        _chip('كتب متاحة: ${hadithBooks.length} من ${hadithBooks.length}', AsfarPalette.muted, AsfarPalette.inset),
-        _chip('تم تنزيلها: ${hHave.length}', AsfarPalette.accent, AsfarPalette.accent.withValues(alpha: .12)),
-      ]),
-      for (final g in groups.entries) ...[
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
-          child: Row(children: [
-            Text(g.key, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            const Spacer(),
-            _badge('${g.value.length} كتاب'),
-            const SizedBox(width: 10),
-            GestureDetector(
-              onTap: () => setState(() { if (!hOpen.remove(g.key)) hOpen.add(g.key); }),
-              child: Container(
-                width: 34, height: 34, alignment: Alignment.center,
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                child: Text(hOpen.contains(g.key) ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AsfarPalette.text, height: 1.1)),
-              ),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        if (hOpen.contains(g.key)) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Column(children: [for (final b in g.value) _hCard(b)])),
-      ],
-    ];
-  }
-
-  List<Widget> _readings() {
-    final groups = <String, List<Riwaya>>{};
-    const order = ['qalun', 'warsh', 'bazzi', 'qunbul', 'duri', 'susi', 'shubah'];
-    final sorted = [...riwayat]..sort((a, b) => order.indexOf(a.key).compareTo(order.indexOf(b.key)));
-    for (final r in sorted) { groups.putIfAbsent(r.qari, () => []).add(r); }
-    return [
-      Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16),
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('القراءات العشر', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, children: [
-            _chip('20 رواية', AsfarPalette.muted, AsfarPalette.inset),
-            _chip('متاحة: ${done.length + 1}', AsfarPalette.accent, AsfarPalette.accent.withValues(alpha: .12)),
-            _chip('قابلة للتنزيل: ${riwayat.length - done.length}', AsfarPalette.muted, AsfarPalette.inset),
-          ]),
-          const SizedBox(height: 10),
-           Text('الروايات الست تُنزَّل اختياريًا مع خطها، ولكل رواية ترقيمها المطبوع. الباقي غير متوفر كنص كامل، لكن «جدول فروق القراءات» أدناه يغطي الروايات العشرين. المصادر والتراخيص في القائمة الجانبية ← التراخيص والمصادر.',
-              style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
+      DlIntro('تنزيلات السنة النبوية', [
+        dlBadges([
+          dlBadge('كتب متاحة: ${hadithBooks.length} من ${hadithBooks.length}'),
+          dlBadge('تم تنزيلها: ${hHave.length}', accent: true),
         ]),
-      ),
-      const QiraatDownloadCard(),
-      for (final g in groups.entries) ...[
-        Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: Text(g.key, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-        for (final r in g.value) _card(r),
-      ],
-    ];
-  }
-
-  Widget _chip(String t, Color c, Color bg) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-        child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c)),
-      );
-
-  Widget _card(Riwaya r) {
-    final p = progress[r.key];
-    final mb = ((r.bytes + r.fontBytes) / 1048576).toStringAsFixed(1);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('رواية ${r.name} عن ${r.qari.split(' ').first == 'أبو' ? 'أبو عمرو' : r.qari.split(' ').sublist(0, r.qari.split(' ').length - 1).join(' ')}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-        const SizedBox(height: 6),
-        Text('${r.ayat} آية بترقيمها الخاص · نحو $mb ميغابايت مع الخط', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
-        const SizedBox(height: 12),
-        if (failed[r.key] != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(failed[r.key]!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
-        if (p != null)
-          Row(children: [
-            Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: p, minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),
-            const SizedBox(width: 10),
-            Text('${arabicDigits((p * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
-          ])
-        else if (done.contains(r.key))
-          Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))
-        else
-          _dlButton(() => r.sha.isEmpty ? _getQunbul(r) : _get(r)),
+        dlPara('يُحفظ الكتاب على الجهاز ويُقرأ دون اتصال. المصادر والتراخيص في القائمة الجانبية ← التراخيص والمصادر.'),
+        Text(hMsg, style:  TextStyle(fontSize: 12, height: 1.65, color: AsfarPalette.muted)),
       ]),
-    );
+      for (final g in groups.entries)
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          DlGroupHead(
+            title: g.key,
+            count: '${g.value.length} كتاب',
+            open: hOpen.contains(g.key),
+            chevron: false,
+            onToggle: () => setState(() { if (!hOpen.remove(g.key)) hOpen.add(g.key); }),
+          ),
+          if (hOpen.contains(g.key)) DlGroupBody([for (final b in g.value) _hCard(b)]),
+        ]),
+    ];
   }
 }

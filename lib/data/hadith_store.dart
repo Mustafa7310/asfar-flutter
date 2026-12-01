@@ -202,6 +202,8 @@ class HadithStore {
     final l = await compute(_parseAny, [b.openiti ? '1' : '0', utf8.decode(r.bodyBytes), b.id]);
     return _mem[b.id] = l;
   }
+  static Future<void> delete(HadithBook b) => Downloader().delete(file(b));
+
 }
 
 final _norm = RegExp('[ً-ٰٟۖ-ۭـ]');

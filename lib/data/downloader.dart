@@ -43,4 +43,12 @@ class Downloader {
       return false;
     }
   }
+  Future<void> delete(String name) async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final f = File('${dir.path}/downloads/\$name');
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+  }
+
 }
