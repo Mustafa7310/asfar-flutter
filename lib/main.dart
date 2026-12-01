@@ -104,6 +104,8 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => HomePageState();
 }
 
+const readPages = {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'};
+
 class HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _onHeaderSearch(String text, String scope, bool topic) => _headerSearchImpl(context, text, scope, topic, go);
 
@@ -223,7 +225,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 valueListenable: CompareScreenState.focusMode,
                 builder: (_, f, __) => (f && page == 'compare')
                     ? const SizedBox.shrink()
-                    : ScreenHeader(title: _titles[page] ?? '', onBack: () => go(const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer())),
+                    : ScreenHeader(title: readPages.contains(page) ? 'القراءة' : (_titles[page] ?? ''), onBack: () => go(const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer())),
         Expanded(child: body()),
       ]),
         // Abd bubble is off by default (the page ships it off); the bubbles piece will drive this setting.
