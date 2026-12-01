@@ -118,4 +118,30 @@ void main() {
       File('out/quran.png').writeAsBytesSync(data!.buffer.asUint8List());
     });
   });
+
+  testWidgets('downloads render for parity check', (tester) async {
+    tester.view.physicalSize = const Size(824, 1830);
+    tester.view.devicePixelRatio = 2;
+    SharedPreferences.setMockInitialValues({});
+    await tester.runAsync(() async {
+      for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['Roboto', '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf'], ['Roboto', '/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf']]) {
+        final l = FontLoader(f[0])..addFont(File(f[1]).readAsBytes().then((b) => ByteData.view(b.buffer)));
+        await l.load();
+      }
+    });
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(key: key, child: const AsfarApp()));
+    await tester.pump();
+    (tester.state(find.byType(HomePage)) as dynamic).go('downloads');
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 200)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.runAsync(() async {
+      final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await boundary.toImage(pixelRatio: 2);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('out/downloads.png').writeAsBytesSync(data!.buffer.asUint8List());
+    });
+  });
 }

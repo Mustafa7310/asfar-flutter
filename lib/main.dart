@@ -6,6 +6,7 @@ import 'screens/drawer.dart';
 import 'screens/read_hub.dart';
 import 'screens/nav.dart';
 import 'screens/quran.dart';
+import 'screens/downloads.dart';
 
 void main() => runApp(const AsfarApp());
 
@@ -41,7 +42,7 @@ class HomePageState extends State<HomePage> {
 
   static const _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني 2.2',
-    'quran': 'القرآن الكريم', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات',
+    'quran': 'القرآن الكريم', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات',
   };
 
   void go(String p) => setState(() => page = p);
@@ -52,6 +53,8 @@ class HomePageState extends State<HomePage> {
         return HomeScreen(onOpen: go);
       case 'read':
         return ReadHub(onOpen: (id) { if (id == 'quran') go('quran'); });
+      case 'downloads':
+        return const DownloadsScreen();
       case 'quran':
         return QuranScreen(onSourceBack: () => go('read'));
       default:
@@ -64,7 +67,7 @@ class HomePageState extends State<HomePage> {
     final home = page == 'home';
     return Scaffold(
       key: _key,
-      endDrawer: AsfarDrawer(onSelect: (_) {}),
+      endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (id == 'downloads') go('downloads'); }),
       body: Column(children: [
         home
             ? const AsfarHeader()
