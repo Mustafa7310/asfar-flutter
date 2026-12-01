@@ -115,31 +115,6 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
           ]),
           const SizedBox(height: 16),
           const _Label('المظهر والتفضيلات'),
-          Container(
-            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(18)),
-            padding: const EdgeInsets.all(4),
-            child: Column(children: [
-              _ThemeSwitch(),
-              _Row(const _Item('ai-prefs', 'dr_ai_prefs', 'إعدادات العبد العبراني'), () => widget.onSelect('ai-prefs')),
-              _Row(const _Item('tts', 'dr_tts', 'إعدادات الصوت'), () => widget.onSelect('tts')),
-              ValueListenableBuilder<bool>(
-                valueListenable: Bubbles.notebookOn,
-                builder: (_, on, __) => _Row(_Item('bubble', 'dr_bubble', 'فقاعة النوتة العائمة', on ? 'تشغيل' : 'إيقاف'), () => widget.onSelect('bubble'), accent: on),
-              ),
-              ValueListenableBuilder<bool>(
-                valueListenable: Bubbles.abdOn,
-                builder: (_, on, __) => _Row(_Item('aibubble', 'dr_aibubble', 'فقاعة العبد العبراني العائمة', on ? 'تشغيل' : 'إيقاف'), () => widget.onSelect('aibubble'), accent: on),
-              ),
-            ]),
-          ),
-          const SizedBox(height: 16),
-          const _Label('المساعدة والمعلومات'),
-          _Group([
-            _Row(const _Item('guide', 'dr_guide', 'دليل الاستخدام'), () => widget.onSelect('guide')),
-            _Row(const _Item('sources', 'dr_sources', 'التراخيص والمصادر'), () => widget.onSelect('sources')),
-          ]),
-          const SizedBox(height: 16),
-          // تغيير الوضع + ثيمات جاهزة (نفس كتلة القائمة الجانبية في الويب)
           AnimatedBuilder(
             animation: ThemeController.instance,
             builder: (_, __) {
@@ -211,6 +186,31 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
               );
             },
           ),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(18)),
+            padding: const EdgeInsets.all(4),
+            child: Column(children: [
+              _Row(const _Item('ai-prefs', 'dr_ai_prefs', 'إعدادات العبد العبراني'), () => widget.onSelect('ai-prefs')),
+              _Row(const _Item('tts', 'dr_tts', 'إعدادات الصوت'), () => widget.onSelect('tts')),
+              ValueListenableBuilder<bool>(
+                valueListenable: Bubbles.notebookOn,
+                builder: (_, on, __) => _Row(_Item('bubble', 'dr_bubble', 'فقاعة النوتة العائمة', on ? 'تشغيل' : 'إيقاف'), () => widget.onSelect('bubble'), accent: on),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: Bubbles.abdOn,
+                builder: (_, on, __) => _Row(_Item('aibubble', 'dr_aibubble', 'فقاعة العبد العبراني العائمة', on ? 'تشغيل' : 'إيقاف'), () => widget.onSelect('aibubble'), accent: on),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 16),
+          const _Label('المساعدة والمعلومات'),
+          _Group([
+            _Row(const _Item('guide', 'dr_guide', 'دليل الاستخدام'), () => widget.onSelect('guide')),
+            _Row(const _Item('sources', 'dr_sources', 'التراخيص والمصادر'), () => widget.onSelect('sources')),
+          ]),
+          const SizedBox(height: 16),
+          // تغيير الوضع + ثيمات جاهزة (نفس كتلة القائمة الجانبية في الويب)
           const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(18)),
@@ -287,31 +287,6 @@ class _Row extends StatelessWidget {
             ),
         ]),
       ),
-    );
-  }
-}
-
-class _ThemeSwitch extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    Widget b(String t, bool on) => Expanded(
-          child: Container(
-            height: 34, alignment: Alignment.center,
-            decoration: BoxDecoration(color: on ? AsfarPalette.card : null, borderRadius: BorderRadius.circular(10)),
-            child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? AsfarPalette.text : AsfarPalette.muted)),
-          ),
-        );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 15, 12, 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('تغيير الوضع', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-        const SizedBox(height: 11),
-        Container(
-          height: 40, padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
-          child: Row(children: [b('فاتح', false), b('داكن', true), b('النظام', false)]),
-        ),
-      ]),
     );
   }
 }
