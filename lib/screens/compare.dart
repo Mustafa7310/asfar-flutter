@@ -13,6 +13,7 @@ import '../core/account_sync.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
+import '../data/translation_store.dart';
 import 'abd.dart' show AbdBridge;
 import '../data/quran_repo.dart' show arabicDigits, stripTashkeel;
 
@@ -33,6 +34,7 @@ class CompareScreenState extends State<CompareScreen> {
   int bookIdx = 0, chapter = 1;
   int verse = 0; // 0 = all
   bool hideTashkeel = false, loading = true;
+  Set<String> downloaded = {}; // منزّلة count in the الترجمات button, like the page
   bool showDifferences = true; // the page's default (state.showDifferences)
   // The page's المرجع per language (referenceByLang). ar: SVD; other languages have no reference.
   final refByLang = const {'ar': 'SVD'};
@@ -131,6 +133,12 @@ class CompareScreenState extends State<CompareScreen> {
   void initState() {
     super.initState();
     _load();
+    Future(() async {
+      try {
+        final ids = await TranslationStore.downloadedIds();
+        if (mounted) setState(() => downloaded = ids);
+      } catch (_) {}
+    });
   }
 
   Future<void> _load() async {
@@ -369,7 +377,7 @@ class CompareScreenState extends State<CompareScreen> {
           GestureDetector(
             onTap: _pickVersions,
             child: Container(height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-                child: Text('الترجمات (${arabicDigits(selected.length)} مختارة · ${arabicDigits(0)} منزّلة)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white))),
+                child: Text('الترجمات (${arabicDigits(selected.length)} مختارة · ${arabicDigits(selected.where((a) => downloaded.contains(a)).length)} منزّلة)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white))),
           ),
           const SizedBox(height: 12),
           Row(children: [
