@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/notify.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
+import '../data/church_extract.dart' show ChPara;
 import '../data/church_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
@@ -63,11 +64,22 @@ int _cmp(ChEdition a, ChEdition b) {
   return c != 0 ? c : a.title.toLowerCase().compareTo(b.title.toLowerCase());
 }
 
+/// Optional hooks so highlights and notes (built elsewhere) can attach to the church reader.
+/// [markColor] returns a highlight colour for a paragraph (null = none); [onParagraphAction] is called when the
+/// small note button next to a paragraph is tapped; [refresh] makes the reader rebuild when marks change.
+class ChurchHooks {
+  final Color? Function(String editionId, String partId, String paraId)? markColor;
+  final void Function(ChEdition edition, ChPart part, ChPara para)? onParagraphAction;
+  final Listenable? refresh;
+  const ChurchHooks({this.markColor, this.onParagraphAction, this.refresh});
+}
+
 /// Church tradition reading section (التقليد الكنسي): lists saved works and reads them.
 class ChurchScreen extends StatefulWidget {
   final VoidCallback onSourceBack;
   final VoidCallback onDownloads;
-  const ChurchScreen({super.key, required this.onSourceBack, required this.onDownloads});
+  final ChurchHooks? hooks;
+  const ChurchScreen({super.key, required this.onSourceBack, required this.onDownloads, this.hooks});
   @override
   State<ChurchScreen> createState() => _ChurchScreenState();
 }
@@ -99,7 +111,7 @@ class _ChurchScreenState extends State<ChurchScreen> {
   @override
   Widget build(BuildContext context) {
     if (open != null) {
-      return ChurchReader(key: ValueKey(open!.id), edition: open!, onBack: () => setState(() => open = null));
+      return ChurchReader(key: ValueKey(open!.id), edition: open!, hooks: widget.hooks, onBack: () => setState(() => open = null));
     }
     final items = cat == null ? <ChEdition>[] : (cat!.items.where((e) => saved.contains(e.id) && _match(e, q, lang)).toList()..sort(_cmp));
     final langs = {for (final e in cat?.items ?? <ChEdition>[]) if (saved.contains(e.id)) e.lang};
@@ -190,7 +202,8 @@ class _ChurchScreenState extends State<ChurchScreen> {
 class ChurchReader extends StatefulWidget {
   final ChEdition edition;
   final VoidCallback onBack;
-  const ChurchReader({super.key, required this.edition, required this.onBack});
+  final ChurchHooks? hooks;
+  const ChurchReader({super.key, required this.edition, required this.onBack, this.hooks});
   @override
   State<ChurchReader> createState() => _ChurchReaderState();
 }
@@ -277,8 +290,37 @@ class _ChurchReaderState extends State<ChurchReader> {
         ),
       );
 
+  Widget _para(ChEdition e, ChPart part, ChPara p) {
+    final h = widget.hooks;
+    final mark = h?.markColor?.call(e.id, part.id, p.id);
+    final style = p.type == 'heading'
+        ? TextStyle(fontSize: fs + 2, fontWeight: FontWeight.w800, height: 1.7, color: AsfarPalette.accent)
+        : p.type == 'footnote'
+            ? TextStyle(fontSize: fs - 3, height: 1.7, color: AsfarPalette.muted)
+            : TextStyle(fontSize: fs, height: 1.9, color: AsfarPalette.text);
+    final canAct = h?.onParagraphAction != null && p.type != 'footnote';
+    return Container(
+      margin: EdgeInsets.only(bottom: p.type == 'heading' ? 10 : 12, top: p.type == 'heading' ? 8 : 0),
+      padding: mark == null ? null : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: mark == null ? null : BoxDecoration(color: mark.withValues(alpha: .22), borderRadius: BorderRadius.circular(10)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: SelectableText(p.text, style: style)),
+        if (canAct)
+          GestureDetector(
+            onTap: () => h!.onParagraphAction!(e, part, p),
+            child: const SizedBox(width: 32, height: 32, child: Icon(Icons.edit_note, size: 18, color: AsfarPalette.muted)),
+          ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final r = widget.hooks?.refresh;
+    return r == null ? _build(context) : ListenableBuilder(listenable: r, builder: (c, _) => _build(c));
+  }
+
+  Widget _build(BuildContext context) {
     final e = widget.edition;
     final dir = e.rtl ? TextDirection.rtl : TextDirection.ltr;
     final part = parts.isEmpty ? null : parts[idx];
@@ -341,18 +383,7 @@ class _ChurchReaderState extends State<ChurchReader> {
           child: Directionality(
             textDirection: dir,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              for (final p in part.paras)
-                Padding(
-                  padding: EdgeInsets.only(bottom: p.type == 'heading' ? 10 : 12, top: p.type == 'heading' ? 8 : 0),
-                  child: SelectableText(
-                    p.text,
-                    style: p.type == 'heading'
-                        ? TextStyle(fontSize: fs + 2, fontWeight: FontWeight.w800, height: 1.7, color: AsfarPalette.accent)
-                        : p.type == 'footnote'
-                            ? TextStyle(fontSize: fs - 3, height: 1.7, color: AsfarPalette.muted)
-                            : TextStyle(fontSize: fs, height: 1.9, color: AsfarPalette.text),
-                  ),
-                ),
+              for (final p in part.paras) _para(e, part, p),
             ]),
           ),
         ),

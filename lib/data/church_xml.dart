@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'church_entities.dart';
 
 /// Small tolerant XML/HTML tree used to turn the church sources (ThML, TEI, HTML) into paragraphs.
 class XNode {
@@ -54,7 +55,8 @@ String decodeEntities(String s) {
     final g = m.group(1)!;
     if (g.startsWith('#x')) return String.fromCharCode(int.tryParse(g.substring(2), radix: 16) ?? 0xFFFD);
     if (g.startsWith('#')) return String.fromCharCode(int.tryParse(g.substring(1)) ?? 0xFFFD);
-    return _named[g] ?? m.group(0)!;
+    final c = htmlEntities[g];
+    return _named[g] ?? (c != null ? String.fromCharCode(c) : m.group(0)!);
   });
 }
 

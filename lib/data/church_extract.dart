@@ -339,3 +339,28 @@ List<Map<String, dynamic>> extractFile(Map<String, dynamic> job) {
   }
   return parts;
 }
+
+/// Rebuilds a work from a diff recipe over the plain text of HTML pages (page: churchRecipeFetcher).
+/// [texts]: decoded HTML of each input in order; [recipe]: [[partId, [[paragraphId, type, runs]]]].
+List<Map<String, dynamic>> extractRecipe(List<String> texts, List recipe) {
+  final streams = [
+    for (final t in texts) extractHtml(parseMarkup(t, html: true), 'recipe').map((p) => p.text).join('\n'),
+  ];
+  return [
+    for (final part in recipe)
+      {
+        'id': part[0],
+        'p': [
+          for (final p in part[1] as List)
+            ChPara(
+              '${p[0]}',
+              [
+                for (final v in p[2] as List)
+                  v is String ? v : streams[v[0] as int].substring(v[1] as int, (v[1] as int) + (v[2] as int)),
+              ].join(),
+              '${p[1]}',
+            ).toJson(),
+        ],
+      },
+  ];
+}
