@@ -22,6 +22,13 @@ jobs:
           printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KS_ALIAS" "$KS_PASS" > android/key.properties
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+      - name: Render parity screenshots
+        run: flutter test test/golden_home_test.dart || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asfar-screens
+          path: out/*.png
+          if-no-files-found: ignore
       - run: flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
