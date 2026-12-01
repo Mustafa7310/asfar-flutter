@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'note_topics.dart';
 import 'refs.dart';
 
 /// Same keys as the web page, so a backup from the page restores into the app.
@@ -123,17 +124,6 @@ class ParallelsStore {
     }
   }
 
-  /// Topic names: the curated concept topics, plus any topic the user used in the notes.
-  static Future<List<String>> topics() async {
-    final out = [...ParallelsData.instance.concepts.keys];
-    final raw = (await SharedPreferences.getInstance()).getString(verseNoteTopicsKey);
-    if (raw != null) {
-      try {
-        for (final t in (jsonDecode(raw) as Map).values) {
-          if (t is String && t.isNotEmpty && !out.contains(t)) out.add(t);
-        }
-      } catch (_) {}
-    }
-    return out;
-  }
+  /// Topic names: the 30 concept topics plus the user's own note topics (asfar_custom_note_topics_v1, same as the page).
+  static Future<List<String>> topics() => NoteTopics.all();
 }
