@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'downloader.dart';
+import 'hadith_arsec.g.dart';
 
 class HadithBook {
   final String id, name, sha, url; // url empty = fawazahmed0 JSON; otherwise an OpenITI markdown file
@@ -15,7 +16,17 @@ class HadithBook {
 class Hadith {
   final int n;
   final String text;
-  Hadith(this.n, this.text);
+  final List<(String, String)> g; // (grader name, grade) as in the source
+  final String? k, c; // section (كتاب) and chapter (باب) numbers
+  const Hadith(this.n, this.text, [this.g = const [], this.k, this.c]);
+}
+
+/// One loaded book: section (كتاب) names, chapter (باب) names per section, and the hadiths.
+class HadithData {
+  final Map<String, String> sections;
+  final Map<String, List<(String, String)>> chaps;
+  final List<Hadith> h;
+  const HadithData(this.sections, this.chaps, this.h);
 }
 
 /// Six books plus Malik from fawazahmed0/hadith-api at the page's pinned commit, SHA-256 checked.
@@ -44,59 +55,125 @@ const hadithAuthors = {
   'nasai': 'أحمد بن شعيب النسائي', 'ibnmajah': 'ابن ماجه القزويني', 'malik': 'مالك بن أنس (رواية يحيى الليثي)', 'darimi': 'عبد الله بن عبد الرحمن الدارمي', 'ahmad': 'أحمد بن حنبل',
 };
 
-List<Hadith> _parseAny(List<String> a) => a[0] == '1' ? parseOpenITI(a[1], a[2] == 'ahmad') : _parse(a[1]);
+/// Section label like the page: Arabic name from ARSEC first, then the source's own name.
+String hadithSectionLabel(HadithBook b, String k, Map<String, String> sections) => hadithArsec[b.id]?[k] ?? sections[k] ?? '';
 
-/// Port of the page's parseOI: paragraphs that start with the running hadith number.
-List<Hadith> parseOpenITI(String text, bool ahmad) {
+String _oiClean(String x) => x.replaceAll(RegExp(r'PageV\S+'), '').replaceAll(RegExp(r'\bms\d+\b'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+/// fawazahmed0 JSON: metadata.sections + per-hadith reference {book, hadith}; grades kept as in the source.
+HadithData _parseJson(String raw) {
+  final j = jsonDecode(raw);
+  final md = j['metadata'];
+  final sections = <String, String>{};
+  if (md is Map && md['sections'] is Map) {
+    (md['sections'] as Map).forEach((k, v) {
+      if ('$v'.trim().isNotEmpty) sections['$k'] = '$v';
+    });
+  }
+  final h = <Hadith>[];
+  for (final x in j['hadiths'] as List) {
+    final ref = x['reference'];
+    String? k, c;
+    if (ref is Map) {
+      if (ref['book'] != null) k = '${ref['book']}';
+      if (ref['chap'] != null) c = '${ref['chap']}';
+    }
+    final g = <(String, String)>[
+      for (final y in (x['grades'] as List? ?? const []))
+        if (y is Map) ('${y['name'] ?? ''}', '${y['grade'] ?? ''}'),
+    ];
+    h.add(Hadith(((x['arabicnumber'] ?? x['hadithnumber']) as num).toInt(), x['text'] as String, g, k, c));
+  }
+  return HadithData(sections, {}, h);
+}
+
+/// Port of the page's parseOI (0.11.0): books (كتاب) and chapters (باب) from OpenITI headings,
+/// paragraphs that start with the running hadith number.
+HadithData parseOpenITI(String text, bool ahmad) {
   final hi = text.indexOf('#META#Header#End#');
   final body = text.substring(hi < 0 ? 0 : hi + 17);
   final j = ahmad ? 100 : 3;
   final rx = ahmad ? RegExp(r'^# (\d{1,6}) - ') : RegExp(r'^# (?:\| )?\(? ?(\d{1,6}) ');
-  String clean(String x) => x.replaceAll(RegExp(r'PageV\S+'), '').replaceAll(RegExp(r'\bms\d+\b'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  final sections = <String, String>{if (!ahmad) '0': 'المقدمة'};
+  final chaps = <String, List<(String, String)>>{};
   final out = <Hadith>[];
-  var last = 0;
+  var last = 0, nb = 0, nc = 0;
+  String? book = ahmad ? null : '0';
+  var chap = '';
   int? curN;
   List<String>? curP;
+  String? curK, curC;
   String? hb;
   void flush() {
-    if (curN != null) out.add(Hadith(curN!, clean(curP!.join(' '))));
+    if (curN != null) out.add(Hadith(curN!, _oiClean(curP!.join(' ')), const [], curK, curC));
     curN = null; curP = null;
   }
+
+  void addBook(String name) {
+    book = '${++nb}';
+    sections[book!] = _oiClean(name);
+    chap = '';
+  }
+
+  void addChap(String name) {
+    if (book == null) return;
+    chap = '${++nc}';
+    (chaps[book!] ??= []).add((chap, _oiClean(name)));
+  }
+
   final endRx = RegExp(r'\)\s*$');
+  void endHead() {
+    final x = _oiClean(hb!.replaceAll(endRx, ''));
+    hb = null;
+    if (RegExp(r'^(?:من |ومن )?كتاب ').hasMatch(x)) {
+      addBook(x.replaceAll(RegExp(r'^(?:من |ومن )'), ''));
+    } else {
+      addChap(x);
+    }
+  }
+
   for (final line in body.split('\n')) {
     if (hb != null) {
       if (line.startsWith('~~')) {
         hb = '$hb ${line.substring(2)}';
-        if (endRx.hasMatch(hb)) hb = null;
+        if (endRx.hasMatch(hb!)) endHead();
         continue;
       }
-      hb = null;
+      endHead();
     }
     if (!ahmad) {
       final m = RegExp(r'^# \| 1 \( (\d+) (.*)$').firstMatch(line);
-      if (m != null) { flush(); hb = m.group(2); if (endRx.hasMatch(hb ?? '')) hb = null; continue; }
+      if (m != null) {
+        flush();
+        hb = m.group(2);
+        if (endRx.hasMatch(hb ?? '')) endHead();
+        continue;
+      }
     } else {
-      if (RegExp(r'^### (\|+) (.*)$').hasMatch(line)) { flush(); continue; }
+      final m = RegExp(r'^### (\|+) (.*)$').firstMatch(line);
+      if (m != null) {
+        flush();
+        if (m.group(1)!.length == 1) addBook(m.group(2)!);
+        else if (m.group(1)!.length == 2) addChap(m.group(2)!);
+        continue;
+      }
     }
     final m = rx.firstMatch(line);
     if (m != null) {
       final n = int.parse(m.group(1)!);
       if (n - last > 0 && n - last <= j) {
         flush();
-        curN = n; curP = [line.replaceFirst(rx, '')]; last = n;
+        curN = n; curP = [line.replaceFirst(rx, '')]; curK = book; curC = chap; last = n;
         continue;
       }
     }
     if (curN != null && (line.startsWith('~~') || line.startsWith('# '))) curP!.add(line.substring(2));
   }
   flush();
-  return out;
+  return HadithData(sections, chaps, out);
 }
 
-List<Hadith> _parse(String raw) {
-  final j = jsonDecode(raw);
-  return [for (final x in j['hadiths'] as List) Hadith(((x['arabicnumber'] ?? x['hadithnumber']) as num).toInt(), x['text'] as String)];
-}
+HadithData _parseAny(List<String> a) => a[0] == '1' ? parseOpenITI(a[1], a[2] == 'ahmad') : _parseJson(a[1]);
 
 class HadithStore {
   static String file(HadithBook b) => b.openiti ? 'hadith_${b.id}.md' : 'hadith_${b.id}.json';
@@ -107,15 +184,16 @@ class HadithStore {
   static Future<void> download(HadithBook b, {Progress? onProgress}) =>
       Downloader().fetch(_url(b), file(b), sha: b.sha, onProgress: onProgress);
 
-  static Future<List<Hadith>> load(HadithBook b) async {
+  static Future<HadithData> load(HadithBook b) async {
     final dir = await getApplicationSupportDirectory();
     final raw = await File('${dir.path}/downloads/${file(b)}').readAsString();
     return compute(_parseAny, [b.openiti ? '1' : '0', raw, b.id]);
   }
 
+  static final _mem = <String, HadithData>{};
+
   /// Online reading (0.11.0): the book is fetched into memory only, checked against the pinned SHA-256, nothing is saved.
-  static final _mem = <String, List<Hadith>>{};
-  static Future<List<Hadith>> loadOnline(HadithBook b) async {
+  static Future<HadithData> loadOnline(HadithBook b) async {
     final c = _mem[b.id];
     if (c != null) return c;
     final r = await http.get(Uri.parse(_url(b))).timeout(const Duration(seconds: 90));
@@ -126,5 +204,5 @@ class HadithStore {
   }
 }
 
-final _norm = RegExp('[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]');
+final _norm = RegExp('[ً-ٰٟۖ-ۭـ]');
 String hadithNorm(String s) => s.replaceAll(_norm, '').replaceAll(RegExp('[إأآٱ]'), 'ا').replaceAll('ى', 'ي').replaceAll('ة', 'ه');

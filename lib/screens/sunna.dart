@@ -1,4 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../core/account_sync.dart';
+import '../core/personal.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/hadith_store.dart';
@@ -15,8 +20,8 @@ class SunnaScreen extends StatefulWidget {
 class _SunnaScreenState extends State<SunnaScreen> {
   List<HadithBook> have = [];
   HadithBook? cur;
-  List<Hadith> all = [];
-  String q = '';
+  HadithData? data;
+  String q = '', sec = '', chap = '';
   int page = 0;
   bool loading = true;
   String? error;
@@ -36,25 +41,131 @@ class _SunnaScreenState extends State<SunnaScreen> {
   }
 
   Future<void> _open(HadithBook b) async {
-    setState(() { loading = true; cur = b; page = 0; q = ''; });
+    setState(() { loading = true; cur = b; page = 0; q = ''; sec = ''; chap = ''; });
     String? err;
-    List<Hadith> l = [];
+    HadithData? l;
     try {
       l = have.contains(b) ? await HadithStore.load(b) : await HadithStore.loadOnline(b);
     } catch (e) {
       err = '$e'.contains('sha256') ? 'فشل فحص السلامة (sha256)، لم يتم الحفظ' : 'تعذر جلب الكتاب عبر الإنترنت. تحقق من الاتصال أو نزّله من التنزيلات.';
     }
     if (!mounted) return;
-    setState(() { all = l; loading = false; error = err; });
+    setState(() { data = l; loading = false; error = err; });
     Reminders.setLastReading(b.name);
+  }
+
+  String _label(String k) => hadithSectionLabel(cur ?? hadithBooks.first, k, data?.sections ?? const {});
+
+  List<Hadith> _list() {
+    var h = data?.h ?? const <Hadith>[];
+    if (sec.isNotEmpty) h = [for (final x in h) if (x.k == sec) x];
+    if (chap.isNotEmpty) h = [for (final x in h) if (x.c == chap) x];
+    final nq = hadithNorm(q);
+    if (q.isNotEmpty) h = [for (final x in h) if (hadithNorm(x.text).contains(nq) || '${x.n}' == q.trim()) x];
+    return h;
+  }
+
+  Future<void> _pickSec() async {
+    final d = data;
+    if (d == null) return;
+    final keys = d.sections.keys.toList();
+    final v = await _sheet<String>([
+      ('كل الكتب', ''),
+      for (final k in keys) ('$k. ${_label(k)}', k),
+    ]);
+    if (v != null) setState(() { sec = v; chap = ''; page = 0; });
+  }
+
+  Future<void> _pickChap() async {
+    final chs = data?.chaps[sec] ?? const <(String, String)>[];
+    final v = await _sheet<String>([
+      ('كل الأبواب', ''),
+      for (final c in chs) (c.$2, c.$1),
+    ]);
+    if (v != null) setState(() { chap = v; page = 0; });
+  }
+
+  Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
+        context: context,
+        backgroundColor: AsfarPalette.card,
+        isScrollControlled: true,
+        builder: (c) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: items.length,
+              itemBuilder: (_, i) => ListTile(
+                title: Text(items[i].$1, style: const TextStyle(fontSize: 14, color: AsfarPalette.text)),
+                onTap: () => Navigator.pop(c, items[i].$2),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _dd(String label, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          height: 44, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: AlignmentDirectional.centerStart,
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+          child: Row(children: [
+            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+            const Icon(Icons.keyboard_arrow_down, size: 20, color: AsfarPalette.muted),
+          ]),
+        ),
+      );
+
+  Future<void> _note(Hadith h) async {
+    final c = TextEditingController();
+    final t = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('ملاحظة على ${cur?.name ?? ''} ${arabicDigits(h.n)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        content: TextField(
+          controller: c, maxLines: 4, autofocus: true,
+          style: const TextStyle(fontSize: 14, color: AsfarPalette.text),
+          decoration: const InputDecoration(hintText: 'اكتب ملاحظتك', hintStyle: TextStyle(color: AsfarPalette.muted)),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (t == null || t.isEmpty) return;
+    final p = await SharedPreferences.getInstance();
+    final map = <String, String>{};
+    final raw = p.getString(Personal.notesKey);
+    if (raw != null) { try { map.addAll({for (final e in (jsonDecode(raw) as Map).entries) e.key as String: '${e.value}'}); } catch (_) {} }
+    final dates = <String, int>{};
+    final rawD = p.getString(Personal.noteDatesKey);
+    if (rawD != null) { try { dates.addAll({for (final e in (jsonDecode(rawD) as Map).entries) e.key as String: (e.value as num).toInt()}); } catch (_) {} }
+    final key = 'HADITH|${cur?.id ?? ''}|${h.n}';
+    final at = DateTime.now().millisecondsSinceEpoch;
+    map[key] = t;
+    dates[key] = at;
+    await p.setString(Personal.notesKey, jsonEncode(map));
+    await p.setString(Personal.noteDatesKey, jsonEncode(dates));
+    Personal.bump();
+    AccountSync.poke();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _copy(Hadith h) async {
+    await Clipboard.setData(ClipboardData(text: '${h.text}\n— ${cur?.name ?? ''} رقم ${arabicDigits(h.n)}'));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نُسخ الحديث مع المرجع'), duration: Duration(seconds: 2)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final nq = hadithNorm(q);
-    final list = q.isEmpty ? all : [for (final h in all) if (hadithNorm(h.text).contains(nq) || '${h.n}' == q.trim()) h];
+    final list = _list();
     final pages = (list.length / pageSize).ceil();
     final shown = list.skip(page * pageSize).take(pageSize).toList();
+    final d = data;
+    final secs = d == null ? const <String>[] : [for (final e in d.sections.entries) if (e.value.isNotEmpty) e.key];
+    final chs = sec.isEmpty ? const <(String, String)>[] : (d?.chaps[sec] ?? const <(String, String)>[]);
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       SizedBox(
         height: 36,
@@ -91,6 +202,14 @@ class _SunnaScreenState extends State<SunnaScreen> {
           ]),
         ),
         const SizedBox(height: 12),
+        if (!loading && d != null && secs.isNotEmpty) ...[
+          _dd(sec.isEmpty ? 'كل الكتب' : '$sec. ${_label(sec)}', _pickSec),
+          const SizedBox(height: 8),
+        ],
+        if (!loading && chs.isNotEmpty) ...[
+          _dd(chap.isEmpty ? 'كل الأبواب' : (chs.firstWhere((x) => x.$1 == chap, orElse: () => ('', 'كل الأبواب')).$2), _pickChap),
+          const SizedBox(height: 8),
+        ],
         SizedBox(
           height: 44,
           child: TextField(
@@ -114,9 +233,22 @@ class _SunnaScreenState extends State<SunnaScreen> {
             margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${cur?.name ?? ''} · ${arabicDigits(h.n)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
-              const SizedBox(height: 6),
               Text(h.text, style: const TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text)),
+              const SizedBox(height: 8),
+              Text(
+                h.g.isEmpty ? 'لا توجد درجة في هذا المصدر' : 'الدرجة: ${h.g.map((x) => '${x.$1}: ${x.$2}').join(' | ')}',
+                style: const TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
+              ),
+              Text(
+                '${cur?.name ?? ''} رقم ${arabicDigits(h.n)}${h.k != null ? ' (${_label(h.k!).isEmpty ? 'كتاب ${h.k}' : _label(h.k!)}، حديث ${arabicDigits(h.n)})' : ''}',
+                style: const TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
+              ),
+              const SizedBox(height: 8),
+              Row(children: [
+                _cardBtn('ملاحظة', () => _note(h)),
+                const SizedBox(width: 8),
+                _cardBtn('نسخ مع المرجع', () => _copy(h)),
+              ]),
             ]),
           ),
         if (!loading && pages > 1)
@@ -128,6 +260,15 @@ class _SunnaScreenState extends State<SunnaScreen> {
       ],
     ]);
   }
+
+  Widget _cardBtn(String t, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          height: 30, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+          child: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        ),
+      );
 
   Widget _nav(String t, VoidCallback? f) => GestureDetector(
         onTap: f,

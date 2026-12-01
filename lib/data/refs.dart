@@ -299,7 +299,7 @@ Future<RefText> _loadRaw(Ref it) async {
     final b = hadithBooks[it.bi];
     if (!await HadithStore.has(b)) throw RefLoadError('نزّل الكتاب من التنزيلات ← السنة النبوية أولًا، ثم أعد الفتح.');
     final all = await HadithStore.load(b);
-    final h = all.where((x) => x.n == it.n);
+    final h = all.h.where((x) => x.n == it.n);
     if (h.isEmpty) throw RefLoadError('لم أجد الحديث رقم ${arNum(it.n)}.');
     return RefText([RefLine(it.n, h.first.text)], '${b.name} · fawazahmed0/hadith-api');
   }
