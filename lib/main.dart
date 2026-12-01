@@ -13,6 +13,7 @@ import 'screens/notes.dart';
 import 'screens/sunna.dart';
 import 'screens/abd.dart';
 import 'core/nav_target.dart';
+import 'core/update_check.dart';
 import 'data/refs.dart';
 import 'screens/church.dart';
 import 'screens/jewish.dart';
@@ -59,6 +60,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Reminders.markOpened();
+    WidgetsBinding.instance.addPostFrameCallback((_) => checkForUpdate(context));
     Bubbles.init(onOpenNotebook: () => go('notes'), onOpenAbd: () => go('ai'));
   }
 
