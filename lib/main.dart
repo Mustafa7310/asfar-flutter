@@ -15,6 +15,8 @@ import 'screens/abd.dart';
 import 'core/nav_target.dart';
 import 'data/refs.dart';
 import 'screens/church.dart';
+import 'screens/jewish.dart';
+import 'screens/btafsir.dart';
 import 'screens/parallels.dart';
 import 'screens/concepts.dart';
 import 'core/bubbles.dart';
@@ -85,7 +87,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   static const _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني 2.2', 'database': 'قاعدة البيانات',
-    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات',
+    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات',
   };
 
   void go(String p) => setState(() { page = p; });
@@ -95,7 +97,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'home':
         return HomeScreen(onOpen: go);
       case 'read':
-        return ReadHub(onOpen: (id) { if (const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church'}.contains(id)) go(id); });
+        return ReadHub(onOpen: (id) { if (const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(id)) go(id); });
       case 'downloads':
         return const DownloadsScreen();
       case 'quran':
@@ -110,6 +112,10 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return const CompareScreen();
       case 'sunna':
         return SunnaScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
+      case 'jewish':
+        return JewishScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
+      case 'tafsir_bible':
+        return BTafsirScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'church':
         return ChurchScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'parallels':
@@ -142,13 +148,13 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ? const AsfarHeader()
             : page == 'ai'
             ? const SizedBox.shrink()
-            : ScreenHeader(title: _titles[page] ?? '', onBack: () => go(const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer()),
+            : ScreenHeader(title: _titles[page] ?? '', onBack: () => go(const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer()),
         Expanded(child: body()),
       ]),
         // Abd bubble is off by default (the page ships it off); the bubbles piece will drive this setting.
         Positioned.fill(child: ValueListenableBuilder<bool>(valueListenable: Bubbles.abdOn, builder: (_, on, __) => AbdInAppBubble(onOpen: () => go('ai'), hidden: !on || page == 'ai'))),
       ]),
-      bottomNavigationBar: (home || page == 'ai') ? null : AsfarBottomBar(current: const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church'}.contains(page) ? 'read' : page, onTap: go),
+      bottomNavigationBar: (home || page == 'ai') ? null : AsfarBottomBar(current: const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : page, onTap: go),
     );
   }
 }
