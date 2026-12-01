@@ -29,12 +29,12 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
   }
 
   Future<void> _load() async {
+    setState(() { ready = null; verses = null; });
     final r = await OriginalLang.ready();
-    if (!mounted) return;
-    setState(() { ready = r; verses = null; });
-    if (!r) return;
+    // Not downloaded: read the shards online (web 0.11.0 behaviour) before giving up.
     final v = await OriginalLang.chapter(code, chapter);
-    if (mounted) setState(() => verses = v);
+    if (!mounted) return;
+    setState(() { ready = r || v.isNotEmpty; verses = v; });
   }
 
   int get _bi => bookCodes.indexOf(code);
@@ -140,7 +140,7 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
         child: ready == null
             ? const Center(child: CircularProgressIndicator())
             : ready == false
-                ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('حزمة اللغة الأصلية غير منزّلة. نزّلها من التنزيلات ← التحليل اللغوي.', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.muted))))
+                ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('حزمة اللغة الأصلية غير منزّلة وتعذّرت قراءتها عبر الإنترنت. نزّلها من التنزيلات ← التحليل اللغوي.', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.muted))))
                 : verses == null
                     ? const Center(child: CircularProgressIndicator())
                     : verses!.isEmpty

@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'package:path_provider/path_provider.dart';
 import 'analysis_catalog.g.dart';
 import 'analysis_store.dart';
+import 'ling_online.dart';
 
 /// One word of the interlinear. OT: [orig, translit, gloss, strong, morph, root]. NT adds editions + variants.
 class OrigWord {
@@ -93,7 +94,11 @@ class OriginalLang {
     final hit = _chapterCache[key];
     if (hit != null) return hit;
     final file = await _file(_fileForBook(code));
-    if (!await file.exists()) return {};
+    if (!await file.exists()) {
+      final on = await _chapterOnline(code, ch);
+      if (_chapterCache.length > 6) _chapterCache.remove(_chapterCache.keys.first);
+      return _chapterCache[key] = on;
+    }
     final nt = isNt(code);
     final out = <int, List<OrigWord>>{};
     final prefix = '$code.$ch.';
@@ -137,15 +142,68 @@ class OriginalLang {
   }
 
   static Future<LexEntry?> lookup(String strong) async {
-    final lex = await lexicon();
     if (strong.isEmpty) return null;
-    return lex[strong] ?? lex[strong.length >= 5 ? strong.substring(0, 5) : strong];
+    final lex = await lexicon();
+    final hit = lex[strong] ?? lex[strong.length >= 5 ? strong.substring(0, 5) : strong];
+    if (hit != null) return hit;
+    return _lookupOnline(strong);
+  }
+
+  /// Chapter words read online from the Asfar content shards (web 0.11.0 ling protocol).
+  static Future<Map<int, List<OrigWord>>> _chapterOnline(String code, int ch) async {
+    final nt = isNt(code);
+    final j = await LingOnline.read(nt ? 'greek-positions' : 'hebrew-positions', verse: code);
+    final verses = (j as Map?)?['verses'] as Map?;
+    if (verses == null) return {};
+    final out = <int, List<OrigWord>>{};
+    final prefix = '$code.$ch.';
+    verses.forEach((k, v) {
+      if (k is! String || !k.startsWith(prefix) || v is! List) return;
+      final vn = int.tryParse(k.split('.').last) ?? 0;
+      for (final e in v) {
+        if (e is! List) continue;
+        String at(int i) => i < e.length ? '${e[i]}' : '';
+        if (nt) {
+          final sm = at(2).split('=');
+          final lg = at(4).split('=');
+          (out[vn] ??= []).add(OrigWord(at(1), '', at(5), sm[0], sm.length > 1 ? sm[1] : '', lg[0], at(3), '', true));
+        } else {
+          (out[vn] ??= []).add(OrigWord(at(1), '', at(4), at(2).replaceAll(RegExp(r'[{}]'), ''), at(3), '', '', '', false));
+        }
+      }
+    });
+    return out;
+  }
+
+  /// Lexicon entry read online (Greek TBESG / Hebrew Strong rows), same row shapes as the packs.
+  static Future<LexEntry?> _lookupOnline(String strong) async {
+    final base = strong.length >= 5 ? strong.substring(0, 5) : strong;
+    final greek = strong.startsWith('G');
+    final unpadded = base.replaceFirstMapped(RegExp(r'^([HG])0+'), (m) => m[1]!);
+    final keys = <String>{'i:$strong', 'i:$base', 'i:$unpadded'}.toList();
+    final j = await LingOnline.read(greek ? 'greek' : 'hebrew-strong', keys: keys);
+    final rows = (j as Map?)?['rows'] as List?;
+    if (rows == null) return null;
+    for (final r in rows) {
+      if (r is! List || r.isEmpty) continue;
+      final c = [for (final x in r) '$x'];
+      String at(int i) => i < c.length ? c[i] : '';
+      if (greek) {
+        if (!RegExp(r'^[HG]\d{4}').hasMatch(at(0))) continue;
+        final d = at(7).replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), ' ').replaceAll(RegExp(r'<[^>]+>'), '');
+        return LexEntry(at(3), at(4), at(5), at(6), d.length > 700 ? d.substring(0, 700) : d);
+      }
+      if (!RegExp(r'^H\d+').hasMatch(at(0))) continue;
+      return LexEntry(at(1), at(3), '', '', at(2));
+    }
+    return null;
   }
 
   /// "code|chapter:verse" of every verse containing the Strong's base. Reads all stored text files in an isolate.
   static Future<List<String>> occurrences(String strong) async {
     final base = strong.length >= 5 ? strong.substring(0, 5) : strong;
     if (base.isEmpty) return [];
+    if (!await ready()) return [];
     final hebrew = base.startsWith('H');
     final dir = await getApplicationSupportDirectory();
     final pack = analysisPacks.firstWhere((p) => p.id == (hebrew ? 'hebrew-positions' : 'greek-positions'));
