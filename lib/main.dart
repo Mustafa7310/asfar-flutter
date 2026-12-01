@@ -29,6 +29,7 @@ import 'core/account_sync.dart';
 import 'core/personal.dart';
 import 'data/sync_client.dart';
 import 'screens/account.dart';
+import 'screens/guide.dart';
 
 void main() => runApp(const AsfarApp());
 
@@ -102,7 +103,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   static const _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني 2.2', 'database': 'قاعدة البيانات',
-    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الحساب والمزامنة',
+    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الحساب والمزامنة', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
   };
 
   void go(String p) => setState(() { page = p; });
@@ -126,6 +127,10 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'account':
         final s = _sync;
         return s == null ? const Center(child: CircularProgressIndicator()) : AccountScreen(sync: s);
+      case 'guide':
+        return const GuideScreen();
+      case 'sources':
+        return const SourcesScreen();
       case 'compare':
         return CompareScreen(onSendToAbd: () => go('ai'));
       case 'sunna':
@@ -160,7 +165,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       key: _key,
       endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (id == 'bubble') Bubbles.setNotebook(!Bubbles.notebookOn.value);
         if (id == 'aibubble') Bubbles.setAbd(!Bubbles.abdOn.value);
-        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account'}.contains(id)) go(id); }),
+        if (id == 'check_update') checkForUpdate(context);
+        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account', 'guide', 'sources'}.contains(id)) go(id); }),
       body: Stack(children: [Column(children: [
         home
             ? const AsfarHeader()

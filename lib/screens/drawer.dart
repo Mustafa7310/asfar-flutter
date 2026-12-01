@@ -131,6 +131,20 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
               ),
             ]),
           ),
+          const SizedBox(height: 16),
+          const _Label('المساعدة والمعلومات'),
+          _Group([
+            _Row(const _Item('guide', 'dr_guide', 'دليل الاستخدام'), () => widget.onSelect('guide')),
+            _Row(const _Item('sources', 'dr_sources', 'التراخيص والمصادر'), () => widget.onSelect('sources')),
+          ]),
+          const SizedBox(height: 16),
+          Container(
+            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(18)),
+            padding: const EdgeInsets.all(4),
+            child: _Row(const _Item('check_update', '', 'التحقق من وجود تحديث'), () => widget.onSelect('check_update')),
+          ),
+          const SizedBox(height: 12),
+          const Center(child: Text('أسفار 0.11.0', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
         ]),
       ),
     );
@@ -174,8 +188,10 @@ class _Row extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
         child: Row(children: [
-          svgIcon(item.icon, AsfarPalette.muted, 20),
-          const SizedBox(width: 12),
+          if (item.icon.isNotEmpty) ...[
+            svgIcon(item.icon, AsfarPalette.muted, 20),
+            const SizedBox(width: 12),
+          ],
           Text(item.label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c)),
           const Spacer(),
           if (item.badge != null)
