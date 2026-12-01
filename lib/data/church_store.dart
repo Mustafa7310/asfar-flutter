@@ -23,6 +23,7 @@ class ChEdition {
   String get kind => j['k'];
   int get size => (j['sz'] ?? 0) as int;
   int? get packed => j['pk'] as int?;
+  int? get recipe => j['rk'] as int?;
   String get sourceUrl => j['su'];
   String get licenseUrl => j['lu'];
   String get attribution => j['at'] ?? '';
@@ -131,6 +132,34 @@ class ChurchStore {
     }
     final j = e.j;
     final kind = e.kind;
+    if (e.recipe != null) {
+      final rd = await rootBundle.load('assets/church/r${e.recipe}.json.gz');
+      final texts = <Uint8List>[];
+      var got = 0;
+      final total = e.size > 0 ? e.size : 1;
+      final client = http.Client();
+      try {
+        for (final i in j['in'] as List) {
+          final res = await client.send(http.Request('GET', Uri.parse(i['u']))).timeout(const Duration(seconds: 40));
+          if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+          final buf = BytesBuilder(copy: false);
+          await for (final c in res.stream) {
+            buf.add(c);
+            got += c.length;
+            onProgress?.call((got / total).clamp(0, 0.9).toDouble());
+          }
+          final bytes = buf.takeBytes();
+          if (sha256.convert(bytes).toString() != i['h']) throw Exception('SHA mismatch');
+          texts.add(bytes);
+        }
+      } finally {
+        client.close();
+      }
+      final parts = await compute(_recipe, {'recipe': rd.buffer.asUint8List(), 'texts': texts});
+      await _write(e, parts);
+      onProgress?.call(1);
+      return;
+    }
     // group the card's inputs by source file so each file is fetched and parsed once
     final byUrl = <String, Map<String, dynamic>>{};
     if (kind == 'batch1') {
@@ -172,6 +201,11 @@ class ChurchStore {
     await _write(e, parts);
     onProgress?.call(1);
   }
+}
+
+List<Map<String, dynamic>> _recipe(Map<String, dynamic> a) {
+  final recipe = jsonDecode(utf8.decode(gzip.decode(a['recipe'] as Uint8List))) as List;
+  return extractRecipe([for (final t in a['texts'] as List) utf8.decode(t as Uint8List, allowMalformed: true)], recipe);
 }
 
 List<dynamic> _decodeParts(Uint8List b) => jsonDecode(utf8.decode(gzip.decode(b))) as List;
