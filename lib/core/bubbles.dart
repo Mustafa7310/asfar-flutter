@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'account_sync.dart';
 import 'theme.dart';
 
 /// Floating bubbles (notebook + Abd) shown over other apps through the native
 /// foreground service in android/.../BubbleOverlayService.kt.
 ///
-/// Parity with the 0.10.8 page:
-/// - notebook bubble defaults ON (same key as the page, asfar_nb_bubble_v1),
-///   Abd bubble defaults OFF;
+/// Parity with the 0.11.0 page:
+/// - the toggles live in the page's synced keys asfar_notebook_bubble41 and
+///   asfar_assistant_bubble39 as the plain strings 'on'/'off', both default OFF
+///   (the 0.11.0 drawer reads exactly these keys);
 /// - both bubbles use the theme accent (user edit, Dec 1);
 /// - the notebook toggle is one synced setting between the side menu and the
 ///   Notebook settings, applied to the overlay immediately (user edit, Dec 1).
@@ -16,13 +18,15 @@ class Bubbles {
   Bubbles._();
 
   static const _ch = MethodChannel('asfar/bubbles');
-  static const notebookKey = 'asfar_nb_bubble_v1';
-  static const abdKey = 'asfar_ab_bubble_v1';
+  static const notebookKey = 'asfar_notebook_bubble41';
+  static const abdKey = 'asfar_assistant_bubble39';
+  static const _legacyNotebookKey = 'asfar_nb_bubble_v1';
+  static const _legacyAbdKey = 'asfar_ab_bubble_v1';
 
   /// Synced toggle state. The side menu and the Notebook settings both bind to
   /// these, so a change in one is visible in the other and reaches the native
   /// overlay at once.
-  static final notebookOn = ValueNotifier<bool>(true);
+  static final notebookOn = ValueNotifier<bool>(false);
   static final abdOn = ValueNotifier<bool>(false);
 
   static bool _ready = false;
@@ -46,8 +50,17 @@ class Bubbles {
       }
     });
     final p = await SharedPreferences.getInstance();
-    notebookOn.value = p.getBool(notebookKey) ?? true;
-    abdOn.value = p.getBool(abdKey) ?? false;
+    // One-time migration from the pre-sync bool keys.
+    if (p.getString(notebookKey) == null && p.getBool(_legacyNotebookKey) != null) {
+      await p.setString(notebookKey, p.getBool(_legacyNotebookKey)! ? 'on' : 'off');
+      await p.remove(_legacyNotebookKey);
+    }
+    if (p.getString(abdKey) == null && p.getBool(_legacyAbdKey) != null) {
+      await p.setString(abdKey, p.getBool(_legacyAbdKey)! ? 'on' : 'off');
+      await p.remove(_legacyAbdKey);
+    }
+    notebookOn.value = p.getString(notebookKey) == 'on';
+    abdOn.value = p.getString(abdKey) == 'on';
     _ready = true;
     await _push();
     try {
@@ -74,7 +87,17 @@ class Bubbles {
     }
     (notebook ? notebookOn : abdOn).value = value;
     final p = await SharedPreferences.getInstance();
-    await p.setBool(notebook ? notebookKey : abdKey, value);
+    await p.setString(notebook ? notebookKey : abdKey, value ? 'on' : 'off');
+    AccountSync.poke();
+    await _push();
+  }
+
+  /// Re-reads the synced toggle keys (after account sync wrote new values) and
+  /// applies them to the notifiers and the native overlay.
+  static Future<void> reloadFlags() async {
+    final p = await SharedPreferences.getInstance();
+    notebookOn.value = p.getString(notebookKey) == 'on';
+    abdOn.value = p.getString(abdKey) == 'on';
     await _push();
   }
 

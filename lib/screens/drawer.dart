@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../core/account_sync.dart';
 import '../core/bubbles.dart';
+import '../core/personal.dart';
 import '../core/theme.dart';
 import 'home.dart' show svgIcon;
 
@@ -17,9 +19,40 @@ const _sections = [
   _Item('ai', 'dr_ai', 'العبد العبراني 2.2', 'AI'),
 ];
 
-class AsfarDrawer extends StatelessWidget {
+class AsfarDrawer extends StatefulWidget {
   final void Function(String id) onSelect;
   const AsfarDrawer({super.key, required this.onSelect});
+
+  @override
+  State<AsfarDrawer> createState() => _AsfarDrawerState();
+}
+
+class _AsfarDrawerState extends State<AsfarDrawer> {
+  String _name = 'ضيف';
+  int _notes = 0, _saved = 0;
+  late final VoidCallback _reload;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload = () => _load();
+    Personal.changed.addListener(_reload);
+    AccountSync.instance?.dataChanged.listen((_) => _load());
+    _load();
+  }
+
+  @override
+  void dispose() {
+    Personal.changed.removeListener(_reload);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final name = await Personal.accountName();
+    final notes = await Personal.notesCount();
+    final saved = await Personal.savedCount();
+    if (mounted) setState(() { _name = name; _notes = notes; _saved = saved; });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +75,9 @@ class AsfarDrawer extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 6),
-          Container(
+          GestureDetector(
+            onTap: () => widget.onSelect('account'),
+            child: Container(
             height: 124,
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(18)),
             child: Stack(children: [
@@ -61,15 +96,22 @@ class AsfarDrawer extends StatelessWidget {
                       child: Center(child: svgIcon('dr_profile_menu_avatar', Colors.white, 32)),
                     ),
                     const SizedBox(height: 8),
-                    const Text('ضيف', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    Text(_name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                   ]),
                 ),
               ),
             ]),
           ),
+          ),
           const SizedBox(height: 24),
           const _Label('الأقسام'),
-          _Group([for (final i in _sections) _Row(i, () => onSelect(i.id))]),
+          _Group([
+            _Row(_Item('notes', 'dr_notes', 'الملاحظات', Personal.arNum(_notes)), () => widget.onSelect('notes')),
+            _Row(_Item('saved', 'dr_saved', 'المحفوظات', Personal.arNum(_saved)), () => widget.onSelect('saved')),
+            _Row(_sections[2], () => widget.onSelect('downloads')),
+            _Row(_sections[3], () => widget.onSelect('database')),
+            _Row(_sections[4], () => widget.onSelect('ai')),
+          ]),
           const SizedBox(height: 16),
           const _Label('المظهر والتفضيلات'),
           Container(
@@ -77,15 +119,15 @@ class AsfarDrawer extends StatelessWidget {
             padding: const EdgeInsets.all(4),
             child: Column(children: [
               _ThemeSwitch(),
-              _Row(const _Item('ai-prefs', 'dr_ai_prefs', 'إعدادات العبد العبراني'), () => onSelect('ai-prefs')),
-              _Row(const _Item('tts', 'dr_tts', 'إعدادات الصوت'), () => onSelect('tts')),
+              _Row(const _Item('ai-prefs', 'dr_ai_prefs', 'إعدادات العبد العبراني'), () => widget.onSelect('ai-prefs')),
+              _Row(const _Item('tts', 'dr_tts', 'إعدادات الصوت'), () => widget.onSelect('tts')),
               ValueListenableBuilder<bool>(
                 valueListenable: Bubbles.notebookOn,
-                builder: (_, on, __) => _Row(_Item('bubble', 'dr_bubble', 'فقاعة النوتة العائمة', on ? 'تشغيل' : 'إيقاف'), () => onSelect('bubble'), accent: on),
+                builder: (_, on, __) => _Row(_Item('bubble', 'dr_bubble', 'فقاعة النوتة العائمة', on ? 'تشغيل' : 'إيقاف'), () => widget.onSelect('bubble'), accent: on),
               ),
               ValueListenableBuilder<bool>(
                 valueListenable: Bubbles.abdOn,
-                builder: (_, on, __) => _Row(_Item('aibubble', 'dr_aibubble', 'الفقاعة العائمة للعبد العبراني', on ? 'تشغيل' : null), () => onSelect('aibubble'), accent: on),
+                builder: (_, on, __) => _Row(_Item('aibubble', 'dr_aibubble', 'فقاعة العبد العبراني العائمة', on ? 'تشغيل' : 'إيقاف'), () => widget.onSelect('aibubble'), accent: on),
               ),
             ]),
           ),

@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'theme.dart';
 
-const appVersion = '0.10.8';
+const appVersion = '0.11.0';
 
 List<int> _v(String s) => RegExp(r'\d+').allMatches(s).map((m) => int.parse(m.group(0)!)).toList();
 

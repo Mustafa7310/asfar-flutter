@@ -1,0 +1,16 @@
+import '../data/sync_client.dart';
+import '../data/sync_prefs.dart';
+
+/// The app's single AsfarSync instance (account + encrypted sync, web 0.11.0 protocol).
+/// Opened once at startup; screens call [poke] after writing a synced key and listen
+/// to `instance.dataChanged` (via Personal.bump) to reload from storage.
+class AccountSync {
+  AccountSync._();
+
+  static AsfarSync? instance;
+
+  static Future<AsfarSync> open() async => instance ??= AsfarSync(await PrefsSyncStorage.open());
+
+  /// Call after any local write to a synced key (debounced 1.8s like the page).
+  static void poke() => instance?.scheduleSync();
+}

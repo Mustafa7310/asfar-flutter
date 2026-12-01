@@ -25,6 +25,10 @@ import 'screens/database.dart';
 import 'screens/qtafsir.dart';
 import 'core/reminders.dart';
 import 'screens/downloads.dart';
+import 'core/account_sync.dart';
+import 'core/personal.dart';
+import 'data/sync_client.dart';
+import 'screens/account.dart';
 
 void main() => runApp(const AsfarApp());
 
@@ -55,6 +59,8 @@ class HomePage extends StatefulWidget {
 }
 
 class HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  AsfarSync? _sync;
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +68,13 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     Reminders.markOpened();
     WidgetsBinding.instance.addPostFrameCallback((_) => checkForUpdate(context));
     Bubbles.init(onOpenNotebook: () => go('notes'), onOpenAbd: () => go('ai'));
+    AccountSync.open().then((s) {
+      if (mounted) setState(() => _sync = s);
+      s.dataChanged.listen((_) {
+        Personal.bump();
+        Bubbles.reloadFlags();
+      });
+    });
   }
 
   @override
@@ -73,7 +86,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) Reminders.plan();
-    if (state == AppLifecycleState.resumed) { Reminders.markOpened(); Bubbles.onAppResumed(); }
+    if (state == AppLifecycleState.resumed) { Reminders.markOpened(); Bubbles.onAppResumed(); _sync?.syncNow(); }
   }
 
   final _key = GlobalKey<ScaffoldState>();
@@ -89,7 +102,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   static const _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني 2.2', 'database': 'قاعدة البيانات',
-    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات',
+    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الحساب والمزامنة',
   };
 
   void go(String p) => setState(() { page = p; });
@@ -110,6 +123,9 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return const NotesScreen();
       case 'saved':
         return const SavedScreen();
+      case 'account':
+        final s = _sync;
+        return s == null ? const Center(child: CircularProgressIndicator()) : AccountScreen(sync: s);
       case 'compare':
         return CompareScreen(onSendToAbd: () => go('ai'));
       case 'sunna':
@@ -144,7 +160,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       key: _key,
       endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (id == 'bubble') Bubbles.setNotebook(!Bubbles.notebookOn.value);
         if (id == 'aibubble') Bubbles.setAbd(!Bubbles.abdOn.value);
-        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts'}.contains(id)) go(id); }),
+        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account'}.contains(id)) go(id); }),
       body: Stack(children: [Column(children: [
         home
             ? const AsfarHeader()
