@@ -255,19 +255,39 @@ class _AbdScreenState extends State<AbdScreen> {
   Widget _header() => Container(
         height: 56, padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
-        child: Row(children: [
-          _icon(Icons.arrow_forward, settings ? () => setState(() => settings = false) : widget.onBack),
-          const SizedBox(width: 8),
-          Text(settings ? 'إعدادات العبد العبراني' : 'العبد العبراني',
-              style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-          const Spacer(),
-          if (!settings && msgs.isNotEmpty)
-            _icon(Icons.add_comment_outlined, () async {
-              setState(() { msgs.clear(); error = null; });
-              await _persist();
-            }),
-          if (!settings) _icon(Icons.tune, () => setState(() => settings = true)),
-        ]),
+        child: settings
+            ? Row(children: [
+                _icon(Icons.arrow_forward, () => setState(() => settings = false)),
+                const SizedBox(width: 8),
+                const Text('إعدادات العبد العبراني',
+                    style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              ])
+            : Row(children: [
+                _icon(Icons.arrow_forward, widget.onBack),
+                _icon(Icons.edit_outlined, () async {
+                  setState(() { msgs.clear(); error = null; });
+                  await _persist();
+                }),
+                const Spacer(),
+                Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('العبد العبراني 2.2',
+                      style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                  const SizedBox(height: 3),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    _pill('باحث متخصص', AsfarPalette.accent),
+                    const SizedBox(width: 6),
+                    _pill('تجريبي', AsfarPalette.text),
+                  ]),
+                ]),
+                const Spacer(),
+                _icon(Icons.settings_outlined, () => setState(() => settings = true)),
+              ]),
+      );
+
+  Widget _pill(String t, Color c) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: c.withValues(alpha: .14), borderRadius: BorderRadius.circular(999)),
+        child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c)),
       );
 
   Widget _icon(IconData i, VoidCallback f) => GestureDetector(
@@ -275,21 +295,62 @@ class _AbdScreenState extends State<AbdScreen> {
 
   Widget _chat() {
     if (msgs.isEmpty && !busy) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.auto_awesome, size: 40, color: AsfarPalette.accent),
-            const SizedBox(height: 12),
-            const Text('اسأل العبد العبراني عن النصوص والترجمات والمعاني',
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: AsfarPalette.muted)),
-            if (!cfg.ready) ...[
-              const SizedBox(height: 16),
-              _btn('ربط مزود الذكاء الاصطناعي', () => setState(() => settings = true), accent: true),
-            ],
-          ]),
-        ),
-      );
+      const quick = [
+        ['تحليل لفظة أو فقرة', 'دراسة معمقة من 14 قسمًا'],
+        ['مقارنة نص كتابي بالقرآن', 'موازنة نصية وعقدية'],
+        ['فحص قراءة أو مخطوطة', 'الشواهد والعائلات النصية'],
+        ['تاريخ قانونية الأسفار', 'تاريخ تشكّل القانون'],
+        ['نقاش علمي مركّز', 'المسألة ← الحكم ← الدليل ← الأثر'],
+      ];
+      return LayoutBuilder(builder: (context, c) {
+        final w = (c.maxWidth - 32 - 8) / 2;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: c.maxHeight),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                width: 76, height: 76, alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AsfarPalette.card, borderRadius: BorderRadius.circular(24), border: Border.all(color: AsfarPalette.border),
+                  boxShadow: [BoxShadow(color: AsfarPalette.accent.withValues(alpha: .18), blurRadius: 30)],
+                ),
+                child: const Text('א', style: TextStyle(fontSize: 38, color: AsfarPalette.accent)),
+              ),
+              const SizedBox(height: 18),
+              const Text('العبد العبراني 2.2',
+                  style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 24, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              const SizedBox(height: 10),
+              const Text('باحث متخصص في مقارنة الأديان ونقد النصوص واللغات السامية',
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
+              const SizedBox(height: 20),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final q in quick)
+                  GestureDetector(
+                    onTap: () => setState(() => input.text = '${q[0]}: '),
+                    child: Container(
+                      width: w, height: 64, padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(q[0], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                        const SizedBox(height: 3),
+                        Text(q[1], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                      ]),
+                    ),
+                  ),
+              ]),
+              if (!cfg.ready) ...[
+                const SizedBox(height: 20),
+                GestureDetector(
+                  onTap: () => setState(() => settings = true),
+                  child: const Text('للبدء، أضف بيانات مزوّد API من إعدادات العبد العبراني.',
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                ),
+              ],
+            ]),
+          ),
+        );
+      });
     }
     return ListView(
       controller: scroll, padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
@@ -388,7 +449,7 @@ class _AbdScreenState extends State<AbdScreen> {
                 child: TextField(
                   controller: input, minLines: 1, maxLines: 5,
                   style: const TextStyle(color: AsfarPalette.text, fontSize: 15),
-                  decoration: const InputDecoration(border: InputBorder.none, hintText: 'اكتب سؤالك', hintStyle: TextStyle(color: AsfarPalette.muted)),
+                  decoration: const InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1)، أو سؤالك البحثي...', hintStyle: TextStyle(color: AsfarPalette.muted)),
                 ),
               ),
             ),

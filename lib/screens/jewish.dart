@@ -200,12 +200,12 @@ class _JewishScreenState extends State<JewishScreen> {
         ),
       );
 
-  Widget _sizeBtn(String t, VoidCallback f) => GestureDetector(
+  Widget _pill(String t, VoidCallback f) => GestureDetector(
         onTap: f,
         child: Container(
-          width: 36, height: 30, alignment: Alignment.center,
-          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-          child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          width: 52, height: 40, alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+          child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         ),
       );
 
@@ -239,19 +239,36 @@ class _JewishScreenState extends State<JewishScreen> {
         ]),
       ),
       const SizedBox(height: 14),
+      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        _pill('−', () => _setFs(fs - 1)),
+        Text(arabicDigits(fs.round()), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        _pill('+', () => _setFs(fs + 1)),
+      ]),
+      const SizedBox(height: 14),
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(children: [
-          _field(group, () async {
-            final g = await _sheet<String>([for (final x in jewishGroups) ('$x (${arabicDigits(_inGroup(x).length)})', x)]);
-            if (g != null && g != group) {
-              group = g;
-              work = _inGroup(g).first;
-              member = null;
-              _openWork();
-            }
-          }),
+          SizedBox(
+            height: 36,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final x in jewishGroups) ...[
+                GestureDetector(
+                  onTap: () {
+                    if (x == group) return;
+                    setState(() { group = x; work = _inGroup(x).first; member = null; });
+                    _openWork();
+                  },
+                  child: Container(
+                    height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
+                    decoration: BoxDecoration(color: x == group ? AsfarPalette.text : null, borderRadius: BorderRadius.circular(999), border: x == group ? null : Border.all(color: AsfarPalette.border)),
+                    child: Text(x, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: x == group ? AsfarPalette.bg : AsfarPalette.muted)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+            ]),
+          ),
           const SizedBox(height: 10),
           _field(work.nameAr, () async {
             final w = await _sheet<JewishWork>([for (final x in _inGroup(group)) (x.nameAr, x)], search: true);
@@ -293,10 +310,6 @@ class _JewishScreenState extends State<JewishScreen> {
       Row(children: [
         Text(saved != null ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من Sefaria', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         const Spacer(),
-        _sizeBtn('أ−', () => _setFs(fs - 1)),
-        const SizedBox(width: 6),
-        _sizeBtn('أ+', () => _setFs(fs + 1)),
-        const SizedBox(width: 6),
         GestureDetector(
           onTap: widget.onDownloads,
           child: Container(

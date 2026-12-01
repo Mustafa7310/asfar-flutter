@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
 import '../data/web_backup.dart';
+import 'pc_widgets.dart' show PcField, pcSheet;
 
 /// "قاعدة البيانات" page: full local backup, import (replace or merge), Dropbox link import.
 /// Personal data lives in SharedPreferences. Cached source texts and secrets are not exported.
@@ -200,23 +201,23 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 24), children: [
       const Padding(
         padding: EdgeInsets.only(bottom: 14),
-        child: Text('قاعدة البيانات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 22, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        child: Center(child: Text('قاعدة البيانات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 22, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
       ),
       _Section(children: [
         const Text('طريقة الاستيراد', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 10),
-        Row(children: [
-          _Seg('إضافة إلى الحالية', mode == 'merge', acc, () => setState(() => mode = 'merge')),
-          const SizedBox(width: 8),
-          _Seg('استبدال', mode == 'replace', acc, () => setState(() => mode = 'replace')),
-        ]),
+        PcField(mode == 'replace' ? 'استبدال قاعدة البيانات الحالية' : 'إضافة البيانات المستوردة إلى البيانات الحالية', () async {
+          final v = await pcSheet<String>(context, [('استبدال قاعدة البيانات الحالية', 'replace'), ('إضافة البيانات المستوردة إلى البيانات الحالية', 'merge')]);
+          if (v != null) setState(() => mode = v);
+        }),
         const SizedBox(height: 10),
         const Text(
           'الاستبدال يمسح بيانات أسفار المحلية قبل تطبيق النسخة، لكنه يحفظ أولًا نسخة احتياطية تلقائية على جهازك. الإضافة تدمج البيانات وتحتفظ بالموجود، وتُحدّث السجلات التي تحمل المفتاح نفسه.',
           style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted),
         ),
-      ]),
-      _Section(children: [
+        const SizedBox(height: 14),
+        const Divider(color: AsfarPalette.border, height: 1),
+        const SizedBox(height: 16),
         const Text('استيراد من Dropbox', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 6),
         const Text('رابط مشاركة ملف نسخة أسفار (.json)، بلا كلمة مرور أو طلب تسجيل دخول', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
@@ -225,7 +226,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         const SizedBox(height: 10),
         _Btn('استيراد النسخة من الرابط', AsfarPalette.inset, AsfarPalette.text, busy ? null : _importLink),
         const SizedBox(height: 8),
-        const Text('حتى ١٠٠ ميجابايت. تنزيل مباشر إلى جهازك؛ لا نخزن الملف في خادم أسفار. لا تشارك نسخة تحتوي على بيانات شخصية برابط متاح للآخرين.',
+        const Text('حتى ١٠٠ ميجابايت. تنزيل مباشر إلى جهازك؛ لا نخزن الملف في خادم أسفار. لا تشارك نسخة تحتوي على بيانات شخصية أو مفاتيح API برابط متاح للآخرين.',
             style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
       ]),
       _Section(children: [
@@ -243,7 +244,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         const SizedBox(height: 12),
         const Text('مزامنة البيانات الشخصية', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 6),
-        const Text('تتطلب تسجيل الدخول بحساب أسفار. سجّل الدخول لمزامنة بياناتك الشخصية.', style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
+        const Text('تلقائية بعد تسجيل الدخول، وتشمل الملاحظات والتظليل والإعدادات والصورة، دون التنزيلات ومفاتيح API. تشفير على جهازك؛ حد المزامنة ١ ميجابايت للبيانات المشفرة. لا توجد رسوم، وقد تتوقف عند استهلاك الحصة المجانية.', style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
+        const SizedBox(height: 6),
+        const Text('سجّل الدخول لمزامنة بياناتك الشخصية.', style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
         if (status.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(status, style: TextStyle(fontSize: 12.5, height: 1.7, color: acc)),
@@ -286,31 +289,8 @@ class _Btn extends StatelessWidget {
             width: full ? double.infinity : null,
             padding: const EdgeInsets.symmetric(horizontal: 18),
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
             child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg)),
-          ),
-        ),
-      );
-}
-
-class _Seg extends StatelessWidget {
-  final String t;
-  final bool on;
-  final Color acc;
-  final VoidCallback onTap;
-  const _Seg(this.t, this.on, this.acc, this.onTap);
-  @override
-  Widget build(BuildContext context) => Expanded(
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: on ? acc : AsfarPalette.inset,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? Colors.white : AsfarPalette.muted)),
           ),
         ),
       );

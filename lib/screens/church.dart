@@ -50,6 +50,47 @@ Widget _tag(String t, {Color? c}) => Container(
       child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c ?? AsfarPalette.muted)),
     );
 
+
+Widget _dd(String t, VoidCallback tap) => GestureDetector(
+      onTap: tap,
+      child: Container(
+        height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+          const Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
+        ]),
+      ),
+    );
+
+Future<T?> _sheet<T>(BuildContext context, List<(String, T)> items, T? current) => showModalBottomSheet<T>(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: items.length,
+            itemBuilder: (_, i) => ListTile(
+              title: Text(items[i].$1, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 14, color: items[i].$2 == current ? AsfarPalette.accent : AsfarPalette.text)),
+              onTap: () => Navigator.pop(c, items[i].$2),
+            ),
+          ),
+        ),
+      ),
+    );
+
+Widget _pill(String t, {bool on = false, VoidCallback? tap, double w = 0}) => GestureDetector(
+      onTap: tap,
+      child: Container(
+        height: 40, width: w == 0 ? null : w, padding: const EdgeInsets.symmetric(horizontal: 18),
+        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+        child: Center(widthFactor: 1, child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: on ? AsfarPalette.accent : AsfarPalette.text))),
+      ),
+    );
+
 BoxDecoration _card() => BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border));
 
 bool _match(ChEdition e, String q, String lang) {
@@ -108,16 +149,28 @@ class _ChurchScreenState extends State<ChurchScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (open != null) {
-      return ChurchReader(key: ValueKey(open!.id), edition: open!, hooks: widget.hooks, onBack: () => setState(() => open = null));
-    }
+  Future<void> _restoreLast() async {
+    final p = await SharedPreferences.getInstance();
+    final id = p.getString('asfar_church_last');
     // 0.11.0 parity: every catalogue work opens here; unsaved ones are fetched online (kept in memory only).
-    final items = cat == null ? <ChEdition>[] : (cat!.items.where((e) => _match(e, q, lang)).toList()..sort(_cmp));
-    final langs = {for (final e in cat?.items ?? <ChEdition>[]) e.lang};
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
-      SizedBox(
+    final all = cat?.items.toList() ?? [];
+    if (all.isEmpty) return;
+    final e = all.where((x) => x.id == id).isEmpty ? (all..sort(_cmp)).first : all.firstWhere((x) => x.id == id);
+    if (mounted) setState(() => open = e);
+  }
+
+  Future<void> _pickWork(List<ChEdition> list) async {
+    final v = await _sheet<String>(context, [for (final e in list) (saved.contains(e.id) ? e.title : '${e.title} · عبر الإنترنت', e.id)], open?.id);
+    if (v == null) return;
+    _select(list.firstWhere((e) => e.id == v));
+  }
+
+  Future<void> _select(ChEdition e) async {
+    setState(() => open = e);
+    (await SharedPreferences.getInstance()).setString('asfar_church_last', e.id);
+  }
+
+  Widget _header() => SizedBox(
         height: 36,
         child: Row(children: [
           GestureDetector(
@@ -134,47 +187,40 @@ class _ChurchScreenState extends State<ChurchScreen> {
           ),
           const Text('التقليد الكنسي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
-      ),
-      const SizedBox(height: 14),
-      if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
-      if (cat == null && error == null) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
-      if (cat != null) ...[
-        _search('ابحث في العنوان أو المؤلف', (v) => setState(() { q = v.trim(); shown = 30; })),
-        const SizedBox(height: 10),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final savedItems = cat == null ? <ChEdition>[] : (cat!.items.toList()..sort(_cmp));
+    if (cat != null && savedItems.isNotEmpty && open == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted && open == null) _restoreLast(); });
+    }
+    if (open != null) {
+      final src = open!.source;
+      final sources = <String>[for (final e in savedItems) e.source].toSet().toList();
+      final works = [for (final e in savedItems) if (e.source == src) e];
+      final top = <Widget>[
         SizedBox(
           height: 32,
           child: ListView(scrollDirection: Axis.horizontal, children: [
-            _chip('الكل', on: lang.isEmpty, tap: () => setState(() { lang = ''; shown = 30; })),
-            for (final l in langs) ...[const SizedBox(width: 6), _chip(chLangNames[l] ?? l, on: lang == l, tap: () => setState(() { lang = l; shown = 30; }))],
+            for (final sc in sources) ...[
+              _chip(chSourceNames[sc] ?? sc, on: sc == src, tap: () => _select(savedItems.firstWhere((e) => e.source == sc))),
+              const SizedBox(width: 8),
+            ],
           ]),
         ),
-        const SizedBox(height: 12),
-        for (final e in items.take(shown))
-          GestureDetector(
-            onTap: () => setState(() => open = e),
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(14), decoration: _card(),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(e.title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text, height: 1.5)),
-                const SizedBox(height: 4),
-                Text(e.author, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
-                const SizedBox(height: 10),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  _tag(chLangNames[e.lang] ?? e.lang, c: _kPurple),
-                  _tag(chSourceNames[e.source] ?? e.source),
-                  if (!saved.contains(e.id)) _tag('عبر الإنترنت'),
-                ]),
-              ]),
-            ),
-          ),
-        if (items.length > shown)
-          GestureDetector(
-            onTap: () => setState(() => shown += 30),
-            child: Container(height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-                child: Text('عرض المزيد (${arabicDigits(items.length - shown)})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-          ),
-        if (items.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('لا نتائج.', style: TextStyle(color: AsfarPalette.muted))),
-      ],
+        const SizedBox(height: 10),
+        _dd(open!.title, () => _pickWork(works)),
+      ];
+      return ChurchReader(key: ValueKey(open!.id), edition: open!, hooks: widget.hooks, header: _header(), pickerTop: top);
+    }
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+      _header(),
+      const SizedBox(height: 14),
+      if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
+      if (cat == null && error == null) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
+      if (cat != null && cat!.items.isEmpty)
+        const Padding(padding: EdgeInsets.all(20), child: Text('لا نتائج.', style: TextStyle(color: AsfarPalette.muted))),
     ]);
   }
 }
@@ -182,9 +228,10 @@ class _ChurchScreenState extends State<ChurchScreen> {
 /// Reader for one saved work: part picker, text size, paragraphs, licence and source.
 class ChurchReader extends StatefulWidget {
   final ChEdition edition;
-  final VoidCallback onBack;
+  final Widget header;
+  final List<Widget> pickerTop;
   final ChurchHooks? hooks;
-  const ChurchReader({super.key, required this.edition, required this.onBack, this.hooks});
+  const ChurchReader({super.key, required this.edition, required this.header, this.pickerTop = const [], this.hooks});
   @override
   State<ChurchReader> createState() => _ChurchReaderState();
 }
@@ -193,6 +240,7 @@ class _ChurchReaderState extends State<ChurchReader> {
   List<ChPart> parts = [];
   int idx = 0;
   double fs = 16;
+  bool showMarks = true;
   bool loading = true;
   bool online = false;
   double prog = 0;
@@ -215,7 +263,7 @@ class _ChurchReaderState extends State<ChurchReader> {
     try {
       final p = await SharedPreferences.getInstance();
       final isSaved = (await ChurchStore.saved()).contains(widget.edition.id);
-      // Not saved: fetch online into memory, like the page (0.11.0).
+      // Not saved: fetch online into memory, like the page (0.11.0 churchOnlineLoad).
       if (!isSaved && mounted) setState(() => online = true);
       final ps = isSaved
           ? await ChurchStore.read(widget.edition)
@@ -251,24 +299,7 @@ class _ChurchReaderState extends State<ChurchReader> {
   }
 
   Future<void> _pick() async {
-    final v = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: parts.length,
-            itemBuilder: (_, i) => ListTile(
-              title: Text(parts[i].title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 14, color: i == idx ? AsfarPalette.accent : AsfarPalette.text)),
-              onTap: () => Navigator.pop(c, i),
-            ),
-          ),
-        ),
-      ),
-    );
+    final v = await _sheet<int>(context, [for (var i = 0; i < parts.length; i++) (parts[i].title, i)], idx);
     if (v != null) _go(v);
   }
 
@@ -285,7 +316,7 @@ class _ChurchReaderState extends State<ChurchReader> {
 
   Widget _para(ChEdition e, ChPart part, ChPara p) {
     final h = widget.hooks;
-    final mark = h?.markColor?.call(e.id, part.id, p.id);
+    final mark = showMarks ? h?.markColor?.call(e.id, part.id, p.id) : null;
     final style = p.type == 'heading'
         ? TextStyle(fontSize: fs + 2, fontWeight: FontWeight.w800, height: 1.7, color: AsfarPalette.accent)
         : p.type == 'footnote'
@@ -318,52 +349,22 @@ class _ChurchReaderState extends State<ChurchReader> {
     final dir = e.rtl ? TextDirection.rtl : TextDirection.ltr;
     final part = parts.isEmpty ? null : parts[idx];
     return ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
-      SizedBox(
-        height: 36,
-        child: Row(children: [
-          GestureDetector(
-            onTap: widget.onBack,
-            child: Container(
-              width: 110, height: 36,
-              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('الأعمال', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                const SizedBox(width: 8),
-                svgIcon('back', AsfarPalette.text, 16),
-              ]),
-            ),
-          ),
-          const Spacer(),
-          GestureDetector(onTap: () => _size(-1), child: const SizedBox(width: 40, height: 36, child: Center(child: Text('أ-', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text))))),
-          GestureDetector(onTap: () => _size(1), child: const SizedBox(width: 40, height: 36, child: Center(child: Text('أ+', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text))))),
-        ]),
-      ),
+      widget.header,
+      const SizedBox(height: 14),
+      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        _pill('تمييز', on: showMarks, tap: () => setState(() => showMarks = !showMarks)),
+        _pill('−', w: 52, tap: () => _size(-1)),
+        Text(arabicDigits(fs.round()), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        _pill('+', w: 52, tap: () => _size(1)),
+      ]),
       const SizedBox(height: 14),
       Container(
         padding: const EdgeInsets.all(14), decoration: _card(),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(e.title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.5)),
-          const SizedBox(height: 4),
-          Text(e.author, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ...widget.pickerTop,
           if (parts.length > 1) ...[
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: _pick,
-              child: Container(
-                height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-                child: Row(children: [
-                  Expanded(child: Text(part?.title ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-                  const Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
-                ]),
-              ),
-            ),
             const SizedBox(height: 10),
-            Row(children: [
-              _btn('السابق', idx > 0 ? () => _go(idx - 1) : null),
-              const SizedBox(width: 10),
-              _btn('التالي', idx < parts.length - 1 ? () => _go(idx + 1) : null),
-            ]),
+            _dd(part?.title ?? '', _pick),
           ],
         ]),
       ),
@@ -385,38 +386,44 @@ class _ChurchReaderState extends State<ChurchReader> {
       if (part != null)
         Container(
           padding: const EdgeInsets.all(18), decoration: _card(),
-          child: Directionality(
-            textDirection: dir,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              for (final p in part.paras) _para(e, part, p),
-            ]),
-          ),
-        ),
-      if (part != null) ...[
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(14), decoration: _card(),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('المصدر والترخيص', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-            const SizedBox(height: 8),
-            Text(e.license, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(e.title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.muted, height: 1.5)),
+            const SizedBox(height: 4),
+            Text(e.author, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+            const SizedBox(height: 6),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                GestureDetector(onTap: () => launchUrl(Uri.parse(e.sourceUrl), mode: LaunchMode.externalApplication), child: const Text('المصدر والإسناد', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, decoration: TextDecoration.underline))),
+                const Text(' · ', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                GestureDetector(onTap: () => launchUrl(Uri.parse(e.licenseUrl), mode: LaunchMode.externalApplication), child: Text(e.license, style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted, decoration: TextDecoration.underline))),
+              ]),
+            ),
             if (e.attribution.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(e.attribution, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
             ],
             if (e.coverage.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(e.coverage, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
             ],
-            const SizedBox(height: 10),
-            Row(children: [
-              GestureDetector(onTap: () => launchUrl(Uri.parse(e.sourceUrl), mode: LaunchMode.externalApplication), child: const Text('المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
-              const SizedBox(width: 18),
-              GestureDetector(onTap: () => launchUrl(Uri.parse(e.licenseUrl), mode: LaunchMode.externalApplication), child: const Text('الترخيص', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
-            ]),
+            const SizedBox(height: 14),
+            Directionality(
+              textDirection: dir,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final p in part.paras) _para(e, part, p),
+              ]),
+            ),
+            if (parts.length > 1) ...[
+              const SizedBox(height: 6),
+              Row(children: [
+                _btn('السابق', idx > 0 ? () => _go(idx - 1) : null),
+                const SizedBox(width: 10),
+                _btn('التالي', idx < parts.length - 1 ? () => _go(idx + 1) : null),
+              ]),
+            ],
           ]),
         ),
-      ],
     ]);
   }
 }

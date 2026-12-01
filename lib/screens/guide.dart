@@ -36,57 +36,120 @@ class _GuideScreenState extends State<GuideScreen> {
     }
   }
 
+  static const _h2 = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 25.2 / 18, color: AsfarPalette.text);
+  static const _body = TextStyle(fontSize: 14, height: 27.3 / 14, color: AsfarPalette.text);
+  static const _muted = TextStyle(fontSize: 14, height: 27.3 / 14, color: AsfarPalette.muted);
+  static const _eyebrow = TextStyle(fontSize: 12, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.accent);
+
+  BoxDecoration _cardDeco({bool inset = false}) => BoxDecoration(
+        color: inset ? AsfarPalette.inset : AsfarPalette.card,
+        borderRadius: BorderRadius.circular(inset ? 14 : 18),
+        border: Border.all(color: AsfarPalette.border),
+      );
+
+  Widget _tile(GuideTile t) => GestureDetector(
+        onTap: () => setState(() => open = t.key),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(15),
+          decoration: _cardDeco(),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 44, height: 40, alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+              child: Text(t.icon, style: const TextStyle(fontSize: 23, color: AsfarPalette.accent)),
+            ),
+            const SizedBox(height: 9),
+            Text(t.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            const SizedBox(height: 9),
+            Text(t.sub, style: const TextStyle(fontSize: 12, height: 21.6 / 12, color: AsfarPalette.muted)),
+          ]),
+        ),
+      );
+
   Widget _home() {
-    final intro = guideHome.sublist(2); // hero (h1+p) rendered separately
-    return ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 28), children: [
+    // guideHome: h1, p, then [h2 + paragraphs] groups: what is Asfar / reading to research (3 steps) / before you start.
+    final what = guideHome[3], steps = guideHome.sublist(5, 8), before = guideHome[9];
+    const stepTitles = ['١ · اقرأ وقارن', '٢ · علّم واربط', '٣ · احفظ وراجع'];
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 28), children: [
       Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+        padding: const EdgeInsets.all(20),
+        decoration: _cardDeco(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('أسفار · دليل المستخدم', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
-          const SizedBox(height: 8),
-          Text(guideHome[0].t, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 22, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-          const SizedBox(height: 6),
-          Text(guideHome[1].t, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+          const Text('أسفار · دليل المستخدم', style: _eyebrow),
+          const SizedBox(height: 10),
+          Text(guideHome[0].t, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 24, fontWeight: FontWeight.w800, height: 37.2 / 24, color: AsfarPalette.text)),
+          const SizedBox(height: 10),
+          Text(guideHome[1].t, style: _muted),
         ]),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 20),
       Container(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final b in intro) _block(b)]),
+        width: double.infinity, padding: const EdgeInsets.all(18), decoration: _cardDeco(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(guideHome[2].t, style: _h2),
+          const SizedBox(height: 10),
+          Text(what.t, style: _body),
+        ]),
       ),
       const SizedBox(height: 20),
-      const Text('أدلة الأقسام', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
-      const SizedBox(height: 4),
-      const Text('لكل قسم دليله', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-      const SizedBox(height: 4),
-      const Text('اختر قسمًا لشرح مستقل يجمع خطواته وأدواته وتفاصيله الصغيرة.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
-      const SizedBox(height: 12),
-      GridView.count(
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 1.9,
-        children: [
-          for (final t in guideTiles)
-            GestureDetector(
-              onTap: () => setState(() => open = t.key),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t.icon, style: const TextStyle(fontSize: 16, color: AsfarPalette.accent)),
-                  const Spacer(),
-                  Text(t.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-                  Text(t.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
-                ]),
-              ),
+      Container(
+        width: double.infinity, padding: const EdgeInsets.all(18), decoration: _cardDeco(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(guideHome[4].t, style: _h2),
+          const SizedBox(height: 12),
+          for (var i = 0; i < steps.length; i++)
+            Container(
+              width: double.infinity,
+              margin: EdgeInsets.only(bottom: i == steps.length - 1 ? 0 : 10),
+              padding: const EdgeInsets.all(14),
+              decoration: _cardDeco(inset: true),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(stepTitles[i], style: const TextStyle(fontSize: 13, height: 20.8 / 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                const SizedBox(height: 9),
+                Text(steps[i].t, style: _body),
+              ]),
             ),
-        ],
+        ]),
       ),
+      const SizedBox(height: 20),
+      Container(
+        width: double.infinity, padding: const EdgeInsets.all(18), decoration: _cardDeco(inset: true),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(guideHome[8].t, style: _h2),
+          const SizedBox(height: 10),
+          Text(before.t, style: _body),
+        ]),
+      ),
+      const SizedBox(height: 20),
+      const Text('أدلة الأقسام', style: _eyebrow),
+      const SizedBox(height: 4),
+      const Text('لكل قسم دليله', style: _h2),
+      const SizedBox(height: 4),
+      const Text('اختر قسمًا لشرح مستقل يجمع خطواته وأدواته وتفاصيله الصغيرة.', style: _muted),
+      const SizedBox(height: 12),
+      for (var i = 0; i < guideTiles.length; i += 2)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: _tile(guideTiles[i])),
+              const SizedBox(width: 12),
+              Expanded(child: i + 1 < guideTiles.length ? _tile(guideTiles[i + 1]) : const SizedBox()),
+            ]),
+          ),
+        ),
+      const SizedBox(height: 8),
+      Container(
+        width: double.infinity, padding: const EdgeInsets.all(16), decoration: _cardDeco(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('اختصارات الاقتباس والمحْفوظات', style: _h2),
+          const SizedBox(height: 8),
+          for (final t in guideUpdate28) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(t, style: _body)),
+        ]),
+      ),
+      const SizedBox(height: 20),
+      const Text(guideCredit, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.muted)),
     ]);
   }
 

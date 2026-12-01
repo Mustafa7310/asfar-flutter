@@ -197,7 +197,7 @@ String refLabel(Ref it) {
   if (it.c == 'bible') {
     final name = it.b >= 1 && it.b <= 66 ? d.bookNames[it.b - 1] : '${it.b}';
     if (it.v1 == 0) return '$name ${arNum(it.ch)}';
-    return '$name ${arNum(it.ch)}: ${arNum(it.v1)}${it.v2 != 0 && it.v2 != it.v1 ? '–${arNum(it.v2)}' : ''}';
+    return '$name ${arNum(it.ch)} : ${arNum(it.v1)}${it.v2 != 0 && it.v2 != it.v1 ? '–${arNum(it.v2)}' : ''}';
   }
   if (it.c == 'quran') {
     final nm = it.s >= 1 && it.s <= 114 ? d.surahs[it.s - 1] : 'سورة ${it.s}';
@@ -209,7 +209,7 @@ String refLabel(Ref it) {
 /// The text a ref is written as in the editors (reverse of parseRef).
 String refEditorText(Ref it) {
   if (it.c == 'sefaria') return 'sefaria: ${it.ref}';
-  return toLatinDigits(refLabel(it)).replaceAll('–', '-');
+  return toLatinDigits(refLabel(it)).replaceAll(' : ', ':').replaceAll('–', '-');
 }
 
 class RefLine {

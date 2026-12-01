@@ -109,7 +109,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
       Reminders.setLastReading('${com.nameAr} · ${_name(book)} ${arabicDigits(ch)}');
     } catch (_) {
       if (!mounted) return;
-      setState(() { loading = false; error = 'تعذر تحميل هذا الفصل. تحقق من الاتصال ثم أعد المحاولة.'; });
+      setState(() { loading = false; error = 'تعذر تحميل هذا الإصحاح. تحقق من الاتصال ثم أعد المحاولة.'; });
     }
   }
 
@@ -219,10 +219,10 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
               if (v != null) { book = v; ch = books.firstWhere((x) => x.code == v).first; _load(); }
             })),
             const SizedBox(width: 10),
-            _field('الفصل ${arabicDigits(ch)}', () async {
+            _field('إصحاح ${arabicDigits(ch)}', () async {
               if (books.isEmpty) return;
               final c = _cur;
-              final v = await _sheet<int>([for (var k = c.first; k <= c.last; k++) ('الفصل ${arabicDigits(k)}', k)]);
+              final v = await _sheet<int>([for (var k = c.first; k <= c.last; k++) ('إصحاح ${arabicDigits(k)}', k)]);
               if (v != null) { ch = v; _load(); }
             }, w: 130),
           ]),
@@ -258,7 +258,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
           if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
           if (!loading && error == null && isHtmlItem(com.id)) ...[
             if (introHtml.isNotEmpty) ..._html(introHtml, ltr, muted: true),
-            if (items.isEmpty && introHtml.isEmpty) const Text('لا يوجد تعليق على هذا الفصل في هذا التفسير.', style: TextStyle(color: AsfarPalette.muted)),
+            if (items.isEmpty && introHtml.isEmpty) const Text('لا يوجد تعليق على هذا الإصحاح في هذا التفسير.', style: TextStyle(color: AsfarPalette.muted)),
             for (final it in items)
               Padding(
                 padding: const EdgeInsets.only(top: 14),
@@ -271,7 +271,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
               ),
           ] else if (!loading && error == null && d != null) ...[
             if (d.intro.isNotEmpty) _text(d.intro, ltr, muted: true),
-            if (d.verses.isEmpty && d.intro.isEmpty) const Text('لا يوجد تعليق على هذا الفصل في هذا التفسير.', style: TextStyle(color: AsfarPalette.muted)),
+            if (d.verses.isEmpty && d.intro.isEmpty) const Text('لا يوجد تعليق على هذا الإصحاح في هذا التفسير.', style: TextStyle(color: AsfarPalette.muted)),
             for (final e in d.verses.entries)
               Padding(
                 padding: const EdgeInsets.only(top: 14),
@@ -288,9 +288,9 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
       ),
       const SizedBox(height: 14),
       Row(children: [
-        Expanded(child: _nav('الفصل السابق', books.isEmpty || first ? null : () => _step(-1))),
+        Expanded(child: _nav('الإصحاح السابق', books.isEmpty || first ? null : () => _step(-1))),
         const SizedBox(width: 6),
-        Expanded(child: _nav('الفصل التالي', books.isEmpty || last ? null : () => _step(1))),
+        Expanded(child: _nav('الإصحاح التالي', books.isEmpty || last ? null : () => _step(1))),
       ]),
     ]);
   }

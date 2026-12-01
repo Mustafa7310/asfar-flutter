@@ -52,9 +52,9 @@ class PcBtn extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
         onTap: onTap,
         child: Container(
-          height: h, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+          height: h, padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(color: accent ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-          child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent ? Colors.white : (onTap == null ? AsfarPalette.muted : AsfarPalette.text))),
+          child: Center(widthFactor: 1, child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent ? Colors.white : (onTap == null ? AsfarPalette.muted : AsfarPalette.text)))),
         ),
       );
 }

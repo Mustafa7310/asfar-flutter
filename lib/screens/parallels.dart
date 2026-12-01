@@ -74,13 +74,21 @@ class _ParallelsScreenState extends State<ParallelsScreen> {
       const SizedBox(height: 6),
       const Text('القصة أو الفكرة الواحدة من الكتاب المقدس والقرآن والتقليد اليهودي والمصادر المنحولة، جنبًا إلى جنب.', style: TextStyle(fontSize: 13.5, color: AsfarPalette.muted, height: 1.8)),
       const SizedBox(height: 12),
-      Align(alignment: AlignmentDirectional.centerStart, child: PcBtn('＋ مجموعة جديدة', () => _editor(null), accent: true)),
+      Align(alignment: AlignmentDirectional.centerStart, child: IntrinsicWidth(child: PcBtn('＋ مجموعة جديدة', () => _editor(null), h: 40))),
       const SizedBox(height: 14),
-      PcField(topic == 'all' ? 'كل الموضوعات' : topic, () async {
-        final v = await pcSheet<String>(context, [('كل الموضوعات', 'all'), for (final t in topics) (t, t)]);
-        if (v != null) setState(() => topic = v);
-      }),
-      Padding(padding: const EdgeInsets.fromLTRB(2, 8, 2, 12), child: Text('${arNum(shown.length)} مجموعة', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+      Row(children: [
+        const Text('الموضوع', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: PcField(topic == 'all' ? 'كل الموضوعات' : topic, () async {
+            final v = await pcSheet<String>(context, [('كل الموضوعات', 'all'), for (final t in topics) (t, t)]);
+            if (v != null) setState(() => topic = v);
+          }),
+        ),
+        const SizedBox(width: 12),
+        Text('${arNum(shown.length)} مجموعة', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+      ]),
+      const SizedBox(height: 12),
       if (!loaded) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
       for (final s in shown)
         GestureDetector(

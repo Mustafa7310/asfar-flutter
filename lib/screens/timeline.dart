@@ -4,7 +4,7 @@ import '../data/refs.dart';
 import 'pc_widgets.dart';
 
 const _min = -1500, _max = 2000;
-String _yr(int y) => y < 0 ? '${arNum(-y)} ق.م.' : '${arNum(y)} م';
+String _yr(int y) => y < 0 ? '${-y} ق.م.' : '$y م';
 
 /// الخط الزمني والخريطة (0.8.8): parallel-track timeline with disputed dates as ranges, and an offline points-only map.
 class TimelineView extends StatefulWidget {
@@ -80,14 +80,14 @@ class _TimelineViewState extends State<TimelineView> {
           );
         }),
         const SizedBox(height: 8),
-        Text(a == b ? _yr(a) : '${_yr(a)} إلى ${_yr(b)}', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted, fontWeight: FontWeight.w700)),
+        Text(a == b ? _yr(a) : '${_yr(a)} إلى ${_yr(b)}', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         const SizedBox(height: 4),
         Text(e[4] as String, style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8)),
         if (refs.isNotEmpty || extra != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final r in refs) PcBtn('افتح ${r.replaceFirst(RegExp(r'^q '), 'قرآن ')}', () => _ref(r)),
+              for (final r in refs) PcBtn('افتح ${r.replaceFirst(RegExp(r'^q '), 'قرآن ').replaceAllMapped(RegExp(r'(\d):(\d)'), (m) => '${m[1]} : ${m[2]}')}', () => _ref(r)),
               if (extra != null) PcBtn('افتح في قارئ الحديث', () => widget.onOpenRef?.call(Ref('hadith', bi: int.parse(extra.split(':')[1]), n: 1, label: hadithNames[int.parse(extra.split(':')[1])]))),
             ]),
           ),

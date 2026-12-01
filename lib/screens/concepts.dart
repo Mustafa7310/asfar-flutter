@@ -99,7 +99,7 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
         const SizedBox(height: 6),
         const Text('كل مفهوم صفحة بتجمع نصوصه المحورية من الكتاب المقدس والقرآن، والمواضع المتوازية المرتبطة بيه، وملاحظاتك المصنفة تحته. المفاهيم هي نفسها موضوعات تصنيف الملاحظات.', style: TextStyle(fontSize: 13.5, color: AsfarPalette.muted, height: 1.8)),
         const SizedBox(height: 12),
-        Align(alignment: AlignmentDirectional.centerStart, child: PcBtn('الخط الزمني والخريطة', () => setState(() => timeline = true))),
+        Align(alignment: AlignmentDirectional.centerStart, child: IntrinsicWidth(child: PcBtn('الخط الزمني والخريطة', () => setState(() => timeline = true), accent: true, h: 40))),
         const SizedBox(height: 14),
         if (!loaded) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
         for (final t in topics)
