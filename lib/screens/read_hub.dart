@@ -26,8 +26,8 @@ class ReadHub extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 43, 18, 0),
       child: LayoutBuilder(builder: (context, c) {
-        final w = (c.maxWidth - 18) / 3;
-        return Wrap(spacing: 9, runSpacing: 9, children: [
+        final w = (c.maxWidth - 20) / 3;
+        return Wrap(spacing: 10, runSpacing: 10, children: [
           for (final k in _cards)
             GestureDetector(
               onTap: () => onOpen(k.id),
