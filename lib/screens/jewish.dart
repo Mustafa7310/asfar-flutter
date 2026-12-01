@@ -38,6 +38,10 @@ class _JewishScreenState extends State<JewishScreen> {
   JSaved? saved;
   int sec = 0;
   List<JSeg> segs = [];
+  // The page's عبري/إنجليزي/الاثنين toggle: ver2/segs2 hold the English layer in «both» mode.
+  String langMode = 'he';
+  JVersion? ver2;
+  List<JSeg> segs2 = [];
   bool loading = true;
   String? error;
   double fs = 18;
@@ -53,6 +57,7 @@ class _JewishScreenState extends State<JewishScreen> {
   Future<void> _restore() async {
     final p = await SharedPreferences.getInstance();
     fs = p.getDouble('asfar_jewish_fs') ?? 18;
+    langMode = p.getString('asfar_jewish_lang') ?? 'he';
     try {
       final m = jsonDecode(p.getString('asfar_jewish_pos') ?? '{}') as Map<String, dynamic>;
       final w = jewishWorks.where((x) => x.id == m['w']);
@@ -105,6 +110,30 @@ class _JewishScreenState extends State<JewishScreen> {
     }
   }
 
+  /// The page's default edition per language: the source (he/arc) edition for عبري, the first English one for إنجليزي.
+  JVersion? _verFor(String lang) {
+    if (lang == 'he') {
+      for (final x in vers) { if (x.isSource && (x.lang == 'he' || x.lang == 'arc')) return x; }
+      for (final x in vers) { if (x.lang == 'he' || x.lang == 'arc') return x; }
+      return null;
+    }
+    for (final x in vers) { if (x.lang == 'en') return x; }
+    return null;
+  }
+
+  Future<void> _setLangMode(String m) async {
+    if (m == langMode) return;
+    setState(() {
+      langMode = m;
+      if (m == 'he') { ver = _verFor('he') ?? ver; ver2 = null; segs2 = []; }
+      if (m == 'en') { ver = _verFor('en') ?? ver; ver2 = null; segs2 = []; }
+      if (m == 'both') { ver = _verFor('he') ?? ver; ver2 = _verFor('en'); }
+    });
+    final p = await SharedPreferences.getInstance();
+    await p.setString('asfar_jewish_lang', m);
+    _loadText();
+  }
+
   Future<void> _loadText() async {
     final l = leaf, v = ver;
     if (l == null || v == null) return;
@@ -112,8 +141,14 @@ class _JewishScreenState extends State<JewishScreen> {
     try {
       saved = leaves.length == 1 ? await JewishRepo.savedFor(_title, v) : null;
       final s = await repo.section(l, sec, v, saved: saved, workTitle: _title);
+      List<JSeg> s2 = const [];
+      final v2 = langMode == 'both' ? ver2 : null;
+      if (v2 != null) {
+        final saved2 = leaves.length == 1 ? await JewishRepo.savedFor(_title, v2) : null;
+        s2 = await repo.section(l, sec, v2, saved: saved2, workTitle: _title);
+      }
       if (!mounted) return;
-      setState(() { segs = s; loading = false; });
+      setState(() { segs = s; segs2 = s2; loading = false; });
       _savePos();
       Reminders.setLastReading('${work.collection ? _title : work.nameAr} ${l.depth > 1 ? l.sectionLabel(sec) : ''}'.trim());
     } catch (_) {
@@ -211,6 +246,27 @@ class _JewishScreenState extends State<JewishScreen> {
 
   String _verLabel(JVersion v) => '${_lang(v.lang)} · ${v.title}';
 
+  /// The page's header language toggle: عبري / إنجليزي / الاثنين.
+  Widget _langToggle() {
+    const modes = [('he', 'عبري'), ('en', 'إنجليزي'), ('both', 'الاثنين')];
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        for (final m in modes)
+          GestureDetector(
+            onTap: () => _setLangMode(m.$1),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: langMode == m.$1 ? AsfarPalette.text : null, borderRadius: BorderRadius.circular(999)),
+              child: Text(m.$2, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: langMode == m.$1 ? AsfarPalette.bg : AsfarPalette.muted)),
+            ),
+          ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = leaf, v = ver;
@@ -243,6 +299,7 @@ class _JewishScreenState extends State<JewishScreen> {
         _pill('−', () => _setFs(fs - 1)),
         Text(arabicDigits(fs.round()), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         _pill('+', () => _setFs(fs + 1)),
+        _langToggle(),
       ]),
       const SizedBox(height: 14),
       Container(
@@ -293,7 +350,11 @@ class _JewishScreenState extends State<JewishScreen> {
             const SizedBox(height: 10),
             _field(v == null ? '' : _verLabel(v), () async {
               final x = await _sheet<JVersion>([for (final k in vers) (_verLabel(k), k)], search: true);
-              if (x != null) { ver = x; _loadText(); }
+              if (x != null) {
+                if (langMode == 'both' && x.lang == 'en') { ver2 = x; } else { ver = x; if (langMode != 'both') langMode = (x.lang == 'en') ? 'en' : 'he'; }
+                SharedPreferences.getInstance().then((p) => p.setString('asfar_jewish_lang', langMode));
+                _loadText();
+              }
             }),
           ],
           if (l != null && l.depth > 1) ...[
@@ -333,19 +394,45 @@ class _JewishScreenState extends State<JewishScreen> {
           if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
           if (!loading && error == null && v != null) ...[
             if (segs.isEmpty) const Text('لا يوجد نص في هذا القسم لهذه النسخة.', style: TextStyle(color: AsfarPalette.muted)),
-            for (final s in segs)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Directionality(
-                  textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+            if (langMode == 'both' && ver2 == null)
+              const Text('لا توجد نسخة إنجليزية لهذا العمل.', style: TextStyle(color: AsfarPalette.muted))
+            else if (langMode == 'both')
+              for (var i = 0; i < (segs.length > segs2.length ? segs.length : segs2.length); i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    if (s.n.isNotEmpty) SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(_num(s.n), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accent)))),
-                    Expanded(child: Text(s.text, style: TextStyle(fontFamily: hebrew ? 'AsfarHebrew' : null, fontSize: fs, height: 1.9, color: AsfarPalette.text))),
+                    SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(i < segs.length && segs[i].n.isNotEmpty ? _num(segs[i].n) : (i < segs2.length ? _num(segs2[i].n) : ''), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accent)))),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if (i < segs.length)
+                        Directionality(
+                          textDirection: TextDirection.rtl,
+                          child: SizedBox(width: double.infinity, child: Text(segs[i].text, style: TextStyle(fontFamily: 'AsfarHebrew', fontSize: fs, height: 1.9, color: AsfarPalette.text))),
+                        ),
+                      if (i < segs2.length)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: SizedBox(width: double.infinity, child: Text(segs2[i].text, style: TextStyle(fontSize: fs - 2, height: 1.8, color: AsfarPalette.muted))),
+                          ),
+                        ),
+                    ])),
                   ]),
+                )
+            else
+              for (final s in segs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Directionality(
+                    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      if (s.n.isNotEmpty) SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(_num(s.n), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accent)))),
+                      Expanded(child: Text(s.text, style: TextStyle(fontFamily: hebrew ? 'AsfarHebrew' : null, fontSize: fs, height: 1.9, color: AsfarPalette.text))),
+                    ]),
+                  ),
                 ),
-              ),
             const SizedBox(height: 6),
-            Text('المصدر: Sefaria · ${v.title}${v.license.isEmpty ? '' : ' · الترخيص: ${v.license}'}', style: const TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
+            Text('المصدر: Sefaria · ${v.title}${v.license.isEmpty ? '' : ' · الترخيص: ${v.license}'}${langMode == 'both' && ver2 != null ? ' · ${ver2!.title}' : ''}', style: const TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
           ],
         ]),
       ),
