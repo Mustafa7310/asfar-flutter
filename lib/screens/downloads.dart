@@ -5,6 +5,7 @@ import '../data/downloader.dart';
 import '../data/hadith_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import '../data/riwayat.g.dart';
+import 'analysis.dart';
 import 'home.dart' show svgIcon;
 
 const downloadTabs = ['القراءات', 'السنة النبوية', 'تفاسير القرآن الكريم', 'الترجمات', 'التقليد الكنسي', 'تفاسير الكتاب المقدس', 'التقليد اليهودي', 'التحليل اللغوي'];
@@ -83,7 +84,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         ),
       ),
       const SizedBox(height: 20),
-      if (tab == 0) ..._readings() else if (tab == 1) ..._hadith() else Padding(padding: const EdgeInsets.all(24), child: Text('هذا القسم قيد البناء.', style: const TextStyle(color: AsfarPalette.muted))),
+      if (tab == 0) ..._readings() else if (tab == 1) ..._hadith() else if (tab == 7) const AnalysisTab() else Padding(padding: const EdgeInsets.all(24), child: Text('هذا القسم قيد البناء.', style: const TextStyle(color: AsfarPalette.muted))),
     ]);
   }
 

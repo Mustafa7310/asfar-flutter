@@ -9,7 +9,7 @@ import '../core/theme.dart';
 
 /// "قاعدة البيانات" page: full local backup, import (replace or merge), Dropbox link import.
 /// Personal data lives in SharedPreferences. Cached source texts and secrets are not exported.
-const _cachePrefixes = ['asfar_quran_surahs', 'asfar_bible_cache', 'asfar_qtafsir_cache'];
+const _cachePrefixes = ['asfar_quran_surahs', 'asfar_quran_hafs_', 'asfar_bible_', 'asfar_qtafsir_'];
 const _secretHints = ['api_key', 'apikey', 'token', 'secret', 'password', 'passwd'];
 const _maxImportBytes = 100 * 1024 * 1024;
 
