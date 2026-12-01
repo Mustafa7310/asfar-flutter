@@ -15,6 +15,8 @@ import '../core/theme.dart';
 import '../data/bible_repo.dart';
 import '../data/translation_store.dart';
 import 'abd.dart' show AbdBridge;
+import '../data/lexical.dart';
+import '../data/original_lang.dart' show bookCodes;
 import '../data/quran_repo.dart' show arabicDigits, stripTashkeel;
 
 /// Verse-by-verse comparison across several translations. Translation names use the theme accent (user edit, Dec 1).
@@ -116,11 +118,11 @@ class CompareScreenState extends State<CompareScreen> {
     if (refText == null) {
       final hl = highlights['${v.api}|$bookIdx|$chapter|$n'] ?? const <int, String>{};
       final ws = shown.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-      if (highlightMode) {
+      if (highlightMode || inspectorMode) {
         return Wrap(spacing: 4, runSpacing: 2, children: [
           for (var k = 0; k < ws.length; k++)
             GestureDetector(
-              onTap: () => _toggleHl(v, n, k),
+              onTap: () => inspectorMode ? _inspect(v, n, ws[k]) : _toggleHl(v, n, k),
               child: Container(color: hlColors[hl[k]]?.withValues(alpha: .45), child: Text(ws[k], style: style)),
             ),
         ]);
@@ -140,11 +142,11 @@ class CompareScreenState extends State<CompareScreen> {
       final c = hlColors[hl[k]];
       return c != null ? c.withValues(alpha: .45) : null;
     }
-    if (highlightMode) {
+    if (highlightMode || inspectorMode) {
       return Wrap(spacing: 4, runSpacing: 2, children: [
         for (var k = 0; k < words.length; k++)
           GestureDetector(
-            onTap: () => _toggleHl(v, n, k),
+            onTap: () => inspectorMode ? _inspect(v, n, words[k].$1) : _toggleHl(v, n, k),
             child: Container(
               color: bg(k) ?? (words[k].$2 ? diffBg : null),
               child: Text(words[k].$1, style: style.copyWith(color: bg(k) == null && words[k].$2 ? diffFg : style.color)),
@@ -174,6 +176,8 @@ class CompareScreenState extends State<CompareScreen> {
   Map<String, Map<int, String>> highlights = {}; // "api|bookIdx|chapter|verse" -> word index -> color
   static const hlColors = {'yellow': Color(0xFFFACC15), 'red': Color(0xFFEF4444), 'green': Color(0xFF22C55E), 'blue': Color(0xFF3B82F6)};
   static const hlNames = {'yellow': 'أصفر', 'red': 'أحمر', 'green': 'أخضر', 'blue': 'أزرق'};
+  // فحص لغوي: tap a word for its lexical card (the page's asfar20 inspector)
+  bool inspectorMode = false;
   // focus-shortcut39: hide chrome and keep only the comparison
   static final focusMode = ValueNotifier<bool>(false);
   bool focus = false;
@@ -202,6 +206,72 @@ class CompareScreenState extends State<CompareScreen> {
     final m = highlights.putIfAbsent(k, () => {});
     setState(() { m.containsKey(idx) ? m.remove(idx) : m[idx] = highlightColor; });
     SharedPreferences.getInstance().then((p) => p.setString('asfar_compare_hl_v1', jsonEncode(highlights.map((a, b) => MapEntry(a, b.map((x, y) => MapEntry('$x', y)))))));
+  }
+
+  /// فحص لغوي: البطاقة اللغوية لكلمة من بطاقة مقارنة.
+  Future<void> _inspect(BibleVersion v, int n, String token) async {
+    final word = RegExp(r"[\p{L}\p{M}]+(?:['’־-][\p{L}\p{M}]+)*", unicode: true).firstMatch(token)?.group(0) ?? token;
+    final code = bookIdx < bookCodes.length ? bookCodes[bookIdx] : null;
+    final e = await LexicalService.inspect(
+      word: word,
+      language: _lang(v.api),
+      label: '$_bookName ${arabicDigits(chapter)} : ${arabicDigits(n)} · ${v.name}',
+      context: data[v.api]?[n] ?? '',
+      bookCode: code,
+      chapter: chapter,
+      verse: n,
+      versionApi: v.api,
+    );
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .8),
+          child: ListView(padding: const EdgeInsets.all(18), children: [
+            Text('البطاقة اللغوية', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            const SizedBox(height: 12),
+            for (final f in [
+              ('الكلمة', e.word),
+              ('اللغة', e.language),
+              ('الموضع', e.label),
+              ('الجذر والأصل', e.root.isEmpty ? 'غير متاح' : e.root),
+              ('التحليل الصرفي والنحوي', e.morphology.isEmpty ? 'غير متاح' : e.morphology),
+              ('المعاني', e.meaning.isEmpty ? 'غير متاحة' : e.meaning),
+              ('المقابلات والإحالات', e.cognates.isEmpty ? 'غير متاحة' : e.cognates),
+              ('المصدر', e.source.isEmpty ? 'لا يوجد مصدر معجمي محمّل' : e.source),
+              if (e.localStatus.isNotEmpty) ('حالة المحاذاة', e.localStatus),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(f.$1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+                  const SizedBox(height: 2),
+                  Directionality(
+                    textDirection: f.$1 == 'الكلمة' || f.$1 == 'المعاني' ? TextDirection.ltr : TextDirection.rtl,
+                    child: SizedBox(width: double.infinity, child: Text(f.$2, style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.text))),
+                  ),
+                ]),
+              ),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              _pill('نسخ البطاقة', () async {
+                await Clipboard.setData(ClipboardData(text: e.text()));
+                _toast('تم النسخ');
+              }),
+              _pill('إرسال إلى المساعد · تجريبي', () {
+                Navigator.pop(c);
+                AbdBridge.ask('حلّل هذه الكلمة في سياقها، وافصل الموثق عن الاحتمال واذكر المصادر دون اختلاف:\n${e.text()}\nالسياق: ${e.context}');
+                widget.onSendToAbd?.call();
+              }),
+            ]),
+          ]),
+        ),
+      ),
+    );
   }
 
   void _setFont(int delta) {
@@ -523,6 +593,10 @@ class CompareScreenState extends State<CompareScreen> {
             _round('＋', () => _setFont(1)),
             _pill('☷ ترتيب', () => setState(() => reorderMode = !reorderMode)),
             _pill('تمييز', () => setState(() => highlightMode = !highlightMode)),
+            _pill(inspectorMode ? 'إيقاف الفحص' : 'فحص لغوي', () {
+              setState(() => inspectorMode = !inspectorMode);
+              if (inspectorMode) _toast('انقر كلمة لفحصها. التمييز وتحديد الفقرات يتوقفان مؤقتًا حتى إيقاف الفحص.');
+            }),
           ]),
           if (highlightMode)
             Padding(
