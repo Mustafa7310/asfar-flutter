@@ -11,7 +11,7 @@
         <intent><action android:name="android.speech.RecognitionService"/></intent>
     </queries>
     <application
-        android:label="asfar"
+        android:label="أسفار"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <service
