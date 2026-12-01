@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'bolls_repo.dart';
+import 'beblia_repo.dart';
 
 class BibleVersion {
   final String api, name, shortName;
   final bool rtl;
   final bool bolls; // bolls.life source (book ids 1..66) instead of HelloAO
-  const BibleVersion(this.api, this.name, this.shortName, this.rtl, {this.bolls = false});
+  final String? beblia; // Beblia XML file name (Beblia source) instead of HelloAO
+  const BibleVersion(this.api, this.name, this.shortName, this.rtl, {this.bolls = false, this.beblia});
 }
 
 class BibleBook {
@@ -19,6 +21,8 @@ class BibleBook {
 /// Pinned HelloAO translations from the page (0.10.8). Chapters are fetched one at a time and cached.
 const bibleVersions = [
   BibleVersion('SVD', 'فاندايك (SVD)', 'SVD', true, bolls: true),
+  BibleVersion('BEBLIA_LA', 'ترجمة الحياة (Beblia LA)', 'Beblia LA', true, beblia: 'ArabicLABible.xml'),
+  BibleVersion('BEBLIA_GNA', 'الأخبار السارة / المشتركة (Beblia GNA)', 'Beblia GNA', true, beblia: 'ArabicGNABible.xml'),
   BibleVersion('KJV', 'King James Version (KJV)', 'KJV', false, bolls: true),
   BibleVersion('arb_gna', 'الترجمة العربية المشتركة ٢٠٢٥ (GNA 2025)', 'GNA2025', true),
   BibleVersion('arb_tma', 'المعنى الصحيح لإنجيل المسيح (TMA)', 'TMA', true),
@@ -33,9 +37,9 @@ const bibleVersions = [
 ];
 
 class BibleRepo {
-  /// Verses of one chapter for a version, from the right source (HelloAO or bolls.life).
+  /// Verses of one chapter for a version, from the right source (HelloAO, bolls.life or Beblia XML).
   Future<Map<int, String>> verses(BibleVersion v, int bookIdx, String osis, int ch) =>
-      v.bolls ? BollsRepo().chapter(v.api, bookIdx + 1, ch) : chapter(v.api, osis, ch);
+      v.beblia != null ? BebliaRepo().chapter(v.beblia!, bookIdx + 1, ch) : v.bolls ? BollsRepo().chapter(v.api, bookIdx + 1, ch) : chapter(v.api, osis, ch);
 
   static const base = 'https://bible.helloao.org/api';
 

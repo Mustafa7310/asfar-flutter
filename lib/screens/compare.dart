@@ -1,4 +1,16 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/account_sync.dart';
+import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
 import 'abd.dart' show AbdBridge;
@@ -14,7 +26,9 @@ class CompareScreen extends StatefulWidget {
 
 class _CompareScreenState extends State<CompareScreen> {
   final repo = BibleRepo();
-  final selected = <String>{'SVD', 'arb_gna', 'KJV'};
+  // The page's 0.11.0 defaults: SVD, Beblia LA, Beblia GNA, KJV.
+  final selected = <String>{'SVD', 'BEBLIA_LA', 'BEBLIA_GNA', 'KJV'};
+  final _cardKeys = <int, GlobalKey>{};
   List<BibleBook> books = [];
   int bookIdx = 0, chapter = 1;
   int verse = 0; // 0 = all
@@ -48,6 +62,133 @@ class _CompareScreenState extends State<CompareScreen> {
       if (!mounted) return;
       setState(() { loading = false; error = 'تعذر التحميل. تحقق من الاتصال.'; });
     }
+  }
+
+  String get _bookName => books.isEmpty ? '' : books[bookIdx].name;
+
+  /// The verse table for one verse (or the whole chapter when [only] is null),
+  /// same markdown shape the page hands to the assistant.
+  String _table(int? only) {
+    final vs = bibleVersions.where((v) => selected.contains(v.api)).toList();
+    final ns = <int>{for (final e in data.values) ...e.keys}.toList()..sort();
+    final b = StringBuffer('| العدد | ${vs.map((v) => v.shortName).join(' | ')} |\n|---|${vs.map((_) => '---').join('|')}|\n');
+    for (final n in ns) {
+      if (only != null && n != only) continue;
+      b.writeln('| $_bookName $chapter:$n | ${vs.map((v) => (data[v.api]?[n] ?? '').replaceAll('|', '/')).join(' | ')} |');
+    }
+    return b.toString();
+  }
+
+  void _toast(String t) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t), duration: const Duration(seconds: 1)));
+  }
+
+  /// نسخ نص الفقرة: الاسم إصحاح : عدد ثم [الترجمة]: النص لكل ترجمة، مثل الصفحة.
+  Future<void> _copyVerse(int n) async {
+    final b = StringBuffer('$_bookName ${arabicDigits(chapter)} : ${arabicDigits(n)}');
+    for (final v in bibleVersions.where((v) => selected.contains(v.api))) {
+      final t = data[v.api]?[n];
+      if (t != null) b.write('\n[${v.name}]: $t');
+    }
+    await Clipboard.setData(ClipboardData(text: b.toString()));
+    _toast('تم النسخ');
+  }
+
+  /// حفظ الفقرة في المحفوظات بنفس شكل الصفحة (اختيار قائمة + ملاحظة).
+  Future<void> _saveVerse(int n) async {
+    final p = await SharedPreferences.getInstance();
+    Map<String, dynamic> saved;
+    try {
+      saved = Map<String, dynamic>.from(jsonDecode(p.getString(Personal.savedKey) ?? '') as Map);
+      if (saved['folders'] is! List || saved['lists'] is! List) throw StateError('shape');
+      saved['items'] = saved['items'] is List ? saved['items'] : <dynamic>[];
+    } catch (_) {
+      saved = {
+        'folders': [
+          {'id': 'f_default', 'name': 'مجلد رئيسي'}
+        ],
+        'lists': [
+          {'id': 'l_default', 'folderId': 'f_default', 'name': 'مقارنات مهمة'}
+        ],
+        'items': <dynamic>[],
+      };
+    }
+    final lists = saved['lists'] as List;
+    if (lists.isEmpty) return;
+    String listId = '${(lists.first as Map)['id']}';
+    final note = TextEditingController();
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('حفظ في المحفوظات — $_bookName ${arabicDigits(chapter)} : ${arabicDigits(n)}',
+            style: const TextStyle(color: AsfarPalette.text, fontSize: 15)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          DropdownButtonFormField<String>(
+            initialValue: listId,
+            dropdownColor: AsfarPalette.card,
+            items: [
+              for (final l in lists)
+                DropdownMenuItem(
+                  value: '${(l as Map)['id']}',
+                  child: Text('${(saved['folders'] as List).whereType<Map>().where((f) => f['id'] == l['folderId']).map((f) => f['name']).firstOrNull ?? ''} / ${l['name']}',
+                      style: const TextStyle(color: AsfarPalette.text, fontSize: 14)),
+                )
+            ],
+            onChanged: (v) => listId = v ?? listId,
+          ),
+          TextField(
+            controller: note,
+            style: const TextStyle(color: AsfarPalette.text),
+            decoration: const InputDecoration(hintText: 'ملاحظة (اختياري)'),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('حفظ المقارنة')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    (saved['items'] as List).insert(0, {
+      'id': 'i_${DateTime.now().millisecondsSinceEpoch}',
+      'listId': listId,
+      'bookId': bookIdx + 1,
+      'chapter': chapter,
+      'verse': n,
+      'range': null,
+      'versions': selected.toList(),
+      'baseVersion': selected.first,
+      'referenceByLang': <String, String>{},
+      'note': note.text.trim(),
+    });
+    await p.setString(Personal.savedKey, jsonEncode(saved));
+    Personal.bump();
+    AccountSync.poke();
+    _toast('حُفظت في المحفوظات');
+  }
+
+  /// تصدير بطاقة الفقرة صورة PNG عبر مشاركة النظام (الصفحة تصدّر صورة للجدول).
+  Future<void> _exportVerse(int n) async {
+    try {
+      final boundary = _cardKeys[n]?.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final img = await boundary.toImage(pixelRatio: 3);
+      final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) return;
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/asfar_compare_${chapter}_$n.png');
+      await f.writeAsBytes(bytes.buffer.asUint8List());
+      await Share.shareXFiles([XFile(f.path)], text: '$_bookName $chapter:$n');
+    } catch (_) {}
+  }
+
+  /// تحليل الفقرة بالمساعد، بنص الطلب نفسه في الصفحة.
+  void _askAi(int n) {
+    if (selected.isEmpty || data.isEmpty) return;
+    AbdBridge.sendTable(_table(n), lead: 'حلّل المقارنة في الجدول المرفق، وميّز الفروق اللفظية والدلالية مع توثيق حدود الترجيح.');
+    widget.onSendToAbd?.call();
   }
 
   Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
@@ -185,7 +326,9 @@ class _CompareScreenState extends State<CompareScreen> {
         const Padding(padding: EdgeInsets.all(24), child: Text('اختر ترجمة واحدة على الأقل لتظهر في المقارنة.', textAlign: TextAlign.center, style: TextStyle(color: AsfarPalette.muted))),
       if (!loading && error == null)
         for (final n in nums)
-          Container(
+          RepaintBoundary(
+            key: _cardKeys.putIfAbsent(n, () => GlobalKey()),
+            child: Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
@@ -203,11 +346,19 @@ class _CompareScreenState extends State<CompareScreen> {
                     const Text('المراجع حسب اللغة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                   ]),
                   const Spacer(),
-                  for (final ic in const [Icons.bookmark_border, Icons.copy, Icons.file_download_outlined, Icons.auto_awesome])
-                    Container(
-                      width: 44, height: 36, margin: const EdgeInsetsDirectional.only(start: 6), alignment: Alignment.center,
-                      decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                      child: Icon(ic, size: 16, color: AsfarPalette.text),
+                  for (final a in [
+                    (Icons.bookmark_border, 'حفظ في المحفوظات', () => _saveVerse(n)),
+                    (Icons.copy, 'نسخ نص الفقرة', () => _copyVerse(n)),
+                    (Icons.file_download_outlined, 'تصدير جدول المقارنة', () => _exportVerse(n)),
+                    (Icons.auto_awesome, 'تحليل الفقرة بالمساعد', () => _askAi(n)),
+                  ])
+                    GestureDetector(
+                      onTap: a.$3,
+                      child: Container(
+                        width: 44, height: 36, margin: const EdgeInsetsDirectional.only(start: 6), alignment: Alignment.center,
+                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                        child: Icon(a.$1, size: 16, color: AsfarPalette.text),
+                      ),
                     ),
                 ]),
               ),
@@ -229,6 +380,7 @@ class _CompareScreenState extends State<CompareScreen> {
                     ]),
                   ),
             ]),
+          ),
           ),
     ]);
   }
