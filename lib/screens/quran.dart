@@ -14,7 +14,7 @@ class AsfarGlyph extends StatelessWidget {
   final String kind; // right | left | down | focus
   final double size, stroke;
   final Color color;
-  const AsfarGlyph(this.kind, {super.key, this.size = 16, this.stroke = 1.9, this.color = AsfarPalette.text});
+  AsfarGlyph(this.kind, {super.key, this.size = 16, this.stroke = 1.9, Color? color}) : color = color ?? AsfarPalette.text;
   @override
   Widget build(BuildContext context) => CustomPaint(size: Size(size, size), painter: _GlyphPainter(kind, stroke, color));
 }
@@ -110,9 +110,9 @@ class _QuranScreenState extends State<QuranScreen> {
       backgroundColor: AsfarPalette.card,
       builder: (c) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
-          ListTile(title: const Text('حفص عن عاصم', style: TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, 'hafs')),
+          ListTile(title: Text('حفص عن عاصم', style: TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, 'hafs')),
           for (final r in have)
-            ListTile(title: Text('${r.name} عن ${r.qari}', style: const TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, r)),
+            ListTile(title: Text('${r.name} عن ${r.qari}', style: TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, r)),
         ]),
       ),
     );
@@ -142,7 +142,7 @@ class _QuranScreenState extends State<QuranScreen> {
           width: w, height: 36, alignment: Alignment.center,
           padding: EdgeInsets.zero,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-          child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
         ),
       );
 
@@ -150,8 +150,8 @@ class _QuranScreenState extends State<QuranScreen> {
         onTap: f,
         child: Container(
           width: 32, height: 32, alignment: Alignment.center,
-          decoration: const BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
-          child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          decoration: BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
+          child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         ),
       );
 
@@ -186,13 +186,13 @@ class _QuranScreenState extends State<QuranScreen> {
               width: 135, height: 36,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                 const SizedBox(width: 8),
                 svgIcon('back', AsfarPalette.text, 16),
               ]),
             ),
           ),
-          const Text('القرآن الكريم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
+          Text('القرآن الكريم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
       ),
       const SizedBox(height: 14),
@@ -206,7 +206,7 @@ class _QuranScreenState extends State<QuranScreen> {
           child: Row(children: [
             Text('الرواية: ${riwaya?.name ?? 'حفص'}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
             const Spacer(),
-            const AsfarGlyph('down', size: 14, stroke: 2.4, color: Color(0xFF8A909A)),
+            AsfarGlyph('down', size: 14, stroke: 2.4, color: Color(0xFF8A909A)),
           ]),
         ),
       ),
@@ -223,8 +223,8 @@ class _QuranScreenState extends State<QuranScreen> {
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
                   Expanded(child: Text(cur == null ? '' : '${arabicDigits(cur.number)}. ${cur.name} (${arabicDigits(cur.ayahCount)})', maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-                  const AsfarGlyph('down', size: 14, stroke: 2.4, color: Color(0xFF8A909A)),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+                  AsfarGlyph('down', size: 14, stroke: 2.4, color: Color(0xFF8A909A)),
                 ]),
               ),
               const SizedBox(width: 11),
@@ -242,10 +242,10 @@ class _QuranScreenState extends State<QuranScreen> {
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                 child: Row(children: [
                   const SizedBox(width: 6),
-                  const Text('حجم الخط', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                  Text('حجم الخط', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
                   const Spacer(),
                   _round('−', () => setState(() => fontSize = (fontSize - 1).clamp(14, 48))),
-                  SizedBox(width: 30, child: Center(child: Text(arabicDigits(fontSize.round()), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
+                  SizedBox(width: 30, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
                   _round('＋', () => setState(() => fontSize = (fontSize + 1).clamp(14, 48))),
                 ]),
               ),
@@ -254,7 +254,7 @@ class _QuranScreenState extends State<QuranScreen> {
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _QuranFocus(spans: spans))),
                 child: Container(width: 40, height: 40, alignment: Alignment.center,
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                    child: const AsfarGlyph('focus', size: 21, stroke: 1.8)),
+                    child: AsfarGlyph('focus', size: 21, stroke: 1.8)),
               ),
             ]),
           ),
@@ -265,8 +265,8 @@ class _QuranScreenState extends State<QuranScreen> {
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(children: [
-          if (loading) const Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: AsfarPalette.accent)),
-          if (error != null) Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: const TextStyle(color: AsfarPalette.muted))),
+          if (loading) Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: AsfarPalette.accent)),
+          if (error != null) Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
           if (!loading && error == null) Text.rich(TextSpan(children: spans), textAlign: TextAlign.justify),
           const SizedBox(height: 20),
           Row(children: [
@@ -317,7 +317,7 @@ class _QuranFocus extends StatelessWidget {
                 child: Container(
                   height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: const Text('إنهاء وضع التركيز', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  child: Text('إنهاء وضع التركيز', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                 ),
               ),
             ),

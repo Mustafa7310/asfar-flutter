@@ -49,23 +49,23 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('تنزيلات تفاسير القرآن الكريم', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text('تنزيلات تفاسير القرآن الكريم', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 6, children: [
               _pill('${qTafsirBooks.length} تفسيرًا متاحًا', AsfarPalette.muted, AsfarPalette.inset),
               _pill('${qTafsirUnavailable.length} غير متوفر حاليًا', AsfarPalette.muted, AsfarPalette.inset),
             ]),
             const SizedBox(height: 8),
-            const Text('تُحمَّل عند الطلب سورة سورة أثناء القراءة، أو نزّل الكتاب كله من هنا. التفاصيل في القائمة الجانبية ← التراخيص والمصادر.',
+             Text('تُحمَّل عند الطلب سورة سورة أثناء القراءة، أو نزّل الكتاب كله من هنا. التفاصيل في القائمة الجانبية ← التراخيص والمصادر.',
                 style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
             const SizedBox(height: 10),
             SizedBox(
               height: 40,
               child: TextField(
                 onChanged: (v) => setState(() => q = v.trim()),
-                style: const TextStyle(fontSize: 14, color: AsfarPalette.text),
+                style: TextStyle(fontSize: 14, color: AsfarPalette.text),
                 decoration: InputDecoration(
-                  hintText: 'ابحث عن تفسير أو مؤلف...', hintStyle: const TextStyle(color: AsfarPalette.muted, fontSize: 14),
+                  hintText: 'ابحث عن تفسير أو مؤلف...', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
                   filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 15),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                 ),
@@ -86,19 +86,19 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
                   behavior: HitTestBehavior.opaque,
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
                     child: Row(children: [
-                      Expanded(child: Text(g.value, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                      Expanded(child: Text(g.value, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
                         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                        child: Text('${books.length + unav.length} تفسير', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted, height: 1.6)),
+                        child: Text('${books.length + unav.length} تفسير', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted, height: 1.6)),
                       ),
                       const SizedBox(width: 10),
                       Container(
                         width: 34, height: 34, alignment: Alignment.center,
                         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                        child: Text(isOpen ? '−' : '+', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AsfarPalette.text, height: 1.1)),
+                        child: Text(isOpen ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AsfarPalette.text, height: 1.1)),
                       ),
                     ]),
                   ),
@@ -109,8 +109,8 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
                   for (final u in unav)
                     ListTile(
                       dense: true,
-                      title: Text(u.$2.isEmpty ? u.$1 : '${u.$1} · ${u.$2}', style: const TextStyle(fontSize: 14, color: AsfarPalette.muted)),
-                      subtitle: Text(u.$4, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                      title: Text(u.$2.isEmpty ? u.$1 : '${u.$1} · ${u.$2}', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+                      subtitle: Text(u.$4, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                     ),
                 ],
               ]);
@@ -129,19 +129,19 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${b.$2} · ${b.$3}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+        Text('${b.$2} · ${b.$3}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
         const SizedBox(height: 2),
         Text(full ? 'محمّل بالكامل' : n > 0 ? '${arabicDigits(n)} من ١١٤ سورة على الجهاز' : 'يُجلب سورة سورة أثناء القراءة',
-            style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+            style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         const SizedBox(height: 8),
         if (p != null) ...[
           LinearProgressIndicator(value: p / 114, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset),
           const SizedBox(height: 6),
           Row(children: [
-            Expanded(child: Text('تنزيل الكتاب · ${arabicDigits(p)}/١١٤', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+            Expanded(child: Text('تنزيل الكتاب · ${arabicDigits(p)}/١١٤', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
             GestureDetector(
               onTap: () => cancelled.add(slug),
-              child: const Text('إلغاء', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+              child: Text('إلغاء', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
             ),
           ]),
         ] else
@@ -171,7 +171,7 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.accent.withValues(alpha: .35))),
-                  child: const Text('تنزيل الكتاب كله', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                  child: Text('تنزيل الكتاب كله', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
                 ),
               ),
           ]),

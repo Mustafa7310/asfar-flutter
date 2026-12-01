@@ -70,7 +70,7 @@ class _BibleScreenState extends State<BibleScreen> {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
             child: ListView(shrinkWrap: true, children: [
-              for (final i in items) ListTile(title: Text(i.$1, style: const TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, i.$2)),
+              for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, i.$2)),
             ]),
           ),
         ),
@@ -82,8 +82,8 @@ class _BibleScreenState extends State<BibleScreen> {
           width: w, height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-            const Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
+            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+            Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
           ]),
         ),
       );
@@ -92,8 +92,8 @@ class _BibleScreenState extends State<BibleScreen> {
         onTap: f,
         child: Container(
           width: 32, height: 32, alignment: Alignment.center,
-          decoration: const BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
-          child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          decoration: BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
+          child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         ),
       );
 
@@ -133,13 +133,13 @@ class _BibleScreenState extends State<BibleScreen> {
               width: 135, height: 36,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                 const SizedBox(width: 8),
                 svgIcon('back', AsfarPalette.text, 16),
               ]),
             ),
           ),
-          const Text('الكتاب المقدس', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
+          Text('الكتاب المقدس', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
       ),
       const SizedBox(height: 14),
@@ -174,10 +174,10 @@ class _BibleScreenState extends State<BibleScreen> {
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                 child: Row(children: [
                   const SizedBox(width: 6),
-                  const Text('حجم الخط', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                  Text('حجم الخط', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
                   const Spacer(),
                   _round('−', () => setState(() => fontSize = (fontSize - 1).clamp(12, 40))),
-                  SizedBox(width: 30, child: Center(child: Text(arabicDigits(fontSize.round()), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
+                  SizedBox(width: 30, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
                   _round('＋', () => setState(() => fontSize = (fontSize + 1).clamp(12, 40))),
                 ]),
               ),
@@ -188,7 +188,7 @@ class _BibleScreenState extends State<BibleScreen> {
                 child: Container(
                   height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: const Text('اللغة الأصلية', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  child: Text('اللغة الأصلية', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                 ),
               ),
             ]),
@@ -200,8 +200,8 @@ class _BibleScreenState extends State<BibleScreen> {
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(children: [
-          if (loading) const Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: AsfarPalette.accent)),
-          if (error != null) Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: const TextStyle(color: AsfarPalette.muted))),
+          if (loading) Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: AsfarPalette.accent)),
+          if (error != null) Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
           if (!loading && error == null)
             Directionality(
               textDirection: dir,

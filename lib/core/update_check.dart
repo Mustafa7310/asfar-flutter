@@ -35,13 +35,13 @@ Future<void> checkForUpdate(BuildContext context) async {
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: AsfarPalette.card,
-        title: const Text('في تحديث جديد', style: TextStyle(color: AsfarPalette.text, fontSize: 17)),
-        content: Text('صدر الإصدار $tag. نزّله وثبّته فوق النسخة الحالية.', style: const TextStyle(color: AsfarPalette.muted, height: 1.7)),
+        title: Text('في تحديث جديد', style: TextStyle(color: AsfarPalette.text, fontSize: 17)),
+        content: Text('صدر الإصدار $tag. نزّله وثبّته فوق النسخة الحالية.', style: TextStyle(color: AsfarPalette.muted, height: 1.7)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('لاحقًا')),
           TextButton(
             onPressed: () { launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication); Navigator.pop(d); },
-            child: const Text('تنزيل', style: TextStyle(color: AsfarPalette.accent)),
+            child: Text('تنزيل', style: TextStyle(color: AsfarPalette.accent)),
           ),
         ],
       ),

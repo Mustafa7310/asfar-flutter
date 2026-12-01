@@ -68,8 +68,8 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: AsfarPalette.card,
-        title: const Text('حل تعارض المزامنة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-        content: const Text('عُدّل نفس العنصر على جهازين. اختر النسخة التي تُعتمد عند التعارض. بقية البيانات تُدمج دون فقد.', style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.text)),
+        title: Text('حل تعارض المزامنة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        content: Text('عُدّل نفس العنصر على جهازين. اختر النسخة التي تُعتمد عند التعارض. بقية البيانات تُدمج دون فقد.', style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.text)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('احتفظ بما على هذا الجهاز')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('اعتمد نسخة الحساب')),
@@ -221,11 +221,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       context: context,
       builder: (c) => Dialog(
         backgroundColor: AsfarPalette.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: AsfarPalette.border)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: AsfarPalette.border)),
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(msg, style: const TextStyle(fontSize: 15, height: 1.7, color: AsfarPalette.text)),
+            Text(msg, style: TextStyle(fontSize: 15, height: 1.7, color: AsfarPalette.text)),
             const SizedBox(height: 16),
             Row(children: [
               _Btn('استيراد', acc, Colors.white, () => Navigator.pop(c, true)),
@@ -243,40 +243,40 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   Widget build(BuildContext context) {
     final acc = Theme.of(context).colorScheme.primary;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 24), children: [
-      const Padding(
+       Padding(
         padding: EdgeInsets.only(bottom: 14),
         child: Center(child: Text('قاعدة البيانات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 22, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
       ),
       _Section(children: [
-        const Text('طريقة الاستيراد', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        Text('طريقة الاستيراد', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 10),
         PcField(mode == 'replace' ? 'استبدال قاعدة البيانات الحالية' : 'إضافة البيانات المستوردة إلى البيانات الحالية', () async {
           final v = await pcSheet<String>(context, [('استبدال قاعدة البيانات الحالية', 'replace'), ('إضافة البيانات المستوردة إلى البيانات الحالية', 'merge')]);
           if (v != null) setState(() => mode = v);
         }),
         const SizedBox(height: 10),
-        const Text(
+         Text(
           'الاستبدال يمسح بيانات أسفار المحلية قبل تطبيق النسخة، لكنه يحفظ أولًا نسخة احتياطية تلقائية على جهازك. الإضافة تدمج البيانات وتحتفظ بالموجود، وتُحدّث السجلات التي تحمل المفتاح نفسه.',
           style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted),
         ),
         const SizedBox(height: 14),
-        const Divider(color: AsfarPalette.border, height: 1),
+        Divider(color: AsfarPalette.border, height: 1),
         const SizedBox(height: 16),
-        const Text('استيراد من Dropbox', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        Text('استيراد من Dropbox', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 6),
-        const Text('رابط مشاركة ملف نسخة أسفار (.json)، بلا كلمة مرور أو طلب تسجيل دخول', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+        Text('رابط مشاركة ملف نسخة أسفار (.json)، بلا كلمة مرور أو طلب تسجيل دخول', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
         const SizedBox(height: 10),
         _Field(link, 'https://www.dropbox.com/scl/fi/…/backup.json?rlkey=…&dl=0', ltr: true),
         const SizedBox(height: 10),
         _Btn('استيراد النسخة من الرابط', AsfarPalette.inset, AsfarPalette.text, busy ? null : _importLink),
         const SizedBox(height: 8),
-        const Text('حتى ١٠٠ ميجابايت. تنزيل مباشر إلى جهازك؛ لا نخزن الملف في خادم أسفار. لا تشارك نسخة تحتوي على بيانات شخصية أو مفاتيح API برابط متاح للآخرين.',
+         Text('حتى ١٠٠ ميجابايت. تنزيل مباشر إلى جهازك؛ لا نخزن الملف في خادم أسفار. لا تشارك نسخة تحتوي على بيانات شخصية أو مفاتيح API برابط متاح للآخرين.',
             style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
       ]),
       _Section(children: [
-        const Text('قاعدة البيانات والنسخ الاحتياطي', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        Text('قاعدة البيانات والنسخ الاحتياطي', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 6),
-        const Text('تصدير واستعادة الملاحظات والتظليل والمحفوظات والإعدادات المحلية.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        Text('تصدير واستعادة الملاحظات والتظليل والمحفوظات والإعدادات المحلية.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
         const SizedBox(height: 12),
         _Btn('تنزيل نسخة احتياطية شاملة', acc, Colors.white, busy ? null : _export, full: true),
         const SizedBox(height: 10),
@@ -284,11 +284,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         const SizedBox(height: 10),
         _Btn('استيراد ملف نسخة', AsfarPalette.inset, AsfarPalette.text, busy ? null : _importPasted, full: true),
         const SizedBox(height: 12),
-        const Divider(color: AsfarPalette.border, height: 1),
+        Divider(color: AsfarPalette.border, height: 1),
         const SizedBox(height: 12),
-        const Text('مزامنة البيانات الشخصية', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        Text('مزامنة البيانات الشخصية', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 6),
-        const Text('تلقائية بعد تسجيل الدخول، وتشمل الملاحظات والتظليل والإعدادات والصورة، دون التنزيلات ومفاتيح API. تشفير على جهازك؛ حد المزامنة ١ ميجابايت للبيانات المشفرة. لا توجد رسوم، وقد تتوقف عند استهلاك الحصة المجانية.', style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
+        Text('تلقائية بعد تسجيل الدخول، وتشمل الملاحظات والتظليل والإعدادات والصورة، دون التنزيلات ومفاتيح API. تشفير على جهازك؛ حد المزامنة ١ ميجابايت للبيانات المشفرة. لا توجد رسوم، وقد تتوقف عند استهلاك الحصة المجانية.', style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
         const SizedBox(height: 6),
         Text(
           syncState?.message ?? 'سجّل الدخول لمزامنة بياناتك الشخصية.',
@@ -363,10 +363,10 @@ class _Field extends StatelessWidget {
         minLines: lines,
         maxLines: lines,
         textDirection: ltr ? TextDirection.ltr : null,
-        style: const TextStyle(fontSize: 13, color: AsfarPalette.text),
+        style: TextStyle(fontSize: 13, color: AsfarPalette.text),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted),
+          hintStyle: TextStyle(fontSize: 12.5, color: AsfarPalette.muted),
           filled: true,
           fillColor: AsfarPalette.inset,
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

@@ -99,11 +99,11 @@ class _AnalysisTabState extends State<AnalysisTab> {
       context: context,
       builder: (c) => Dialog(
         backgroundColor: AsfarPalette.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: AsfarPalette.border)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: AsfarPalette.border)),
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(msg, style: const TextStyle(fontSize: 15, height: 1.7, color: AsfarPalette.text)),
+            Text(msg, style: TextStyle(fontSize: 15, height: 1.7, color: AsfarPalette.text)),
             const SizedBox(height: 16),
             Row(children: [
               _Pill('حذف', acc, Colors.white, () => Navigator.pop(c, true)),
@@ -134,15 +134,15 @@ class _AnalysisTabState extends State<AnalysisTab> {
       context: context,
       builder: (c) => Dialog(
         backgroundColor: AsfarPalette.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: AsfarPalette.border)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: AsfarPalette.border)),
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(p.title, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text(p.title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             const SizedBox(height: 10),
-            Text('الترخيص: ${p.license}', style: const TextStyle(fontSize: 14, color: AsfarPalette.text)),
+            Text('الترخيص: ${p.license}', style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
             const SizedBox(height: 6),
-            Text(p.credit, style: const TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
+            Text(p.credit, style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
             const SizedBox(height: 16),
             _Pill('إغلاق', AsfarPalette.inset, AsfarPalette.text, () => Navigator.pop(c)),
           ]),
@@ -158,9 +158,9 @@ class _AnalysisTabState extends State<AnalysisTab> {
     return Column(children: [
       // Combined original-language pack
       _Card(children: [
-        const Text('حزمة اللغة الأصلية (عبري ويوناني)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        Text('حزمة اللغة الأصلية (عبري ويوناني)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 6),
-        const Text(
+         Text(
           'بين السطور الرقمي لكل كلمة في العهدين، مع رقم سترونج والتحليل الصرفي والمعجم وعدد الورود. المصدر STEPBible.org (Tyndale House)، ترخيص CC BY 4.0. تُنزَّل من GitHub بتثبيت إصدار معيّن وتُفحص ببصمة SHA-256.',
           style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted),
         ),
@@ -177,9 +177,9 @@ class _AnalysisTabState extends State<AnalysisTab> {
       ]),
       for (final p in _packs)
         _Card(children: [
-          Text(p.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          Text(p.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           const SizedBox(height: 6),
-          Text('${_count(p.count)} سجل · ${_mb(p.bytes)} MB تنزيل أصلي', style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+          Text('${_count(p.count)} سجل · ${_mb(p.bytes)} MB تنزيل أصلي', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
           const SizedBox(height: 12),
           _Actions(
             acc: acc,
@@ -248,7 +248,7 @@ class _Actions extends StatelessWidget {
         Row(children: [
           Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: p, minHeight: 8, color: acc, backgroundColor: AsfarPalette.inset))),
           const SizedBox(width: 10),
-          Text('${arabicDigits((p * 100).round())}٪', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+          Text('${arabicDigits((p * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
         ])
       else
         Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [

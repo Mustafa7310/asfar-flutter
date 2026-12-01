@@ -145,7 +145,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         ),
       ),
       const SizedBox(height: 34),
-      if (tab == 0) ..._readings() else if (tab == 1) ..._hadith() else if (tab == 2) const QTafsirDownloadsTab() else if (tab == 3) const TranslationsDownloadsTab() else if (tab == 4) const ChurchDownloadsTab() else if (tab == 5) const BTafsirDownloadsTab() else if (tab == 6) const JewishDownloadsTab() else if (tab == 7) const AnalysisTab() else Padding(padding: const EdgeInsets.all(24), child: Text('هذا القسم قيد البناء.', style: const TextStyle(color: AsfarPalette.muted))),
+      if (tab == 0) ..._readings() else if (tab == 1) ..._hadith() else if (tab == 2) const QTafsirDownloadsTab() else if (tab == 3) const TranslationsDownloadsTab() else if (tab == 4) const ChurchDownloadsTab() else if (tab == 5) const BTafsirDownloadsTab() else if (tab == 6) const JewishDownloadsTab() else if (tab == 7) const AnalysisTab() else Padding(padding: const EdgeInsets.all(24), child: Text('هذا القسم قيد البناء.', style: TextStyle(color: AsfarPalette.muted))),
     ]);
   }
 
@@ -175,7 +175,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   Widget _badge(String t) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-        child: Text(t, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted, height: 1.6)),
+        child: Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted, height: 1.6)),
       );
 
   Future<void> _getHadith(HadithBook b) async {
@@ -202,23 +202,23 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(b.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text(b.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             const SizedBox(width: 8),
             _badge(hadithGroup(b)),
           ]),
           const SizedBox(height: 6),
-          Text('المؤلف: ${hadithAuthors[b.id]}', style: const TextStyle(fontSize: 13.5, height: 1.6, color: AsfarPalette.muted)),
-          Text('الحجم التقريبي: ${hadithSizes[b.id]} · ${hHave.contains(b.id) ? 'محفوظ' : 'غير محفوظ'}', style: const TextStyle(fontSize: 13.5, height: 1.6, color: AsfarPalette.muted)),
+          Text('المؤلف: ${hadithAuthors[b.id]}', style: TextStyle(fontSize: 13.5, height: 1.6, color: AsfarPalette.muted)),
+          Text('الحجم التقريبي: ${hadithSizes[b.id]} · ${hHave.contains(b.id) ? 'محفوظ' : 'غير محفوظ'}', style: TextStyle(fontSize: 13.5, height: 1.6, color: AsfarPalette.muted)),
           const SizedBox(height: 12),
           if (hFail.contains(b.id)) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
           if (hProg[b.id] != null)
             Row(children: [
               Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: hProg[b.id], minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),
               const SizedBox(width: 10),
-              Text('${arabicDigits(((hProg[b.id] ?? 0) * 100).round())}٪', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+              Text('${arabicDigits(((hProg[b.id] ?? 0) * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
             ])
           else if (hHave.contains(b.id))
-            const Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))
+            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))
           else
             _dlButton(() => _getHadith(b)),
         ]),
@@ -228,11 +228,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 12), padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          Text(title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 6, children: chips),
           const SizedBox(height: 8),
-          Text(desc, style: const TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
+          Text(desc, style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
         ]),
       );
 
@@ -254,9 +254,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         Container(
           margin: const EdgeInsets.symmetric(horizontal: 16),
           padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
           child: Row(children: [
-            Text(g.key, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text(g.key, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             const Spacer(),
             _badge('${g.value.length} كتاب'),
             const SizedBox(width: 10),
@@ -265,7 +265,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
               child: Container(
                 width: 34, height: 34, alignment: Alignment.center,
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                child: Text(hOpen.contains(g.key) ? '−' : '+', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AsfarPalette.text, height: 1.1)),
+                child: Text(hOpen.contains(g.key) ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AsfarPalette.text, height: 1.1)),
               ),
             ),
           ]),
@@ -287,7 +287,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('القراءات العشر', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          Text('القراءات العشر', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, children: [
             _chip('20 رواية', AsfarPalette.muted, AsfarPalette.inset),
@@ -295,13 +295,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             _chip('قابلة للتنزيل: ${riwayat.length - done.length}', AsfarPalette.muted, AsfarPalette.inset),
           ]),
           const SizedBox(height: 10),
-          const Text('الروايات الست تُنزَّل اختياريًا مع خطها، ولكل رواية ترقيمها المطبوع. الباقي غير متوفر كنص كامل، لكن «جدول فروق القراءات» أدناه يغطي الروايات العشرين. المصادر والتراخيص في القائمة الجانبية ← التراخيص والمصادر.',
+           Text('الروايات الست تُنزَّل اختياريًا مع خطها، ولكل رواية ترقيمها المطبوع. الباقي غير متوفر كنص كامل، لكن «جدول فروق القراءات» أدناه يغطي الروايات العشرين. المصادر والتراخيص في القائمة الجانبية ← التراخيص والمصادر.',
               style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
         ]),
       ),
       const QiraatDownloadCard(),
       for (final g in groups.entries) ...[
-        Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: Text(g.key, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+        Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 8), child: Text(g.key, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
         for (final r in g.value) _card(r),
       ],
     ];
@@ -321,19 +321,19 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('رواية ${r.name} عن ${r.qari.split(' ').first == 'أبو' ? 'أبو عمرو' : r.qari.split(' ').sublist(0, r.qari.split(' ').length - 1).join(' ')}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        Text('رواية ${r.name} عن ${r.qari.split(' ').first == 'أبو' ? 'أبو عمرو' : r.qari.split(' ').sublist(0, r.qari.split(' ').length - 1).join(' ')}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 6),
-        Text('${r.ayat} آية بترقيمها الخاص · نحو $mb ميغابايت مع الخط', style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        Text('${r.ayat} آية بترقيمها الخاص · نحو $mb ميغابايت مع الخط', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
         const SizedBox(height: 12),
         if (failed[r.key] != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(failed[r.key]!, style: const TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
         if (p != null)
           Row(children: [
             Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: p, minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),
             const SizedBox(width: 10),
-            Text('${arabicDigits((p * 100).round())}٪', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+            Text('${arabicDigits((p * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
           ])
         else if (done.contains(r.key))
-          const Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))
+          Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))
         else
           _dlButton(() => r.sha.isEmpty ? _getQunbul(r) : _get(r)),
       ]),

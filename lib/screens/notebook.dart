@@ -113,7 +113,7 @@ class _NotebookSectionState extends State<NotebookSection> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 22),
       Row(children: [
-        const Expanded(child: Text('النوتة', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+        Expanded(child: Text('النوتة', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
         GestureDetector(
           onTap: () => _edit(null),
           child: Container(
@@ -124,7 +124,7 @@ class _NotebookSectionState extends State<NotebookSection> {
         ),
       ]),
       const SizedBox(height: 12),
-      if (ids.isEmpty) const Text('لا توجد صفحات في النوتة بعد.', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+      if (ids.isEmpty) Text('لا توجد صفحات في النوتة بعد.', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
       for (final id in ids)
         GestureDetector(
           onTap: () => _edit(id),
@@ -136,12 +136,12 @@ class _NotebookSectionState extends State<NotebookSection> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${notes[id]!['title'] ?? ''}'.isEmpty ? 'بدون عنوان' : '${notes[id]!['title']}',
                   maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
               const SizedBox(height: 4),
               Text(NotebookStore.bodyText(notes[id]!), maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted)),
+                  style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted)),
               const SizedBox(height: 6),
-              Text(notes[id]!['mode'] == 'research' ? 'بحث / مقال' : 'ملاحظة', style: const TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+              Text(notes[id]!['mode'] == 'research' ? 'بحث / مقال' : 'ملاحظة', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
             ]),
           ),
         ),
@@ -207,10 +207,10 @@ class _NotebookEditorState extends State<NotebookEditor> {
   }
 
   InputDecoration _dec(String hint) => InputDecoration(
-        hintText: hint, hintStyle: const TextStyle(color: AsfarPalette.muted, fontSize: 13),
+        hintText: hint, hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 13),
         filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.all(12),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AsfarPalette.border)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AsfarPalette.border)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
       );
 
   @override
@@ -225,7 +225,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        TextField(controller: title, style: const TextStyle(color: AsfarPalette.text), decoration: _dec('عنوان الملاحظة أو البحث')),
+        TextField(controller: title, style: TextStyle(color: AsfarPalette.text), decoration: _dec('عنوان الملاحظة أو البحث')),
         const SizedBox(height: 10),
         Row(children: [
           ChoiceChip(label: const Text('ملاحظة'), selected: mode == 'note', onSelected: (_) => setState(() => mode = 'note')),
@@ -233,10 +233,10 @@ class _NotebookEditorState extends State<NotebookEditor> {
           ChoiceChip(label: const Text('بحث / مقال'), selected: mode == 'research', onSelected: (_) => setState(() => mode = 'research')),
         ]),
         const SizedBox(height: 10),
-        TextField(controller: tags, style: const TextStyle(color: AsfarPalette.text), decoration: _dec('الوسوم: بحث، تاريخ، لغة')),
+        TextField(controller: tags, style: TextStyle(color: AsfarPalette.text), decoration: _dec('الوسوم: بحث، تاريخ، لغة')),
         const SizedBox(height: 10),
         for (final c in pages) ...[
-          TextField(controller: c, maxLines: null, minLines: 6, style: const TextStyle(color: AsfarPalette.text, height: 1.7), decoration: _dec('اكتب هنا')),
+          TextField(controller: c, maxLines: null, minLines: 6, style: TextStyle(color: AsfarPalette.text, height: 1.7), decoration: _dec('اكتب هنا')),
           const SizedBox(height: 10),
         ],
         TextButton(

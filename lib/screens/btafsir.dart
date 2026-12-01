@@ -141,7 +141,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
             child: ListView(shrinkWrap: true, children: [
-              for (final i in items) ListTile(title: Text(i.$1, style: const TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
+              for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
             ]),
           ),
         ),
@@ -153,8 +153,8 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
           width: w, height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-            const Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
+            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+            Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
           ]),
         ),
       );
@@ -173,7 +173,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
         child: Container(
           width: 36, height: 30, alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-          child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         ),
       );
 
@@ -193,13 +193,13 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
               width: 135, height: 36,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                 const SizedBox(width: 8),
                 svgIcon('back', AsfarPalette.text, 16),
               ]),
             ),
           ),
-          const Text('تفاسير الكتاب المقدس', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
+          Text('تفاسير الكتاب المقدس', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
       ),
       const SizedBox(height: 14),
@@ -230,7 +230,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
       ),
       const SizedBox(height: 10),
       Row(children: [
-        Text(isBundled(com.id) ? 'مضمّن في التطبيق' : offline ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من المصدر', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        Text(isBundled(com.id) ? 'مضمّن في التطبيق' : offline ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من المصدر', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         const Spacer(),
         _sizeBtn('أ−', () => _setFs(fs - 1)),
         const SizedBox(width: 6),
@@ -244,7 +244,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
             child: Row(children: [
               svgIcon('dr_downloads', AsfarPalette.accent, 14),
               const SizedBox(width: 6),
-              const Text('التنزيلات', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              Text('التنزيلات', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             ]),
           ),
         ),
@@ -255,23 +255,23 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (loading) Center(child: Padding(padding: const EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
-          if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
+          if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
           if (!loading && error == null && isHtmlItem(com.id)) ...[
             if (introHtml.isNotEmpty) ..._html(introHtml, ltr, muted: true),
-            if (items.isEmpty && introHtml.isEmpty) const Text('لا يوجد تعليق على هذا الإصحاح في هذا التفسير.', style: TextStyle(color: AsfarPalette.muted)),
+            if (items.isEmpty && introHtml.isEmpty) Text('لا يوجد تعليق على هذا الإصحاح في هذا التفسير.', style: TextStyle(color: AsfarPalette.muted)),
             for (final it in items)
               Padding(
                 padding: const EdgeInsets.only(top: 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(it.fromV == it.toV && it.fromCh == it.toCh ? 'آية ${arabicDigits(it.fromV)}' : 'الآيات ${arabicDigits(it.fromV)}–${arabicDigits(it.toV)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
-                  if (it.title.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(it.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
+                  if (it.title.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(it.title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
                   const SizedBox(height: 4),
                   ..._html(it.html, ltr),
                 ]),
               ),
           ] else if (!loading && error == null && d != null) ...[
             if (d.intro.isNotEmpty) _text(d.intro, ltr, muted: true),
-            if (d.verses.isEmpty && d.intro.isEmpty) const Text('لا يوجد تعليق على هذا الإصحاح في هذا التفسير.', style: TextStyle(color: AsfarPalette.muted)),
+            if (d.verses.isEmpty && d.intro.isEmpty) Text('لا يوجد تعليق على هذا الإصحاح في هذا التفسير.', style: TextStyle(color: AsfarPalette.muted)),
             for (final e in d.verses.entries)
               Padding(
                 padding: const EdgeInsets.only(top: 14),
@@ -283,7 +283,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
               ),
           ],
           const SizedBox(height: 14),
-          Text(_credit(), style: const TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
+          Text(_credit(), style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
         ]),
       ),
       const SizedBox(height: 14),
@@ -412,14 +412,14 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
         width: double.infinity,
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('تفاسير الكتاب المقدس', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 19, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          Text('تفاسير الكتاب المقدس', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 19, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             _chip('${arabicDigits(all.length)} تفسير', AsfarPalette.muted, AsfarPalette.inset),
             _chip('تم تنزيلها: ${arabicDigits(have.length + _supported.where((b) => isBundled(b.id)).length)}', AsfarPalette.accent, AsfarPalette.accent.withValues(alpha: .12)),
           ]),
           const SizedBox(height: 10),
-          const Text('كل تفسير يُنزَّل كاملًا (كل الفصول) ليُقرأ دون اتصال. يمكن أيضًا القراءة مباشرة بدون تنزيل.',
+           Text('كل تفسير يُنزَّل كاملًا (كل الفصول) ليُقرأ دون اتصال. يمكن أيضًا القراءة مباشرة بدون تنزيل.',
               style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
         ]),
       ),
@@ -442,8 +442,8 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
           height: 52,
           decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
           child: Row(children: [
-            Expanded(child: Text(btafsirSchools[school]!, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-            Text(arabicDigits(items.length), style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+            Expanded(child: Text(btafsirSchools[school]!, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+            Text(arabicDigits(items.length), style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
             const SizedBox(width: 12),
             Container(
               width: 30, height: 30, alignment: Alignment.center,
@@ -483,11 +483,11 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
       width: double.infinity,
       decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(b.nameAr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        Text(b.nameAr, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 6),
-        Text(lines.join(' · '), style: const TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted)),
-        if (size.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(size, style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
-        if (b.attribution.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(b.attribution, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+        Text(lines.join(' · '), style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted)),
+        if (size.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(size, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
+        if (b.attribution.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(b.attribution, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
         const SizedBox(height: 12),
         if (failed.contains(b.id)) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
         if (isBundled(b.id))
@@ -496,7 +496,7 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
           Row(children: [
             Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: p, minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),
             const SizedBox(width: 10),
-            Text('${arabicDigits((p * 100).round())}٪', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+            Text('${arabicDigits((p * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
             const SizedBox(width: 10),
             GestureDetector(onTap: () => BTafsirRepo.stop(b.id), child: const Text('إيقاف', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFEF4444)))),
           ])

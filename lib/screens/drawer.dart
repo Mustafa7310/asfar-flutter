@@ -58,7 +58,7 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
   Widget build(BuildContext context) {
     return Container(
       width: 320,
-      decoration: const BoxDecoration(
+      decoration:  BoxDecoration(
         color: AsfarPalette.card,
         borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
       ),
@@ -69,7 +69,7 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
             child: Row(children: [
               svgIcon('logo', AsfarPalette.accent, 20),
               const SizedBox(width: 8),
-              const Text('قائمة أسفار', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              Text('قائمة أسفار', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
               const Spacer(),
               SizedBox(width: 40, height: 40, child: Center(child: svgIcon('dr_btn_close_menu', AsfarPalette.text, 22))),
             ]),
@@ -92,11 +92,11 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Container(
                       width: 64, height: 64,
-                      decoration: const BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle),
                       child: Center(child: svgIcon('dr_profile_menu_avatar', Colors.white, 32)),
                     ),
                     const SizedBox(height: 8),
-                    Text(_name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    Text(_name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                   ]),
                 ),
               ),
@@ -138,13 +138,78 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
             _Row(const _Item('sources', 'dr_sources', 'التراخيص والمصادر'), () => widget.onSelect('sources')),
           ]),
           const SizedBox(height: 16),
+          // تغيير الوضع + ثيمات جاهزة (نفس كتلة القائمة الجانبية في الويب)
+          AnimatedBuilder(
+            animation: ThemeController.instance,
+            builder: (_, __) {
+              final t = ThemeController.instance;
+              Widget modeBtn(String label, ThemeMode m) => Expanded(
+                    child: GestureDetector(
+                      onTap: () => t.setMode(m),
+                      child: Container(
+                        height: 34, alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: t.mode == m ? AsfarPalette.accent.withValues(alpha: .12) : AsfarPalette.inset,
+                          borderRadius: BorderRadius.circular(999),
+                          border: t.mode == m ? Border.all(color: AsfarPalette.accent) : null,
+                        ),
+                        child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.mode == m ? AsfarPalette.accent : AsfarPalette.text)),
+                      ),
+                    ),
+                  );
+              const swatches = {
+                'p2': [0xFF1C1C1C, 0xFFF5B700, 0xFFFFF8E6],
+                'p3': [0xFF060607, 0xFFFF5100, 0xFFFAFAFA],
+                'p4': [0xFF000000, 0xFF6D011A, 0xFFFFFFFF],
+                'p5': [0xFF02110C, 0xFF1A422F, 0xFFF3EBD6],
+              };
+              return Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(18)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('تغيير الوضع', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                  const SizedBox(height: 8),
+                  Row(children: [modeBtn('فاتح', ThemeMode.light), const SizedBox(width: 8), modeBtn('داكن', ThemeMode.dark), const SizedBox(width: 8), modeBtn('النظام', ThemeMode.system)]),
+                  const SizedBox(height: 12),
+                  Text('ثيمات جاهزة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final id in AsfarPalettes.order)
+                      GestureDetector(
+                        onTap: () => t.setPalette(id),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AsfarPalette.card,
+                            borderRadius: BorderRadius.circular(999),
+                            border: t.palette == id ? Border.all(color: AsfarPalette.accent, width: 2) : Border.all(color: AsfarPalette.border),
+                          ),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Container(
+                              width: 22, height: 22,
+                              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
+                              child: ClipOval(
+                                child: Row(children: [for (final c in swatches[id]!) Expanded(child: Container(color: Color(c)))]),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(AsfarPalettes.names[id]!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                          ]),
+                        ),
+                      ),
+                  ]),
+                ]),
+              );
+            },
+          ),
+          const SizedBox(height: 16),
           Container(
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(18)),
             padding: const EdgeInsets.all(4),
             child: _Row(const _Item('check_update', '', 'التحقق من وجود تحديث'), () => widget.onSelect('check_update')),
           ),
           const SizedBox(height: 12),
-          const Center(child: Text('أسفار 0.11.0', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+          Center(child: Text('أسفار 0.11.0', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
         ]),
       ),
     );
@@ -157,7 +222,7 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 0),
-        child: SizedBox(height: 26, child: Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
+        child: SizedBox(height: 26, child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
       );
 }
 
@@ -186,7 +251,7 @@ class _Row extends StatelessWidget {
       child: Container(
         height: 46,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
         child: Row(children: [
           if (item.icon.isNotEmpty) ...[
             svgIcon(item.icon, AsfarPalette.muted, 20),
@@ -200,7 +265,7 @@ class _Row extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-              child: Text(item.badge!, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+              child: Text(item.badge!, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
             ),
         ]),
       ),
@@ -221,7 +286,7 @@ class _ThemeSwitch extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 15, 12, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('تغيير الوضع', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+        Text('تغيير الوضع', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
         const SizedBox(height: 11),
         Container(
           height: 40, padding: const EdgeInsets.all(3),

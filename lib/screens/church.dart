@@ -21,9 +21,9 @@ Widget _search(String hint, ValueChanged<String> onChanged) => Container(
         Expanded(
           child: TextField(
             onChanged: onChanged,
-            style: const TextStyle(fontSize: 14, color: AsfarPalette.text),
+            style: TextStyle(fontSize: 14, color: AsfarPalette.text),
             cursorColor: AsfarPalette.accent,
-            decoration: InputDecoration(border: InputBorder.none, isCollapsed: true, hintText: hint, hintStyle: const TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+            decoration: InputDecoration(border: InputBorder.none, isCollapsed: true, hintText: hint, hintStyle: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
           ),
         ),
       ]),
@@ -57,8 +57,8 @@ Widget _dd(String t, VoidCallback tap) => GestureDetector(
         height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
-          Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-          const Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
+          Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+          Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
         ]),
       ),
     );
@@ -179,13 +179,13 @@ class _ChurchScreenState extends State<ChurchScreen> {
               width: 135, height: 36,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                 const SizedBox(width: 8),
                 svgIcon('back', AsfarPalette.text, 16),
               ]),
             ),
           ),
-          const Text('التقليد الكنسي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
+          Text('التقليد الكنسي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
       );
 
@@ -217,10 +217,10 @@ class _ChurchScreenState extends State<ChurchScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       _header(),
       const SizedBox(height: 14),
-      if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
-      if (cat == null && error == null) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
+      if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
+      if (cat == null && error == null) Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
       if (cat != null && cat!.items.isEmpty)
-        const Padding(padding: EdgeInsets.all(20), child: Text('لا نتائج.', style: TextStyle(color: AsfarPalette.muted))),
+        Padding(padding: EdgeInsets.all(20), child: Text('لا نتائج.', style: TextStyle(color: AsfarPalette.muted))),
     ]);
   }
 }
@@ -332,7 +332,7 @@ class _ChurchReaderState extends State<ChurchReader> {
         if (canAct)
           GestureDetector(
             onTap: () => h!.onParagraphAction!(e, part, p),
-            child: const SizedBox(width: 32, height: 32, child: Icon(Icons.edit_note, size: 18, color: AsfarPalette.muted)),
+            child: SizedBox(width: 32, height: 32, child: Icon(Icons.edit_note, size: 18, color: AsfarPalette.muted)),
           ),
       ]),
     );
@@ -354,7 +354,7 @@ class _ChurchReaderState extends State<ChurchReader> {
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _pill('تمييز', on: showMarks, tap: () => setState(() => showMarks = !showMarks)),
         _pill('−', w: 52, tap: () => _size(-1)),
-        Text(arabicDigits(fs.round()), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         _pill('+', w: 52, tap: () => _size(1)),
       ]),
       const SizedBox(height: 14),
@@ -374,38 +374,38 @@ class _ChurchReaderState extends State<ChurchReader> {
           child: Padding(
             padding: const EdgeInsets.all(30),
             child: Column(children: [
-              const CircularProgressIndicator(color: AsfarPalette.accent),
+              CircularProgressIndicator(color: AsfarPalette.accent),
               if (online) ...[
                 const SizedBox(height: 12),
-                Text('جارٍ الجلب عبر الإنترنت ${arabicDigits((prog * 100).round())}٪', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                Text('جارٍ الجلب عبر الإنترنت ${arabicDigits((prog * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
               ],
             ]),
           ),
         ),
-      if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
+      if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
       if (part != null)
         Container(
           padding: const EdgeInsets.all(18), decoration: _card(),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(e.title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.muted, height: 1.5)),
+            Text(e.title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.muted, height: 1.5)),
             const SizedBox(height: 4),
-            Text(e.author, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+            Text(e.author, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
             const SizedBox(height: 6),
             Directionality(
               textDirection: TextDirection.ltr,
               child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-                GestureDetector(onTap: () => launchUrl(Uri.parse(e.sourceUrl), mode: LaunchMode.externalApplication), child: const Text('المصدر والإسناد', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, decoration: TextDecoration.underline))),
-                const Text(' · ', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
-                GestureDetector(onTap: () => launchUrl(Uri.parse(e.licenseUrl), mode: LaunchMode.externalApplication), child: Text(e.license, style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted, decoration: TextDecoration.underline))),
+                GestureDetector(onTap: () => launchUrl(Uri.parse(e.sourceUrl), mode: LaunchMode.externalApplication), child: Text('المصدر والإسناد', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, decoration: TextDecoration.underline))),
+                Text(' · ', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                GestureDetector(onTap: () => launchUrl(Uri.parse(e.licenseUrl), mode: LaunchMode.externalApplication), child: Text(e.license, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, decoration: TextDecoration.underline))),
               ]),
             ),
             if (e.attribution.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(e.attribution, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
+              Text(e.attribution, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
             ],
             if (e.coverage.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(e.coverage, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
+              Text(e.coverage, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
             ],
             const SizedBox(height: 14),
             Directionality(
@@ -492,9 +492,9 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(14), decoration: _card(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(e.title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text, height: 1.5)),
+        Text(e.title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text, height: 1.5)),
         const SizedBox(height: 4),
-        Text(e.author, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        Text(e.author, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
         const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 6, children: [
           _tag(chLangNames[e.lang] ?? e.lang, c: _kPurple),
@@ -507,17 +507,17 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
           Row(children: [
             Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: p, minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),
             const SizedBox(width: 10),
-            Text('${arabicDigits((p * 100).round())}٪', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+            Text('${arabicDigits((p * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
           ])
         else if (saved.contains(e.id))
           Row(children: [
-            const Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
             const Spacer(),
             GestureDetector(
               onTap: () => _delete(e),
               child: Container(height: 33, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: const Text('حذف', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                  child: Text('حذف', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
             ),
           ])
         else
@@ -539,8 +539,8 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (error != null) return Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: const TextStyle(color: AsfarPalette.muted)));
-    if (cat == null) return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent)));
+    if (error != null) return Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted)));
+    if (cat == null) return Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent)));
     final all = cat!.items;
     final items = all.where((e) => _match(e, q, lang) && (!onlySaved || saved.contains(e.id))).toList()..sort(_cmp);
     final langs = {for (final e in all) e.lang}.toList()..sort((a, b) => all.where((e) => e.lang == b).length.compareTo(all.where((e) => e.lang == a).length));
@@ -551,7 +551,7 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
         Container(
           padding: const EdgeInsets.all(15), decoration: _card(),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('التقليد الكنسي', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 19, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text('التقليد الكنسي', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 19, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 6, children: [
               _tag('${arabicDigits(all.length)} عملًا قابلًا للتنزيل', c: AsfarPalette.accent),
@@ -559,7 +559,7 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
               _tag('غير متاح حاليًا: ${arabicDigits(cat!.held.length)}'),
             ]),
             const SizedBox(height: 10),
-            const Text('نصوص الآباء والمجامع والليتورجيات من CCEL وPatrologia Latina وPatristic Text Archive وغيرها، بلغاتها (الإنجليزية واللاتينية واليونانية والسريانية والقبطية). كل ملف يُفحص بـ SHA-256 قبل الحفظ ولا يُحفظ نص ناقص.',
+             Text('نصوص الآباء والمجامع والليتورجيات من CCEL وPatrologia Latina وPatristic Text Archive وغيرها، بلغاتها (الإنجليزية واللاتينية واليونانية والسريانية والقبطية). كل ملف يُفحص بـ SHA-256 قبل الحفظ ولا يُحفظ نص ناقص.',
                 style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
           ]),
         ),
@@ -581,16 +581,16 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
           GestureDetector(
             onTap: () => setState(() => shown += 30),
             child: Container(height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-                child: Text('عرض المزيد (${arabicDigits(items.length - shown)})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                child: Text('عرض المزيد (${arabicDigits(items.length - shown)})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
           ),
-        if (items.isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('لا نتائج.', style: TextStyle(color: AsfarPalette.muted))),
+        if (items.isEmpty) Padding(padding: EdgeInsets.all(20), child: Text('لا نتائج.', style: TextStyle(color: AsfarPalette.muted))),
         const SizedBox(height: 14),
         GestureDetector(
           onTap: () => setState(() => showHeld = !showHeld),
           child: Container(
             height: 44, padding: const EdgeInsets.symmetric(horizontal: 14), decoration: _card(),
             child: Row(children: [
-              Text('غير متاح حاليًا (${arabicDigits(held.length)})', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+              Text('غير متاح حاليًا (${arabicDigits(held.length)})', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
               const Spacer(),
               Icon(showHeld ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, size: 18, color: AsfarPalette.muted),
             ]),
@@ -603,11 +603,11 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
               child: Container(
                 margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(14), decoration: _card(),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(h.title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                  Text(h.title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                   const SizedBox(height: 4),
-                  Text(h.author, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                  Text(h.author, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
                   const SizedBox(height: 6),
-                  Text(h.reason, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontSize: 12, height: 1.5, color: AsfarPalette.muted)),
+                  Text(h.reason, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 12, height: 1.5, color: AsfarPalette.muted)),
                 ]),
               ),
             ),

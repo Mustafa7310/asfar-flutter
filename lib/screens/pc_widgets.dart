@@ -30,14 +30,14 @@ class PcTitle extends StatelessWidget {
                 height: 36, padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(back!, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  Text(back!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                   const SizedBox(width: 8),
                   svgIcon('back', AsfarPalette.text, 16),
                 ]),
               ),
             ),
           ),
-        Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.5)),
+        Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.5)),
         if (actions.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Wrap(spacing: 8, runSpacing: 8, children: actions)),
       ]);
 }
@@ -70,15 +70,15 @@ class PcField extends StatelessWidget {
           height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-            const Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
+            Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+            Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
           ]),
         ),
       );
 }
 
 InputDecoration pcInput(String hint) => InputDecoration(
-      hintText: hint, hintStyle: const TextStyle(color: AsfarPalette.muted, fontSize: 13),
+      hintText: hint, hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 13),
       filled: true, fillColor: AsfarPalette.inset, isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -95,7 +95,7 @@ Future<T?> pcSheet<T>(BuildContext context, List<(String, T)> items) => showModa
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
           child: ListView(shrinkWrap: true, children: [
-            for (final i in items) ListTile(title: Text(i.$1, style: const TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
+            for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
           ]),
         ),
       ),
@@ -106,11 +106,11 @@ Future<bool> pcConfirm(BuildContext context, String msg, {String ok = 'تأكي�
     context: context,
     builder: (d) => Dialog(
       backgroundColor: AsfarPalette.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AsfarPalette.border)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AsfarPalette.border)),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(msg, style: const TextStyle(fontSize: 15, height: 1.8, color: AsfarPalette.text)),
+          Text(msg, style: TextStyle(fontSize: 15, height: 1.8, color: AsfarPalette.text)),
           const SizedBox(height: 16),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [PcBtn('إلغاء', () => Navigator.pop(d, false)), const SizedBox(width: 8), PcBtn(ok, () => Navigator.pop(d, true), accent: true)]),
         ]),
@@ -132,7 +132,7 @@ void pcToast(BuildContext context, String msg) {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
             decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.border)),
-            child: Text(msg, style: const TextStyle(fontSize: 13, color: AsfarPalette.text, decoration: TextDecoration.none, fontWeight: FontWeight.w600)),
+            child: Text(msg, style: TextStyle(fontSize: 13, color: AsfarPalette.text, decoration: TextDecoration.none, fontWeight: FontWeight.w600)),
           ),
         ),
       ),
@@ -217,7 +217,7 @@ class _RefColumnState extends State<RefColumn> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.only(bottom: 8),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
@@ -227,23 +227,23 @@ class _RefColumnState extends State<RefColumn> {
             const SizedBox(height: 4),
             GestureDetector(
               onTap: canOpen ? () => widget.onOpen(it) : null,
-              child: Text('${refLabel(it)}${canOpen ? ' ↗' : ''}', style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+              child: Text('${refLabel(it)}${canOpen ? ' ↗' : ''}', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
             ),
           ]),
         ),
-        if (widget.showNote && it.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(it.note, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.6))),
+        if (widget.showNote && it.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(it.note, style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.6))),
         const SizedBox(height: 8),
-        if (it.c == 'external') Text(it.summary, style: const TextStyle(fontSize: 14.5, height: 1.9, color: AsfarPalette.text)),
-        if (loading && it.c != 'external') const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('جاري تحميل النص…', style: TextStyle(fontSize: 13, color: AsfarPalette.muted))),
+        if (it.c == 'external') Text(it.summary, style: TextStyle(fontSize: 14.5, height: 1.9, color: AsfarPalette.text)),
+        if (loading && it.c != 'external') Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('جاري تحميل النص…', style: TextStyle(fontSize: 13, color: AsfarPalette.muted))),
         if (error != null)
           Row(children: [
-            Expanded(child: Text(error!, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted, height: 1.7))),
+            Expanded(child: Text(error!, style: TextStyle(fontSize: 13, color: AsfarPalette.muted, height: 1.7))),
             const SizedBox(width: 8),
             PcBtn('أعد المحاولة', _load),
           ]),
         if (text != null)
           for (final l in text!.lines) _line(l, it),
-        if (text != null && text!.source.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(text!.source, style: const TextStyle(fontSize: 11, color: AsfarPalette.muted))),
+        if (text != null && text!.source.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(text!.source, style: TextStyle(fontSize: 11, color: AsfarPalette.muted))),
       ]),
     );
   }

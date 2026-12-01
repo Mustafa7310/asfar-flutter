@@ -314,7 +314,7 @@ class CompareScreenState extends State<CompareScreen> {
       builder: (d) => AlertDialog(
         backgroundColor: AsfarPalette.card,
         title: Text('حفظ في المحفوظات — $_bookName ${arabicDigits(chapter)} : ${arabicDigits(n)}',
-            style: const TextStyle(color: AsfarPalette.text, fontSize: 15)),
+            style: TextStyle(color: AsfarPalette.text, fontSize: 15)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<String>(
             initialValue: listId,
@@ -324,14 +324,14 @@ class CompareScreenState extends State<CompareScreen> {
                 DropdownMenuItem(
                   value: '${(l as Map)['id']}',
                   child: Text('${(saved['folders'] as List).whereType<Map>().where((f) => f['id'] == l['folderId']).map((f) => f['name']).firstOrNull ?? ''} / ${l['name']}',
-                      style: const TextStyle(color: AsfarPalette.text, fontSize: 14)),
+                      style: TextStyle(color: AsfarPalette.text, fontSize: 14)),
                 )
             ],
             onChanged: (v) => listId = v ?? listId,
           ),
           TextField(
             controller: note,
-            style: const TextStyle(color: AsfarPalette.text),
+            style: TextStyle(color: AsfarPalette.text),
             decoration: const InputDecoration(hintText: 'ملاحظة (اختياري)'),
           ),
         ]),
@@ -396,7 +396,7 @@ class CompareScreenState extends State<CompareScreen> {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
             child: ListView(shrinkWrap: true, children: [
-              for (final i in items) ListTile(title: Text(i.$1, style: const TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, i.$2)),
+              for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, i.$2)),
             ]),
           ),
         ),
@@ -408,8 +408,8 @@ class CompareScreenState extends State<CompareScreen> {
           width: w, height: 38, padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-            const Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
+            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+            Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
           ]),
         ),
       );
@@ -419,7 +419,7 @@ class CompareScreenState extends State<CompareScreen> {
         child: Container(
           height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-          child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
         ),
       );
 
@@ -427,8 +427,8 @@ class CompareScreenState extends State<CompareScreen> {
         onTap: f,
         child: Container(
           width: 32, height: 32, alignment: Alignment.center,
-          decoration: const BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
-          child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          decoration: BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
+          child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         ),
       );
 
@@ -445,7 +445,7 @@ class CompareScreenState extends State<CompareScreen> {
               CheckboxListTile(
                 value: tmp.contains(v.api),
                 activeColor: AsfarPalette.accent,
-                title: Text(v.name, style: const TextStyle(color: AsfarPalette.text, fontSize: 14)),
+                title: Text(v.name, style: TextStyle(color: AsfarPalette.text, fontSize: 14)),
                 onChanged: (x) => set(() { x == true ? tmp.add(v.api) : tmp.remove(v.api); }),
               ),
             Padding(
@@ -513,7 +513,7 @@ class CompareScreenState extends State<CompareScreen> {
             _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', () => setState(() => hideTashkeel = !hideTashkeel)),
             _pill(showDifferences ? 'إخفاء الفروق' : 'إظهار الفروق', () => setState(() => showDifferences = !showDifferences)),
             _round('−', () => setState(() => fontSize = (fontSize - 1).clamp(12, 40))),
-            Text(arabicDigits(fontSize.round()), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             _round('＋', () => setState(() => fontSize = (fontSize + 1).clamp(12, 40))),
             _pill('☷ ترتيب', () => setState(() => reorderMode = !reorderMode)),
             _pill('تمييز', () => setState(() => highlightMode = !highlightMode)),
@@ -542,10 +542,10 @@ class CompareScreenState extends State<CompareScreen> {
         ]),
       ),
       const SizedBox(height: 20),
-      if (loading) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
-      if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
+      if (loading) Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
+      if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
       if (!loading && selected.isEmpty)
-        const Padding(padding: EdgeInsets.all(24), child: Text('اختر ترجمة واحدة على الأقل لتظهر في المقارنة.', textAlign: TextAlign.center, style: TextStyle(color: AsfarPalette.muted))),
+        Padding(padding: EdgeInsets.all(24), child: Text('اختر ترجمة واحدة على الأقل لتظهر في المقارنة.', textAlign: TextAlign.center, style: TextStyle(color: AsfarPalette.muted))),
       if (!loading && error == null)
         for (final n in nums)
           RepaintBoundary(
@@ -562,10 +562,10 @@ class CompareScreenState extends State<CompareScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                       decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(50)),
-                      child: Text('${book?.name ?? ''} ${arabicDigits(chapter)} : ${arabicDigits(n)}', style: const TextStyle(fontSize: 11.52, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                      child: Text('${book?.name ?? ''} ${arabicDigits(chapter)} : ${arabicDigits(n)}', style: TextStyle(fontSize: 11.52, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
                     ),
                     const SizedBox(height: 4),
-                    const Text('المراجع حسب اللغة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                    Text('المراجع حسب اللغة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                   ]),
                   const Spacer(),
                   for (final a in [
@@ -594,10 +594,10 @@ class CompareScreenState extends State<CompareScreen> {
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Expanded(child: Text(v.name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
+                        Expanded(child: Text(v.name, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
                         if (reorderMode) ...[
-                          GestureDetector(onTap: () => _moveVersion(v.api, -1), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.arrow_upward, size: 15, color: AsfarPalette.muted))),
-                          GestureDetector(onTap: () => _moveVersion(v.api, 1), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.arrow_downward, size: 15, color: AsfarPalette.muted))),
+                          GestureDetector(onTap: () => _moveVersion(v.api, -1), child: Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.arrow_upward, size: 15, color: AsfarPalette.muted))),
+                          GestureDetector(onTap: () => _moveVersion(v.api, 1), child: Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.arrow_downward, size: 15, color: AsfarPalette.muted))),
                         ],
                       ]),
                       const SizedBox(height: 6),

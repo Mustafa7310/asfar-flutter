@@ -18,7 +18,7 @@ class AsfarBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(color: AsfarPalette.bg, border: Border(top: BorderSide(color: AsfarPalette.border))),
+      decoration: BoxDecoration(color: AsfarPalette.bg, border: Border(top: BorderSide(color: AsfarPalette.border))),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -57,7 +57,7 @@ class ScreenHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(color: AsfarPalette.header, border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+      decoration: BoxDecoration(color: AsfarPalette.header, border: Border(bottom: BorderSide(color: AsfarPalette.border))),
       child: SafeArea(
         bottom: false,
         child: SizedBox(
@@ -67,7 +67,7 @@ class ScreenHeader extends StatelessWidget {
             child: Row(children: [
               GestureDetector(onTap: onBack, child: SizedBox(width: 40, height: 40, child: Center(child: svgIcon('back', AsfarPalette.text, 29)))),
               const SizedBox(width: 9),
-              Text(title, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              Text(title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
               const Spacer(),
               GestureDetector(onTap: onMenu, child: SizedBox(width: 40, height: 40, child: Center(child: svgIcon('settings_menu', AsfarPalette.text, 22)))),
             ]),

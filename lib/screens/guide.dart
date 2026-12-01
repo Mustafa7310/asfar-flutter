@@ -5,7 +5,7 @@ import '../data/guide_data.dart';
 /// دليل الاستخدام: the 0.11.0 guide. A home (intro + section directory) and one
 /// panel per section, like the page's section-guide with data-guide-panel panes.
 class GuideScreen extends StatefulWidget {
-  const GuideScreen({super.key});
+   const GuideScreen({super.key});
   @override
   State<GuideScreen> createState() => _GuideScreenState();
 }
@@ -16,30 +16,30 @@ class _GuideScreenState extends State<GuideScreen> {
   Widget _block(GuideBlock b) {
     switch (b.k) {
       case 'h1':
-        return Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(b.t, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, fontWeight: FontWeight.w700, color: AsfarPalette.text)));
+        return Padding(padding:  EdgeInsets.only(bottom: 6), child: Text(b.t, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, fontWeight: FontWeight.w700, color: AsfarPalette.text)));
       case 'h2':
-        return Padding(padding: const EdgeInsets.only(top: 16, bottom: 6), child: Text(b.t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)));
+        return Padding(padding:  EdgeInsets.only(top: 16, bottom: 6), child: Text(b.t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)));
       case 'h3':
       case 'h4':
-        return Padding(padding: const EdgeInsets.only(top: 12, bottom: 4), child: Text(b.t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)));
+        return Padding(padding:  EdgeInsets.only(top: 12, bottom: 4), child: Text(b.t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)));
       case 'li':
         return Padding(
-          padding: const EdgeInsets.only(bottom: 6),
+          padding:  EdgeInsets.only(bottom: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(padding: EdgeInsets.only(top: 7), child: Icon(Icons.circle, size: 5, color: AsfarPalette.accent)),
-            const SizedBox(width: 8),
-            Expanded(child: Text(b.t, style: const TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text))),
+            Padding(padding: EdgeInsets.only(top: 7), child: Icon(Icons.circle, size: 5, color: AsfarPalette.accent)),
+             SizedBox(width: 8),
+            Expanded(child: Text(b.t, style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text))),
           ]),
         );
       default:
-        return Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(b.t, style: const TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text)));
+        return Padding(padding:  EdgeInsets.only(bottom: 6), child: Text(b.t, style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text)));
     }
   }
 
-  static const _h2 = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 25.2 / 18, color: AsfarPalette.text);
-  static const _body = TextStyle(fontSize: 14, height: 27.3 / 14, color: AsfarPalette.text);
-  static const _muted = TextStyle(fontSize: 14, height: 27.3 / 14, color: AsfarPalette.muted);
-  static const _eyebrow = TextStyle(fontSize: 12, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.accent);
+  static final _h2 = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 25.2 / 18, color: AsfarPalette.text);
+  static final _body = TextStyle(fontSize: 14, height: 27.3 / 14, color: AsfarPalette.text);
+  static final _muted = TextStyle(fontSize: 14, height: 27.3 / 14, color: AsfarPalette.muted);
+  static final _eyebrow = TextStyle(fontSize: 12, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.accent);
 
   BoxDecoration _cardDeco({bool inset = false}) => BoxDecoration(
         color: inset ? AsfarPalette.inset : AsfarPalette.card,
@@ -57,12 +57,12 @@ class _GuideScreenState extends State<GuideScreen> {
             Container(
               width: 44, height: 40, alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
-              child: Text(t.icon, style: const TextStyle(fontSize: 23, color: AsfarPalette.accent)),
+              child: Text(t.icon, style: TextStyle(fontSize: 23, color: AsfarPalette.accent)),
             ),
             const SizedBox(height: 9),
-            Text(t.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text(t.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             const SizedBox(height: 9),
-            Text(t.sub, style: const TextStyle(fontSize: 12, height: 21.6 / 12, color: AsfarPalette.muted)),
+            Text(t.sub, style: TextStyle(fontSize: 12, height: 21.6 / 12, color: AsfarPalette.muted)),
           ]),
         ),
       );
@@ -76,9 +76,9 @@ class _GuideScreenState extends State<GuideScreen> {
         padding: const EdgeInsets.all(20),
         decoration: _cardDeco(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('أسفار · دليل المستخدم', style: _eyebrow),
+          Text('أسفار · دليل المستخدم', style: _eyebrow),
           const SizedBox(height: 10),
-          Text(guideHome[0].t, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 24, fontWeight: FontWeight.w800, height: 37.2 / 24, color: AsfarPalette.text)),
+          Text(guideHome[0].t, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 24, fontWeight: FontWeight.w800, height: 37.2 / 24, color: AsfarPalette.text)),
           const SizedBox(height: 10),
           Text(guideHome[1].t, style: _muted),
         ]),
@@ -105,7 +105,7 @@ class _GuideScreenState extends State<GuideScreen> {
               padding: const EdgeInsets.all(14),
               decoration: _cardDeco(inset: true),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(stepTitles[i], style: const TextStyle(fontSize: 13, height: 20.8 / 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                Text(stepTitles[i], style: TextStyle(fontSize: 13, height: 20.8 / 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
                 const SizedBox(height: 9),
                 Text(steps[i].t, style: _body),
               ]),
@@ -122,11 +122,11 @@ class _GuideScreenState extends State<GuideScreen> {
         ]),
       ),
       const SizedBox(height: 20),
-      const Text('أدلة الأقسام', style: _eyebrow),
+      Text('أدلة الأقسام', style: _eyebrow),
       const SizedBox(height: 4),
-      const Text('لكل قسم دليله', style: _h2),
+      Text('لكل قسم دليله', style: _h2),
       const SizedBox(height: 4),
-      const Text('اختر قسمًا لشرح مستقل يجمع خطواته وأدواته وتفاصيله الصغيرة.', style: _muted),
+      Text('اختر قسمًا لشرح مستقل يجمع خطواته وأدواته وتفاصيله الصغيرة.', style: _muted),
       const SizedBox(height: 12),
       for (var i = 0; i < guideTiles.length; i += 2)
         Padding(
@@ -143,13 +143,13 @@ class _GuideScreenState extends State<GuideScreen> {
       Container(
         width: double.infinity, padding: const EdgeInsets.all(16), decoration: _cardDeco(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('اختصارات الاقتباس والمحْفوظات', style: _h2),
+          Text('اختصارات الاقتباس والمحْفوظات', style: _h2),
           const SizedBox(height: 8),
           for (final t in guideUpdate28) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(t, style: _body)),
         ]),
       ),
       const SizedBox(height: 20),
-      const Text(guideCredit, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.muted)),
+      Text(guideCredit, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.muted)),
     ]);
   }
 
@@ -166,7 +166,7 @@ class _GuideScreenState extends State<GuideScreen> {
           child: Container(
             height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-            child: const Text('رجوع', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+            child: Text('رجوع', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
           ),
         ),
       ),
@@ -193,14 +193,14 @@ class SourcesScreen extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r[0], style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text(r[0], style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             const SizedBox(height: 6),
             if (r.length >= 4) ...[
-              Text('المصدر: ${r[1]}', style: const TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.text)),
-              Text('الترخيص: ${r[2]}', style: const TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.text)),
-              Text(r[3], style: const TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
+              Text('المصدر: ${r[1]}', style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.text)),
+              Text('الترخيص: ${r[2]}', style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.text)),
+              Text(r[3], style: TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
             ] else
-              Text(r[1], style: const TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
+              Text(r[1], style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
           ]),
         ),
     ]);

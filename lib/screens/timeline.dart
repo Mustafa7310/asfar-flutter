@@ -25,7 +25,7 @@ class _TimelineViewState extends State<TimelineView> {
         child: Container(
           height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-          child: Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         ),
       );
 
@@ -49,7 +49,7 @@ class _TimelineViewState extends State<TimelineView> {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _hdrBtn('رجوع', widget.onClose),
-        const Text('الخط الزمني والخريطة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        Text('الخط الزمني والخريطة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
         _segBtn('الخط الزمني', !map, () => setState(() => map = false)),
         _segBtn('الخريطة', map, () => setState(() => map = true)),
         _hdrBtn('المفاهيم', widget.onConcepts),
@@ -57,12 +57,12 @@ class _TimelineViewState extends State<TimelineView> {
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-        child: const Text('تنبيه: المحتوى كله مُجمَّع يدويًا من المعرفة الأكاديمية العامة وليس من قاعدة بيانات مرخّصة، ويحتاج مراجعة متخصص. التواريخ الخلافية تظهر كنطاق مع الآراء. النطاق لا يعني أن الحدث استغرق هذه المدة، بل أن تاريخه غير محسوم.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
+        child: Text('تنبيه: المحتوى كله مُجمَّع يدويًا من المعرفة الأكاديمية العامة وليس من قاعدة بيانات مرخّصة، ويحتاج مراجعة متخصص. التواريخ الخلافية تظهر كنطاق مع الآراء. النطاق لا يعني أن الحدث استغرق هذه المدة، بل أن تاريخه غير محسوم.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
       ),
       const SizedBox(height: 8),
       if (!map)
         for (final t in d.tracks) ...[
-          Padding(padding: const EdgeInsets.fromLTRB(0, 18, 0, 8), child: Text(t[1] as String, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+          Padding(padding: const EdgeInsets.fromLTRB(0, 18, 0, 8), child: Text(t[1] as String, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
           for (final e in d.events.where((x) => x[0] == t[0])) _event(e),
         ]
       else
@@ -77,7 +77,7 @@ class _TimelineViewState extends State<TimelineView> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(14), width: double.infinity, decoration: pcCardDeco(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(e[1] as String, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        Text(e[1] as String, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
         const SizedBox(height: 10),
         LayoutBuilder(builder: (c, k) {
           final w = k.maxWidth;
@@ -92,9 +92,9 @@ class _TimelineViewState extends State<TimelineView> {
           );
         }),
         const SizedBox(height: 8),
-        Text(a == b ? _yr(a) : '${_yr(a)} إلى ${_yr(b)}', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        Text(a == b ? _yr(a) : '${_yr(a)} إلى ${_yr(b)}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         const SizedBox(height: 4),
-        Text(e[4] as String, style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8)),
+        Text(e[4] as String, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8)),
         if (refs.isNotEmpty || extra != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -131,10 +131,10 @@ class _TimelineViewState extends State<TimelineView> {
         const SizedBox(height: 10),
         Text(
           sel >= 0 ? '${pts[sel][0]}: خط العرض ${pts[sel][1]}، خط الطول ${pts[sel][2]} (تقريبي).' : 'اضغط على نقطة. الخريطة نقاط فقط بدون خرائط خلفية، تعمل بدون إنترنت. المواقع القديمة المختلف عليها (مثل جبل سيناء) تقريبية أو تقليدية.',
-          style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8),
+          style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8),
         ),
         const SizedBox(height: 6),
-        const Text('إحداثيات المدن الكبرى مدخلة يدويًا وتقريبية. لم تُستخدم قاعدة OpenBible لأن ترخيصها لم يُتحقق منه ضمن هذه الجولة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
+        Text('إحداثيات المدن الكبرى مدخلة يدويًا وتقريبية. لم تُستخدم قاعدة OpenBible لأن ترخيصها لم يُتحقق منه ضمن هذه الجولة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
       ]),
     );
   }

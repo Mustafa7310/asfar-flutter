@@ -70,9 +70,9 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (error != null) return Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: const TextStyle(color: AsfarPalette.muted)));
+    if (error != null) return Padding(padding: const EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted)));
     final vs = versions;
-    if (vs == null) return const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent)));
+    if (vs == null) return Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent)));
     final groups = <String>[];
     for (final v in vs) {
       if (!groups.contains(v.group)) groups.add(v.group);
@@ -88,9 +88,9 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('تنزيلات الترجمات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text('تنزيلات الترجمات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             const SizedBox(height: 8),
-            const Text('نزّل الترجمة كاملة مرة واحدة. بعد اكتمال التنزيل ستظهر في المقارنة والقراءة وإعدادات البحث، وستُقرأ النصوص من ذاكرة الجهاز بدل طلبها من الإنترنت مع كل تغيير.',
+             Text('نزّل الترجمة كاملة مرة واحدة. بعد اكتمال التنزيل ستظهر في المقارنة والقراءة وإعدادات البحث، وستُقرأ النصوص من ذاكرة الجهاز بدل طلبها من الإنترنت مع كل تغيير.',
                 style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 6, children: [
@@ -102,9 +102,9 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
               height: 40,
               child: TextField(
                 onChanged: (v) => setState(() => q = v.trim().toLowerCase()),
-                style: const TextStyle(fontSize: 14, color: AsfarPalette.text),
+                style: TextStyle(fontSize: 14, color: AsfarPalette.text),
                 decoration: InputDecoration(
-                  hintText: 'ابحث عن ترجمة أو لغة...', hintStyle: const TextStyle(color: AsfarPalette.muted, fontSize: 14),
+                  hintText: 'ابحث عن ترجمة أو لغة...', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
                   filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 15),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                 ),
@@ -125,19 +125,19 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
                   behavior: HitTestBehavior.opaque,
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
                     child: Row(children: [
-                      Expanded(child: Text(g, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                      Expanded(child: Text(g, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
                         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                        child: Text('${arabicDigits(items.length + phs.length)} ترجمة', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted, height: 1.6)),
+                        child: Text('${arabicDigits(items.length + phs.length)} ترجمة', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted, height: 1.6)),
                       ),
                       const SizedBox(width: 10),
                       Container(
                         width: 34, height: 34, alignment: Alignment.center,
                         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                        child: Text(isOpen ? '−' : '+', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AsfarPalette.text, height: 1.1)),
+                        child: Text(isOpen ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AsfarPalette.text, height: 1.1)),
                       ),
                     ]),
                   ),
@@ -148,8 +148,8 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
                   for (final ph in phs)
                     ListTile(
                       dense: true,
-                      title: Text(ph.name, style: const TextStyle(fontSize: 14, color: AsfarPalette.muted)),
-                      subtitle: Text('${dlKindLabels[ph.kind] ?? ph.kind} · ${ph.reason}', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                      title: Text(ph.name, style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+                      subtitle: Text('${dlKindLabels[ph.kind] ?? ph.kind} · ${ph.reason}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                     ),
                 ],
               ]);
@@ -172,18 +172,18 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(v.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+        Text(v.name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
         const SizedBox(height: 2),
-        Text(subtitle, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        Text(subtitle, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         const SizedBox(height: 8),
         if (p != null) ...[
           LinearProgressIndicator(value: p.total > 0 ? p.done / p.total : null, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset),
           const SizedBox(height: 6),
           Row(children: [
-            Expanded(child: Text('${p.message} · ${arabicDigits(p.done)}/${arabicDigits(p.total)}', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+            Expanded(child: Text('${p.message} · ${arabicDigits(p.done)}/${arabicDigits(p.total)}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
             GestureDetector(
               onTap: () => TranslationDownloader.cancel(v.id),
-              child: const Text('إلغاء', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+              child: Text('إلغاء', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
             ),
           ]),
         ] else
@@ -196,7 +196,7 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
                     context: context,
                     builder: (c) => AlertDialog(
                       backgroundColor: AsfarPalette.card,
-                      content: const Text('حذف النسخة المحمّلة من هذا الجهاز؟', style: TextStyle(color: AsfarPalette.text)),
+                      content: Text('حذف النسخة المحمّلة من هذا الجهاز؟', style: TextStyle(color: AsfarPalette.text)),
                       actions: [
                         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
                         TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('حذف', style: TextStyle(color: Colors.redAccent))),
@@ -222,7 +222,7 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.accent.withValues(alpha: .35))),
-                  child: const Text('تنزيل الترجمة كاملة', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                  child: Text('تنزيل الترجمة كاملة', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
                 ),
               ),
           ]),

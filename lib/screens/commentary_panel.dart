@@ -101,13 +101,13 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
             for (final e in schools.entries) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
-                child: Text(btafsirSchools[e.key] ?? e.key, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
+                child: Text(btafsirSchools[e.key] ?? e.key, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
               ),
               for (final i in e.value)
                 ListTile(
                   dense: true,
-                  title: Text(available[i].def.nameAr, style: const TextStyle(fontSize: 14, color: AsfarPalette.text)),
-                  trailing: i == selected ? const Icon(Icons.check, size: 18, color: AsfarPalette.accent) : null,
+                  title: Text(available[i].def.nameAr, style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
+                  trailing: i == selected ? Icon(Icons.check, size: 18, color: AsfarPalette.accent) : null,
                   onTap: () => Navigator.pop(c, i),
                 ),
             ],
@@ -146,11 +146,11 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
           child: ExpansionTile(
             tilePadding: const EdgeInsets.symmetric(horizontal: 14),
             childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            title: Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            title: Text(title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             iconColor: AsfarPalette.muted,
             collapsedIconColor: AsfarPalette.muted,
             children: [
-              if (html) ..._html(content, ltr, muted: true) else Directionality(textDirection: ltr ? TextDirection.ltr : TextDirection.rtl, child: SizedBox(width: double.infinity, child: Text(content, style: const TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.muted)))),
+              if (html) ..._html(content, ltr, muted: true) else Directionality(textDirection: ltr ? TextDirection.ltr : TextDirection.rtl, child: SizedBox(width: double.infinity, child: Text(content, style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.muted)))),
             ],
           ),
         ),
@@ -174,24 +174,24 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text('التفسير · ${widget.refLabel}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+              Expanded(child: Text('التفسير · ${widget.refLabel}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
               GestureDetector(
                 onTap: () => Navigator.pop(context),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-                  child: const Text('إغلاق', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                  child: Text('إغلاق', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                 ),
               ),
             ]),
             const SizedBox(height: 12),
             if (loading)
-              const Expanded(child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent)))
+              Expanded(child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent)))
             else if (a == null)
               Expanded(
                 child: Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Text('لا توجد تفاسير تشرح هذه الآية', style: TextStyle(color: AsfarPalette.muted)),
+                    Text('لا توجد تفاسير تشرح هذه الآية', style: TextStyle(color: AsfarPalette.muted)),
                     const SizedBox(height: 14),
                     GestureDetector(
                       onTap: () {
@@ -217,11 +217,11 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
                   child: Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(a.def.nameAr, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-                        Text(btafsirSchools[a.def.school] ?? '', style: const TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                        Text(a.def.nameAr, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                        Text(btafsirSchools[a.def.school] ?? '', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
                       ]),
                     ),
-                    const Icon(Icons.keyboard_arrow_down, size: 18, color: AsfarPalette.muted),
+                    Icon(Icons.keyboard_arrow_down, size: 18, color: AsfarPalette.muted),
                   ]),
                 ),
               ),
@@ -233,24 +233,24 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(8)),
-                      child: Text(a.def.note, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                      child: Text(a.def.note, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                     ),
                   if (a.chapterIntro.isNotEmpty) _introBox('مقدمة الفصل', a.chapterIntro, a.html, ltr),
                   if (a.bookIntro.isNotEmpty) _introBox('مقدمة السفر', a.bookIntro, a.html, ltr),
                   if (a.html)
                     for (var i = 0; i < a.items.length; i++) ...[
-                      if (i > 0) const Divider(height: 26, color: AsfarPalette.border),
+                      if (i > 0) Divider(height: 26, color: AsfarPalette.border),
                       if (a.items[i].title.isNotEmpty)
-                        Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(a.items[i].title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
+                        Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(a.items[i].title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
                       ..._html(a.items[i].html, ltr),
                     ]
                   else
                     Directionality(
                       textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
-                      child: SizedBox(width: double.infinity, child: Text(a.direct!, style: const TextStyle(fontSize: 15, height: 1.85, color: AsfarPalette.text))),
+                      child: SizedBox(width: double.infinity, child: Text(a.direct!, style: TextStyle(fontSize: 15, height: 1.85, color: AsfarPalette.text))),
                     ),
                   const SizedBox(height: 14),
-                  Text(_credit(a), style: const TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
+                  Text(_credit(a), style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
                   const SizedBox(height: 10),
                 ]),
               ),

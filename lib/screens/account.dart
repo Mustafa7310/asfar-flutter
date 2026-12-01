@@ -108,7 +108,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final accent = Theme.of(context).colorScheme.primary;
     return ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 28), children: [
       Text(s.signedIn ? 'حساب أسفار' : (_register ? 'إنشاء حساب جديد' : 'تسجيل الدخول'),
-          style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
       const SizedBox(height: 14),
       if (s.signedIn) ..._signedIn(accent) else ..._form(accent),
       if (_status.isNotEmpty)
@@ -129,7 +129,7 @@ class _AccountScreenState extends State<AccountScreen> {
         )),
         if (_register) _field(_pass2, 'تأكيد كلمة المرور', obscure: !_showPass, ltr: true),
         if (_register)
-          const Padding(
+           Padding(
             padding: EdgeInsets.only(bottom: 10),
             child: Text('اليوزرنيم من ٣ إلى ٣٠ حرفًا إنجليزيًا صغيرًا أو رقمًا أو _. كلمة المرور لا تقل عن ١٠ أحرف. لا توجد استعادة لكلمة المرور، فاحفظها.',
                 style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.muted)),
@@ -159,9 +159,9 @@ class _AccountScreenState extends State<AccountScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(a.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          Text(a.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           const SizedBox(height: 4),
-          Directionality(textDirection: TextDirection.ltr, child: Text('@${a.username}', style: const TextStyle(fontSize: 13, color: AsfarPalette.muted))),
+          Directionality(textDirection: TextDirection.ltr, child: Text('@${a.username}', style: TextStyle(fontSize: 13, color: AsfarPalette.muted))),
         ]),
       ),
       const SizedBox(height: 12),
@@ -175,7 +175,7 @@ class _AccountScreenState extends State<AccountScreen> {
         _outlined('حل تعارض المزامنة', accent, _busy ? null : _resolve),
       ],
       const SizedBox(height: 10),
-      const Text('تُزامَن الملاحظات والنوتة والتظليل والمحفوظات وإعداد الفقاعة، مشفّرة بكلمة مرورك قبل أن تغادر الجهاز. الحد ١ ميجابايت، نصوص صغيرة فقط.',
+       Text('تُزامَن الملاحظات والنوتة والتظليل والمحفوظات وإعداد الفقاعة، مشفّرة بكلمة مرورك قبل أن تغادر الجهاز. الحد ١ ميجابايت، نصوص صغيرة فقط.',
           style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.muted)),
     ];
   }
@@ -200,13 +200,13 @@ class _AccountScreenState extends State<AccountScreen> {
             autocorrect: false,
             enableSuggestions: !ltr,
             textDirection: ltr ? TextDirection.ltr : null,
-            style: const TextStyle(fontSize: 14, color: AsfarPalette.text),
+            style: TextStyle(fontSize: 14, color: AsfarPalette.text),
             decoration: InputDecoration(
-              hintText: hint, hintStyle: const TextStyle(color: AsfarPalette.muted, fontSize: 13),
+              hintText: hint, hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 13),
               filled: true, fillColor: AsfarPalette.inset, suffixIcon: suffix,
               contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AsfarPalette.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AsfarPalette.border)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Theme.of(context).colorScheme.primary)),
             ),
           ),
@@ -232,13 +232,13 @@ class _AsfarDialog<T> extends StatelessWidget {
     final accent = Theme.of(context).colorScheme.primary;
     return Dialog(
       backgroundColor: AsfarPalette.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: AsfarPalette.border)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: AsfarPalette.border)),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           const SizedBox(height: 10),
-          Text(body, style: const TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.muted)),
+          Text(body, style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.muted)),
           const SizedBox(height: 16),
           for (final a in actions)
             Padding(
@@ -251,9 +251,9 @@ class _AsfarDialog<T> extends StatelessWidget {
                         onPressed: () => Navigator.pop(context, a.value),
                         child: Text(a.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))
                     : OutlinedButton(
-                        style: OutlinedButton.styleFrom(side: const BorderSide(color: AsfarPalette.border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                        style: OutlinedButton.styleFrom(side: BorderSide(color: AsfarPalette.border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                         onPressed: () => Navigator.pop(context, a.value),
-                        child: Text(a.label, style: const TextStyle(color: AsfarPalette.text))),
+                        child: Text(a.label, style: TextStyle(color: AsfarPalette.text))),
               ),
             ),
         ]),

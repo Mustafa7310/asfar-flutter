@@ -72,12 +72,12 @@ class _ParallelsScreenState extends State<ParallelsScreen> {
     return [
       const PcTitle('المواضع المتوازية'),
       const SizedBox(height: 6),
-      const Text('القصة أو الفكرة الواحدة من الكتاب المقدس والقرآن والتقليد اليهودي والمصادر المنحولة، جنبًا إلى جنب.', style: TextStyle(fontSize: 13.5, color: AsfarPalette.muted, height: 1.8)),
+      Text('القصة أو الفكرة الواحدة من الكتاب المقدس والقرآن والتقليد اليهودي والمصادر المنحولة، جنبًا إلى جنب.', style: TextStyle(fontSize: 13.5, color: AsfarPalette.muted, height: 1.8)),
       const SizedBox(height: 12),
       Align(alignment: AlignmentDirectional.centerStart, child: IntrinsicWidth(child: PcBtn('＋ مجموعة جديدة', () => _editor(null), h: 40))),
       const SizedBox(height: 14),
       Row(children: [
-        const Text('الموضوع', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+        Text('الموضوع', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
         const SizedBox(width: 12),
         Expanded(
           child: PcField(topic == 'all' ? 'كل الموضوعات' : topic, () async {
@@ -86,10 +86,10 @@ class _ParallelsScreenState extends State<ParallelsScreen> {
           }),
         ),
         const SizedBox(width: 12),
-        Text('${arNum(shown.length)} مجموعة', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        Text('${arNum(shown.length)} مجموعة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
       ]),
       const SizedBox(height: 12),
-      if (!loaded) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
+      if (!loaded) Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
       for (final s in shown)
         GestureDetector(
           onTap: () => setState(() { openId = s.id; marks = []; }),
@@ -101,17 +101,17 @@ class _ParallelsScreenState extends State<ParallelsScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${s.relLabel}${s.curated ? '' : ' · من إنشائك'}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: pcAccent)),
               const SizedBox(height: 6),
-              Text(s.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+              Text(s.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
               const SizedBox(height: 6),
-              Text(s.items.map(refLabel).join(' · '), style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.7)),
+              Text(s.items.map(refLabel).join(' · '), style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.7)),
               if (s.topic.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)), child: Text(s.topic, style: const TextStyle(fontSize: 11.5, color: AsfarPalette.muted))),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)), child: Text(s.topic, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted))),
               ],
             ]),
           ),
         ),
-      const Padding(
+       Padding(
         padding: EdgeInsets.only(top: 6),
         child: Text('المجموعات المرفقة نقطة بداية منقّحة، مش فهرس شامل. نصوص الكتاب المقدس والقرآن بتتحمّل من مصادر التطبيق نفسها، ونصوص التقليد اليهودي من Sefaria. المصادر المنحولة اللي مش موجودة في التطبيق بتظهر بملخص ورابط.', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8)),
       ),
@@ -123,7 +123,7 @@ class _ParallelsScreenState extends State<ParallelsScreen> {
       PcTitle(set.title, back: 'كل المجموعات', onBack: () => setState(() { openId = null; marks = []; })),
       const SizedBox(height: 6),
       Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Text(set.relLabel + (set.topic.isNotEmpty ? ' · ' : ''), style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        Text(set.relLabel + (set.topic.isNotEmpty ? ' · ' : ''), style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
         if (set.topic.isNotEmpty)
           GestureDetector(
             onTap: widget.onOpenConcept == null ? null : () => widget.onOpenConcept!(set.topic),
@@ -148,11 +148,11 @@ class _ParallelsScreenState extends State<ParallelsScreen> {
         }),
       ]),
       const SizedBox(height: 14),
-      if (set.note.isNotEmpty) Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)), child: Text(set.note, style: const TextStyle(fontSize: 14, height: 1.9, color: AsfarPalette.text))),
-      const Text('ميّز عنصرًا مشتركًا في كل الأعمدة:', style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
+      if (set.note.isNotEmpty) Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)), child: Text(set.note, style: TextStyle(fontSize: 14, height: 1.9, color: AsfarPalette.text))),
+      Text('ميّز عنصرًا مشتركًا في كل الأعمدة:', style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
       const SizedBox(height: 8),
       Row(children: [
-        Expanded(child: TextField(controller: markCtl, style: const TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('مثال: النار، الأصنام، الغراب'), onSubmitted: (_) => _addMark())),
+        Expanded(child: TextField(controller: markCtl, style: TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('مثال: النار، الأصنام، الغراب'), onSubmitted: (_) => _addMark())),
         const SizedBox(width: 8),
         PcBtn('تمييز', _addMark, h: 44),
         const SizedBox(width: 6),
@@ -162,7 +162,7 @@ class _ParallelsScreenState extends State<ParallelsScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Wrap(spacing: 6, runSpacing: 6, children: [
-            for (var i = 0; i < marks.length; i++) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: pcMarkColors[i % 4], borderRadius: BorderRadius.circular(6)), child: Text(marks[i], style: const TextStyle(fontSize: 12.5, color: AsfarPalette.text))),
+            for (var i = 0; i < marks.length; i++) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: pcMarkColors[i % 4], borderRadius: BorderRadius.circular(6)), child: Text(marks[i], style: TextStyle(fontSize: 12.5, color: AsfarPalette.text))),
           ]),
         ),
       const SizedBox(height: 14),
@@ -205,7 +205,7 @@ class _SetEditorState extends State<_SetEditor> {
   late String topic = widget.existing?.topic ?? '';
   String error = '';
 
-  Widget _label(String t) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 6), child: Text(t, style: const TextStyle(fontSize: 13, color: AsfarPalette.text)));
+  Widget _label(String t) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 6), child: Text(t, style: TextStyle(fontSize: 13, color: AsfarPalette.text)));
 
   void _save() {
     if (title.text.trim().isEmpty) return setState(() => error = 'اكتب عنوانًا للمجموعة.');
@@ -238,25 +238,25 @@ class _SetEditorState extends State<_SetEditor> {
   Widget build(BuildContext context) => Dialog(
         backgroundColor: AsfarPalette.card,
         insetPadding: const EdgeInsets.all(14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AsfarPalette.border)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AsfarPalette.border)),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.existing == null ? 'مجموعة توازٍ جديدة' : 'تعديل المجموعة', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+            Text(widget.existing == null ? 'مجموعة توازٍ جديدة' : 'تعديل المجموعة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
             _label('العنوان'),
-            TextField(controller: title, style: const TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('')),
+            TextField(controller: title, style: TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('')),
             _label('الموضوع'),
             PcField(topic.isEmpty ? 'بدون' : topic, () async {
               final v = await pcSheet<String>(context, [('بدون', ''), for (final t in widget.topics) (t, t)]);
               if (v != null) setState(() => topic = v);
             }),
             _label('المواضع، كل موضع في سطر'),
-            TextField(controller: items, minLines: 4, maxLines: 8, style: const TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('تك 4:1-16\nالمائدة 27-32\nsefaria: Mishnah Sanhedrin 4:5')),
+            TextField(controller: items, minLines: 4, maxLines: 8, style: TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('تك 4:1-16\nالمائدة 27-32\nsefaria: Mishnah Sanhedrin 4:5')),
             _label('نصوص أضيفها بنفسي، كل نص في سطر بصيغة: العنوان | النص'),
-            TextField(controller: texts, minLines: 3, maxLines: 8, style: const TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('مثال: المدراش، رواية قابيل | نص قصير أو ملخص')),
-            const Padding(padding: EdgeInsets.only(top: 8), child: Text('أمثلة: «تك 4:1-16»، «يو 3:16»، «البقرة 255»، «سورة ق 38»، «q 2:255». ولنصوص Sefaria اكتب المرجع بالإنجليزية بعد «sefaria:».', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.7))),
+            TextField(controller: texts, minLines: 3, maxLines: 8, style: TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('مثال: المدراش، رواية قابيل | نص قصير أو ملخص')),
+            Padding(padding: EdgeInsets.only(top: 8), child: Text('أمثلة: «تك 4:1-16»، «يو 3:16»، «البقرة 255»، «سورة ق 38»، «q 2:255». ولنصوص Sefaria اكتب المرجع بالإنجليزية بعد «sefaria:».', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.7))),
             _label('ملاحظة منهجية'),
-            TextField(controller: note, minLines: 2, maxLines: 5, style: const TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('')),
+            TextField(controller: note, minLines: 2, maxLines: 5, style: TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('')),
             SizedBox(height: 22, child: Text(error, style: const TextStyle(color: Color(0xFFD14343), fontSize: 13))),
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [PcBtn('إلغاء', () => Navigator.pop(context)), const SizedBox(width: 8), PcBtn('حفظ', _save, accent: true)]),
           ]),

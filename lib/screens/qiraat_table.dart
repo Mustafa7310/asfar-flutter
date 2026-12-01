@@ -52,12 +52,12 @@ class _QiraatDownloadCardState extends State<QiraatDownloadCard> {
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('جدول فروق القراءات (للروايات العشرين)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        Text('جدول فروق القراءات (للروايات العشرين)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         const SizedBox(height: 6),
-        const Text('$_label. يعرض لكل آية الكلمات المختلف فيها وصيغ القراءة ومن يقرأ بها، ويمكن تصفيته حسب الراوي. المصدر: الموسوعة القرآنية quranpedia.net، حجم التنزيل نحو 1 ميجا.',
+         Text('$_label. يعرض لكل آية الكلمات المختلف فيها وصيغ القراءة ومن يقرأ بها، ويمكن تصفيته حسب الراوي. المصدر: الموسوعة القرآنية quranpedia.net، حجم التنزيل نحو 1 ميجا.',
             style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
-        if (d != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('محمّل: نسخة ${d.version} (${d.ayat} آية، ${d.words} كلمة)', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
-        if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg, style: const TextStyle(fontSize: 12.5, color: AsfarPalette.text))),
+        if (d != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('محمّل: نسخة ${d.version} (${d.ayat} آية، ${d.words} كلمة)', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
+        if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg, style: TextStyle(fontSize: 12.5, color: AsfarPalette.text))),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (d != null) ...[
@@ -94,7 +94,7 @@ class _QiraatTableScreenState extends State<QiraatTableScreen> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-            child: Text(t, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           ),
         ),
       );
@@ -104,7 +104,7 @@ class _QiraatTableScreenState extends State<QiraatTableScreen> {
           controller: c,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AsfarPalette.text),
+          style: TextStyle(color: AsfarPalette.text),
           decoration: InputDecoration(hintText: hint, filled: true, fillColor: AsfarPalette.inset, border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none)),
         ),
       );
@@ -125,15 +125,15 @@ class _QiraatTableScreenState extends State<QiraatTableScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(w.word, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            Text(w.word, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             for (final v in vs)
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.only(top: 8),
-                decoration: const BoxDecoration(border: Border(top: BorderSide(color: AsfarPalette.border))),
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: AsfarPalette.border))),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(v.text, style: const TextStyle(fontSize: 16, color: AsfarPalette.text)),
+                  Text(v.text, style: TextStyle(fontSize: 16, color: AsfarPalette.text)),
                   const SizedBox(height: 4),
                   Wrap(spacing: 4, runSpacing: 4, children: [
                     for (final i in v.rawiIds)
@@ -160,14 +160,14 @@ class _QiraatTableScreenState extends State<QiraatTableScreen> {
         backgroundColor: AsfarPalette.bg,
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 80), children: [
-            Align(alignment: AlignmentDirectional.centerStart, child: GestureDetector(onTap: () => Navigator.of(context).pop(), child: const Padding(padding: EdgeInsets.all(8), child: Text('← اختيار المصدر', style: TextStyle(color: AsfarPalette.text, fontWeight: FontWeight.w700))))),
+            Align(alignment: AlignmentDirectional.centerStart, child: GestureDetector(onTap: () => Navigator.of(context).pop(), child: Padding(padding: EdgeInsets.all(8), child: Text('← اختيار المصدر', style: TextStyle(color: AsfarPalette.text, fontWeight: FontWeight.w700))))),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('فروق القراءات، سورة ${arabicDigits(s)} آية ${arabicDigits(a)}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                Text('فروق القراءات، سورة ${arabicDigits(s)} آية ${arabicDigits(a)}', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                 const SizedBox(height: 6),
-                const Text('$_label. هذه الفروق كما وردت في المصدر، وليست نص الرواية كاملاً. للتحقق راجع مصحف الرواية المطبوع.', style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.muted)),
+                Text('$_label. هذه الفروق كما وردت في المصدر، وليست نص الرواية كاملاً. للتحقق راجع مصحف الرواية المطبوع.', style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.muted)),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   isExpanded: true,
@@ -175,8 +175,8 @@ class _QiraatTableScreenState extends State<QiraatTableScreen> {
                   dropdownColor: AsfarPalette.card,
                   decoration: InputDecoration(filled: true, fillColor: AsfarPalette.inset, border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none)),
                   items: [
-                    const DropdownMenuItem(value: '0', child: Text('كل الرواة', style: TextStyle(color: AsfarPalette.text))),
-                    for (final i in ids) DropdownMenuItem(value: i, child: Text(d.rawis[i]!, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AsfarPalette.text))),
+                    DropdownMenuItem(value: '0', child: Text('كل الرواة', style: TextStyle(color: AsfarPalette.text))),
+                    for (final i in ids) DropdownMenuItem(value: i, child: Text(d.rawis[i]!, overflow: TextOverflow.ellipsis, style: TextStyle(color: AsfarPalette.text))),
                   ],
                   onChanged: (v) => setState(() => who = v ?? '0'),
                 ),
@@ -197,7 +197,7 @@ class _QiraatTableScreenState extends State<QiraatTableScreen> {
               ]),
             ),
             if (empty != null)
-              Container(margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)), child: Text(empty, style: const TextStyle(color: AsfarPalette.text)))
+              Container(margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)), child: Text(empty, style: TextStyle(color: AsfarPalette.text)))
             else
               ...cards,
           ]),

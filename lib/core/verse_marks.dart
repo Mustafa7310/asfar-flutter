@@ -97,7 +97,7 @@ class VerseMarks {
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(refLabel, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              Text(refLabel, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
               const SizedBox(height: 14),
               Row(children: [
                 for (final name in colorOrder)
@@ -124,7 +124,7 @@ class VerseMarks {
                       onChanged?.call();
                       if (c.mounted) Navigator.pop(c);
                     },
-                    child: const Text('إزالة التظليل', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+                    child: Text('إزالة التظليل', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
                   ),
               ]),
               if (onCommentary != null) ...[
@@ -138,7 +138,7 @@ class VerseMarks {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
-                    child: const Center(child: Text('تفسير', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                    child: Center(child: Text('تفسير', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
                   ),
                 ),
               ],
@@ -146,7 +146,7 @@ class VerseMarks {
               TextField(
                 controller: note,
                 maxLines: 4,
-                style: const TextStyle(color: AsfarPalette.text, fontSize: 14),
+                style: TextStyle(color: AsfarPalette.text, fontSize: 14),
                 decoration: const InputDecoration(hintText: 'اكتب ملاحظة على هذا الموضع'),
               ),
               const SizedBox(height: 12),
@@ -159,7 +159,7 @@ class VerseMarks {
                     onChanged?.call();
                     if (c.mounted) Navigator.pop(c);
                   },
-                  child: const Text('حفظ', style: TextStyle(color: AsfarPalette.accent)),
+                  child: Text('حفظ', style: TextStyle(color: AsfarPalette.accent)),
                 ),
               ]),
             ]),

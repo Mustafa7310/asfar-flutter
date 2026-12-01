@@ -97,11 +97,11 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
   List<Widget> _list() => [
         const PcTitle('المفاهيم'),
         const SizedBox(height: 6),
-        const Text('كل مفهوم صفحة بتجمع نصوصه المحورية من الكتاب المقدس والقرآن، والمواضع المتوازية المرتبطة بيه، وملاحظاتك المصنفة تحته. المفاهيم هي نفسها موضوعات تصنيف الملاحظات.', style: TextStyle(fontSize: 13.5, color: AsfarPalette.muted, height: 1.8)),
+        Text('كل مفهوم صفحة بتجمع نصوصه المحورية من الكتاب المقدس والقرآن، والمواضع المتوازية المرتبطة بيه، وملاحظاتك المصنفة تحته. المفاهيم هي نفسها موضوعات تصنيف الملاحظات.', style: TextStyle(fontSize: 13.5, color: AsfarPalette.muted, height: 1.8)),
         const SizedBox(height: 12),
         Align(alignment: AlignmentDirectional.centerStart, child: IntrinsicWidth(child: PcBtn('الخط الزمني والخريطة', () => setState(() => timeline = true), accent: true, h: 40))),
         const SizedBox(height: 14),
-        if (!loaded) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
+        if (!loaded) Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
         for (final t in topics)
           GestureDetector(
             onTap: () { setState(() => open = t); _loadDetail(t); },
@@ -111,25 +111,25 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
               padding: const EdgeInsets.all(16),
               decoration: pcCardDeco(),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
                 const SizedBox(height: 6),
                 Text(
                   '${(sums[t]?.anchors ?? 0) > 0 ? '${arNum(sums[t]!.anchors)} نصوص محورية' : 'من إضافتك'} · ${arNum(sums[t]?.sets ?? 0)} توازٍ · ${arNum(sums[t]?.notes ?? 0)} ملاحظة',
-                  style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.7),
+                  style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.7),
                 ),
               ]),
             ),
           ),
       ];
 
-  Widget _h2(String t) => Padding(padding: const EdgeInsets.fromLTRB(0, 22, 0, 10), child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text)));
+  Widget _h2(String t) => Padding(padding: const EdgeInsets.fromLTRB(0, 22, 0, 10), child: Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text)));
 
   List<Widget> _detail(String t) => [
         PcTitle(t, back: 'كل المفاهيم', onBack: () { setState(() => open = null); _loadList(); }, actions: [PcBtn('تعديل', () => _edit(t))]),
         _h2('نصوص محورية'),
-        if (anchors.isEmpty) const Text('مفيش نصوص محورية مرفقة للمفهوم ده. ضيف مجموعة توازٍ بموضوعه.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        if (anchors.isEmpty) Text('مفيش نصوص محورية مرفقة للمفهوم ده. ضيف مجموعة توازٍ بموضوعه.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
         for (var i = 0; i < anchors.length; i++) RefColumn(key: ValueKey('$t-$i-${refLabel(anchors[i])}'), item: anchors[i], onOpen: _openRef, showNote: false),
-        if (anchors.isNotEmpty) const Text('نقطة بداية مختارة، مش قائمة شاملة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        if (anchors.isNotEmpty) Text('نقطة بداية مختارة، مش قائمة شاملة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         if (texts.isNotEmpty) ...[
           _h2('نصوصي'),
           for (final x in texts)
@@ -138,21 +138,21 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2), decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)), child: Text(x.$1, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: pcCorpusColor['external']))),
                 const SizedBox(height: 8),
-                Text(x.$2, style: const TextStyle(fontSize: 14.5, height: 1.9, color: AsfarPalette.text)),
+                Text(x.$2, style: TextStyle(fontSize: 14.5, height: 1.9, color: AsfarPalette.text)),
               ]),
             ),
         ],
         _h2('المواضع المتوازية (${arNum(sets.length)})'),
-        if (sets.isEmpty) const Text('لا توجد مجموعات بعد.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        if (sets.isEmpty) Text('لا توجد مجموعات بعد.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
         for (final p in sets)
           GestureDetector(
             onTap: widget.onOpenParallel == null ? null : () => widget.onOpenParallel!(p.id),
             child: Container(
               width: double.infinity, margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16), decoration: pcCardDeco(),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(p.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                Text(p.title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
                 const SizedBox(height: 6),
-                Text(p.items.map(refLabel).join(' · '), style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.7)),
+                Text(p.items.map(refLabel).join(' · '), style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.7)),
               ]),
             ),
           ),
@@ -161,7 +161,7 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
           width: double.infinity, padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('عندك ${arNum(notes)} ملاحظة مصنفة تحت «$t».', style: const TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.text)),
+            Text('عندك ${arNum(notes)} ملاحظة مصنفة تحت «$t».', style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.text)),
             const SizedBox(height: 10),
             PcBtn('اعرضها في الملاحظات', widget.onOpenNotes == null ? null : () => widget.onOpenNotes!(t)),
           ]),
@@ -192,7 +192,7 @@ class _ConceptEditorState extends State<_ConceptEditor> {
   late final txt = TextEditingController(text: widget.texts.map((x) => '${x.$1} | ${x.$2}').join('\n'));
   String error = '';
 
-  Widget _label(String t) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 6), child: Text(t, style: const TextStyle(fontSize: 13, color: AsfarPalette.text)));
+  Widget _label(String t) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 6), child: Text(t, style: TextStyle(fontSize: 13, color: AsfarPalette.text)));
 
   Future<void> _save() async {
     final parsed = [for (final l in items.text.split(RegExp(r'\n+')).map((s) => s.trim()).where((s) => s.isNotEmpty)) (l, parseRef(l))];
@@ -212,16 +212,16 @@ class _ConceptEditorState extends State<_ConceptEditor> {
   Widget build(BuildContext context) => Dialog(
         backgroundColor: AsfarPalette.card,
         insetPadding: const EdgeInsets.all(14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AsfarPalette.border)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AsfarPalette.border)),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('تعديل «${widget.topic}»', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+            Text('تعديل «${widget.topic}»', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
             _label('الشواهد (النصوص المحورية)، كل شاهد في سطر'),
-            TextField(controller: items, minLines: 5, maxLines: 10, style: const TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('')),
-            const Padding(padding: EdgeInsets.only(top: 8), child: Text('أمثلة: «تك 1:1-5»، «البقرة 255»، «sefaria: Mishnah Sanhedrin 4:5».', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.7))),
+            TextField(controller: items, minLines: 5, maxLines: 10, style: TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('')),
+            Padding(padding: EdgeInsets.only(top: 8), child: Text('أمثلة: «تك 1:1-5»، «البقرة 255»، «sefaria: Mishnah Sanhedrin 4:5».', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.7))),
             _label('نصوصي، كل نص في سطر بصيغة: العنوان | النص'),
-            TextField(controller: txt, minLines: 4, maxLines: 10, style: const TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('')),
+            TextField(controller: txt, minLines: 4, maxLines: 10, style: TextStyle(color: AsfarPalette.text, fontSize: 14), decoration: pcInput('')),
             SizedBox(height: 22, child: Text(error, style: const TextStyle(color: Color(0xFFD14343), fontSize: 13))),
             Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
               if (widget.hasCustom)

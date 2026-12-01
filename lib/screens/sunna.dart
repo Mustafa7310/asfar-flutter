@@ -96,7 +96,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
               shrinkWrap: true,
               itemCount: items.length,
               itemBuilder: (_, i) => ListTile(
-                title: Text(items[i].$1, style: const TextStyle(fontSize: 14, color: AsfarPalette.text)),
+                title: Text(items[i].$1, style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
                 onTap: () => Navigator.pop(c, items[i].$2),
               ),
             ),
@@ -110,8 +110,8 @@ class _SunnaScreenState extends State<SunnaScreen> {
           height: 44, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: AlignmentDirectional.centerStart,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
           child: Row(children: [
-            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-            const Icon(Icons.keyboard_arrow_down, size: 20, color: AsfarPalette.muted),
+            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+            Icon(Icons.keyboard_arrow_down, size: 20, color: AsfarPalette.muted),
           ]),
         ),
       );
@@ -122,11 +122,11 @@ class _SunnaScreenState extends State<SunnaScreen> {
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: AsfarPalette.card,
-        title: Text('ملاحظة على ${cur?.name ?? ''} ${arabicDigits(h.n)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        title: Text('ملاحظة على ${cur?.name ?? ''} ${arabicDigits(h.n)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
         content: TextField(
           controller: c, maxLines: 4, autofocus: true,
-          style: const TextStyle(fontSize: 14, color: AsfarPalette.text),
-          decoration: const InputDecoration(hintText: 'اكتب ملاحظتك', hintStyle: TextStyle(color: AsfarPalette.muted)),
+          style: TextStyle(fontSize: 14, color: AsfarPalette.text),
+          decoration: InputDecoration(hintText: 'اكتب ملاحظتك', hintStyle: TextStyle(color: AsfarPalette.muted)),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
@@ -176,13 +176,13 @@ class _SunnaScreenState extends State<SunnaScreen> {
               width: 135, height: 36,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                 const SizedBox(width: 8),
                 svgIcon('back', AsfarPalette.text, 16),
               ]),
             ),
           ),
-          const Text('السنة النبوية', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
+          Text('السنة النبوية', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
       ),
       const SizedBox(height: 14),
@@ -214,34 +214,34 @@ class _SunnaScreenState extends State<SunnaScreen> {
           height: 44,
           child: TextField(
             onChanged: (v) => setState(() { q = v; page = 0; }),
-            style: const TextStyle(fontSize: 14, color: AsfarPalette.text),
+            style: TextStyle(fontSize: 14, color: AsfarPalette.text),
             decoration: InputDecoration(
-              hintText: 'ابحث في النص أو برقم الحديث', hintStyle: const TextStyle(color: AsfarPalette.muted, fontSize: 14),
+              hintText: 'ابحث في النص أو برقم الحديث', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
               filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AsfarPalette.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AsfarPalette.border)),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
             ),
           ),
         ),
         const SizedBox(height: 12),
-        if (loading) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
-        if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted))),
-        if (!loading) Text('${arabicDigits(list.length)} حديث', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+        if (loading) Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
+        if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: TextStyle(fontSize: 13, color: AsfarPalette.muted))),
+        if (!loading) Text('${arabicDigits(list.length)} حديث', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
         const SizedBox(height: 8),
         for (final h in shown)
           Container(
             margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(h.text, style: const TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text)),
+              Text(h.text, style: TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text)),
               const SizedBox(height: 8),
               Text(
                 h.g.isEmpty ? 'لا توجد درجة في هذا المصدر' : 'الدرجة: ${h.g.map((x) => '${x.$1}: ${x.$2}').join(' | ')}',
-                style: const TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
+                style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
               ),
               Text(
                 '${cur?.name ?? ''} رقم ${arabicDigits(h.n)}${h.k != null ? ' (${_label(h.k!).isEmpty ? 'كتاب ${h.k}' : _label(h.k!)}، حديث ${arabicDigits(h.n)})' : ''}',
-                style: const TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
+                style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
               ),
               const SizedBox(height: 8),
               Row(children: [
@@ -254,7 +254,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
         if (!loading && pages > 1)
           Row(children: [
             Expanded(child: _nav('السابق', page > 0 ? () => setState(() => page--) : null)),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('${arabicDigits(page + 1)} / ${arabicDigits(pages)}', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text('${arabicDigits(page + 1)} / ${arabicDigits(pages)}', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
             Expanded(child: _nav('التالي', page < pages - 1 ? () => setState(() => page++) : null)),
           ]),
       ],
@@ -266,7 +266,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
         child: Container(
           height: 30, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-          child: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         ),
       );
 

@@ -47,8 +47,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: AsfarPalette.card,
-        title: Text(title, style: const TextStyle(color: AsfarPalette.text, fontSize: 16)),
-        content: TextField(controller: c, autofocus: true, style: const TextStyle(color: AsfarPalette.text), decoration: InputDecoration(hintText: hint)),
+        title: Text(title, style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+        content: TextField(controller: c, autofocus: true, style: TextStyle(color: AsfarPalette.text), decoration: InputDecoration(hintText: hint)),
         actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')), TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('حفظ'))],
       ),
     );
@@ -102,7 +102,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             child: Container(
               height: 34, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-              child: const Text('إضافة من رابط', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              child: Text('إضافة من رابط', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             ),
           ),
           const SizedBox(width: 8),
@@ -111,13 +111,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
               height: 42,
               child: TextField(
                 controller: link,
-                style: const TextStyle(fontSize: 15.2, color: AsfarPalette.text),
+                style: TextStyle(fontSize: 15.2, color: AsfarPalette.text),
                 decoration: InputDecoration(
                   hintText: tab == 0 ? 'رابط كتاب (Dropbox أو رابط مباشر)' : 'رابط فيديو',
-                  hintStyle: const TextStyle(color: AsfarPalette.muted, fontSize: 15.2),
+                  hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 15.2),
                   filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AsfarPalette.border)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AsfarPalette.border)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AsfarPalette.border)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AsfarPalette.border)),
                 ),
               ),
             ),
@@ -126,7 +126,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ],
       const SizedBox(height: 14),
       if (list.isEmpty)
-        const Text('أنشئ مكتبة جديدة (اسم وصورة اختيارية)، أو ارفع أرشيفًا فيتحول إلى مكتبة بمجلداته.', style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.muted)),
+        Text('أنشئ مكتبة جديدة (اسم وصورة اختيارية)، أو ارفع أرشيفًا فيتحول إلى مكتبة بمجلداته.', style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.muted)),
       for (var i = 0; i < list.length; i++)
         Container(
           margin: const EdgeInsets.only(bottom: 10),
@@ -136,14 +136,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
             Expanded(
               child: GestureDetector(
                 onTap: list[i]['url'] == null ? null : () => launchUrl(Uri.parse(list[i]['url']), mode: LaunchMode.externalApplication),
-                child: Text(list[i]['title'], style: const TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.text)),
+                child: Text(list[i]['title'], style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.text)),
               ),
             ),
-            GestureDetector(onTap: () { list.removeAt(i); _save(); }, child: const Icon(Icons.close, size: 18, color: AsfarPalette.muted)),
+            GestureDetector(onTap: () { list.removeAt(i); _save(); }, child: Icon(Icons.close, size: 18, color: AsfarPalette.muted)),
           ]),
         ),
       const SizedBox(height: 10),
-      const Text('الملفات تُحفظ كما هي على الجهاز (تستهلك مساحة بحجمها).', style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
+      Text('الملفات تُحفظ كما هي على الجهاز (تستهلك مساحة بحجمها).', style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
     ]);
   }
 }

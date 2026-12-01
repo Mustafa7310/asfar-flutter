@@ -75,7 +75,7 @@ class _AbdInAppBubbleState extends State<AbdInAppBubble> {
             onPanEnd: (_) => setState(() => pos = Offset(pos!.dx < sz.width / 2 ? 8 : sz.width - 64, pos!.dy)),
             child: Container(
               width: 56, height: 56,
-              decoration: const BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))]),
+              decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))]),
               child: const Icon(Icons.auto_awesome, color: Colors.white, size: 26),
             ),
           ),
@@ -254,12 +254,12 @@ class _AbdScreenState extends State<AbdScreen> {
 
   Widget _header() => Container(
         height: 56, padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
         child: settings
             ? Row(children: [
                 _icon(Icons.arrow_forward, () => setState(() => settings = false)),
                 const SizedBox(width: 8),
-                const Text('إعدادات العبد العبراني',
+                 Text('إعدادات العبد العبراني',
                     style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
               ])
             : Row(children: [
@@ -270,7 +270,7 @@ class _AbdScreenState extends State<AbdScreen> {
                 }),
                 const Spacer(),
                 Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('العبد العبراني 2.2',
+                   Text('العبد العبراني 2.2',
                       style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                   const SizedBox(height: 3),
                   Row(mainAxisSize: MainAxisSize.min, children: [
@@ -315,13 +315,13 @@ class _AbdScreenState extends State<AbdScreen> {
                   color: AsfarPalette.card, borderRadius: BorderRadius.circular(24), border: Border.all(color: AsfarPalette.border),
                   boxShadow: [BoxShadow(color: AsfarPalette.accent.withValues(alpha: .18), blurRadius: 30)],
                 ),
-                child: const Text('א', style: TextStyle(fontSize: 38, color: AsfarPalette.accent)),
+                child: Text('א', style: TextStyle(fontSize: 38, color: AsfarPalette.accent)),
               ),
               const SizedBox(height: 18),
-              const Text('العبد العبراني 2.2',
+               Text('العبد العبراني 2.2',
                   style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 24, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
               const SizedBox(height: 10),
-              const Text('باحث متخصص في مقارنة الأديان ونقد النصوص واللغات السامية',
+               Text('باحث متخصص في مقارنة الأديان ونقد النصوص واللغات السامية',
                   textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
               const SizedBox(height: 20),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -332,9 +332,9 @@ class _AbdScreenState extends State<AbdScreen> {
                       width: w, height: 64, padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(q[0], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                        Text(q[0], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                         const SizedBox(height: 3),
-                        Text(q[1], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                        Text(q[1], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
                       ]),
                     ),
                   ),
@@ -343,7 +343,7 @@ class _AbdScreenState extends State<AbdScreen> {
                 const SizedBox(height: 20),
                 GestureDetector(
                   onTap: () => setState(() => settings = true),
-                  child: const Text('للبدء، أضف بيانات مزوّد API من إعدادات العبد العبراني.',
+                  child:  Text('للبدء، أضف بيانات مزوّد API من إعدادات العبد العبراني.',
                       textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
                 ),
               ],
@@ -363,7 +363,7 @@ class _AbdScreenState extends State<AbdScreen> {
     );
   }
 
-  Widget _thinking() => const Padding(
+  Widget _thinking() =>  Padding(
       padding: EdgeInsets.symmetric(vertical: 8), child: Text('العبد يفكر', style: TextStyle(color: AsfarPalette.muted, fontSize: 14)));
 
   Widget _bubble(AbdMsg m, bool last) {
@@ -413,7 +413,7 @@ class _AbdScreenState extends State<AbdScreen> {
               Icon(i, size: 20, color: on ? AsfarPalette.accent : AsfarPalette.text),
               const SizedBox(width: 12),
               Expanded(child: Text(t, style: TextStyle(fontSize: 14, color: on ? AsfarPalette.accent : AsfarPalette.text))),
-              if (on) const Icon(Icons.check, size: 18, color: AsfarPalette.accent),
+              if (on) Icon(Icons.check, size: 18, color: AsfarPalette.accent),
             ]),
           ),
         );
@@ -430,7 +430,7 @@ class _AbdScreenState extends State<AbdScreen> {
 
   Widget _composer() => Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AsfarPalette.border))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AsfarPalette.border))),
         child: SafeArea(
           top: false,
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -448,8 +448,8 @@ class _AbdScreenState extends State<AbdScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: TextField(
                   controller: input, minLines: 1, maxLines: 5,
-                  style: const TextStyle(color: AsfarPalette.text, fontSize: 15),
-                  decoration: const InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1)، أو سؤالك البحثي...', hintStyle: TextStyle(color: AsfarPalette.muted)),
+                  style: TextStyle(color: AsfarPalette.text, fontSize: 15),
+                  decoration: InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1)، أو سؤالك البحثي...', hintStyle: TextStyle(color: AsfarPalette.muted)),
                 ),
               ),
             ),
@@ -466,7 +466,7 @@ class _AbdScreenState extends State<AbdScreen> {
               onTap: _send,
               child: Container(
                 width: 44, height: 44,
-                decoration: const BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle),
                 child: const Icon(Icons.send_rounded, size: 20, color: Colors.white, textDirection: TextDirection.ltr),
               ),
             ),
@@ -520,7 +520,7 @@ class _Rich extends StatelessWidget {
       at = m.end;
     }
     if (at < l.length) parts.add(TextSpan(text: l.substring(at)));
-    return SelectableText.rich(TextSpan(children: parts, style: const TextStyle(fontSize: 15, height: 1.7, color: AsfarPalette.text)));
+    return SelectableText.rich(TextSpan(children: parts, style: TextStyle(fontSize: 15, height: 1.7, color: AsfarPalette.text)));
   }
 
   Widget _table(List<List<String>> rows) => Container(
@@ -530,7 +530,7 @@ class _Rich extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: Table(
             defaultColumnWidth: const IntrinsicColumnWidth(),
-            border: const TableBorder(horizontalInside: BorderSide(color: AsfarPalette.border), verticalInside: BorderSide(color: AsfarPalette.border)),
+            border: TableBorder(horizontalInside: BorderSide(color: AsfarPalette.border), verticalInside: BorderSide(color: AsfarPalette.border)),
             children: [
               for (var r = 0; r < rows.length; r++)
                 TableRow(
@@ -601,7 +601,7 @@ class _SettingsState extends State<_Settings> {
   Widget _field(String label, TextEditingController c, {bool secret = false, int lines = 1, String? hint}) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+          Text(label, style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -609,8 +609,8 @@ class _SettingsState extends State<_Settings> {
             child: TextField(
               controller: c, obscureText: secret, maxLines: lines, onChanged: (_) => _apply(),
               textDirection: lines == 1 ? TextDirection.ltr : null,
-              style: const TextStyle(color: AsfarPalette.text, fontSize: 14),
-              decoration: InputDecoration(border: InputBorder.none, hintText: hint, hintStyle: const TextStyle(color: AsfarPalette.muted)),
+              style: TextStyle(color: AsfarPalette.text, fontSize: 14),
+              decoration: InputDecoration(border: InputBorder.none, hintText: hint, hintStyle: TextStyle(color: AsfarPalette.muted)),
             ),
           ),
         ]),
@@ -620,7 +620,7 @@ class _SettingsState extends State<_Settings> {
         margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          Text(title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           const SizedBox(height: 12),
           ...kids,
         ]),
@@ -629,7 +629,7 @@ class _SettingsState extends State<_Settings> {
   Widget _row(String label, Widget trailing) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(children: [
-          Expanded(child: Text(label, style: const TextStyle(fontSize: 14, color: AsfarPalette.text))),
+          Expanded(child: Text(label, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
           trailing,
         ]),
       );
@@ -643,7 +643,7 @@ class _SettingsState extends State<_Settings> {
         _field('المفتاح', key, secret: true),
         _btn(ok == true ? 'نجح الاتصال' : ok == false ? 'فشل الاتصال' : 'اختبار الاتصال', _test,
             accent: ok == null, color: ok == true ? const Color(0xFF22A55B) : ok == false ? const Color(0xFFD64545) : null),
-        if (detail != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(detail!, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+        if (detail != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(detail!, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
       ]),
       _card('الفقاعة العائمة داخل التطبيق', [
         _row('إظهار فقاعة العبد داخل التطبيق', ValueListenableBuilder<bool>(

@@ -22,8 +22,8 @@ Future<String?> _ask(BuildContext context, String title, String hint, {bool mult
     context: context,
     builder: (d) => AlertDialog(
       backgroundColor: AsfarPalette.card,
-      title: Text(title, style: const TextStyle(color: AsfarPalette.text, fontSize: 16)),
-      content: TextField(controller: c, autofocus: true, maxLines: multi ? 5 : 1, style: const TextStyle(color: AsfarPalette.text), decoration: InputDecoration(hintText: hint)),
+      title: Text(title, style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+      content: TextField(controller: c, autofocus: true, maxLines: multi ? 5 : 1, style: TextStyle(color: AsfarPalette.text), decoration: InputDecoration(hintText: hint)),
       actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')), TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('حفظ'))],
     ),
   );
@@ -117,7 +117,7 @@ class _NotesScreenState extends State<NotesScreen> {
   Widget build(BuildContext context) {
     final shown = [for (final n in notes) if (q.isEmpty || n['text'].toString().contains(q)) n];
     return ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 20), children: [
-      const Text('الملاحظات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+      Text('الملاحظات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
       const SizedBox(height: 14),
       Row(children: [
         Expanded(
@@ -125,12 +125,12 @@ class _NotesScreenState extends State<NotesScreen> {
             height: 40,
             child: TextField(
               onChanged: (v) => setState(() => q = v),
-              style: const TextStyle(fontSize: 12, color: AsfarPalette.text),
+              style: TextStyle(fontSize: 12, color: AsfarPalette.text),
               decoration: InputDecoration(
-                hintText: 'بحث في الملاحظات', hintStyle: const TextStyle(color: AsfarPalette.muted, fontSize: 12),
+                hintText: 'بحث في الملاحظات', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 12),
                 filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AsfarPalette.border)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AsfarPalette.border)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
               ),
             ),
           ),
@@ -146,15 +146,15 @@ class _NotesScreenState extends State<NotesScreen> {
         }, accent: true),
       ]),
       const SizedBox(height: 16),
-      if (shown.isEmpty) const Text('لا توجد ملاحظات بعد.', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+      if (shown.isEmpty) Text('لا توجد ملاحظات بعد.', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
       for (final n in shown)
         Container(
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: Text(n['text'], style: const TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text))),
-            GestureDetector(onTap: () { notes.remove(n); _save(); }, child: const Icon(Icons.close, size: 18, color: AsfarPalette.muted)),
+            Expanded(child: Text(n['text'], style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text))),
+            GestureDetector(onTap: () { notes.remove(n); _save(); }, child: Icon(Icons.close, size: 18, color: AsfarPalette.muted)),
           ]),
         ),
       const NotebookSection(),
@@ -234,7 +234,7 @@ class _SavedScreenState extends State<SavedScreen> {
       );
 
   Widget _pick(String label, List<Map<String, dynamic>> opts, String? cur, ValueChanged<String> on, VoidCallback rename) => _card([
-        Text(label, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        Text(label, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         const SizedBox(height: 6),
         Row(children: [
           Expanded(
@@ -244,7 +244,7 @@ class _SavedScreenState extends State<SavedScreen> {
                   context: context,
                   builder: (d) => SimpleDialog(
                     backgroundColor: AsfarPalette.card,
-                    children: [for (final o in opts) SimpleDialogOption(onPressed: () => Navigator.pop(d, '${o['id']}'), child: Text('${o['name']}', style: const TextStyle(fontSize: 14, color: AsfarPalette.text)))],
+                    children: [for (final o in opts) SimpleDialogOption(onPressed: () => Navigator.pop(d, '${o['id']}'), child: Text('${o['name']}', style: TextStyle(fontSize: 14, color: AsfarPalette.text)))],
                   ),
                 );
                 if (v != null) on(v);
@@ -253,8 +253,8 @@ class _SavedScreenState extends State<SavedScreen> {
                 height: 44, padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
-                  Expanded(child: Text('${opts.firstWhere((o) => o['id'] == cur, orElse: () => opts.first)['name']}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-                  const Icon(Icons.keyboard_arrow_down, size: 20, color: AsfarPalette.muted),
+                  Expanded(child: Text('${opts.firstWhere((o) => o['id'] == cur, orElse: () => opts.first)['name']}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                  Icon(Icons.keyboard_arrow_down, size: 20, color: AsfarPalette.muted),
                 ]),
               ),
             ),
@@ -265,7 +265,7 @@ class _SavedScreenState extends State<SavedScreen> {
             child: Container(
               width: 40, height: 40, alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.edit_outlined, size: 18, color: AsfarPalette.text),
+              child: Icon(Icons.edit_outlined, size: 18, color: AsfarPalette.text),
             ),
           ),
         ]),
@@ -284,9 +284,9 @@ class _SavedScreenState extends State<SavedScreen> {
     final li = lists.indexWhere((l) => l['id'] == _lid);
     return ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [
       _card([
-        const Text('المحفوظات — المقارنات المحفوظة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        Text('المحفوظات — المقارنات المحفوظة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
         const SizedBox(height: 10),
-        const Text('نظم مقارناتك في مجلدات وقوائم للوصول السريع', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        Text('نظم مقارناتك في مجلدات وقوائم للوصول السريع', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
         const SizedBox(height: 14),
         Row(children: [
           _btn('مجلد جديد', () async {
@@ -319,9 +319,9 @@ class _SavedScreenState extends State<SavedScreen> {
           }
         }),
       _card([
-        Text('المقارنات المحفوظة (${Personal.arNum(items.length)})', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        Text('المقارنات المحفوظة (${Personal.arNum(items.length)})', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
         const SizedBox(height: 14),
-        if (items.isEmpty) const Text('لا توجد مقارنات محفوظة في هذه القائمة بعد.', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+        if (items.isEmpty) Text('لا توجد مقارنات محفوظة في هذه القائمة بعد.', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
       ]),
     ]);
   }

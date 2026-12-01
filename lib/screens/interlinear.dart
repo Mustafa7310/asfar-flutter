@@ -109,7 +109,7 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-          child: Text(t, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
         ),
       );
 
@@ -140,11 +140,11 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
         child: ready == null
             ? const Center(child: CircularProgressIndicator())
             : ready == false
-                ? const Center(child: Padding(padding: EdgeInsets.all(28), child: Text('حزمة اللغة الأصلية غير منزّلة وتعذّرت قراءتها عبر الإنترنت. نزّلها من التنزيلات ← التحليل اللغوي.', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.muted))))
+                ? Center(child: Padding(padding: EdgeInsets.all(28), child: Text('حزمة اللغة الأصلية غير منزّلة وتعذّرت قراءتها عبر الإنترنت. نزّلها من التنزيلات ← التحليل اللغوي.', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.muted))))
                 : verses == null
                     ? const Center(child: CircularProgressIndicator())
                     : verses!.isEmpty
-                        ? const Center(child: Text('لا توجد بيانات لهذا الإصحاح في الحزمة (قد يختلف الترقيم في النص الأصلي).', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)))
+                        ? Center(child: Text('لا توجد بيانات لهذا الإصحاح في الحزمة (قد يختلف الترقيم في النص الأصلي).', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)))
                         : ListView(
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                             children: [
@@ -180,8 +180,8 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(w.orig, style: TextStyle(fontFamily: nt ? null : 'AsfarHebrew', fontSize: 18, color: AsfarPalette.text)),
-            Text(w.translit, style: const TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
-            Text(w.gloss, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+            Text(w.translit, style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
+            Text(w.gloss, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
           ]),
         ),
       );
@@ -212,9 +212,9 @@ class _WordSheetState extends State<_WordSheet> {
       : Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(k, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+            Text(k, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
             const SizedBox(height: 2),
-            Text(v, style: const TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.text)),
+            Text(v, style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.text)),
           ]),
         );
 
@@ -257,7 +257,7 @@ class _WordSheetState extends State<_WordSheet> {
                   ),
                 ),
             ]),
-          if (occ != null && occ!.length > 300) Padding(padding: const EdgeInsets.only(top: 8), child: Text('+${arabicDigits(occ!.length - 300)}', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+          if (occ != null && occ!.length > 300) Padding(padding: const EdgeInsets.only(top: 8), child: Text('+${arabicDigits(occ!.length - 300)}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
         ]),
       ),
     );

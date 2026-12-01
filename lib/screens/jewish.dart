@@ -193,9 +193,9 @@ class _JewishScreenState extends State<JewishScreen> {
                         padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                         child: TextField(
                           onChanged: (v) => set(() => q = v),
-                          style: const TextStyle(color: AsfarPalette.text, fontSize: 14),
+                          style: TextStyle(color: AsfarPalette.text, fontSize: 14),
                           decoration: InputDecoration(
-                            hintText: 'بحث', hintStyle: const TextStyle(color: AsfarPalette.muted),
+                            hintText: 'بحث', hintStyle: TextStyle(color: AsfarPalette.muted),
                             filled: true, fillColor: AsfarPalette.inset, isDense: true,
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                           ),
@@ -203,7 +203,7 @@ class _JewishScreenState extends State<JewishScreen> {
                       ),
                     Flexible(
                       child: ListView(shrinkWrap: true, children: [
-                        for (final i in list) ListTile(title: Text(i.$1, style: const TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
+                        for (final i in list) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
                       ]),
                     ),
                   ]),
@@ -220,8 +220,8 @@ class _JewishScreenState extends State<JewishScreen> {
           width: w, height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-            const Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
+            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+            Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
           ]),
         ),
       );
@@ -240,7 +240,7 @@ class _JewishScreenState extends State<JewishScreen> {
         child: Container(
           width: 52, height: 40, alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-          child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         ),
       );
 
@@ -285,19 +285,19 @@ class _JewishScreenState extends State<JewishScreen> {
               width: 135, height: 36,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                 const SizedBox(width: 8),
                 svgIcon('back', AsfarPalette.text, 16),
               ]),
             ),
           ),
-          const Text('التقليد اليهودي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
+          Text('التقليد اليهودي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
       ),
       const SizedBox(height: 14),
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _pill('−', () => _setFs(fs - 1)),
-        Text(arabicDigits(fs.round()), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         _pill('+', () => _setFs(fs + 1)),
         _langToggle(),
       ]),
@@ -369,7 +369,7 @@ class _JewishScreenState extends State<JewishScreen> {
       ),
       const SizedBox(height: 10),
       Row(children: [
-        Text(saved != null ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من Sefaria', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        Text(saved != null ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من Sefaria', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         const Spacer(),
         GestureDetector(
           onTap: widget.onDownloads,
@@ -379,7 +379,7 @@ class _JewishScreenState extends State<JewishScreen> {
             child: Row(children: [
               svgIcon('dr_downloads', AsfarPalette.accent, 14),
               const SizedBox(width: 6),
-              const Text('التنزيلات', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              Text('التنزيلات', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             ]),
           ),
         ),
@@ -389,19 +389,19 @@ class _JewishScreenState extends State<JewishScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (work.collection && member == null) const Text('اختر العمل من القائمة أعلاه.', style: TextStyle(color: AsfarPalette.muted)),
+          if (work.collection && member == null) Text('اختر العمل من القائمة أعلاه.', style: TextStyle(color: AsfarPalette.muted)),
           if (loading) Center(child: Padding(padding: const EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
-          if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
+          if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
           if (!loading && error == null && v != null) ...[
-            if (segs.isEmpty) const Text('لا يوجد نص في هذا القسم لهذه النسخة.', style: TextStyle(color: AsfarPalette.muted)),
+            if (segs.isEmpty) Text('لا يوجد نص في هذا القسم لهذه النسخة.', style: TextStyle(color: AsfarPalette.muted)),
             if (langMode == 'both' && ver2 == null)
-              const Text('لا توجد نسخة إنجليزية لهذا العمل.', style: TextStyle(color: AsfarPalette.muted))
+              Text('لا توجد نسخة إنجليزية لهذا العمل.', style: TextStyle(color: AsfarPalette.muted))
             else if (langMode == 'both')
               for (var i = 0; i < (segs.length > segs2.length ? segs.length : segs2.length); i++)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(i < segs.length && segs[i].n.isNotEmpty ? _num(segs[i].n) : (i < segs2.length ? _num(segs2[i].n) : ''), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accent)))),
+                    SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(i < segs.length && segs[i].n.isNotEmpty ? _num(segs[i].n) : (i < segs2.length ? _num(segs2[i].n) : ''), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accent)))),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (i < segs.length)
                         Directionality(
@@ -432,7 +432,7 @@ class _JewishScreenState extends State<JewishScreen> {
                   ),
                 ),
             const SizedBox(height: 6),
-            Text('المصدر: Sefaria · ${v.title}${v.license.isEmpty ? '' : ' · الترخيص: ${v.license}'}${langMode == 'both' && ver2 != null ? ' · ${ver2!.title}' : ''}', style: const TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
+            Text('المصدر: Sefaria · ${v.title}${v.license.isEmpty ? '' : ' · الترخيص: ${v.license}'}${langMode == 'both' && ver2 != null ? ' · ${ver2!.title}' : ''}', style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
           ],
         ]),
       ),
@@ -548,21 +548,21 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
         width: double.infinity,
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('التقليد اليهودي', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 19, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          Text('التقليد اليهودي', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 19, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             _chip('${arabicDigits(jewishWorks.length)} عمل', AsfarPalette.muted, AsfarPalette.inset),
             _chip('نسخ محفوظة: ${arabicDigits(saved.length)}', AsfarPalette.accent, AsfarPalette.accent.withValues(alpha: .12)),
           ]),
           const SizedBox(height: 10),
-          const Text('النصوص من Sefaria مع ترخيص كل نسخة. أسفار غير تجارية فتُقبل الرخص غير التجارية (CC-BY-NC). يمكن القراءة مباشرة بدون تنزيل.',
+           Text('النصوص من Sefaria مع ترخيص كل نسخة. أسفار غير تجارية فتُقبل الرخص غير التجارية (CC-BY-NC). يمكن القراءة مباشرة بدون تنزيل.',
               style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
           const SizedBox(height: 12),
           TextField(
             onChanged: (v) => setState(() => search = v),
-            style: const TextStyle(color: AsfarPalette.text, fontSize: 14),
+            style: TextStyle(color: AsfarPalette.text, fontSize: 14),
             decoration: InputDecoration(
-              hintText: 'بحث في الأعمال', hintStyle: const TextStyle(color: AsfarPalette.muted),
+              hintText: 'بحث في الأعمال', hintStyle: TextStyle(color: AsfarPalette.muted),
               filled: true, fillColor: AsfarPalette.inset, isDense: true,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
             ),
@@ -587,8 +587,8 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
           height: 52,
           decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
           child: Row(children: [
-            Expanded(child: Text(g, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-            Text(arabicDigits(items.length), style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+            Expanded(child: Text(g, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+            Text(arabicDigits(items.length), style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
             const SizedBox(width: 12),
             _plus(isOpen),
           ]),
@@ -617,22 +617,22 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() { isOpen ? openWork.remove(w.id) : openWork.add(w.id); }),
           child: Row(children: [
-            Expanded(child: Text(w.nameAr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-            Text('${arabicDigits(ms.length)} عمل', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+            Expanded(child: Text(w.nameAr, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+            Text('${arabicDigits(ms.length)} عمل', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
             const SizedBox(width: 10),
             _plus(isOpen),
           ]),
         ),
         const SizedBox(height: 6),
-        const Text('بطاقة مجموعة: النسخ تخص كل عمل من أعمالها على حدة.', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+        Text('بطاقة مجموعة: النسخ تخص كل عمل من أعمالها على حدة.', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
         if (isOpen) for (final m in ms) _member(m),
       ]);
     }
     _want(w.title);
     return _box([
-      Text(w.nameAr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+      Text(w.nameAr, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
       const SizedBox(height: 4),
-      Text('${w.title} · نحو ${_num(w.mb.toString())} م.ب', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+      Text('${w.title} · نحو ${_num(w.mb.toString())} م.ب', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
       ..._versions(w.title, w.nameAr),
     ]);
   }
@@ -643,13 +643,13 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.only(top: 10),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AsfarPalette.border))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AsfarPalette.border))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() { isOpen ? openWork.remove('m:${m.$1}') : openWork.add('m:${m.$1}'); }),
           child: Row(children: [
-            Expanded(child: Text(m.$2.isEmpty ? m.$1 : '${m.$1} · ${m.$2}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+            Expanded(child: Text(m.$2.isEmpty ? m.$1 : '${m.$1} · ${m.$2}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
             _plus(isOpen),
           ]),
         ),
@@ -663,11 +663,11 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
       return [const Padding(padding: EdgeInsets.only(top: 8), child: Text('تعذر جلب النسخ. تحقق من الاتصال.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444))))];
     }
     final info = loaded[title];
-    if (info == null) return [const Padding(padding: EdgeInsets.only(top: 8), child: Text('جارٍ جلب النسخ…', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)))];
-    if (info.v.isEmpty) return [const Padding(padding: EdgeInsets.only(top: 8), child: Text('غير متوفر في Sefaria حاليًا.', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)))];
+    if (info == null) return [Padding(padding: EdgeInsets.only(top: 8), child: Text('جارٍ جلب النسخ…', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)))];
+    if (info.v.isEmpty) return [Padding(padding: EdgeInsets.only(top: 8), child: Text('غير متوفر في Sefaria حاليًا.', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)))];
     final canDl = info.leaves == 1;
     return [
-      if (!canDl) const Padding(padding: EdgeInsets.only(top: 8), child: Text('عمل مركّب من أقسام: يُقرأ مباشرة من Sefaria ولا يُنزَّل كاملًا.', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
+      if (!canDl) Padding(padding: EdgeInsets.only(top: 8), child: Text('عمل مركّب من أقسام: يُقرأ مباشرة من Sefaria ولا يُنزَّل كاملًا.', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
       for (final v in info.v) _versionRow(title, nameAr, v, canDl),
     ];
   }
@@ -680,16 +680,16 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${_lang(v.lang)} · ${v.title}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-        if (v.license.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text('الترخيص: ${v.license}', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-        if (s != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text('الحجم ${_bytesLabel(s.bytes)}', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+        Text('${_lang(v.lang)} · ${v.title}', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+        if (v.license.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text('الترخيص: ${v.license}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+        if (s != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text('الحجم ${_bytesLabel(s.bytes)}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
         if (failed.contains(key)) const Padding(padding: EdgeInsets.only(top: 4), child: Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
         const SizedBox(height: 8),
         if (busy)
           Row(children: [
             Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: p == null || p < 0 ? null : p, minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),
             const SizedBox(width: 10),
-            if (p != null && p >= 0) Text('${arabicDigits((p * 100).round())}٪', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+            if (p != null && p >= 0) Text('${arabicDigits((p * 100).round())}٪', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
           ])
         else if (s != null)
           Row(children: [

@@ -33,28 +33,42 @@ import 'screens/guide.dart';
 
 void main() => runApp(const AsfarApp());
 
-class AsfarApp extends StatelessWidget {
+class AsfarApp extends StatefulWidget {
   const AsfarApp({super.key});
   @override
+  State<AsfarApp> createState() => _AsfarAppState();
+}
+
+class _AsfarAppState extends State<AsfarApp> {
+  @override
+  void initState() {
+    super.initState();
+    ThemeController.instance.load();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return AnimatedBuilder(
+      animation: ThemeController.instance,
+      builder: (_, __) => MaterialApp(
       title: 'أسفار',
       debugShowCheckedModeBanner: false,
       theme: asfarTheme(),
       locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
-      localizationsDelegates: const [
+      supportedLocales:  [Locale('ar')],
+      localizationsDelegates:  [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const HomePage(),
+      home:  HomePage(),
+      ),
     );
   }
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+   HomePage({super.key});
   @override
   State<HomePage> createState() => HomePageState();
 }
@@ -101,7 +115,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     else if (r.c == 'hadith') { go('sunna'); }
   }
 
-  static const _titles = {
+  static final _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني', 'database': 'قاعدة البيانات',
     'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الحساب والمزامنة', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
   };
@@ -113,17 +127,17 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'home':
         return HomeScreen(onOpen: go);
       case 'read':
-        return ReadHub(onOpen: (id) { if (const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(id)) go(id); });
+        return ReadHub(onOpen: (id) { if ( {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(id)) go(id); });
       case 'downloads':
-        return const DownloadsScreen();
+        return  DownloadsScreen();
       case 'quran':
         return QuranScreen(onSourceBack: () => go('read'));
       case 'library':
         return LibraryScreen(onBack: () => go('home'));
       case 'notes':
-        return const NotesScreen();
+        return  NotesScreen();
       case 'saved':
-        return const SavedScreen();
+        return  SavedScreen();
       case 'account':
         final s = _sync;
         return s == null ? const Center(child: CircularProgressIndicator()) : AccountScreen(sync: s);

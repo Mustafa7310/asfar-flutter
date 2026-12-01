@@ -55,7 +55,7 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
             child: ListView(shrinkWrap: true, children: [
-              for (final i in items) ListTile(title: Text(i.$1, style: const TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
+              for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
             ]),
           ),
         ),
@@ -67,8 +67,8 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
           width: w, height: 44, padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-            const Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
+            Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+            Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
           ]),
         ),
       );
@@ -104,13 +104,13 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
               width: 135, height: 36,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                Text('اختيار المصدر', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                 const SizedBox(width: 8),
                 svgIcon('back', AsfarPalette.text, 16),
               ]),
             ),
           ),
-          const Text('تفاسير القرآن الكريم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
+          Text('تفاسير القرآن الكريم', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
       ),
       const SizedBox(height: 14),
@@ -143,10 +143,10 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (loading) const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
-          if (error != null) Text(error!, style: const TextStyle(color: AsfarPalette.muted)),
-          if (!loading && error == null) Text(text, style: const TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text)),
-          if (note != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(note!, style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
+          if (loading) Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
+          if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
+          if (!loading && error == null) Text(text, style: TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text)),
+          if (note != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(note!, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
         ]),
       ),
       const SizedBox(height: 14),

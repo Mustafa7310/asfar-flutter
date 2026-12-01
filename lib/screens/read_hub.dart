@@ -47,7 +47,7 @@ class ReadHub extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(k.title, textAlign: TextAlign.center,
-                      style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 13.6, fontWeight: FontWeight.w700, height: 1.5, color: AsfarPalette.text)),
+                      style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 13.6, fontWeight: FontWeight.w700, height: 1.5, color: AsfarPalette.text)),
                 ]),
               ),
             ),

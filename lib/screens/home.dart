@@ -15,7 +15,7 @@ class AsfarHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration:  BoxDecoration(
           color: AsfarPalette.header,
           border: Border(bottom: BorderSide(color: AsfarPalette.border))),
       child: SafeArea(
@@ -29,7 +29,7 @@ class AsfarHeader extends StatelessWidget {
               child: Row(children: [
                 svgIcon('logo', AsfarPalette.accent, 26),
                 const SizedBox(width: 10),
-                const Text('أسفار',
+                 Text('أسفار',
                     style: TextStyle(
                         fontFamily: 'AsfarMessiri',
                         fontSize: 19,
@@ -62,9 +62,9 @@ class AsfarHeader extends StatelessWidget {
                     child: Row(children: [
                       svgIcon('search', AsfarPalette.muted, 16),
                       const SizedBox(width: 8),
-                      const Expanded(
+                       Expanded(
                         child: Padding(
-                          padding: const EdgeInsets.only(left: 15),
+                          padding:  EdgeInsets.only(left: 15),
                           child: ClipRect(
                             child: OverflowBox(
                               alignment: Alignment.centerRight,
@@ -98,7 +98,7 @@ class AsfarHeader extends StatelessWidget {
                         decoration: BoxDecoration(
                             color: AsfarPalette.inset,
                             borderRadius: BorderRadius.circular(10)),
-                        child: const Text('بحث شامل',
+                        child:  Text('بحث شامل',
                             style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -140,7 +140,7 @@ class HomeScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SizedBox(height: 17),
-        const Text('مرحباً بك في أسفار',
+         Text('مرحباً بك في أسفار',
             style: TextStyle(
                 fontFamily: 'AsfarMessiri',
                 fontSize: 26,
@@ -148,7 +148,7 @@ class HomeScreen extends StatelessWidget {
                 height: 36.4 / 26,
                 color: AsfarPalette.text)),
         const SizedBox(height: 18),
-        const Text(
+         Text(
             'مساحة بحثية لقراءة النصوص الكتابية ومقارنة الترجمات وتنظيم الشواهد والملاحظات.',
             style: TextStyle(
                 fontSize: 14.5,
@@ -213,7 +213,7 @@ class _Tile extends StatelessWidget {
           Text(t.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style:  TextStyle(
                   fontFamily: 'AsfarMessiri',
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -223,7 +223,7 @@ class _Tile extends StatelessWidget {
             child: Text(t.sub,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style:  TextStyle(
                     fontSize: 12.5,
                     height: 19.375 / 12.5,
                     color: AsfarPalette.muted)),
