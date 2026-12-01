@@ -3,6 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/theme.dart';
 import 'screens/home.dart';
 import 'screens/drawer.dart';
+import 'screens/read_hub.dart';
+import 'screens/nav.dart';
 
 void main() => runApp(const AsfarApp());
 
@@ -26,16 +28,47 @@ class AsfarApp extends StatelessWidget {
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
   @override
+  State<HomePage> createState() => HomePageState();
+}
+
+class HomePageState extends State<HomePage> {
+  final _key = GlobalKey<ScaffoldState>();
+  String page = 'home';
+
+  static const _titles = {
+    'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني 2.2',
+    'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات',
+  };
+
+  void go(String p) => setState(() => page = p);
+
+  Widget body() {
+    switch (page) {
+      case 'home':
+        return HomeScreen(onOpen: go);
+      case 'read':
+        return ReadHub(onOpen: (_) {});
+      default:
+        return const SizedBox();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final home = page == 'home';
     return Scaffold(
+      key: _key,
       endDrawer: AsfarDrawer(onSelect: (_) {}),
       body: Column(children: [
-        const AsfarHeader(),
-        Expanded(child: HomeScreen(onOpen: (_) {})),
+        home
+            ? const AsfarHeader()
+            : ScreenHeader(title: _titles[page] ?? '', onBack: () => go('home'), onMenu: () => _key.currentState?.openEndDrawer()),
+        Expanded(child: body()),
       ]),
+      bottomNavigationBar: (home || page == 'ai') ? null : AsfarBottomBar(current: page, onTap: go),
     );
   }
 }
