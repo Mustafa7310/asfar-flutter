@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/quran_repo.dart';
+import '../data/riwaya_store.dart';
+import '../data/riwayat.g.dart';
 import 'home.dart' show svgIcon;
 
 class QuranScreen extends StatefulWidget {
@@ -19,6 +21,9 @@ class _QuranScreenState extends State<QuranScreen> {
   bool hideTashkeel = false;
   double fontSize = 22;
   String? error;
+  Riwaya? riwaya; // null = Hafs (built in)
+  List<RiwayaSurah> rSurahs = [];
+  String rFamily = 'AsfarHafs';
   bool loading = true;
 
   @override
@@ -31,6 +36,14 @@ class _QuranScreenState extends State<QuranScreen> {
     setState(() { loading = true; error = null; surah = n; });
     try {
       if (surahs.isEmpty) surahs = await repo.surahs();
+      if (riwaya != null) {
+        final rs = rSurahs[n - 1];
+        final a = [for (final x in rs.ayahs) if (x.$1 > 0) x.$2];
+        if (!mounted) return;
+        setState(() { ayahs = a; loading = false; });
+        Reminders.setLastReading('سورة ${rs.name}');
+        return;
+      }
       final a = await repo.ayahs(n);
       if (!mounted) return;
       setState(() { ayahs = a; loading = false; });
@@ -39,6 +52,41 @@ class _QuranScreenState extends State<QuranScreen> {
       if (!mounted) return;
       setState(() { error = 'تعذر تحميل السورة. تحقق من الاتصال ثم أعد المحاولة.'; loading = false; });
     }
+  }
+
+  Future<void> _pickRiwaya() async {
+    final have = await RiwayaStore.downloaded();
+    if (!mounted) return;
+    final choice = await showModalBottomSheet<Object>(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      builder: (c) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          ListTile(title: const Text('حفص عن عاصم', style: TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, 'hafs')),
+          for (final r in have)
+            ListTile(title: Text('${r.name} عن ${r.qari}', style: const TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, r)),
+          if (have.isEmpty)
+            const Padding(padding: EdgeInsets.all(16), child: Text('الروايات الأخرى تظهر هنا بعد تنزيلها من التنزيلات.', style: TextStyle(color: AsfarPalette.muted))),
+        ]),
+      ),
+    );
+    if (choice == null) return;
+    if (choice == 'hafs') {
+      setState(() { riwaya = null; rFamily = 'AsfarHafs'; });
+    } else {
+      final r = choice as Riwaya;
+      setState(() => loading = true);
+      try {
+        rFamily = await RiwayaStore.loadFont(r);
+        rSurahs = await RiwayaStore.surahs(r);
+        riwaya = r;
+      } catch (_) {
+        if (!mounted) return;
+        setState(() { loading = false; error = 'تعذر فتح الرواية المنزّلة. أعد تنزيلها من التنزيلات.'; });
+        return;
+      }
+    }
+    _load(surah);
   }
 
   Widget _pill(String t, {VoidCallback? onTap, double? w}) => GestureDetector(
@@ -67,7 +115,7 @@ class _QuranScreenState extends State<QuranScreen> {
     for (var i = 0; i < ayahs.length; i++) {
       var t = ayahs[i];
       if (hideTashkeel) t = stripTashkeel(t);
-      spans.add(TextSpan(text: '$t ', style: TextStyle(fontFamily: 'AsfarHafs', fontSize: fontSize, height: 53 / 22, color: AsfarPalette.text)));
+      spans.add(TextSpan(text: '$t ', style: TextStyle(fontFamily: rFamily, fontSize: fontSize, height: 53 / 22, color: AsfarPalette.text)));
       spans.add(TextSpan(
           text: '﴿${arabicDigits(i + 1)}﴾ ',
           style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: fontSize * .78, height: 53 / 22 * 22 / (fontSize * .78), color: AsfarPalette.accent)));
@@ -96,11 +144,15 @@ class _QuranScreenState extends State<QuranScreen> {
         height: 48,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x28FAFAFA))),
-        child: const Row(children: [
-          Text('الرواية: حفص', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-          Spacer(),
-          Icon(Icons.keyboard_arrow_down, size: 18, color: AsfarPalette.muted),
-        ]),
+        child: GestureDetector(
+          onTap: _pickRiwaya,
+          behavior: HitTestBehavior.opaque,
+          child: Row(children: [
+            Text('الرواية: ${riwaya?.name ?? 'حفص'}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+            const Spacer(),
+            const Icon(Icons.keyboard_arrow_down, size: 18, color: AsfarPalette.muted),
+          ]),
+        ),
       ),
       Container(
         height: 140,
