@@ -8,11 +8,19 @@ import 'downloader.dart';
 String analysisFileName(AnalysisFile f) => 'analysis_${f.sha.substring(0, 16)}.txt';
 
 /// Ids of the files that make up the combined original-language pack
-/// (TAHOT 4 files, TAGNT 2 files, TBESG). Same set the web page fetches, minus the held TBESH.
+/// (TAHOT 4 files, TAGNT 2 files, TBESG, TBESH). Same eight files the web page fetches.
 const originalPackIds = ['hebrew-positions', 'greek-positions', 'greek'];
+
+/// TBESH (Hebrew brief lexicon) is part of the web's original-language pack but not a catalogue card.
+const tbeshFile = AnalysisFile(
+  'https://raw.githubusercontent.com/STEPBible/STEPBible-Data/5de0a47f35f0fc13dfe1430d104e5db8a4285f9c/Lexicons/TBESH%20-%20Translators%20Brief%20lexicon%20of%20Extended%20Strongs%20for%20Hebrew%20-%20STEPBible.org%20CC%20BY.txt',
+  3288115,
+  '848eef2ac16753a43694897dbb9e8f266725e7cc9da4809f367ee5b990f05dbb',
+);
 
 List<AnalysisFile> originalPackFiles() => [
       for (final id in originalPackIds) ...analysisPacks.firstWhere((p) => p.id == id).files,
+      tbeshFile,
     ];
 
 int originalPackBytes() => originalPackFiles().fold(0, (a, f) => a + f.bytes);

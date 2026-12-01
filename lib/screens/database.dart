@@ -6,10 +6,11 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
+import '../data/web_backup.dart';
 
 /// "قاعدة البيانات" page: full local backup, import (replace or merge), Dropbox link import.
 /// Personal data lives in SharedPreferences. Cached source texts and secrets are not exported.
-const _cachePrefixes = ['asfar_quran_surahs', 'asfar_quran_hafs_', 'asfar_bible_', 'asfar_qtafsir_'];
+const _cachePrefixes = ['asfar_quran_surahs', 'asfar_bible_cache', 'asfar_qtafsir_cache'];
 const _secretHints = ['api_key', 'apikey', 'token', 'secret', 'password', 'passwd'];
 const _maxImportBytes = 100 * 1024 * 1024;
 
@@ -69,7 +70,34 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     if (mounted) setState(() => busy = false);
   }
 
+  Future<void> _importWeb(WebBackupResult wb) async {
+    if (wb.zip) {
+      _say('هذا الملف مضغوط (zip). استخرج ملف JSON من داخله وأعد المحاولة.');
+      return;
+    }
+    if (wb.keys.isEmpty) {
+      _say('لا توجد بيانات شخصية قابلة للاستيراد في نسخة الويب هذه.');
+      return;
+    }
+    if (!await _confirmImport(wb.keys.length)) return;
+    setState(() => busy = true);
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (mode == 'replace') await _writeBackup(await _snapshot(p), 'asfar_auto_backup_');
+      final n = await WebBackup.apply(wb.keys, replace: mode == 'replace');
+      _say('استُوردت $n عنصرًا من نسخة الويب (الملاحظات والتظليل والمحفوظات والإعدادات). الترجمات المنزّلة والتقليد الكنسي والنوتة لا تُستورد من هذا الملف؛ نزّلها من التنزيلات. مفاتيح API لا تُستورد. أعد فتح التطبيق لتظهر البيانات.');
+    } catch (_) {
+      _say('تعذر الاستيراد.');
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
   Future<void> _import(String raw) async {
+    final wb = WebBackup.parse(raw);
+    if (wb != null) {
+      await _importWeb(wb);
+      return;
+    }
     Map<String, dynamic> prefs;
     try {
       final j = jsonDecode(raw);
