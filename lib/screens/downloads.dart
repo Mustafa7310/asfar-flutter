@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/notify.dart';
 import '../core/theme.dart';
 import '../data/downloader.dart';
+import '../data/hadith_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import '../data/riwayat.g.dart';
 import 'home.dart' show svgIcon;
@@ -82,8 +83,74 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         ),
       ),
       const SizedBox(height: 20),
-      if (tab == 0) ..._readings() else Padding(padding: const EdgeInsets.all(24), child: Text('هذا القسم قيد البناء.', style: const TextStyle(color: AsfarPalette.muted))),
+      if (tab == 0) ..._readings() else if (tab == 1) ..._hadith() else Padding(padding: const EdgeInsets.all(24), child: Text('هذا القسم قيد البناء.', style: const TextStyle(color: AsfarPalette.muted))),
     ]);
+  }
+
+  final hHave = <String>{};
+  final hProg = <String, double>{};
+  final hFail = <String>{};
+  bool hInit = false;
+
+  List<Widget> _hadith() {
+    if (!hInit) {
+      hInit = true;
+      for (final b in hadithBooks) {
+        HadithStore.has(b).then((e) { if (e && mounted) setState(() => hHave.add(b.id)); });
+      }
+    }
+    return [
+      for (final b in hadithBooks)
+        Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 8), padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(b.name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            const SizedBox(height: 6),
+            const Text('نص عربي · يُفحص بـ SHA-256 · fawazahmed0/hadith-api', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+            const SizedBox(height: 12),
+            if (hFail.contains(b.id)) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
+            if (hProg[b.id] != null)
+              Row(children: [
+                Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: hProg[b.id], minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),
+                const SizedBox(width: 10),
+                Text('${arabicDigits(((hProg[b.id] ?? 0) * 100).round())}٪', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+              ])
+            else if (hHave.contains(b.id))
+              const Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent))
+            else
+              GestureDetector(
+                onTap: () async {
+                  setState(() { hProg[b.id] = 0; hFail.remove(b.id); });
+                  final nid = 200 + hadithBooks.indexOf(b);
+                  await Notify.init();
+                  var last = -1;
+                  try {
+                    await HadithStore.download(b, onProgress: (f) {
+                      setState(() => hProg[b.id] = f);
+                      final pct = (f * 100).round();
+                      if (pct != last && pct % 5 == 0) { last = pct; Notify.downloadProgress(nid, b.name, f); }
+                    });
+                    Notify.downloadDone(nid, b.name);
+                    if (mounted) setState(() { hProg.remove(b.id); hHave.add(b.id); });
+                  } catch (_) {
+                    Notify.downloadFailed(nid, b.name);
+                    if (mounted) setState(() { hProg.remove(b.id); hFail.add(b.id); });
+                  }
+                },
+                child: Container(
+                  width: 90, height: 33, alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    const Text('تنزيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                    const SizedBox(width: 8),
+                    svgIcon('dr_downloads', Colors.white, 16),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+    ];
   }
 
   List<Widget> _readings() {
