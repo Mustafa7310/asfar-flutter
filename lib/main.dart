@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/theme.dart';
 import 'screens/home.dart';
+import 'screens/drawer.dart';
 
 void main() => runApp(const AsfarApp());
 
@@ -30,6 +31,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      endDrawer: AsfarDrawer(onSelect: (_) {}),
       body: Column(children: [
         const AsfarHeader(),
         Expanded(child: HomeScreen(onOpen: (_) {})),
