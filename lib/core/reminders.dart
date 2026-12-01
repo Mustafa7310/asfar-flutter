@@ -14,8 +14,10 @@ class Reminders {
   static final _p = FlutterLocalNotificationsPlugin();
 
   static Future<void> markOpened() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setInt('asfar_last_open_v1', DateTime.now().millisecondsSinceEpoch);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setInt('asfar_last_open_v1', DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {}
   }
 
   static Future<void> setLastReading(String label) async =>
