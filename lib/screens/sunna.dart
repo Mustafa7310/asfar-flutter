@@ -19,6 +19,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
   String q = '';
   int page = 0;
   bool loading = true;
+  String? error;
   static const pageSize = 20;
 
   @override
@@ -27,26 +28,25 @@ class _SunnaScreenState extends State<SunnaScreen> {
     _init();
   }
 
-  String? error;
-
   Future<void> _init() async {
     final h = <HadithBook>[];
     for (final b in hadithBooks) { if (await HadithStore.has(b)) h.add(b); }
     have = h;
-    // 0.11.0 parity: every book opens here; one not downloaded is fetched online (memory only).
-    await _open(hadithBooks.first);
+    await _open(h.isNotEmpty ? h.first : hadithBooks.first);
   }
 
   Future<void> _open(HadithBook b) async {
-    setState(() { loading = true; cur = b; page = 0; q = ''; error = null; });
+    setState(() { loading = true; cur = b; page = 0; q = ''; });
+    String? err;
+    List<Hadith> l = [];
     try {
-      final l = await HadithStore.has(b) ? await HadithStore.load(b) : await HadithStore.loadOnline(b);
-      if (!mounted) return;
-      setState(() { all = l; loading = false; });
-      Reminders.setLastReading(b.name);
-    } catch (_) {
-      if (mounted) setState(() { all = []; loading = false; error = 'تعذر الجلب عبر الإنترنت. تحقق من الاتصال، أو نزّل الكتاب من التنزيلات ← السنة النبوية.'; });
+      l = have.contains(b) ? await HadithStore.load(b) : await HadithStore.loadOnline(b);
+    } catch (e) {
+      err = '$e'.contains('sha256') ? 'فشل فحص السلامة (sha256)، لم يتم الحفظ' : 'تعذر جلب الكتاب عبر الإنترنت. تحقق من الاتصال أو نزّله من التنزيلات.';
     }
+    if (!mounted) return;
+    setState(() { all = l; loading = false; error = err; });
+    Reminders.setLastReading(b.name);
   }
 
   @override
@@ -85,7 +85,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
                 child: Container(
                   margin: const EdgeInsetsDirectional.only(end: 8), padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
                   decoration: BoxDecoration(color: cur == b ? AsfarPalette.text : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text(have.contains(b) ? b.name : '${b.name} · عبر الإنترنت', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: cur == b ? AsfarPalette.bg : AsfarPalette.text)),
+                  child: Text(b.name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: cur == b ? AsfarPalette.bg : AsfarPalette.text)),
                 ),
               ),
           ]),
@@ -106,8 +106,8 @@ class _SunnaScreenState extends State<SunnaScreen> {
         ),
         const SizedBox(height: 12),
         if (loading) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
-        if (error != null) Text(error!, style: const TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
-        if (!loading && error == null) Text('${arabicDigits(list.length)} حديث', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+        if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: const TextStyle(fontSize: 13, color: AsfarPalette.muted))),
+        if (!loading) Text('${arabicDigits(list.length)} حديث', style: const TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
         const SizedBox(height: 8),
         for (final h in shown)
           Container(

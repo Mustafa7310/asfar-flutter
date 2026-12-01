@@ -19,6 +19,13 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
   final counts = <String, int>{};
   final progress = <String, int>{};
   final cancelled = <String>{};
+  String q = '';
+
+  Widget _pill(String t, Color c, Color bg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+        child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c)),
+      );
 
   @override
   void initState() {
@@ -38,37 +45,66 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${arabicDigits(qTafsirBooks.length)} تفسيرًا متاحًا · ${arabicDigits(qTafsirUnavailable.length)} غير متوفر حاليًا',
-            style: const TextStyle(fontSize: 13, color: AsfarPalette.muted)),
-        const SizedBox(height: 4),
-        const Text('تُحمَّل عند الطلب سورة سورة أثناء القراءة، أو نزّل الكتاب كله من هنا. التفاصيل في القائمة الجانبية ← التراخيص والمصادر.',
-            style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('تنزيلات تفاسير القرآن الكريم', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 6, children: [
+              _pill('${qTafsirBooks.length} تفسيرًا متاحًا', AsfarPalette.muted, AsfarPalette.inset),
+              _pill('${qTafsirUnavailable.length} غير متوفر حاليًا', AsfarPalette.muted, AsfarPalette.inset),
+            ]),
+            const SizedBox(height: 8),
+            const Text('تُحمَّل عند الطلب سورة سورة أثناء القراءة، أو نزّل الكتاب كله من هنا. التفاصيل في القائمة الجانبية ← التراخيص والمصادر.',
+                style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.muted)),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 40,
+              child: TextField(
+                onChanged: (v) => setState(() => q = v.trim()),
+                style: const TextStyle(fontSize: 14, color: AsfarPalette.text),
+                decoration: InputDecoration(
+                  hintText: 'ابحث عن تفسير أو مؤلف...', hintStyle: const TextStyle(color: AsfarPalette.muted, fontSize: 14),
+                  filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 15),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 16),
         for (final g in qTafsirGroups.entries) ...[
           Builder(builder: (context) {
-            final books = qTafsirBooks.where((b) => b.$5 == g.key).toList();
-            final unav = qTafsirUnavailable.where((u) => u.$3 == g.key).toList();
+            final books = qTafsirBooks.where((b) => b.$5 == g.key && (q.isEmpty || '${b.$2} ${b.$3}'.contains(q))).toList();
+            final unav = qTafsirUnavailable.where((u) => u.$3 == g.key && (q.isEmpty || '${u.$1} ${u.$2}'.contains(q))).toList();
             if (books.isEmpty && unav.isEmpty) return const SizedBox.shrink();
-            final isOpen = open.contains(g.key);
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
-              child: Column(children: [
+            final isOpen = open.contains(g.key) || q.isNotEmpty;
+            return Column(children: [
                 GestureDetector(
-                  onTap: () => setState(() => isOpen ? open.remove(g.key) : open.add(g.key)),
+                  onTap: () => setState(() => open.contains(g.key) ? open.remove(g.key) : open.add(g.key)),
                   behavior: HitTestBehavior.opaque,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
                     child: Row(children: [
-                      Expanded(child: Text(g.value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-                      Text('${arabicDigits(books.length + unav.length)} تفسير', style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                      const SizedBox(width: 8),
-                      Icon(isOpen ? Icons.remove : Icons.add, size: 18, color: AsfarPalette.muted),
+                      Expanded(child: Text(g.value, style: const TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                        child: Text('${books.length + unav.length} تفسير', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted, height: 1.6)),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        width: 34, height: 34, alignment: Alignment.center,
+                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                        child: Text(isOpen ? '−' : '+', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AsfarPalette.text, height: 1.1)),
+                      ),
                     ]),
                   ),
                 ),
+                const SizedBox(height: 10),
                 if (isOpen) ...[
-                  const Divider(height: 1, color: AsfarPalette.border),
                   for (final b in books) _row(b),
                   for (final u in unav)
                     ListTile(
@@ -77,8 +113,7 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
                       subtitle: Text(u.$4, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                     ),
                 ],
-              ]),
-            );
+              ]);
           }),
         ],
         const SizedBox(height: 8),

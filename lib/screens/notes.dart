@@ -225,46 +225,104 @@ class _SavedScreenState extends State<SavedScreen> {
     setState(() {});
   }
 
-  Widget _row(String t) => Container(
-        height: 44, margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.symmetric(horizontal: 14), alignment: AlignmentDirectional.centerStart,
-        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-        child: Text(t, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+  String? _fid, _lid;
+
+  Widget _card(List<Widget> c) => Container(
+        margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16), width: double.infinity,
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(24), border: Border.all(color: AsfarPalette.border)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: c),
       );
+
+  Widget _pick(String label, List<Map<String, dynamic>> opts, String? cur, ValueChanged<String> on, VoidCallback rename) => _card([
+        Text(label, style: const TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        const SizedBox(height: 6),
+        Row(children: [
+          Expanded(
+            child: GestureDetector(
+              onTap: () async {
+                final v = await showDialog<String>(
+                  context: context,
+                  builder: (d) => SimpleDialog(
+                    backgroundColor: AsfarPalette.card,
+                    children: [for (final o in opts) SimpleDialogOption(onPressed: () => Navigator.pop(d, '${o['id']}'), child: Text('${o['name']}', style: const TextStyle(fontSize: 14, color: AsfarPalette.text)))],
+                  ),
+                );
+                if (v != null) on(v);
+              },
+              child: Container(
+                height: 44, padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+                child: Row(children: [
+                  Expanded(child: Text('${opts.firstWhere((o) => o['id'] == cur, orElse: () => opts.first)['name']}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                  const Icon(Icons.keyboard_arrow_down, size: 20, color: AsfarPalette.muted),
+                ]),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: rename,
+            child: Container(
+              width: 40, height: 40, alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
+              child: const Icon(Icons.edit_outlined, size: 18, color: AsfarPalette.text),
+            ),
+          ),
+        ]),
+      ]);
 
   @override
   Widget build(BuildContext context) {
-    final folders = [for (final f in d['folders'] as List) '${(f as Map)['name']}'];
-    final lists = [for (final l in d['lists'] as List) '${(l as Map)['name']}'];
-    final items = d['items'] as List;
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 24, 16, 20), children: [
-      const Text('المحفوظات — المقارنات المحفوظة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-      const SizedBox(height: 8),
-      const Text('نظم مقارناتك في مجلدات وقوائم للوصول السريع', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-      const SizedBox(height: 16),
-      Row(children: [
-        _btn('مجلد جديد', () async {
-          final n = await _ask(context, 'مجلد جديد', 'اسم المجلد');
+    final folders = [for (final f in d['folders'] as List) Map<String, dynamic>.from(f as Map)];
+    final allLists = [for (final l in d['lists'] as List) Map<String, dynamic>.from(l as Map)];
+    if (folders.isEmpty) return const SizedBox();
+    if (_fid == null || !folders.any((f) => f['id'] == _fid)) _fid = '${folders.first['id']}';
+    final lists = allLists.where((l) => l['folderId'] == _fid).toList();
+    if (lists.isNotEmpty && (_lid == null || !lists.any((l) => l['id'] == _lid))) _lid = '${lists.first['id']}';
+    final items = [for (final x in d['items'] as List) if (x is! Map || x['listId'] == null || x['listId'] == _lid) x];
+    final fi = folders.indexWhere((f) => f['id'] == _fid);
+    final li = lists.indexWhere((l) => l['id'] == _lid);
+    return ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [
+      _card([
+        const Text('المحفوظات — المقارنات المحفوظة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        const SizedBox(height: 10),
+        const Text('نظم مقارناتك في مجلدات وقوائم للوصول السريع', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        const SizedBox(height: 14),
+        Row(children: [
+          _btn('مجلد جديد', () async {
+            final n = await _ask(context, 'مجلد جديد', 'اسم المجلد');
+            if (n != null) {
+              (d['folders'] as List).add({'id': 'f_${DateTime.now().millisecondsSinceEpoch}', 'name': n});
+              _save();
+            }
+          }, h: 44),
+          const SizedBox(width: 8),
+          _btn('قائمة جديدة', () async {
+            final n = await _ask(context, 'قائمة جديدة', 'اسم القائمة');
+            if (n != null) {
+              (d['lists'] as List).add({'id': 'l_${DateTime.now().millisecondsSinceEpoch}', 'folderId': _fid, 'name': n});
+              _save();
+            }
+          }, accent: true, h: 44),
+        ]),
+      ]),
+      _pick('المجلد · ${Personal.arNum(fi + 1)}', folders, _fid, (v) => setState(() { _fid = v; _lid = null; }), () async {
+        final n = await _ask(context, 'تغيير اسم المجلد', 'اسم المجلد');
+        if (n != null) { (d['folders'] as List)[fi]['name'] = n; _save(); }
+      }),
+      if (lists.isNotEmpty)
+        _pick('القائمة · ${Personal.arNum(li + 1)}', lists, _lid, (v) => setState(() => _lid = v), () async {
+          final n = await _ask(context, 'تغيير اسم القائمة', 'اسم القائمة');
           if (n != null) {
-            (d['folders'] as List).add({'id': 'f_${DateTime.now().millisecondsSinceEpoch}', 'name': n});
-            _save();
+            final idx = (d['lists'] as List).indexWhere((x) => (x as Map)['id'] == _lid);
+            if (idx >= 0) { (d['lists'] as List)[idx]['name'] = n; _save(); }
           }
         }),
-        const SizedBox(width: 8),
-        _btn('قائمة جديدة', () async {
-          final n = await _ask(context, 'قائمة جديدة', 'اسم القائمة');
-          if (n != null) {
-            (d['lists'] as List).add({'id': 'l_${DateTime.now().millisecondsSinceEpoch}', 'folderId': 'f_default', 'name': n});
-            _save();
-          }
-        }, accent: true),
+      _card([
+        Text('المقارنات المحفوظة (${Personal.arNum(items.length)})', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        const SizedBox(height: 14),
+        if (items.isEmpty) const Text('لا توجد مقارنات محفوظة في هذه القائمة بعد.', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
       ]),
-      const SizedBox(height: 20),
-      for (final f in folders) _row(f),
-      for (final l in lists) _row(l),
-      const SizedBox(height: 14),
-      Text('المقارنات المحفوظة (${Personal.arNum(items.length)})', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-      const SizedBox(height: 10),
-      if (items.isEmpty) const Text('لا توجد مقارنات محفوظة في هذه القائمة بعد.', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
     ]);
   }
 }

@@ -84,7 +84,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: Container(
             height: 40, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
             decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-            child: Text(tab == 2 ? '+ اقتباس جديد' : '+ مكتبة جديدة', style: const TextStyle(fontSize: 13.3, fontWeight: FontWeight.w700, color: Colors.white)),
+            child: Text(tab == 2 ? 'اقتباس جديد +' : 'مكتبة جديدة +', style: const TextStyle(fontSize: 13.3, fontWeight: FontWeight.w700, color: Colors.white)),
           ),
         ),
       ]),
@@ -126,7 +126,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ],
       const SizedBox(height: 14),
       if (list.isEmpty)
-        const Text('لا يوجد شيء هنا بعد. أنشئ مكتبة جديدة أو أضف من رابط.', style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.muted)),
+        const Text('أنشئ مكتبة جديدة (اسم وصورة اختيارية)، أو ارفع أرشيفًا فيتحول إلى مكتبة بمجلداته.', style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.muted)),
       for (var i = 0; i < list.length; i++)
         Container(
           margin: const EdgeInsets.only(bottom: 10),
@@ -143,7 +143,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ]),
         ),
       const SizedBox(height: 10),
-      const Text('الملفات تُحفظ على هذا الجهاز. رفع الأرشيف من الملفات قيد الإضافة.', style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
+      const Text('الملفات تُحفظ كما هي على الجهاز (تستهلك مساحة بحجمها).', style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
     ]);
   }
 }
