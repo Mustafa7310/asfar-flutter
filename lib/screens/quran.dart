@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/nav_target.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/quran_repo.dart';
@@ -29,7 +30,8 @@ class _QuranScreenState extends State<QuranScreen> {
   @override
   void initState() {
     super.initState();
-    _load(1);
+    final t = NavTarget.quranSurah; NavTarget.clear();
+    _load(t ?? 1);
   }
 
   Future<void> _load(int n) async {

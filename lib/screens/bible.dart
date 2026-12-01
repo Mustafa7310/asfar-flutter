@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/nav_target.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
@@ -26,6 +27,7 @@ class _BibleScreenState extends State<BibleScreen> {
   @override
   void initState() {
     super.initState();
+    if (NavTarget.bibleBook != null) { bookIdx = NavTarget.bibleBook! - 1; chapter = NavTarget.bibleChapter ?? 1; NavTarget.clear(); }
     _load();
   }
 
