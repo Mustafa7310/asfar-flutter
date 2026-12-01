@@ -14,12 +14,12 @@ class CompareScreen extends StatefulWidget {
 
 class _CompareScreenState extends State<CompareScreen> {
   final repo = BibleRepo();
-  final selected = <String>{'arb_gna'};
+  final selected = <String>{'SVD', 'arb_gna', 'KJV'};
   List<BibleBook> books = [];
   int bookIdx = 0, chapter = 1;
   int verse = 0; // 0 = all
   bool hideTashkeel = false, loading = true;
-  double fontSize = 17;
+  double fontSize = 19;
   String? error;
   final data = <String, Map<int, String>>{};
 
@@ -37,7 +37,7 @@ class _CompareScreenState extends State<CompareScreen> {
       data.clear();
       for (final v in selected) {
         try {
-          data[v] = await repo.chapter(v, books[bookIdx].id, chapter);
+          data[v] = await repo.verses(bibleVersions.firstWhere((x) => x.api == v), bookIdx, books[bookIdx].id, chapter);
         } catch (_) {
           data[v] = {};
         }
@@ -138,7 +138,7 @@ class _CompareScreenState extends State<CompareScreen> {
           GestureDetector(
             onTap: _pickVersions,
             child: Container(height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-                child: Text('الترجمات (${arabicDigits(selected.length)})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white))),
+                child: Text('الترجمات (${arabicDigits(selected.length)} مختارة · ${arabicDigits(0)} منزّلة)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white))),
           ),
           const SizedBox(height: 12),
           Row(children: [
@@ -154,7 +154,7 @@ class _CompareScreenState extends State<CompareScreen> {
               if (c != null) { chapter = c; verse = 0; _load(); }
             }, w: 94),
             const SizedBox(width: 6),
-            _sel(verse == 0 ? 'كل الأعداد' : 'عدد ${arabicDigits(verse)}', () async {
+            _sel(verse == 0 ? 'كل الأعداد (${arabicDigits(maxVerse)})' : 'عدد ${arabicDigits(verse)}', () async {
               final v = await _sheet<int>([('كل الأعداد', 0), for (var k = 1; k <= maxVerse; k++) ('عدد ${arabicDigits(k)}', k)]);
               if (v != null) setState(() => verse = v);
             }, w: 130),
@@ -187,20 +187,44 @@ class _CompareScreenState extends State<CompareScreen> {
         for (final n in nums)
           Container(
             margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${book?.name ?? ''} ${arabicDigits(chapter)}:${arabicDigits(n)}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(children: [
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(50)),
+                      child: Text('${book?.name ?? ''} ${arabicDigits(chapter)} : ${arabicDigits(n)}', style: const TextStyle(fontSize: 11.52, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text('المراجع حسب اللغة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                  ]),
+                  const Spacer(),
+                  for (final ic in const [Icons.bookmark_border, Icons.copy, Icons.file_download_outlined, Icons.auto_awesome])
+                    Container(
+                      width: 44, height: 36, margin: const EdgeInsetsDirectional.only(start: 6), alignment: Alignment.center,
+                      decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                      child: Icon(ic, size: 16, color: AsfarPalette.text),
+                    ),
+                ]),
+              ),
+              Container(height: 1, color: AsfarPalette.border, margin: const EdgeInsets.only(bottom: 10)),
               for (final v in bibleVersions.where((v) => selected.contains(v.api)))
                 if ((data[v.api] ?? {})[n] != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.fromLTRB(16, 9, 16, 8),
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(v.shortName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
-                      const SizedBox(height: 3),
+                      Text(v.name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                      const SizedBox(height: 6),
                       Directionality(
                         textDirection: v.rtl ? TextDirection.rtl : TextDirection.ltr,
-                        child: SizedBox(width: double.infinity, child: Text(hideTashkeel ? stripTashkeel(data[v.api]![n]!) : data[v.api]![n]!, style: TextStyle(fontSize: fontSize, height: 1.8, color: AsfarPalette.text))),
+                        child: SizedBox(width: double.infinity, child: Text(hideTashkeel ? stripTashkeel(data[v.api]![n]!) : data[v.api]![n]!, style: TextStyle(fontSize: fontSize, height: 1.75, color: AsfarPalette.text))),
                       ),
                     ]),
                   ),

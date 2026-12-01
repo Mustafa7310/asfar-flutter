@@ -17,7 +17,7 @@ class BibleScreen extends StatefulWidget {
 
 class _BibleScreenState extends State<BibleScreen> {
   final repo = BibleRepo();
-  BibleVersion ver = bibleVersions.first;
+  BibleVersion ver = bibleVersions.firstWhere((v) => v.api == 'arb_gna');
   List<BibleBook> books = [];
   int bookIdx = 0;
   int chapter = 1;
@@ -36,10 +36,10 @@ class _BibleScreenState extends State<BibleScreen> {
   Future<void> _load() async {
     setState(() { loading = true; error = null; });
     try {
-      books = await repo.books(ver.api);
+      books = await repo.books(ver.bolls ? 'arb_gna' : ver.api);
       if (bookIdx >= books.length) bookIdx = 0;
       if (chapter > books[bookIdx].chapters) chapter = 1;
-      final v = await repo.chapter(ver.api, books[bookIdx].id, chapter);
+      final v = await repo.verses(ver, bookIdx, books[bookIdx].id, chapter);
       if (!mounted) return;
       setState(() { verses = v; loading = false; if (v.isEmpty) error = 'لا يوجد نص لهذا الإصحاح في هذه الترجمة.'; });
       Reminders.setLastReading('${books[bookIdx].name} ${arabicDigits(chapter)}');
