@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/notify.dart';
 import '../core/theme.dart';
 import '../data/downloader.dart';
 import '../data/quran_repo.dart' show arabicDigits;
@@ -32,15 +33,25 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   Future<void> _get(Riwaya r) async {
     setState(() { progress[r.key] = 0; failed.remove(r.key); });
+    final nid = 100 + riwayat.indexOf(r);
+    final ntitle = 'رواية ${r.name}';
+    await Notify.init();
+    var lastPct = -1;
     try {
       final base = 'https://raw.githubusercontent.com/quran-ws/quran-text/$riwayaCommit/data/';
       // Same paths as the page: mushaf/<key>.nested.json.gz (SHA-256 on the gz) and fonts/<font> (own SHA-256).
-      await dl.fetch('${base}mushaf/${r.key}.nested.json.gz', 'riwaya_${r.key}.nested.json.gz', sha: r.sha, onProgress: (f) => setState(() => progress[r.key] = f));
+      await dl.fetch('${base}mushaf/${r.key}.nested.json.gz', 'riwaya_${r.key}.nested.json.gz', sha: r.sha, onProgress: (f) {
+        setState(() => progress[r.key] = f);
+        final pct = (f * 100).round();
+        if (pct != lastPct && pct % 5 == 0) { lastPct = pct; Notify.downloadProgress(nid, ntitle, f); }
+      });
       if (r.font.isNotEmpty) {
         await dl.fetch('${base}fonts/${r.font}', r.font, sha: r.fontSha);
       }
+      Notify.downloadDone(nid, ntitle);
       if (mounted) setState(() { progress.remove(r.key); done.add(r.key); });
     } catch (e) {
+      Notify.downloadFailed(nid, ntitle);
       if (mounted) setState(() { progress.remove(r.key); failed[r.key] = 'تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.'; });
     }
   }
