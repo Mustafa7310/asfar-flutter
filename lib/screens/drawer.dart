@@ -278,7 +278,7 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
           _Group([
             _Row(const _Item('ai-prefs', 'dr_ai_prefs', 'إعدادات العبد العبراني'), () => widget.onSelect('ai-prefs')),
             // إعدادات الصوت أُزيلت من القائمة الجانبية (طلب المستخدم، الجزء 3 بند 10)؛
-            // تبقى متاحة من داخل شاشات القراءة.
+            // المسار البرمجي محفوظ وقد يعود لموضع آخر لاحقًا.
             ValueListenableBuilder<bool>(
               valueListenable: Bubbles.notebookOn,
               builder: (_, on, __) => _Row(_Item('bubble', 'dr_bubble', 'فقاعة النوتة العائمة', on ? 'تشغيل' : 'إيقاف'), () => widget.onSelect('bubble'), accent: on),

@@ -285,7 +285,7 @@ class LibraryStore {
     return 'تعذر التنزيل من الرابط: ${e is SocketException || e is http.ClientException ? 'لا يوجد اتصال أو الموقع لا يسمح بالتنزيل. نزّل الملف على الهاتف ثم أضفه من الجهاز.' : s}';
   }
 
-  // ---------- archives: zip, tar, tar.gz/tgz, gz (7z/rar/xz/bz2 refused with a message, like the page) ----------
+  // ---------- archives: zip, tar, tar.gz/tgz, gz, plus 7z/rar via koni_archive (xz/bz2 refused with a message) ----------
   static Future<ArchiveResult> readArchive(Uint8List u8, String fileName, RegExp accept) async {
     final nm = fileName.replaceFirst(RegExp(r'\.(zip|tar|tgz|gz|cbz)$', caseSensitive: false), '').replaceFirst(RegExp(r'\.tar$', caseSensitive: false), '');
     bool is_(List<int> b) => u8.length >= b.length && [for (var i = 0; i < b.length; i++) u8[i] == b[i]].every((x) => x);
