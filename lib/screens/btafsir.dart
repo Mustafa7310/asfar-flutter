@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/notify.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
+import '../core/reader_marks.dart';
+import '../data/original_lang.dart' show bookCodes;
 import '../data/bible_repo.dart';
 import '../data/btafsir.g.dart';
 import '../data/btafsir_html.dart';
@@ -37,12 +39,31 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
   String? error;
   double fs = 16;
   bool focusMode = false;
+  // تمييز الكلمات (نظام المقارنة نفسه): زر تمييز ثم نقر الكلمات، وملاحظة مرتبطة بكل مدى.
+  final rmarks = ReaderMarks('btafsir');
+  bool hlMode = false;
+  String hlColor = 'yellow';
+
+  String _passage(int verse) => 'btafsir|${bookCodes.indexOf(book) + 1}|$ch|$verse';
 
   @override
   void initState() {
     super.initState();
+    rmarks.load().then((_) { if (mounted) setState(() {}); });
     _restore();
   }
+
+  Widget _swatch(String c) => GestureDetector(
+        onTap: () => setState(() => hlColor = c),
+        child: Container(
+          width: 28, height: 28,
+          decoration: BoxDecoration(
+            color: ReaderMarks.hlColors[c],
+            shape: BoxShape.circle,
+            border: Border.all(color: hlColor == c ? AsfarPalette.text : Colors.transparent, width: 2),
+          ),
+        ),
+      );
 
   Future<void> _restore() async {
     final p = await SharedPreferences.getInstance();
@@ -250,6 +271,19 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
           ),
           const SizedBox(width: 8),
           GestureDetector(
+            onTap: () => setState(() => hlMode = !hlMode),
+            child: Container(
+              height: 40, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+              decoration: BoxDecoration(color: hlMode ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Text('تمييز', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: hlMode ? AsfarPalette.onAccent : AsfarPalette.text)),
+            ),
+          ),
+          if (hlMode) ...[
+            const SizedBox(width: 6),
+            for (final c in ReaderMarks.colorOrder) Padding(padding: const EdgeInsets.only(left: 4), child: _swatch(c)),
+          ],
+          const SizedBox(width: 8),
+          GestureDetector(
             onTap: () => setState(() => focusMode = true),
             child: Container(
               width: 40, height: 40, alignment: Alignment.center,
@@ -299,7 +333,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('آية ${arabicDigits(e.key)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
                   const SizedBox(height: 4),
-                  _text(e.value, ltr),
+                  _text(e.value, ltr, passage: _passage(e.key), label: '${names[book] ?? book} ${arabicDigits(ch)} : ${arabicDigits(e.key)}'),
                 ]),
               ),
           ],
@@ -341,13 +375,32 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
           ),
       ];
 
-  Widget _text(String t, bool ltr, {bool muted = false}) => Directionality(
-        textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
-        child: SizedBox(
-          width: double.infinity,
-          child: Text(t, textAlign: TextAlign.start, style: TextStyle(fontSize: fs, height: 1.85, color: muted ? AsfarPalette.muted : AsfarPalette.text)),
-        ),
-      );
+  Widget _text(String t, bool ltr, {bool muted = false, String? passage, String label = ''}) {
+    final body = passage != null && (hlMode || rmarks.of(passage).isNotEmpty)
+        ? readerMarkText(
+            text: t,
+            style: TextStyle(fontSize: fs, height: 1.85, color: muted ? AsfarPalette.muted : AsfarPalette.text),
+            passage: passage,
+            store: rmarks,
+            highlightMode: hlMode,
+            activeColor: hlColor,
+            rtl: !ltr,
+            refLabel: label,
+            onChanged: () async {
+              setState(() {});
+              await rmarks.pruneNotes(passage);
+            },
+            onOpenNote: (k, lb) async {
+              await showReaderMarkNote(context, noteKey: k, refLabel: lb, verseText: t);
+              if (mounted) setState(() {});
+            },
+          )
+        : Text(t, textAlign: TextAlign.start, style: TextStyle(fontSize: fs, height: 1.85, color: muted ? AsfarPalette.muted : AsfarPalette.text));
+    return Directionality(
+      textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
+      child: SizedBox(width: double.infinity, child: body),
+    );
+  }
 }
 
 /// Downloads tab «تفاسير الكتاب المقدس»: school headings, files hidden until "+" is pressed.

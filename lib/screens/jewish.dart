@@ -3,6 +3,7 @@ import '../data/downloader.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/notify.dart';
+import '../core/reader_marks.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/jewish.g.dart';
@@ -47,12 +48,17 @@ class _JewishScreenState extends State<JewishScreen> {
   bool loading = true;
   String? error;
   double fs = 18;
+  // تمييز الكلمات (نظام المقارنة نفسه): زر تمييز ثم نقر الكلمات، وملاحظة مرتبطة بكل مدى.
+  final rmarks = ReaderMarks('jewish');
+  bool hlMode = false;
+  String hlColor = 'yellow';
 
   String get _title => work.collection ? (member?.$1 ?? '') : work.title;
 
   @override
   void initState() {
     super.initState();
+    rmarks.load().then((_) { if (mounted) setState(() {}); });
     _restore();
   }
 
@@ -61,6 +67,27 @@ class _JewishScreenState extends State<JewishScreen> {
     asfarFocusMode.value = false;
     super.dispose();
   }
+
+  String _passage(JSeg s) => 'jewish|${_title.isEmpty ? work.title : _title}|${leaf?.label ?? ''}|${s.n}';
+
+  Widget _markedText(JSeg s, {required bool hebrew, required bool rtl, double? size, Color? color}) => readerMarkText(
+        text: s.text,
+        style: TextStyle(fontFamily: hebrew ? 'AsfarHebrew' : null, fontSize: size ?? fs, height: 1.9, color: color ?? AsfarPalette.text),
+        passage: _passage(s),
+        store: rmarks,
+        highlightMode: hlMode,
+        activeColor: hlColor,
+        rtl: rtl,
+        refLabel: '${_title.isEmpty ? work.title : _title} · ${_num(s.n)}',
+        onChanged: () async {
+          setState(() {});
+          await rmarks.pruneNotes(_passage(s));
+        },
+        onOpenNote: (k, label) async {
+          await showReaderMarkNote(context, noteKey: k, refLabel: label, verseText: s.text);
+          if (mounted) setState(() {});
+        },
+      );
 
   Future<void> _restore() async {
     final p = await SharedPreferences.getInstance();
@@ -252,6 +279,27 @@ class _JewishScreenState extends State<JewishScreen> {
         ),
       );
 
+  Widget _hlPill() => GestureDetector(
+        onTap: () => setState(() => hlMode = !hlMode),
+        child: Container(
+          height: 40, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
+          decoration: BoxDecoration(color: hlMode ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+          child: Text('تمييز', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: hlMode ? AsfarPalette.onAccent : AsfarPalette.text)),
+        ),
+      );
+
+  Widget _swatch(String c) => GestureDetector(
+        onTap: () => setState(() => hlColor = c),
+        child: Container(
+          width: 28, height: 28,
+          decoration: BoxDecoration(
+            color: ReaderMarks.hlColors[c],
+            shape: BoxShape.circle,
+            border: Border.all(color: hlColor == c ? AsfarPalette.text : Colors.transparent, width: 2),
+          ),
+        ),
+      );
+
   String _verLabel(JVersion v) => '${_lang(v.lang)} · ${v.title}';
 
   /// The page's header language toggle: عبري / إنجليزي / الاثنين.
@@ -309,6 +357,9 @@ class _JewishScreenState extends State<JewishScreen> {
         _pill('+', () => _setFs(fs + 1)),
         _langToggle(),
         if (!focus) focusButton(),
+        _hlPill(),
+        if (hlMode)
+          for (final c in ReaderMarks.colorOrder) _swatch(c),
       ]),
       const SizedBox(height: 14),
       Container(
@@ -400,7 +451,7 @@ class _JewishScreenState extends State<JewishScreen> {
                       if (i < segs.length)
                         Directionality(
                           textDirection: TextDirection.rtl,
-                          child: SizedBox(width: double.infinity, child: Text(segs[i].text, style: TextStyle(fontFamily: 'AsfarHebrew', fontSize: fs, height: 1.9, color: AsfarPalette.text))),
+                          child: SizedBox(width: double.infinity, child: _markedText(segs[i], hebrew: true, rtl: true)),
                         ),
                       if (i < segs2.length)
                         Padding(
@@ -421,7 +472,7 @@ class _JewishScreenState extends State<JewishScreen> {
                     textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (s.n.isNotEmpty) SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(_num(s.n), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accent)))),
-                      Expanded(child: Text(s.text, style: TextStyle(fontFamily: hebrew ? 'AsfarHebrew' : null, fontSize: fs, height: 1.9, color: AsfarPalette.text))),
+                      Expanded(child: _markedText(s, hebrew: hebrew, rtl: rtl)),
                     ]),
                   ),
                 ),

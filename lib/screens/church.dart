@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/notify.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
+import '../core/reader_marks.dart';
 import '../data/church_extract.dart' show ChPara;
 import '../data/church_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
@@ -319,6 +320,10 @@ class _ChurchReaderState extends State<ChurchReader> {
   int idx = 0;
   double fs = 16;
   bool showMarks = true;
+  // تمييز الكلمات (نظام المقارنة نفسه): زر تمييز ثم نقر الكلمات، وملاحظة مرتبطة بكل مدى.
+  final rmarks = ReaderMarks('church');
+  bool hlMode = false;
+  String hlColor = 'yellow';
   bool loading = true;
   bool online = false;
   double prog = 0;
@@ -328,6 +333,7 @@ class _ChurchReaderState extends State<ChurchReader> {
   @override
   void initState() {
     super.initState();
+    rmarks.load().then((_) { if (mounted) setState(() {}); });
     _load();
   }
 
@@ -336,6 +342,18 @@ class _ChurchReaderState extends State<ChurchReader> {
     scroll.dispose();
     super.dispose();
   }
+
+  Widget _swatch(String c) => GestureDetector(
+        onTap: () => setState(() => hlColor = c),
+        child: Container(
+          width: 28, height: 28,
+          decoration: BoxDecoration(
+            color: ReaderMarks.hlColors[c],
+            shape: BoxShape.circle,
+            border: Border.all(color: hlColor == c ? AsfarPalette.text : Colors.transparent, width: 2),
+          ),
+        ),
+      );
 
   Future<void> _load() async {
     try {
@@ -392,6 +410,8 @@ class _ChurchReaderState extends State<ChurchReader> {
         ),
       );
 
+  String _passage(ChEdition e, ChPart part, ChPara p) => 'church|${e.id}|${part.id}|${p.id}';
+
   Widget _para(ChEdition e, ChPart part, ChPara p) {
     final h = widget.hooks;
     final mark = showMarks ? h?.markColor?.call(e.id, part.id, p.id) : null;
@@ -406,7 +426,28 @@ class _ChurchReaderState extends State<ChurchReader> {
       padding: mark == null ? null : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: mark == null ? null : BoxDecoration(color: mark.withValues(alpha: .22), borderRadius: BorderRadius.circular(10)),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: SelectableText(p.text, style: style)),
+        Expanded(
+          child: p.type != 'footnote' && (hlMode || rmarks.of(_passage(e, part, p)).isNotEmpty)
+              ? readerMarkText(
+                  text: p.text,
+                  style: style,
+                  passage: _passage(e, part, p),
+                  store: rmarks,
+                  highlightMode: hlMode,
+                  activeColor: hlColor,
+                  rtl: e.rtl,
+                  refLabel: '${e.title} · ${part.title}',
+                  onChanged: () async {
+                    setState(() {});
+                    await rmarks.pruneNotes(_passage(e, part, p));
+                  },
+                  onOpenNote: (k, label) async {
+                    await showReaderMarkNote(context, noteKey: k, refLabel: label, verseText: p.text);
+                    if (mounted) setState(() {});
+                  },
+                )
+              : SelectableText(p.text, style: style),
+        ),
         if (canAct)
           GestureDetector(
             onTap: () => h!.onParagraphAction!(e, part, p),
@@ -430,7 +471,9 @@ class _ChurchReaderState extends State<ChurchReader> {
       if (!focus) widget.header,
       if (!focus) const SizedBox(height: 14),
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        _pill('تمييز', on: showMarks, tap: () => setState(() => showMarks = !showMarks)),
+        _pill('تمييز', on: hlMode, tap: () => setState(() => hlMode = !hlMode)),
+        if (hlMode)
+          for (final c in ReaderMarks.colorOrder) _swatch(c),
         _pill('−', w: 52, tap: () => _size(-1)),
         Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         _pill('+', w: 52, tap: () => _size(1)),

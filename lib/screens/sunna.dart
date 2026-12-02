@@ -6,6 +6,7 @@ import '../core/account_sync.dart';
 import '../core/personal.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
+import '../core/reader_marks.dart';
 import '../data/hadith_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
@@ -26,12 +27,31 @@ class _SunnaScreenState extends State<SunnaScreen> {
   bool loading = true;
   String? error;
   static const pageSize = 20;
+  // تمييز الكلمات (نظام المقارنة نفسه): زر تمييز ثم نقر الكلمات، وملاحظة مرتبطة بكل مدى.
+  final rmarks = ReaderMarks('sunna');
+  bool hlMode = false;
+  String hlColor = 'yellow';
+
+  String _passage(Hadith h) => 'sunna|${cur?.name ?? ''}|${h.n}|h';
 
   @override
   void initState() {
     super.initState();
+    rmarks.load().then((_) { if (mounted) setState(() {}); });
     _init();
   }
+
+  Widget _swatch(String c) => GestureDetector(
+        onTap: () => setState(() => hlColor = c),
+        child: Container(
+          width: 28, height: 28,
+          decoration: BoxDecoration(
+            color: ReaderMarks.hlColors[c],
+            shape: BoxShape.circle,
+            border: Border.all(color: hlColor == c ? AsfarPalette.text : Colors.transparent, width: 2),
+          ),
+        ),
+      );
 
   Future<void> _init() async {
     final h = <HadithBook>[];
@@ -225,6 +245,21 @@ class _SunnaScreenState extends State<SunnaScreen> {
         ),
         const SizedBox(height: 12),
         if (loading) Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
+        Row(children: [
+          GestureDetector(
+            onTap: () => setState(() => hlMode = !hlMode),
+            child: Container(
+              height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+              decoration: BoxDecoration(color: hlMode ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Text('تمييز', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: hlMode ? AsfarPalette.onAccent : AsfarPalette.text)),
+            ),
+          ),
+          if (hlMode) ...[
+            const SizedBox(width: 8),
+            for (final c in ReaderMarks.colorOrder) Padding(padding: const EdgeInsets.only(left: 4), child: _swatch(c)),
+          ],
+        ]),
+        const SizedBox(height: 8),
         if (error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(error!, style: TextStyle(fontSize: 13, color: AsfarPalette.muted))),
         if (!loading) Text('${arabicDigits(list.length)} حديث', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
         const SizedBox(height: 8),
@@ -233,7 +268,25 @@ class _SunnaScreenState extends State<SunnaScreen> {
             margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(h.text, style: TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text)),
+              hlMode || rmarks.of(_passage(h)).isNotEmpty
+                  ? readerMarkText(
+                      text: h.text,
+                      style: TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text),
+                      passage: _passage(h),
+                      store: rmarks,
+                      highlightMode: hlMode,
+                      activeColor: hlColor,
+                      refLabel: '${cur?.name ?? ''} رقم ${arabicDigits(h.n)}',
+                      onChanged: () async {
+                        setState(() {});
+                        await rmarks.pruneNotes(_passage(h));
+                      },
+                      onOpenNote: (k, label) async {
+                        await showReaderMarkNote(context, noteKey: k, refLabel: label, verseText: h.text);
+                        if (mounted) setState(() {});
+                      },
+                    )
+                  : Text(h.text, style: TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text)),
               const SizedBox(height: 8),
               Text(
                 h.g.isEmpty ? 'لا توجد درجة في هذا المصدر' : 'الدرجة: ${h.g.map((x) => '${x.$1}: ${x.$2}').join(' | ')}',

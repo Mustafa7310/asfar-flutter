@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
+import '../core/reader_marks.dart';
 import '../data/qtafsir.g.dart';
 import '../data/qtafsir_repo.dart';
 import '../data/quran_repo.dart';
@@ -24,6 +25,12 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
   bool loading = true;
   double fs = 16;
   bool focusMode = false;
+  // تمييز الكلمات (نظام المقارنة نفسه): زر تمييز ثم نقر الكلمات، وملاحظة مرتبطة بكل مدى.
+  final rmarks = ReaderMarks('qtafsir');
+  bool hlMode = false;
+  String hlColor = 'yellow';
+
+  String get _passage => 'qtafsir|$s|$a|$slug';
 
   Future<void> _setFs(double v) async {
     setState(() => fs = v.clamp(13, 26));
@@ -49,9 +56,22 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
   @override
   void initState() {
     super.initState();
+    rmarks.load().then((_) { if (mounted) setState(() {}); });
     _loadFs();
     _load();
   }
+
+  Widget _swatch(String c) => GestureDetector(
+        onTap: () => setState(() => hlColor = c),
+        child: Container(
+          width: 28, height: 28,
+          decoration: BoxDecoration(
+            color: ReaderMarks.hlColors[c],
+            shape: BoxShape.circle,
+            border: Border.all(color: hlColor == c ? AsfarPalette.text : Colors.transparent, width: 2),
+          ),
+        ),
+      );
 
   Future<void> _load() async {
     setState(() { loading = true; error = null; });
@@ -183,6 +203,19 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
           ),
           const SizedBox(width: 8),
           GestureDetector(
+            onTap: () => setState(() => hlMode = !hlMode),
+            child: Container(
+              height: 40, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+              decoration: BoxDecoration(color: hlMode ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Text('تمييز', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: hlMode ? AsfarPalette.onAccent : AsfarPalette.text)),
+            ),
+          ),
+          if (hlMode) ...[
+            const SizedBox(width: 6),
+            for (final c in ReaderMarks.colorOrder) Padding(padding: const EdgeInsets.only(left: 4), child: _swatch(c)),
+          ],
+          const SizedBox(width: 8),
+          GestureDetector(
             onTap: () => setState(() => focusMode = true),
             child: Container(
               width: 40, height: 40, alignment: Alignment.center,
@@ -210,7 +243,26 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (loading) Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
           if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
-          if (!loading && error == null) Text(text, style: TextStyle(fontSize: fs, height: 1.9, color: AsfarPalette.text)),
+          if (!loading && error == null)
+            hlMode || rmarks.of(_passage).isNotEmpty
+                ? readerMarkText(
+                    text: text,
+                    style: TextStyle(fontSize: fs, height: 1.9, color: AsfarPalette.text),
+                    passage: _passage,
+                    store: rmarks,
+                    highlightMode: hlMode,
+                    activeColor: hlColor,
+                    refLabel: '${surahs.isNotEmpty ? surahs[s - 1].name : ''} : ${arabicDigits(a)}',
+                    onChanged: () async {
+                      setState(() {});
+                      await rmarks.pruneNotes(_passage);
+                    },
+                    onOpenNote: (k, label) async {
+                      await showReaderMarkNote(context, noteKey: k, refLabel: label, verseText: text);
+                      if (mounted) setState(() {});
+                    },
+                  )
+                : Text(text, style: TextStyle(fontSize: fs, height: 1.9, color: AsfarPalette.text)),
           if (note != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(note!, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
         ]),
       ),
