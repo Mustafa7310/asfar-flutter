@@ -10,6 +10,10 @@ import json, re, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from names_ar import NAMES
 from overrides_ar import EVENT_OVERRIDES, PLACE_OVERRIDES
+from curated_quran import QURAN_EVENTS, QURAN_PEOPLE, QURAN_PLACES
+from curated_sunnah import SUNNAH_EVENTS, SUNNAH_PEOPLE, SUNNAH_PLACES
+from curated_jewish import JEWISH_EVENTS, JEWISH_PEOPLE, JEWISH_PLACES
+from curated_church import CHURCH_EVENTS, CHURCH_PEOPLE, CHURCH_PLACES
 
 BN = ["التكوين","الخروج","اللاويين","العدد","التثنية","يشوع","القضاة","راعوث","صموئيل الأول","صموئيل الثاني","الملوك الأول","الملوك الثاني","أخبار الأيام الأول","أخبار الأيام الثاني","عزرا","نحميا","أستير","أيوب","المزامير","الأمثال","الجامعة","نشيد الأنشاد","إشعياء","إرميا","مراثي إرميا","حزقيال","دانيال","هوشع","يوئيل","عاموس","عوبديا","يونان","ميخا","ناحوم","حبقوق","صفنيا","حجي","زكريا","ملاخي","متى","مرقس","لوقا","يوحنا","أعمال الرسل","رومية","كورنثوس الأولى","كورنثوس الثانية","غلاطية","أفسس","فيليبي","كولوسي","تسالونيكي الأولى","تسالونيكي الثانية","تيموثاوس الأولى","تيموثاوس الثانية","تيطس","فليمون","العبرانيين","يعقوب","بطرس الأولى","بطرس الثانية","يوحنا الأولى","يوحنا الثانية","يوحنا الثالثة","يهوذا","رؤيا يوحنا"]
 
@@ -87,6 +91,14 @@ def main():
         lon, lat = ids[0]['lonlat']
         name = PLACE_OVERRIDES.get(p['slug']) or ar.get(p.get('wikidata', '')) or p['name']
         items.append({'s': 'bible', 't': 'place', 'n': name, 'la': round(lat, 5), 'lo': round(lon, 5), 'y1': 0, 'y2': 0})
+    # المصادر المنسقة يدويًا (القرآن، السنة، اليهودي، الكنسي)
+    for src, ev, pp, pl in [('quran', QURAN_EVENTS, QURAN_PEOPLE, QURAN_PLACES), ('sunnah', SUNNAH_EVENTS, SUNNAH_PEOPLE, SUNNAH_PLACES), ('jewish', JEWISH_EVENTS, JEWISH_PEOPLE, JEWISH_PLACES), ('church', CHURCH_EVENTS, CHURCH_PEOPLE, CHURCH_PLACES)]:
+        for n, y1, y2, r, note in ev:
+            items.append({'s': src, 't': 'event', 'n': n, 'y1': y1, 'y2': y2, 'r': r, **({'d': note} if note else {})})
+        for n, y1, y2, r in pp:
+            items.append({'s': src, 't': 'person', 'n': n, 'y1': y1, 'y2': y2, 'r': r})
+        for n, la, lo in pl:
+            items.append({'s': src, 't': 'place', 'n': n, 'la': la, 'lo': lo, 'y1': 0, 'y2': 0})
     out = '/tmp/pack_bible.json'
     json.dump(items, open(out, 'w'), ensure_ascii=False, separators=(',', ':'))
     print('items:', len(items), 'events:', sum(1 for i in items if i['t']=='event'), 'people:', sum(1 for i in items if i['t']=='person'), 'places:', sum(1 for i in items if i['t']=='place'))
