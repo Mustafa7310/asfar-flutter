@@ -72,7 +72,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     for (final r in riwayat) {
       dl.exists('riwaya_${r.key}.nested.json.gz').then((e) {
         if (e && mounted) setState(() => qDone.add(r.key));
-      });
+      }).catchError((_) {}); // no path_provider in widget tests
     }
   }
 
@@ -87,7 +87,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       // Same paths as the page: mushaf/<key>.nested.json.gz (SHA-256 on the gz) and fonts/<font> (own SHA-256).
       await dl.fetch('${base}mushaf/${r.key}.nested.json.gz', 'riwaya_${r.key}.nested.json.gz', sha: r.sha, onProgress: (f) {
         final pct = (f * 100).round();
-        if (pct != lastPct && pct % 5 == 0) { lastPct = pct; Notify.downloadProgress(nid, ntitle, f); }
+        if (pct != lastPct) {
+          lastPct = pct;
+          if (mounted) setState(() => qMsg[r.key] = 'جارٍ تنزيل النص… $pct٪');
+          if (pct % 5 == 0) Notify.downloadProgress(nid, ntitle, f);
+        }
       });
       if (r.font.isNotEmpty) {
         if (mounted) setState(() => qMsg[r.key] = 'جارٍ تنزيل الخط…');
@@ -97,7 +101,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       if (mounted) setState(() { qBusy.remove(r.key); qDone.add(r.key); qMsg[r.key] = 'تم التنزيل والتحقق (${r.ayat} آية)'; });
     } catch (e) {
       Notify.downloadFailed(nid, ntitle);
-      if (mounted) setState(() { qBusy.remove(r.key); qMsg[r.key] = 'تعذر التنزيل: تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.'; });
+      if (mounted) setState(() { qBusy.remove(r.key); qMsg[r.key] = 'تعذر التنزيل: ${dlErrorText(e)}'; });
     }
   }
 
@@ -140,8 +144,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     } catch (e) {
       Notify.downloadFailed(nid, ntitle);
       if (mounted) {
-        final m = '$e';
-        setState(() { qBusy.remove(r.key); qMsg[r.key] = 'تعذر التنزيل: ${m.contains('بصمة') || m.contains('يطابق') || m.contains('بنية') ? m : 'تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.'}'; });
+        setState(() { qBusy.remove(r.key); qMsg[r.key] = 'تعذر التنزيل: ${dlErrorText(e)}'; });
       }
     }
   }
@@ -296,13 +299,17 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     try {
       await HadithStore.download(b, onProgress: (f) {
         final pct = (f * 100).round();
-        if (pct != last && pct % 5 == 0) { last = pct; Notify.downloadProgress(nid, b.name, f); }
+        if (pct != last) {
+          last = pct;
+          if (mounted) setState(() => hMsg = 'تنزيل ${b.name}... $pct٪');
+          if (pct % 5 == 0) Notify.downloadProgress(nid, b.name, f);
+        }
       });
       Notify.downloadDone(nid, b.name);
       if (mounted) setState(() { hBusy.remove(b.id); hHave.add(b.id); hMsg = 'تم تنزيل ${b.name} وفحص سلامته'; });
     } catch (e) {
       Notify.downloadFailed(nid, b.name);
-      if (mounted) setState(() { hBusy.remove(b.id); hMsg = 'تعذر: $e'; });
+      if (mounted) setState(() { hBusy.remove(b.id); hMsg = 'تعذر التنزيل: ${dlErrorText(e)}'; });
     }
   }
 

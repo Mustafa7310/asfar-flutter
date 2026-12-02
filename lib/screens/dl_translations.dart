@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../data/dl_catalog.dart';
 import '../data/dl_service.dart';
+import '../data/downloader.dart' show dlErrorText;
 import '../data/quran_repo.dart' show arabicDigits;
 import '../data/translation_store.dart';
 import 'dl_ui.dart';
@@ -33,11 +34,13 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
     super.initState();
     _load();
     TranslationDownloader.progress.addListener(_onProgress);
+    TranslationDownloader.errors.addListener(_onProgress);
   }
 
   @override
   void dispose() {
     TranslationDownloader.progress.removeListener(_onProgress);
+    TranslationDownloader.errors.removeListener(_onProgress);
     super.dispose();
   }
 
@@ -57,8 +60,8 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
         if (rec != null) sz[id] = rec.toString().length;
       }
       if (mounted) setState(() { versions = v; downloaded = ids; completeIds = comp; sizes = sz; });
-    } catch (_) {
-      if (mounted) setState(() => error = 'تعذر تحميل قائمة الترجمات.');
+    } catch (e) {
+      if (mounted) setState(() => error = 'تعذر تحميل قائمة الترجمات: ${dlErrorText(e)}');
     }
   }
 
@@ -88,7 +91,12 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
   Future<void> _download(DlVersion v) async {
     try {
       await TranslationDownloader.download(v);
-    } catch (_) {}
+    } catch (e) {
+      // The reason is stored by TranslationDownloader.errors and shown on the card.
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('تعذر التنزيل: ${dlErrorText(e)}', textDirection: TextDirection.rtl)));
+      }
+    }
     _load();
   }
 
@@ -152,6 +160,7 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
           dlBadge('كل الترجمات: ${arabicDigits(vs.length)}'),
           dlBadge('تم تنزيلها: ${arabicDigits(downloaded.length)}', accent: true),
         ]),
+        if (DlCatalogService.liveError != null) dlLine('${DlCatalogService.liveError} — تُعرض الترجمات المدمجة فقط.'),
         DlInput('ابحث عن ترجمة أو لغة...', (v) => setState(() => q = v.trim().toLowerCase())),
       ], titleWeight: 700),
       ...groupWidgets,
@@ -169,6 +178,7 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
     final isDl = downloaded.contains(v.id);
     final isComplete = completeIds.contains(v.id);
     final busy = p != null;
+    final err = TranslationDownloader.errors.value[v.id];
     final incomplete = isDl && !isComplete;
     final note = '${v.note ?? ''}${v.id == 'BEBLIA_2018' ? ' • النص الرقمي يتضمن الأسفار القانونية الثانية، وتطبيق أسفار يعرض الأسفار الـ 66 حاليًا' : ''}${const {'eng_nna', 'eng_our', 'eng_nmv', 'eng_ojb'}.contains(v.id) ? ' • تحتوي شروحًا مدمجة' : ''}';
     return DlCard(
@@ -182,10 +192,11 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
       ],
       lines: [
         dlLine(note),
+        if (err != null && !busy)
+          Text('تعذر التنزيل: $err', style: TextStyle(fontSize: 12.5, height: 1.65, color: Colors.red.shade400)),
         if (busy) ...[
           dlProgress(p.total > 0 ? p.done / p.total : null),
-          dlLine('${arabicDigits(p.done)} / ${arabicDigits(p.total)} إصحاح — ${p.message.isEmpty ? 'جارٍ التنزيل' : p.message}'),
-          dlLine('جارٍ حساب الحجم التقديري...'),
+          dlLine(p.total > 0 ? '${arabicDigits((p.done * 100 / p.total).floor())}٪ · ${arabicDigits(p.done)} / ${arabicDigits(p.total)} إصحاح — ${p.message.isEmpty ? 'جارٍ التنزيل' : p.message}' : (p.message.isEmpty ? 'جارٍ التنزيل' : p.message)),
         ] else if (isComplete) ...[
           Text('✓ محفوظة على هذا الجهاز', style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.accent)),
           dlLine(sizes.containsKey(v.id) ? 'الحجم الفعلي: ${fmtBytes(sizes[v.id]!)}' : 'الحجم الفعلي يُحسب…'),

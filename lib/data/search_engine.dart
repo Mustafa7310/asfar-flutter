@@ -1,0 +1,619 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'bible_repo.dart';
+import 'hadith_store.dart';
+import 'refs.dart';
+import 'translation_store.dart';
+
+/// محرك البحث الشامل — منقول عن searchAll و executeUnifiedSearch في asfar011.html (0.11.0).
+///
+/// يبحث في: القرآن الكريم (متن كامل يُجلب مرة واحدة ويُخزَّن محليًا بنفس معرف الموقع
+/// quran-search-corpus:v1، وعند فشل الجلب يُبحث في السور المخزنة مؤقتًا)، الترجمات
+/// المنزَّلة عبر TranslationStore والفصول المقروءة المخزنة مؤقتًا (مفاتيح asfar_bible_*)،
+/// كتب الحديث المنزَّلة عبر HadithStore، الملاحظات (asfar_verse_notes_v1 و
+/// asfar_lexical_notes_v1)، وفي الوضع الموضوعي تُضاف شواهد المفاهيم المطابقة من
+/// ParallelsData.concepts.
+///
+/// أقسام الموقع التي لا يملك هذا المحرك مخازنها (التقليد اليهودي، التقليد الكنسي،
+/// التفاسير) لا تظهر في النتائج — انظر REPORT.md.
+
+/// وجهة فتح نتيجة: يمرَّر إلى onOpenHit الذي يوصّله المنسّق بأقسام التطبيق.
+class SearchTarget {
+  final String kind; // bible | quran | hadith | note | concept
+  final String id; // معرف الترجمة، أو مفتاح الملاحظة، أو فارغ
+  final int a, b, c; // bible: سفر/إصحاح/آية · quran: سورة/آية · hadith: فهرس الكتاب/رقم الحديث
+  final Ref? ref; // concept فقط
+  const SearchTarget._(this.kind, this.id, this.a, this.b, this.c, this.ref);
+  factory SearchTarget.bible(String versionId, int book, int chapter, int verse) =>
+      SearchTarget._('bible', versionId, book, chapter, verse, null);
+  factory SearchTarget.quran(int surah, int ayah) => SearchTarget._('quran', '', surah, ayah, 0, null);
+  factory SearchTarget.hadith(int bookIndex, int n) => SearchTarget._('hadith', '', bookIndex, n, 0, null);
+  factory SearchTarget.note(String key) => SearchTarget._('note', key, 0, 0, 0, null);
+  factory SearchTarget.concept(Ref ref) => SearchTarget._('concept', '', 0, 0, 0, ref);
+}
+
+class SearchHit {
+  final String group; // اسم القسم كما في الموقع
+  final String where; // الموضع (سطر العنوان في بطاقة النتيجة)
+  final String text; // النص الكامل؛ يُقتطع عند العرض إلى 900 حرف مثل الموقع
+  final int score; // ترتيب الوضع الموضوعي في بحث الترجمات
+  final SearchTarget? target;
+  const SearchHit(this.group, this.where, this.text, {this.score = 0, this.target});
+}
+
+class SearchOutcome {
+  final List<String> order = [];
+  final Map<String, List<SearchHit>> groups = {};
+  final Map<String, int> counts = {};
+  String quranWarning = '';
+  String error = '';
+  bool sourcesEmpty = false; // لا ترجمات متاحة محليًا إطلاقًا (بحث نطاق الكتاب المقدس)
+  List<String> topicNames = const [];
+  List<String> topicRawTerms = const [];
+  List<String> topicTokens = const [];
+  bool get empty => groups.isEmpty;
+  int get total => counts.values.fold(0, (a, b) => a + b);
+}
+
+class TopicTerms {
+  final List<String> terms, rawTerms, topics, tokens;
+  const TopicTerms(this.terms, this.rawTerms, this.topics, this.tokens);
+}
+
+/// normalize() في الموقع: تجريد العلامات، أحرف صغيرة، ألف موحدة، بلا تطويل، ى→ي (بلا ة→ه).
+String searchNormalize(String value) {
+  var s = value
+      .replaceAll(RegExp('[\u0300-\u036F\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]'), '')
+      .toLowerCase()
+      .replaceAll(RegExp('[أإآٱ]'), 'ا')
+      .replaceAll('\u0640', '')
+      .replaceAll('ى', 'ي');
+  return s;
+}
+
+/// normalizeArabic في الموقع (لمنطق الموضوعات): يضيف ة→ه وإزالة غير الحروف.
+String topicNormalize(String s) => s
+    .replaceAll(RegExp('[\u064B-\u065F\u0670]'), '')
+    .replaceAll(RegExp('[أإآ]'), 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll('ة', 'ه')
+    .replaceAll(RegExp('[^\\w\\s\u0600-\u06FF]'), '')
+    .trim();
+
+/// TOPIC_CATALOG في الموقع (٣٠ موضوعًا) — نفس البيانات حرفيًا.
+const topicCatalog = <String, List<String>>{
+  'الله وصفاته': ['الله', 'الرب', 'الإله', 'القدير', 'الرحمن', 'الرحيم', 'القداسة', 'المجد'],
+  'الخلق والطبيعة': ['خلق', 'السماوات', 'الأرض', 'البدء', 'النور', 'البحر', 'الشجر', 'الحيوان'],
+  'الملائكة والأرواح': ['ملاك', 'ملائكة', 'ملاك الرب', 'روح', 'أرواح', 'كاروبيم', 'سيرافيم'],
+  'الوحي والنبوة': ['نبي', 'أنبياء', 'نبوة', 'رؤيا', 'وحي', 'قال الرب', 'هكذا يقول الرب'],
+  'العهود والمواثيق': ['عهد', 'ميثاق', 'وعد', 'وعدت', 'قسم', 'أقسم', 'علامة العهد'],
+  'الشريعة والوصايا': ['شريعة', 'وصية', 'وصايا', 'ناموس', 'أحكام', 'فرائض', 'أوصى'],
+  'العبادة والطقوس': ['عبادة', 'صلاة', 'صلوا', 'يصلي', 'سجود', 'ذبيحة', 'صوم', 'ترنيم'],
+  'الهيكل والمقدسات': ['هيكل', 'مقدس', 'قدس', 'مذبح', 'تابوت', 'خيمة الاجتماع', 'بيت الرب'],
+  'الكهنوت والخدمة': ['كاهن', 'كهنة', 'كهنوت', 'لاوي', 'خدمة', 'خادم', 'رئيس الكهنة'],
+  'الخطيئة والشر': ['خطيئة', 'خطايا', 'شر', 'إثم', 'فساد', 'معصية', 'ذنب'],
+  'التوبة والخلاص': ['توبة', 'تاب', 'توبوا', 'غفر', 'مغفرة', 'خلاص', 'مخلص', 'نجاة'],
+  'الإيمان والأعمال': ['إيمان', 'آمن', 'يؤمن', 'مؤمن', 'أعمال', 'بر', 'ثقة'],
+  'المسيح والرسالة': ['المسيح', 'يسوع', 'ابن الإنسان', 'ابن الله', 'رسول', 'رسالة', 'إنجيل'],
+  'الحكمة والأمثال': ['حكمة', 'حكيم', 'أمثال', 'مثل', 'فهم', 'عقل', 'معرفة'],
+  'الأسرة والزواج': ['زواج', 'زوج', 'زوجة', 'أب', 'أم', 'أولاد', 'أبناء', 'أسرة'],
+  'المرأة ومكانتها': ['امرأة', 'نساء', 'زوجة', 'ابنة', 'أم', 'أرملة', 'عذراء'],
+  'المجتمع والعدالة': ['عدل', 'عدالة', 'فقير', 'مساكين', 'يتيم', 'غريب', 'ظلم', 'إنصاف'],
+  'الملوك والسلطة': ['ملك', 'ملوك', 'مملكة', 'عرش', 'سلطان', 'حاكم', 'رئيس'],
+  'الحرب والسلام': ['حرب', 'قتال', 'سلام', 'سلامًا', 'سيف', 'عدو', 'صلح'],
+  'الموت والآخرة': ['موت', 'مات', 'قيامة', 'قبر', 'حياة أبدية', 'آخرة', 'دينونة', 'سماء'],
+  'الأخلاق والفضائل': ['أخلاق', 'فضيلة', 'فضائل', 'خلق', 'تواضع', 'كرم', 'عفة'],
+  'الصلاة والدعاء': ['دعاء', 'ادع', 'صلاة', 'تضرع', 'ابتهال', 'سجود'],
+  'الصيام والزكاة والصدقة': ['صيام', 'صوم', 'زكاة', 'صدقة', 'عشور', 'إحسان', 'فقراء'],
+  'العلم والتعلم': ['علم', 'تعلم', 'معرفة', 'عقل', 'فهم', 'تفقه'],
+  'الصبر والابتلاء': ['صبر', 'ابتلاء', 'بلاء', 'محنة', 'احتمال', 'تجربة'],
+  'الرحمة والتسامح': ['رحمة', 'رحيم', 'تسامح', 'غفران', 'عفو', 'رأفة'],
+  'الأنبياء والرسل': ['نبي', 'رسول', 'رسل', 'أنبياء', 'مرسل'],
+  'الشكر والنعمة': ['شكر', 'نعمة', 'حمد', 'تسبيح', 'امتنان'],
+  'الأمانة والصدق': ['أمانة', 'صدق', 'كذب', 'وفاء', 'غش', 'شهادة'],
+  'الإخلاص والنية': ['إخلاص', 'نية', 'رياء', 'قلب', 'خلوص'],
+};
+
+/// TOPIC_ALIASES في الموقع.
+const topicAliases = <String, String>{
+  'الايمان': 'الإيمان والأعمال',
+  'الخلاص': 'التوبة والخلاص',
+  'النبوة': 'الوحي والنبوة',
+  'الخلق': 'الخلق والطبيعة',
+  'العدل': 'المجتمع والعدالة',
+  'السلام': 'الحرب والسلام',
+  'الموت': 'الموت والآخرة',
+};
+
+/// TOPIC_ALIAS_TERMS في الموقع.
+const topicAliasTerms = <String, List<String>>{
+  'الصلاة': ['صلاة', 'يصلي', 'صلوا', 'صلى', 'دعاء', 'يتضرع', 'سجود', 'عبادة'],
+  'صلاة': ['صلاة', 'يصلي', 'صلوا', 'صلى', 'دعاء', 'يتضرع', 'سجود', 'عبادة'],
+  'المحبة': ['محبة', 'حب', 'أحب', 'يحب', 'محبوب', 'محب', 'مودة', 'رحمة', 'ود'],
+  'محبة': ['محبة', 'حب', 'أحب', 'يحب', 'محبوب', 'محب', 'مودة', 'رحمة', 'ود'],
+  'الحب': ['محبة', 'حب', 'أحب', 'يحب', 'محبوب', 'محب', 'مودة', 'رحمة', 'ود'],
+  'الرحمة': ['رحمة', 'رحيم', 'ارحم', 'يرحم', 'رأفة'],
+  'المغفرة': ['غفر', 'مغفرة', 'يغفر', 'خطايا', 'صفح'],
+  'التوبة': ['توبوا', 'توبة', 'تاب', 'رجع'],
+  'الحكمة': ['حكمة', 'حكيم', 'فهم', 'عقل'],
+};
+
+Map<String, List<String>>? _topicIndexCache;
+
+/// TOPIC_SEARCH_INDEX في الموقع.
+Map<String, List<String>> _topicSearchIndex() {
+  final c = _topicIndexCache;
+  if (c != null) return c;
+  final index = <String, List<String>>{};
+  for (final e in topicCatalog.entries) {
+    index[topicNormalize(e.key)] = e.value;
+    for (final term in e.value) {
+      final k = topicNormalize(term);
+      if (k.isNotEmpty && !index.containsKey(k)) index[k] = e.value;
+    }
+  }
+  for (final e in topicAliases.entries) {
+    final found = topicCatalog[e.value];
+    if (found != null) index[topicNormalize(e.key)] = found;
+  }
+  for (final e in topicAliasTerms.entries) {
+    index[topicNormalize(e.key)] = e.value;
+  }
+  return _topicIndexCache = index;
+}
+
+List<String> _stripPrefixes(String t) {
+  final o = [t];
+  for (final p in ['وبال', 'بال', 'وال', 'فال', 'كال', 'لل', 'ال', 'و']) {
+    if (t.startsWith(p) && t.length - p.length >= 3) {
+      o.add(t.substring(p.length));
+      break;
+    }
+  }
+  return o;
+}
+
+bool _topicNameHit(String name, List<String> termToks, List<String> variants) {
+  final nameToks = topicNormalize(name).split(RegExp(r'\s+')).expand(_stripPrefixes).toList();
+  return variants.any((v) =>
+      v.length >= 3 &&
+      (nameToks.contains(v) ||
+          termToks.any((t) => t == v || (t.length >= 3 && v.length >= 3 && (t.startsWith(v) || v.startsWith(t))))));
+}
+
+/// topicTermsFor في الموقع.
+TopicTerms topicTermsFor(String raw) {
+  String nz(String? x) => topicNormalize(x ?? '').toLowerCase();
+  final tokens = nz(raw).split(RegExp('[\\s،,؛;:.؟?!]+')).where((t) => t.length >= 2).toList();
+  final variants = <String>{for (final t in tokens) ..._stripPrefixes(t)}.toList();
+  final topics = <String>[], raws = <String>[];
+  for (final e in topicCatalog.entries) {
+    final termToks = e.value.map(nz).expand(_stripPrefixes).toList();
+    if (_topicNameHit(e.key, termToks, variants)) {
+      topics.add(e.key);
+      raws.addAll(e.value);
+    }
+  }
+  final index = _topicSearchIndex();
+  for (final v in variants) {
+    for (final k in [v, 'ال$v']) {
+      final a = index[k];
+      if (a != null) raws.addAll(a);
+    }
+  }
+  final terms = <String>{...raws.map(nz), ...variants}.where((t) => t.length > 1).toList();
+  return TopicTerms(terms, <String>{...raws}.toList(), topics, variants);
+}
+
+class _Matcher {
+  final String q;
+  final TopicTerms? tt;
+  _Matcher(String query, bool topical)
+      : q = searchNormalize(query),
+        tt = topical ? topicTermsFor(query) : null;
+
+  /// مطابقة searchAll: النص الحرفي أو أي لفظ من ألفاظ الموضوع.
+  bool hit(String text) {
+    final nt = searchNormalize(text);
+    final t = tt;
+    if (t != null) {
+      return nt.contains(q) || t.terms.any((x) => x.length > 1 && nt.contains(x));
+    }
+    return nt.contains(q);
+  }
+
+  /// مطابقة executeUnifiedSearch للترجمات: تغطية موزونة لألفاظ المفهوم. يعيد 0 عند عدم التطابق.
+  int score(String text) {
+    final nt = searchNormalize(text);
+    final t = tt;
+    if (t == null) return nt.contains(q) ? 1 : 0;
+    final terms = t.terms.where((x) => x.length > 1).toList();
+    final hits = terms.where((x) => nt.contains(x)).length;
+    final required = terms.length <= 3 ? 1 : math.max(2, (terms.length * 0.12).ceil());
+    final literal = nt.contains(q);
+    return (literal || hits >= required) ? hits + (literal ? 3 : 0) : 0;
+  }
+}
+
+class SearchEngine {
+  SearchEngine._();
+
+  static const scopeNote =
+      'النطاق: البيانات المحفوظة والنصوص المحمّلة فقط. لا يعني صفر نتائج أن النص غير موجود في مصدر لم يُنزّل. تُعرض أول100 نتيجة في كل قسم مع العدد الكامل.';
+
+  static const _corpusKey = 'quran-search-corpus:v1';
+
+  static String versionLabel(String id) {
+    for (final v in bibleVersions) {
+      if (v.api == id) return v.shortName;
+    }
+    return id;
+  }
+
+  static Future<String> _versionName(String id) async {
+    for (final v in bibleVersions) {
+      if (v.api == id || 'HELLOAO_${v.api}' == id) return v.name;
+    }
+    final rec = await TranslationStore.record(id);
+    return (rec?['name'] ?? id).toString();
+  }
+
+  static void _add(SearchOutcome out, Set<String> seen, _Matcher m, String group, String text, String where, SearchTarget? target,
+      {int limit = 100}) {
+    if (!m.hit(text)) return;
+    final key = jsonEncode([group, where, text]);
+    if (seen.contains(key)) return;
+    seen.add(key);
+    out.counts[group] = (out.counts[group] ?? 0) + 1;
+    final list = out.groups.putIfAbsent(group, () {
+      out.order.add(group);
+      return [];
+    });
+    if (list.length < limit) list.add(SearchHit(group, where, text, target: target));
+  }
+
+  /// المتن القرآني الكامل: يُجلب مرة ويُحفظ بنفس معرف الموقع.
+  static Future<List<dynamic>> _quranCorpus() async {
+    final p = await SharedPreferences.getInstance();
+    var raw = p.getString(_corpusKey);
+    if (raw == null) {
+      final r = await http
+          .get(Uri.parse('https://api.alquran.cloud/v1/quran/quran-uthmani'))
+          .timeout(const Duration(seconds: 15));
+      if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
+      final data = jsonDecode(utf8.decode(r.bodyBytes));
+      final dd = data is Map ? data['data'] : null;
+      final surahs = dd is Map ? dd['surahs'] : null;
+      if (surahs is! List || surahs.length != 114) throw Exception('المتن القرآني غير مكتمل');
+      raw = jsonEncode({'id': _corpusKey, 'type': 'quran-search-corpus', 'surahs': surahs});
+      await p.setString(_corpusKey, raw);
+    }
+    final j = jsonDecode(raw);
+    return (j is Map && j['surahs'] is List) ? j['surahs'] as List : const [];
+  }
+
+  static Future<void> _searchQuranFull(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    try {
+      final surahs = await _quranCorpus();
+      for (final s in surahs) {
+        if (s is! Map) continue;
+        final snum = (s['number'] as num?)?.toInt() ?? 0;
+        for (final a in (s['ayahs'] as List? ?? const [])) {
+          if (a is! Map) continue;
+          final n = (a['numberInSurah'] as num?)?.toInt() ?? 0;
+          _add(out, seen, m, 'القرآن الكريم', '${a['text'] ?? ''}', '${s['name'] ?? ''} $n', SearchTarget.quran(snum, n));
+        }
+      }
+    } catch (e) {
+      final msg = e is Exception ? e.toString().replaceFirst('Exception: ', '') : '$e';
+      out.quranWarning = 'تعذر إكمال البحث في القرآن: $msg';
+      // مثل الموقع: عند الفشل يُبحث في السور المخزنة مؤقتًا فقط.
+      final p = await SharedPreferences.getInstance();
+      for (final k in p.getKeys()) {
+        if (!k.startsWith('asfar_quran_hafs_')) continue;
+        final sid = int.tryParse(k.substring('asfar_quran_hafs_'.length)) ?? 0;
+        try {
+          final j = jsonDecode(p.getString(k) ?? '');
+          final jd = j is Map ? j['data'] : null;
+          final ayahs = jd is Map ? jd['ayahs'] : null;
+          if (ayahs is! List) continue;
+          var n = 0;
+          for (final a in ayahs) {
+            n++;
+            if (a is! Map) continue;
+            _add(out, seen, m, 'القرآن الكريم', '${a['text'] ?? ''}', 'سورة $sid $n', SearchTarget.quran(sid, n));
+          }
+        } catch (_) {}
+      }
+    }
+  }
+
+  static Future<void> _searchDownloadedBibles(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    for (final id in await TranslationStore.downloadedIds()) {
+      final rec = await TranslationStore.record(id);
+      final chapters = rec?['chapters'];
+      if (chapters is! Map) continue;
+      final name = (rec?['name'] ?? id).toString();
+      chapters.forEach((book, chs) {
+        if (chs is! Map) return;
+        chs.forEach((ch, verses) {
+          if (verses is! Map) return;
+          verses.forEach((v, text) {
+            _add(out, seen, m, 'الكتاب المقدس', '$text', '$name · $book $ch:$v',
+                SearchTarget.bible(id, int.tryParse('$book') ?? 0, int.tryParse('$ch') ?? 0, int.tryParse('$v') ?? 0));
+          });
+        });
+      });
+    }
+  }
+
+  /// فصول الترجمات المقروءة هذا التشغيل/سابقًا — bibleCache في الموقع، وتخزنها BibleRepo
+  /// في مفاتيح asfar_bible_<api>_<book>_<ch>.
+  static Future<void> _searchCachedBibles(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    final p = await SharedPreferences.getInstance();
+    for (final k in p.getKeys()) {
+      if (!k.startsWith('asfar_bible_') || k.startsWith('asfar_bible_books_')) continue;
+      final rest = k.substring('asfar_bible_'.length);
+      final parts = rest.split('_');
+      if (parts.length < 3) continue;
+      final ch = parts.removeLast();
+      final book = parts.removeLast();
+      final id = parts.join('_');
+      Map<int, String> verses;
+      try {
+        verses = _parseChapterPayload(p.getString(k) ?? '');
+      } catch (_) {
+        continue;
+      }
+      final name = await _versionName(id);
+      for (final e in verses.entries) {
+        _add(out, seen, m, 'الكتاب المقدس', e.value, '$name · $book $ch:${e.key}',
+            SearchTarget.bible(id, osisIndex(book), int.tryParse(ch) ?? 0, e.key));
+      }
+    }
+  }
+
+  /// نفس parseChapterPayload في الموقع/BibleRepo لمحتوى فصل مخزن.
+  static Map<int, String> _parseChapterPayload(String raw) {
+    final content = (jsonDecode(raw)['chapter']?['content'] as List?) ?? [];
+    final out = <int, String>{};
+    for (final row in content) {
+      if (row is! Map || row['type'] != 'verse') continue;
+      final n = (row['number'] as num?)?.toInt() ?? 0;
+      if (n <= 0) continue;
+      var t = '';
+      final c = row['content'];
+      if (c is List) {
+        t = c.map((x) => x is String ? x : (x is Map ? (x['text'] ?? '') : '')).join('');
+      } else if (row['text'] is String) {
+        t = row['text'];
+      }
+      t = t.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (t.isNotEmpty) out[n] = t;
+    }
+    return out;
+  }
+
+  static Future<void> _searchHadith(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    for (var i = 0; i < hadithBooks.length; i++) {
+      final b = hadithBooks[i];
+      try {
+        if (!await HadithStore.has(b)) continue;
+        final all = await HadithStore.load(b);
+        for (final h in all.h) {
+          _add(out, seen, m, 'الحديث الشريف', h.text, '${b.name} ${h.n}', SearchTarget.hadith(i, h.n));
+        }
+      } catch (_) {
+        // كتاب تالف أو غير مقروء لا يُسقط باقي الأقسام.
+      }
+    }
+  }
+
+  static Future<void> _searchNotes(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    final p = await SharedPreferences.getInstance();
+    try {
+      final raw = p.getString('asfar_verse_notes_v1');
+      if (raw != null) {
+        final j = jsonDecode(raw);
+        if (j is Map) {
+          j.forEach((k, v) {
+            if (v is String && v.isNotEmpty) _add(out, seen, m, 'الملاحظات', v, '$k', SearchTarget.note('$k'));
+          });
+        }
+      }
+    } catch (_) {}
+    try {
+      final raw = p.getString('asfar_lexical_notes_v1');
+      if (raw != null) {
+        final j = jsonDecode(raw);
+        if (j is List) {
+          for (final n in j) {
+            if (n is! Map) continue;
+            final text = '${n['text'] ?? ''}';
+            if (text.isEmpty) continue;
+            _add(out, seen, m, 'الملاحظات', text, '${n['label'] ?? ''}', SearchTarget.note('${n['id'] ?? n['label'] ?? ''}'));
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// الوضع الموضوعي: شواهد المفاهيم المطابقة من فهرس refs/parallels.
+  static void _searchConcepts(SearchOutcome out, Set<String> seen, _Matcher m) {
+    final tt = m.tt;
+    if (tt == null) return;
+    final d = ParallelsData.instance;
+    final always = _Always();
+    for (final e in d.concepts.entries) {
+      if (!tt.topics.contains(e.key)) {
+        final termToks = <String>[];
+        if (!_topicNameHit(e.key, termToks, tt.tokens)) continue;
+      }
+      for (final r in e.value) {
+        _add(out, seen, always, 'المفاهيم', refLabel(r), e.key, SearchTarget.concept(r));
+      }
+    }
+  }
+
+  /// البحث الشامل — searchAll في الموقع: نتائج مجمعة لكل قسم بعدّاد وأفضل 100.
+  static Future<SearchOutcome> searchAll(String query, {bool topical = false}) async {
+    final out = SearchOutcome();
+    final m = _Matcher(query, topical);
+    if (m.q.length < 2) return out;
+    final seen = <String>{};
+    await _searchQuranFull(out, seen, m);
+    await _searchDownloadedBibles(out, seen, m);
+    await _searchCachedBibles(out, seen, m);
+    await _searchHadith(out, seen, m);
+    await _searchNotes(out, seen, m);
+    _searchConcepts(out, seen, m);
+    final t = m.tt;
+    if (t != null) {
+      out.topicNames = t.topics;
+      out.topicRawTerms = t.rawTerms;
+      out.topicTokens = t.tokens;
+    }
+    return out;
+  }
+
+  /// بحث نطاق «الكتاب المقدس» — فرع executeUnifiedSearch: الترجمات المتاحة محليًا
+  /// (منزَّلة أو فصول مقروءة)، بترتيب التغطية الموضوعية عند البحث الموضوعي.
+  static Future<SearchOutcome> searchBible(String query, {bool topical = false}) async {
+    final out = SearchOutcome();
+    final m = _Matcher(query, topical);
+    if (m.q.length < 2) return out;
+    final scored = <SearchHit>[];
+    final seen = <String>{};
+    var hadSources = false;
+    Future<void> visit(String id, Map<int, Map<int, Map<int, String>>> data, String Function(String, int, int, int, String) label) async {
+      data.forEach((b, chs) {
+        chs.forEach((ch, verses) {
+          verses.forEach((v, text) {
+            final s = m.score(text);
+            if (s <= 0) return;
+            final key = '$b-$ch-$v-$id';
+            if (!seen.add(key)) return;
+            scored.add(SearchHit('الكتاب المقدس', label(text, b, ch, v, id), text, score: s, target: SearchTarget.bible(id, b, ch, v)));
+          });
+        });
+      });
+    }
+
+    final bookNames = ParallelsData.instance.bookNames;
+    String label(String text, int b, int ch, int v, String id) {
+      final name = b >= 1 && b <= bookNames.length ? bookNames[b - 1] : '$b';
+      return '$name ${arNum(ch)} : ${arNum(v)} · ${versionLabel(id)}';
+    }
+
+    for (final id in await TranslationStore.downloadedIds()) {
+      final rec = await TranslationStore.record(id);
+      final chapters = rec?['chapters'];
+      if (chapters is! Map) continue;
+      hadSources = true;
+      final data = <int, Map<int, Map<int, String>>>{};
+      chapters.forEach((b, chs) {
+        if (chs is! Map) return;
+        final bm = data.putIfAbsent(int.tryParse('$b') ?? 0, () => {});
+        chs.forEach((c, vs) {
+          if (vs is! Map) return;
+          final cm = bm.putIfAbsent(int.tryParse('$c') ?? 0, () => {});
+          vs.forEach((v, t) => cm[int.tryParse('$v') ?? 0] = '$t');
+        });
+      });
+      await visit(id, data, label);
+    }
+    final p = await SharedPreferences.getInstance();
+    for (final k in p.getKeys()) {
+      if (!k.startsWith('asfar_bible_') || k.startsWith('asfar_bible_books_')) continue;
+      final rest = k.substring('asfar_bible_'.length);
+      final parts = rest.split('_');
+      if (parts.length < 3) continue;
+      final ch = int.tryParse(parts.removeLast()) ?? 0;
+      final book = osisIndex(parts.removeLast());
+      final id = parts.join('_');
+      if (book <= 0 || ch <= 0) continue;
+      Map<int, String> verses;
+      try {
+        verses = _parseChapterPayload(p.getString(k) ?? '');
+      } catch (_) {
+        continue;
+      }
+      hadSources = true;
+      await visit(id, {book: {ch: verses}}, label);
+    }
+    out.sourcesEmpty = !hadSources;
+    if (m.tt != null) {
+      scored.sort((a, b) => b.score.compareTo(a.score));
+      out.topicNames = m.tt!.topics;
+      out.topicRawTerms = m.tt!.rawTerms;
+      out.topicTokens = m.tt!.tokens;
+    }
+    out.order.add('الكتاب المقدس');
+    out.groups['الكتاب المقدس'] = scored;
+    out.counts['الكتاب المقدس'] = scored.length;
+    return out;
+  }
+
+  /// بحث نطاق «القرآن الكريم» — خدمة alquran.cloud مثل الموقع؛ عند فشلها يُبحث في
+  /// المتن المحلي إن وُجد وتُذكر الملاحظة.
+  static Future<SearchOutcome> searchQuran(String query, {bool topical = false}) async {
+    final out = SearchOutcome();
+    final m = _Matcher(query, topical);
+    if (m.q.length < 2) return out;
+    final t = m.tt;
+    final terms = t != null
+        ? <String>{query, ...t.rawTerms}.where((x) => x.trim().isNotEmpty).take(8).toList()
+        : [query];
+    final unique = <String, SearchHit>{};
+    try {
+      for (final term in terms) {
+        final r = await http
+            .get(Uri.parse('https://api.alquran.cloud/v1/search/${Uri.encodeComponent(term)}/all/quran-uthmani'))
+            .timeout(const Duration(seconds: 15));
+        if (r.statusCode != 200) throw Exception('تعذر الاتصال بخدمة البحث القرآني');
+        final j = jsonDecode(utf8.decode(r.bodyBytes));
+        final jd2 = j is Map ? j['data'] : null;
+        final matches = jd2 is Map ? jd2['matches'] : null;
+        if (matches is! List) continue;
+        for (final x in matches) {
+          if (x is! Map) continue;
+          final s = (x['surah']?['number'] as num?)?.toInt() ?? 1;
+          final n = (x['numberInSurah'] as num?)?.toInt() ?? 1;
+          unique['$s|$n'] = SearchHit('القرآن الكريم', '${x['surah']?['name'] ?? ''} — الآية ${arNum(n)}', '${x['text'] ?? ''}',
+              target: SearchTarget.quran(s, n));
+        }
+      }
+    } catch (e) {
+      // المتن المحلي إن كان قد جُلب من قبل.
+      try {
+        final seen = <String>{};
+        await _searchQuranFull(out, seen, _Matcher(query, false));
+        if (out.total > 0) {
+          out.quranWarning = 'تعذر الاتصال بخدمة البحث القرآني؛ النتائج من المتن المحفوظ محليًا.';
+          return out;
+        }
+      } catch (_) {}
+      out.error = e is Exception ? e.toString().replaceFirst('Exception: ', '') : '$e';
+      return out;
+    }
+    out.order.add('القرآن الكريم');
+    out.groups['القرآن الكريم'] = unique.values.toList();
+    out.counts['القرآن الكريم'] = unique.length;
+    if (t != null) {
+      out.topicNames = t.topics;
+      out.topicRawTerms = t.rawTerms;
+      out.topicTokens = t.tokens;
+    }
+    return out;
+  }
+}
+
+class _Always extends _Matcher {
+  _Always() : super('__', false);
+  @override
+  bool hit(String text) => true;
+}

@@ -46,6 +46,20 @@ class LingOnline {
     return f;
   }
 
+  /// Raw body of one verse shard, not kept in the cache (the big per-book position shards are only scanned once
+  /// to count occurrences). Null on any failure.
+  static Future<String?> fetchShardRaw(String id, String shard) async {
+    final c = clientFactory();
+    try {
+      final r = await c.get(Uri.parse('$base/$id/${Uri.encodeComponent(shard)}.json')).timeout(const Duration(seconds: 60));
+      return r.statusCode == 200 ? utf8.decode(r.bodyBytes) : null;
+    } catch (_) {
+      return null;
+    } finally {
+      c.close();
+    }
+  }
+
   /// Returns the pack's data (all / one verse shard) or, for row packs, `{'rows': [...]}` for the given keys.
   /// Null when the pack is unknown, the keys are missing or the network fails.
   static Future<dynamic> read(String id, {List<String>? keys, String? verse}) async {

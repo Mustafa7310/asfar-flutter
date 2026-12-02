@@ -142,6 +142,7 @@ class Bubbles {
         'notebook': notebookOn.value,
         'abd': abdOn.value,
         'accent': AsfarPalette.accent.toARGB32(),
+        'onAccent': AsfarPalette.onAccent.toARGB32(),
       });
     } catch (_) {}
   }

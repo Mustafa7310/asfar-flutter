@@ -65,9 +65,19 @@ const chLangNames = {
   'en': 'الإنجليزية', 'la': 'اللاتينية', 'grc': 'اليونانية', 'syr': 'السريانية', 'cop': 'القبطية', 'xcl': 'الأرمنية القديمة', 'de': 'الألمانية', 'mul': 'متعددة',
 };
 const chSourceNames = {
-  'hcf': 'Historical Christian Faith', 'pl': 'Patrologia Latina', 'ecw': 'Early Christian Writings', 'syriac': 'التراث السرياني', 'takla': 'St-Takla',
-  'coptic': 'المجموعة القبطية',
+  'ccel-batch1': 'آباء ما قبل نيقية · المجموعة الأساسية', 'church-batch2': 'التراث المسيحي بالإنجليزية · مكتبة CCEL', 'church-batch3': 'نصوص الآباء والتراث · مجموعة روجر بيرس',
+  'church-batch4': 'النصوص اللاتينية · مجموعة CSEL', 'church-batch5': 'النصوص اللاتينية · آباء الكنيسة ١', 'church-batch6': 'النصوص اللاتينية · آباء الكنيسة ٢',
+  'church-batch7': 'النصوص اللاتينية · آباء الكنيسة ٣', 'church-batch8': 'النصوص اللاتينية · آباء الكنيسة ٤', 'church-batch9': 'التراث اليوناني والقبطي',
+  'church-batch10': 'التراث السرياني والصلوات', 'church-pta': 'أرشيف النصوص الآبائية · Patristic Text Archive', 'church-batch11': 'نصوص إضافية موثقة من مصادر متعددة',
+  'hcf': 'نصوص الآباء · مستودع HCF', 'st-takla': 'تراث الكنيسة القبطية · الأنبا تكلا', 'takla': 'تراث الكنيسة القبطية · الأنبا تكلا',
+  'pl': 'الآباء اللاتينيون · فهرس النصوص', 'coptic': 'نصوص التراث القبطي', 'syriac': 'نصوص التراث السرياني', 'New Advent': 'نصوص الآباء · فهرس نيو أدفنت',
+  'liturgy:CCEL': 'الصلوات والكتب الطقسية · CCEL', 'liturgy:Archive.org': 'الصلوات والكتب الطقسية · أرشيف الإنترنت', 'ecw': 'الكتابات المسيحية المبكرة',
 };
+/// Reading-group order of the 0.11.0 page (batches first, then the older source keys).
+int chSourceRank(String k) {
+  final i = chSourceNames.keys.toList().indexOf(k);
+  return i < 0 ? 999 : i;
+}
 
 String chSize(int bytes) {
   if (bytes <= 0) return '';

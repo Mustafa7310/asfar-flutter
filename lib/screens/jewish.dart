@@ -8,6 +8,7 @@ import '../data/jewish.g.dart';
 import '../data/jewish_parse.dart';
 import '../data/jewish_repo.dart';
 import '../data/quran_repo.dart' show arabicDigits;
+import 'church.dart' show asfarFocusMode, focusButton, focusScope;
 import 'home.dart' show svgIcon;
 
 const _langNames = {'he': 'العبرية', 'en': 'الإنجليزية', 'ar': 'العربية', 'arc': 'الآرامية', 'de': 'الألمانية', 'fr': 'الفرنسية', 'es': 'الإسبانية', 'ru': 'الروسية', 'yi': 'اليديشية', 'la': 'اللاتينية', 'grc': 'اليونانية'};
@@ -52,6 +53,12 @@ class _JewishScreenState extends State<JewishScreen> {
   void initState() {
     super.initState();
     _restore();
+  }
+
+  @override
+  void dispose() {
+    asfarFocusMode.value = false;
+    super.dispose();
   }
 
   Future<void> _restore() async {
@@ -275,8 +282,8 @@ class _JewishScreenState extends State<JewishScreen> {
     final canNext = l != null && (last == null || sec < last) && segs.isNotEmpty;
     final rtl = v == null ? true : v.direction == 'rtl';
     final hebrew = v != null && (v.lang == 'he' || v.lang == 'arc');
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
-      SizedBox(
+    return focusScope(ValueListenableBuilder<bool>(valueListenable: asfarFocusMode, builder: (ctx, focus, _) => ListView(padding: EdgeInsets.fromLTRB(16, focus ? 56 : 23, 16, 20), children: [
+      if (!focus) SizedBox(
         height: 36,
         child: Row(children: [
           GestureDetector(
@@ -294,12 +301,13 @@ class _JewishScreenState extends State<JewishScreen> {
           Text('التقليد اليهودي', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.6)),
         ]),
       ),
-      const SizedBox(height: 14),
+      if (!focus) const SizedBox(height: 14),
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _pill('−', () => _setFs(fs - 1)),
         Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         _pill('+', () => _setFs(fs + 1)),
         _langToggle(),
+        if (!focus) focusButton(),
       ]),
       const SizedBox(height: 14),
       Container(
@@ -442,7 +450,7 @@ class _JewishScreenState extends State<JewishScreen> {
         const SizedBox(width: 6),
         Expanded(child: _nav(l != null && l.talmud ? 'الصفحة التالية' : 'القسم التالي', canNext ? () => _step(1) : null)),
       ]),
-    ]);
+    ])));
   }
 }
 

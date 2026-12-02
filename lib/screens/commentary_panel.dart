@@ -5,13 +5,41 @@ import '../data/btafsir_html.dart';
 import '../data/btafsir_parse.dart';
 import '../data/btafsir_repo.dart';
 
+/// One Jewish-tradition record that has text for the verse (the page's `jewish:<catalogId>:<lang>`
+/// options: verse-anchored records only). The caller supplies them through [JewishCommentaryLoader]
+/// because the Jewish store lives outside this file.
+class JewishCommentaryEntry {
+  final String id; // "jewish:<catalogId>:<lang>"
+  final String nameAr; // the catalogue's Arabic name (def.nameAr)
+  final String html; // the verse's text, array parts already joined with <br>
+  final String lang; // record language: he, en, ...
+  final String versionTitle, versionSource, license;
+  const JewishCommentaryEntry({required this.id, required this.nameAr, required this.html, this.lang = 'he', this.versionTitle = '', this.versionSource = 'Sefaria', this.license = ''});
+}
+
+/// Returns the Jewish records covering (bookNo 1..66 canon order, chapter, verse); empty when none.
+typedef JewishCommentaryLoader = Future<List<JewishCommentaryEntry>> Function(int bookNo, int chapter, int verse);
+
+const _jewishSchool = 'jewish';
+
 class _Avail {
-  final BTafsirBook def;
+  final BTafsirBook? def; // null for a Jewish record
+  final JewishCommentaryEntry? jewish;
   final List<HItem> items; // HTML-item commentaries: ranges covering the verse
   final String? direct; // HelloAO commentaries: the verse's own entry
   final String chapterIntro, bookIntro;
-  const _Avail(this.def, this.items, this.direct, this.chapterIntro, this.bookIntro);
-  bool get html => isHtmlItem(def.id);
+  const _Avail(BTafsirBook this.def, this.items, this.direct, this.chapterIntro, this.bookIntro) : jewish = null;
+  const _Avail.jewish(JewishCommentaryEntry this.jewish)
+      : def = null,
+        items = const [],
+        direct = null,
+        chapterIntro = '',
+        bookIntro = '';
+  bool get isJewish => jewish != null;
+  bool get html => isJewish || isHtmlItem(def!.id);
+  String get name => isJewish ? jewish!.nameAr : def!.nameAr;
+  String get school => isJewish ? _jewishSchool : def!.school;
+  String get lang => isJewish ? jewish!.lang : def!.lang;
 }
 
 /// The page's commentary-reader modal (openCommentaryPanel): every catalogue commentary is checked
@@ -23,9 +51,11 @@ class CommentaryPanel extends StatefulWidget {
   final int chapter, verse;
   final String refLabel;
   final VoidCallback? onGoDownloads;
-  const CommentaryPanel({super.key, required this.bookNo, required this.chapter, required this.verse, required this.refLabel, this.onGoDownloads});
+  /// Supplies the Jewish-tradition records for the verse (the page lists them with the commentaries).
+  final JewishCommentaryLoader? jewishLoader;
+  const CommentaryPanel({super.key, required this.bookNo, required this.chapter, required this.verse, required this.refLabel, this.onGoDownloads, this.jewishLoader});
 
-  static Future<void> show(BuildContext context, {required int bookNo, required int chapter, required int verse, required String refLabel, VoidCallback? onGoDownloads}) {
+  static Future<void> show(BuildContext context, {required int bookNo, required int chapter, required int verse, required String refLabel, VoidCallback? onGoDownloads, JewishCommentaryLoader? jewishLoader}) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -33,7 +63,7 @@ class CommentaryPanel extends StatefulWidget {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (_) => SizedBox(
         height: MediaQuery.of(context).size.height * .85,
-        child: CommentaryPanel(bookNo: bookNo, chapter: chapter, verse: verse, refLabel: refLabel, onGoDownloads: onGoDownloads),
+        child: CommentaryPanel(bookNo: bookNo, chapter: chapter, verse: verse, refLabel: refLabel, onGoDownloads: onGoDownloads, jewishLoader: jewishLoader),
       ),
     );
   }
@@ -77,7 +107,16 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
         }
       } catch (_) {}
     }));
-    found.sort((a, b) => btafsirBooks.indexOf(a.def).compareTo(btafsirBooks.indexOf(b.def)));
+    found.sort((a, b) => btafsirBooks.indexOf(a.def!).compareTo(btafsirBooks.indexOf(b.def!)));
+    // The page appends verse-anchored Jewish records after the commentaries (the «التقليد اليهودي» group).
+    final jl = widget.jewishLoader;
+    if (jl != null) {
+      try {
+        for (final e in await jl(widget.bookNo, widget.chapter, widget.verse)) {
+          if (e.html.trim().isNotEmpty) found.add(_Avail.jewish(e));
+        }
+      } catch (_) {}
+    }
     if (!mounted) return;
     setState(() {
       available = found;
@@ -88,7 +127,7 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
   Future<void> _pick() async {
     final schools = <String, List<int>>{};
     for (var i = 0; i < available.length; i++) {
-      schools.putIfAbsent(available[i].def.school, () => []).add(i);
+      schools.putIfAbsent(available[i].school, () => []).add(i);
     }
     final v = await showModalBottomSheet<int>(
       context: context,
@@ -101,12 +140,12 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
             for (final e in schools.entries) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
-                child: Text(btafsirSchools[e.key] ?? e.key, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
+                child: Text(e.key == _jewishSchool ? 'التقليد اليهودي' : (btafsirSchools[e.key] ?? e.key), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
               ),
               for (final i in e.value)
                 ListTile(
                   dense: true,
-                  title: Text(available[i].def.nameAr, style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
+                  title: Text(available[i].name, style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
                   trailing: i == selected ? Icon(Icons.check, size: 18, color: AsfarPalette.accent) : null,
                   onTap: () => Navigator.pop(c, i),
                 ),
@@ -157,16 +196,22 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
       );
 
   String _credit(_Avail a) {
-    final src = a.def.source == 'aquifer' ? 'Aquifer' : a.def.source == 'sword' ? 'SWORD' : 'HelloAO';
-    final base = a.def.attribution.isNotEmpty ? a.def.attribution : '${a.def.author.isEmpty ? 'المؤلف غير محدد في بيانات المصدر' : a.def.author} · $src';
-    final lic = a.def.source == 'aquifer' ? ' · CC BY-SA 4.0' : '';
+    if (a.isJewish) {
+      final j = a.jewish!;
+      final base = [j.versionTitle, j.versionSource.isEmpty ? 'Sefaria' : j.versionSource].where((x) => x.isNotEmpty).join(' · ');
+      return j.license.isEmpty ? base : '$base · ${j.license}';
+    }
+    final def = a.def!;
+    final src = def.source == 'aquifer' ? 'Aquifer' : def.source == 'sword' ? 'SWORD' : 'HelloAO';
+    final base = def.attribution.isNotEmpty ? def.attribution : '${def.author.isEmpty ? 'المؤلف غير محدد في بيانات المصدر' : def.author} · $src';
+    final lic = def.source == 'aquifer' ? ' · CC BY-SA 4.0' : '';
     return '$base$lic';
   }
 
   @override
   Widget build(BuildContext context) {
     final a = available.isEmpty ? null : available[selected.clamp(0, available.length - 1)];
-    final ltr = a != null && a.def.lang != 'ar';
+    final ltr = a != null && a.lang != 'ar' && a.lang != 'he';
     return Directionality(
       textDirection: TextDirection.rtl,
       child: SafeArea(
@@ -217,8 +262,8 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
                   child: Row(children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(a.def.nameAr, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-                        Text(btafsirSchools[a.def.school] ?? '', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                        Text(a.name, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                        Text(a.isJewish ? 'التقليد اليهودي' : (btafsirSchools[a.def!.school] ?? ''), style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
                       ]),
                     ),
                     Icon(Icons.keyboard_arrow_down, size: 18, color: AsfarPalette.muted),
@@ -228,16 +273,18 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
               const SizedBox(height: 12),
               Expanded(
                 child: ListView(children: [
-                  if (a.def.note.isNotEmpty)
+                  if (!a.isJewish && a.def!.note.isNotEmpty)
                     Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(8)),
-                      child: Text(a.def.note, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                      child: Text(a.def!.note, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                     ),
                   if (a.chapterIntro.isNotEmpty) _introBox('مقدمة الفصل', a.chapterIntro, a.html, ltr),
                   if (a.bookIntro.isNotEmpty) _introBox('مقدمة السفر', a.bookIntro, a.html, ltr),
-                  if (a.html)
+                  if (a.isJewish)
+                    ..._html(a.jewish!.html, ltr)
+                  else if (a.html)
                     for (var i = 0; i < a.items.length; i++) ...[
                       if (i > 0) Divider(height: 26, color: AsfarPalette.border),
                       if (a.items[i].title.isNotEmpty)

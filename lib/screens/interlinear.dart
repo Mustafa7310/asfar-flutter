@@ -17,8 +17,9 @@ class InterlinearScreen extends StatefulWidget {
 }
 
 class _InterlinearScreenState extends State<InterlinearScreen> {
-  late String code = widget.code;
-  late int chapter = widget.chapter;
+  // Opened without a valid reference: always Genesis 1 (web showOverlay default), never a leftover position.
+  late String code = bookCodes.contains(widget.code) ? widget.code : 'Gen';
+  late int chapter = (bookCodes.contains(widget.code) && widget.chapter >= 1 && widget.chapter <= bookChapters[bookCodes.indexOf(widget.code)]) ? widget.chapter : 1;
   Map<int, List<OrigWord>>? verses;
   bool? ready;
 
@@ -198,13 +199,16 @@ class _WordSheet extends StatefulWidget {
 class _WordSheetState extends State<_WordSheet> {
   LexEntry? lex;
   List<String>? occ;
+  double? occProgress;
+  bool occOnline = false;
 
   @override
   void initState() {
     super.initState();
     final w = widget.w;
     OriginalLang.lookup(w.strongId).then((l) { if (mounted) setState(() => lex = l); });
-    OriginalLang.occurrences(w.strongId).then((o) { if (mounted) setState(() => occ = o); });
+    OriginalLang.ready().then((r) { if (mounted) setState(() => occOnline = !r); });
+    OriginalLang.occurrences(w.strongId, onProgress: (f) { if (mounted) setState(() => occProgress = f); }).then((o) { if (mounted) setState(() => occ = o); });
   }
 
   Widget _row(String k, String v) => v.trim().isEmpty
@@ -240,7 +244,7 @@ class _WordSheetState extends State<_WordSheet> {
           if (bridge != null) _row('مقابل عربي', '${bridge[1]} · ${bridge[2]}\n${bridge[3]}'),
           if (w.nt) _row('الطبعات', w.editions),
           if (w.nt) _row('قراءات مختلفة', w.variants),
-          _row('الورود', occ == null ? 'جارٍ العد...' : '${arabicDigits(occ!.length)} آية فيها هذا الجذر (${w.base}) في الحزمة المنزّلة'),
+          _row('الورود', occ == null ? (occProgress == null ? 'جارٍ العد...' : 'جارٍ العد... ${arabicDigits((occProgress! * 100).round())}٪') : '${arabicDigits(occ!.length)} آية فيها هذا الجذر (${w.base}) ${occOnline ? 'عبر القراءة من الإنترنت' : 'في الحزمة المنزّلة'}'),
           if (occ != null)
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final k in occ!.take(300))

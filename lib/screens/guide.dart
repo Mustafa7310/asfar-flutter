@@ -157,6 +157,25 @@ class _GuideScreenState extends State<GuideScreen> {
   Widget build(BuildContext context) {
     final key = open;
     if (key == null) return _home();
+    if (key == 'sources') {
+      return ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 28), children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: GestureDetector(
+            onTap: () => setState(() => open = null),
+            child: Container(
+              height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Text('رجوع', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text('التراخيص والمصادر', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        const SizedBox(height: 10),
+        ...sourceCards(),
+      ]);
+    }
     final blocks = guidePanels[key] ?? const <GuideBlock>[];
     return ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 28), children: [
       Align(
@@ -181,12 +200,8 @@ class _GuideScreenState extends State<GuideScreen> {
 }
 
 /// التراخيص والمصادر: the page's SRC cards.
-class SourcesScreen extends StatelessWidget {
-  const SourcesScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 28), children: [
+/// Cards of the page's SRC list; shown inside the guide section «التراخيص والمصادر».
+List<Widget> sourceCards() => [
       for (final r in sourceRows)
         Container(
           margin: const EdgeInsets.only(bottom: 10),
@@ -203,6 +218,12 @@ class SourcesScreen extends StatelessWidget {
               Text(r[1], style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
           ]),
         ),
-    ]);
-  }
+    ];
+
+/// Kept for the old route; the drawer no longer lists it (the content lives in the guide).
+class SourcesScreen extends StatelessWidget {
+  const SourcesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 28), children: sourceCards());
 }

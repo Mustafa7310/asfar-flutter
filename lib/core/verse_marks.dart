@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/note_topics.dart';
 import 'account_sync.dart';
 import 'personal.dart';
 import 'theme.dart';
@@ -83,155 +84,621 @@ class VerseMarks {
     AccountSync.poke();
   }
 
-  /// The page's verse-actions popover (verse-action-popover): a header with the verse
-  /// number, the reference «Book ch : v · Version» and a ✕; a «تمييز:» row with four
-  /// color buttons + «إزالة»; the note editor with حفظ الملاحظة / حذف الملاحظة; and the
-  /// p92 icon row. [onCommentary] wires «فتح تفسير الموضع الحالي» (Bible only).
-  static Future<void> showActions(BuildContext context, String key, String refLabel, {String? bookName, int? chapter, int? verse, String? versionName, VoidCallback? onChanged, VoidCallback? onCommentary, VoidCallback? onInterlinear}) async {
+  // ---- notes meta (asfar_notes_meta_v45): { drafts, history, topics, groups } -- other fields preserved ----
+
+  static Future<Map<String, dynamic>> _meta() async {
+    final raw = (await SharedPreferences.getInstance()).getString(NoteTopics.metaKey);
+    Map<String, dynamic> m = {};
+    if (raw != null) {
+      try {
+        final d = jsonDecode(raw);
+        if (d is Map) m = Map<String, dynamic>.from(d);
+      } catch (_) {}
+    }
+    for (final k in ['drafts', 'history', 'topics', 'groups']) {
+      if (m[k] is! Map) m[k] = <String, dynamic>{};
+    }
+    return m;
+  }
+
+  static Future<void> _putMeta(Map<String, dynamic> m) async => (await SharedPreferences.getInstance()).setString(NoteTopics.metaKey, jsonEncode(m));
+
+  /// The page's remember(): the previous text goes to history (last 8, no consecutive duplicates).
+  static void _remember(Map<String, dynamic> meta, String k, String old) {
+    final h = Map<String, dynamic>.from(meta['history'] as Map);
+    final list = [...((h[k] as List?) ?? const [])];
+    if (list.isEmpty || (list.last as Map)['text'] != old) list.add({'text': old, 'at': DateTime.now().millisecondsSinceEpoch});
+    h[k] = list.length > 8 ? list.sublist(list.length - 8) : list;
+    meta['history'] = h;
+  }
+
+  /// The page's commit(): saves the text for the note and every position linked to it
+  /// (meta.groups), records history, copies the tags to the linked positions, drops the draft.
+  /// Empty text deletes the note.
+  static Future<void> saveNote(String key, String text) async {
+    final meta = await _meta();
+    final cur = await notes();
+    final groups = meta['groups'] as Map;
+    final linked = <String>{key, ...((groups[key] as List?)?.map((e) => '$e') ?? const <String>[])};
+    final tags = await NoteTopics.tags(key);
+    for (final ref in linked) {
+      _remember(meta, ref, cur[ref] ?? '');
+      await setNote(ref, text);
+      if (ref != key) await NoteTopics.setTags(ref, text.trim().isEmpty ? [] : tags);
+    }
+    (meta['drafts'] as Map).remove(key);
+    final fresh = await _meta(); // setTags may have written topics: merge, keep ours for history/drafts
+    meta['topics'] = fresh['topics'];
+    await _putMeta(meta);
+    if (text.trim().isEmpty) await NoteTopics.removeNote(key);
+  }
+
+  static Future<void> _saveDraft(String key, String text) async {
+    final meta = await _meta();
+    (meta['drafts'] as Map)[key] = {'text': text, 'at': DateTime.now().millisecondsSinceEpoch};
+    await _putMeta(meta);
+  }
+
+  static Future<void> _dropDraft(String key) async {
+    final meta = await _meta();
+    (meta['drafts'] as Map).remove(key);
+    await _putMeta(meta);
+  }
+
+  /// The page's template menu (notes46-templates).
+  static const noteTemplates = <List<String>>[
+    ['اقتباس', '> نص الشاهد\n'],
+    ['قائمة', '\n• فكرة\n• فكرة\n'],
+    ['تمييز', '==مصطلح=='],
+    ['فاصل', '\n────────\n'],
+    ['مقارنة ترجمات', '\nالترجمة الأولى:\nالترجمة الثانية:\nأوجه الاتفاق:\nأوجه الاختلاف:\n'],
+    ['ملحوظة لغوية', '\nالمصطلح:\nالجذر/المعنى:\nالشاهد المعجمي:\nالنتيجة:\n'],
+    ['شاهد وإشكال ورد', '\nنص الشاهد:\nالملاحظة/الإشكال:\nالرد/الاعتراض:\nالمرجع المقابل:\n'],
+    ['ملخص فكرة', '\nالفكرة:\nالأدلة:\nالخلاصة:\n'],
+  ];
+
+  /// The page's verse-actions popover (#verse-action-popover): a floating card dragged by its
+  /// title bar. Header «العدد N» + reference + ✕; «تمييز:» with the four colors (+ إزالة);
+  /// «التصنيف ▾» (searchable multi-select of fixed + custom topics, with «إضافة تصنيف جديد»)
+  /// and ✎ to edit an existing note; the icon row (تفسير، اللغة الأصلية، الشواهد النصية،
+  /// مراجع مرتبطة، تفسير القرآن، ＋ مجموعة توازٍ، قالب جاهز، سجل التعديلات، ربط مواضع، نسخ);
+  /// a ~170px note field; full-width «حفظ الملاحظة» and «حذف الملاحظة».
+  /// Each icon-row button appears only when its callback is passed (the screen owns navigation).
+  static Future<void> showActions(
+    BuildContext context,
+    String key,
+    String refLabel, {
+    String? bookName,
+    int? chapter,
+    int? verse,
+    String? versionName,
+    VoidCallback? onChanged,
+    VoidCallback? onCommentary,
+    VoidCallback? onInterlinear,
+    VoidCallback? onWitnesses,
+    VoidCallback? onRelatedRefs,
+    VoidCallback? onQuranTafsir,
+    VoidCallback? onParallelSet,
+  }) async {
     final hi = await highlights();
     final notesMap = await notes();
-    final note = TextEditingController(text: notesMap[key] ?? '');
+    final meta = await _meta();
+    final draft = (meta['drafts'] as Map)[key];
+    final saved = notesMap[key] ?? '';
+    final draftText = draft is Map && draft['text'] is String && draft['text'] != saved ? draft['text'] as String : null;
     if (!context.mounted) return;
     final verseNo = verse != null ? '$verse' : key.split('|').last;
-    await showModalBottomSheet(
+    await showGeneralDialog(
       context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (c) {
-        var highlight = hi[key];
-        void copied() {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ'), duration: Duration(milliseconds: 1200)));
-        }
-
-        Widget iconBtn(String label, IconData icon, VoidCallback f) => GestureDetector(
-              onTap: f,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, size: 15, color: AsfarPalette.text),
-                  const SizedBox(width: 5),
-                  Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                ]),
-              ),
-            );
-        return StatefulBuilder(builder: (c, setS) {
-          return Padding(
-            padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
-            child: SafeArea(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('العدد ${arabicNum(verseNo)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-                          Text(refLabel + (versionName != null ? ' · $versionName' : ''), style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                        ]),
-                      ),
-                      GestureDetector(
-                        onTap: () => Navigator.pop(c),
-                        child: Container(
-                          width: 32, height: 32, alignment: Alignment.center,
-                          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-                          child: Text('✕', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 10),
-                    Row(children: [
-                      Text('تمييز:', style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
-                      const SizedBox(width: 8),
-                      for (final name in colorOrder)
-                        GestureDetector(
-                          onTap: () async {
-                            await setHighlight(key, highlight == name ? 'none' : name);
-                            setS(() => highlight = highlight == name ? null : name);
-                            onChanged?.call();
-                          },
-                          child: Container(
-                            width: 32, height: 32, margin: const EdgeInsetsDirectional.only(end: 7),
-                            decoration: BoxDecoration(
-                              color: colors[name],
-                              borderRadius: BorderRadius.circular(9),
-                              border: Border.all(color: highlight == name ? AsfarPalette.accent : AsfarPalette.border, width: highlight == name ? 2.5 : 1),
-                            ),
-                          ),
-                        ),
-                      GestureDetector(
-                        onTap: () async {
-                          await setHighlight(key, 'none');
-                          setS(() => highlight = null);
-                          onChanged?.call();
-                        },
-                        child: Container(
-                          height: 32, padding: const EdgeInsets.symmetric(horizontal: 9), alignment: Alignment.center,
-                          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(9)),
-                          child: Text('إزالة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: note,
-                      maxLines: 5,
-                      style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7),
-                      decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع...'),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () async {
-                            await setNote(key, note.text);
-                            onChanged?.call();
-                            if (c.mounted) Navigator.pop(c);
-                          },
-                          child: Container(
-                            height: 40, alignment: Alignment.center,
-                            decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-                            child: const Text('حفظ الملاحظة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      GestureDetector(
-                        onTap: () async {
-                          await setNote(key, null);
-                          onChanged?.call();
-                          if (c.mounted) Navigator.pop(c);
-                        },
-                        child: Container(
-                          height: 40, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
-                          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-                          child: Text('حذف الملاحظة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: 10),
-                    Wrap(spacing: 6, runSpacing: 6, children: [
-                      if (onCommentary != null) iconBtn('فتح تفسير الموضع الحالي', Icons.menu_book_outlined, () { Navigator.pop(c); onCommentary(); }),
-                      iconBtn('نسخ', Icons.copy_outlined, () {
-                        Clipboard.setData(ClipboardData(text: '$refLabel\n${note.text}'.trim()));
-                        copied();
-                      }),
-                      if (onInterlinear != null) iconBtn('اللغة الأصلية', Icons.translate, () { Navigator.pop(c); onInterlinear(); }),
-                      iconBtn('إغلاق', Icons.close, () => Navigator.pop(c)),
-                    ]),
-                  ]),
-                ),
-              ),
-            ),
-          );
-        });
-      },
+      barrierDismissible: true,
+      barrierLabel: 'إغلاق',
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 120),
+      pageBuilder: (c, _, __) => _VerseActionCard(
+        noteKey: key,
+        refLabel: refLabel + (versionName != null ? ' · $versionName' : ''),
+        verseNo: verseNo,
+        highlight: hi[key],
+        savedNote: saved,
+        draftText: draftText,
+        onChanged: onChanged,
+        onCommentary: onCommentary,
+        onInterlinear: onInterlinear,
+        onWitnesses: onWitnesses,
+        onRelatedRefs: onRelatedRefs,
+        onQuranTafsir: onQuranTafsir,
+        onParallelSet: onParallelSet,
+      ),
     );
   }
 
   static String arabicNum(String n) {
     const ar = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
     return n.split('').map((c) => int.tryParse(c) != null ? ar[int.parse(c)] : c).join();
+  }
+}
+
+class _VerseActionCard extends StatefulWidget {
+  final String noteKey, refLabel, verseNo, savedNote;
+  final String? highlight, draftText;
+  final VoidCallback? onChanged, onCommentary, onInterlinear, onWitnesses, onRelatedRefs, onQuranTafsir, onParallelSet;
+  const _VerseActionCard({
+    required this.noteKey,
+    required this.refLabel,
+    required this.verseNo,
+    required this.savedNote,
+    this.highlight,
+    this.draftText,
+    this.onChanged,
+    this.onCommentary,
+    this.onInterlinear,
+    this.onWitnesses,
+    this.onRelatedRefs,
+    this.onQuranTafsir,
+    this.onParallelSet,
+  });
+
+  @override
+  State<_VerseActionCard> createState() => _VerseActionCardState();
+}
+
+class _VerseActionCardState extends State<_VerseActionCard> {
+  late final TextEditingController note = TextEditingController(text: widget.draftText ?? widget.savedNote);
+  Offset? pos; // top-left of the card, set on first layout, moved by dragging the title bar
+  bool editing = false; // false: the saved note is shown as text with ✎
+  bool dirty = false;
+  bool closing = false;
+  String? status;
+  List<String> tags = [];
+  List<String> allTopics = [];
+
+  @override
+  void initState() {
+    super.initState();
+    editing = widget.savedNote.isEmpty || widget.draftText != null;
+    dirty = widget.draftText != null;
+    if (dirty) status = 'استُعيدت المسودة المحفوظة';
+    note.addListener(() {
+      if (!dirty && note.text != widget.savedNote) dirty = true;
+    });
+    _loadTags();
+  }
+
+  Future<void> _loadTags() async {
+    final t = await NoteTopics.tags(widget.noteKey);
+    final a = await NoteTopics.all();
+    if (mounted) setState(() {
+      tags = t;
+      allTopics = a;
+    });
+  }
+
+  /// Leaves a draft behind when the text was changed and not saved (the page's draft()).
+  Future<void> _close() async {
+    if (closing) return;
+    closing = true;
+    if (dirty && note.text != widget.savedNote) await VerseMarks._saveDraft(widget.noteKey, note.text);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  void _closeThen(VoidCallback? f) {
+    Navigator.of(context).pop();
+    f?.call();
+  }
+
+  Future<void> _color(String name) async {
+    final off = widget.highlight == name;
+    await VerseMarks.setHighlight(widget.noteKey, off ? 'none' : name);
+    widget.onChanged?.call();
+    if (mounted) Navigator.of(context).pop(); // the page closes the popover after a color
+  }
+
+  Future<void> _save() async {
+    await VerseMarks.saveNote(widget.noteKey, note.text);
+    widget.onChanged?.call();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _delete() async {
+    final ok = await _confirm('حذف الملاحظة؟ آخر نسخة ستظل في سجل التعديلات.');
+    if (ok != true) return;
+    note.text = '';
+    await _save();
+  }
+
+  Future<bool?> _confirm(String body) => showDialog<bool>(
+        context: context,
+        builder: (c) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            backgroundColor: AsfarPalette.card,
+            title: Text('تأكيد', style: TextStyle(color: AsfarPalette.text, fontWeight: FontWeight.w800, fontSize: 16)),
+            content: Text(body, style: TextStyle(color: AsfarPalette.text, height: 1.6)),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: TextStyle(color: AsfarPalette.muted))),
+              TextButton(onPressed: () => Navigator.pop(c, true), child: Text('متابعة', style: TextStyle(color: AsfarPalette.accent))),
+            ],
+          ),
+        ),
+      );
+
+  void _insert(String text) {
+    final v = note.value;
+    final s = v.selection.isValid ? v.selection.start : v.text.length;
+    final e = v.selection.isValid ? v.selection.end : v.text.length;
+    note.value = TextEditingValue(text: v.text.replaceRange(s, e, text), selection: TextSelection.collapsed(offset: s + text.length));
+    setState(() {
+      editing = true;
+      dirty = true;
+    });
+  }
+
+  Future<void> _topics() async {
+    final search = TextEditingController();
+    final add = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black26,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(builder: (c, setD) {
+          final shown = ([...allTopics]..sort((a, b) => a.compareTo(b))).where((t) => t.contains(search.text)).toList();
+          return Dialog(
+            backgroundColor: AsfarPalette.card,
+            insetPadding: const EdgeInsets.all(20),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320, maxHeight: 460),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  TextField(controller: search, onChanged: (_) => setD(() {}), style: TextStyle(color: AsfarPalette.text, fontSize: 13), decoration: const InputDecoration(hintText: 'بحث في التصنيفات', isDense: true)),
+                  const SizedBox(height: 6),
+                  Flexible(
+                    child: ListView(shrinkWrap: true, children: [
+                      for (final t in shown)
+                        InkWell(
+                          onTap: () async {
+                            await NoteTopics.toggle(widget.noteKey, t);
+                            final nt = await NoteTopics.tags(widget.noteKey);
+                            setD(() => tags = nt);
+                            if (mounted) setState(() => tags = nt);
+                            AccountSync.poke();
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                            margin: const EdgeInsets.only(bottom: 3),
+                            decoration: BoxDecoration(color: tags.contains(t) ? AsfarPalette.accent.withOpacity(.16) : AsfarPalette.inset, borderRadius: BorderRadius.circular(9)),
+                            child: Text((tags.contains(t) ? '✓ ' : '') + t, style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
+                          ),
+                        ),
+                    ]),
+                  ),
+                  Divider(color: AsfarPalette.border),
+                  Row(children: [
+                    Expanded(child: TextField(controller: add, style: TextStyle(color: AsfarPalette.text, fontSize: 12), decoration: const InputDecoration(hintText: 'إضافة تصنيف جديد...', isDense: true))),
+                    const SizedBox(width: 6),
+                    _btn('إضافة', () async {
+                      final n = add.text.trim();
+                      if (n.isEmpty) return;
+                      await NoteTopics.addCustomTopic(n);
+                      final a = await NoteTopics.all();
+                      add.clear();
+                      setD(() => allTopics = a);
+                      if (mounted) setState(() => allTopics = a);
+                    }),
+                  ]),
+                  const SizedBox(height: 6),
+                  _btn('إغلاق', () => Navigator.pop(c)),
+                ]),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+    search.dispose();
+    add.dispose();
+  }
+
+  Future<void> _templates() async {
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: ListView(shrinkWrap: true, children: [
+            for (final t in VerseMarks.noteTemplates) ListTile(dense: true, title: Text(t[0], style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, t[1])),
+          ]),
+        ),
+      ),
+    );
+    if (v != null) _insert(v);
+  }
+
+  Future<void> _history() async {
+    final meta = await VerseMarks._meta();
+    final list = ([...(((meta['history'] as Map)[widget.noteKey] as List?) ?? const [])]).reversed.toList();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('آخر 8 تعديلات', style: TextStyle(color: AsfarPalette.text, fontSize: 16, fontWeight: FontWeight.w800)),
+          content: SizedBox(
+            width: 320,
+            child: list.isEmpty
+                ? Text('لا توجد تعديلات سابقة', style: TextStyle(color: AsfarPalette.muted))
+                : ListView(shrinkWrap: true, children: [
+                    for (final Map it in list.cast<Map>())
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(DateTime.fromMillisecondsSinceEpoch((it['at'] as num).toInt()).toString().substring(0, 16), style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                          const SizedBox(height: 4),
+                          Text((it['text'] as String?)?.isNotEmpty == true ? it['text'] as String : 'ملاحظة فارغة', style: TextStyle(fontSize: 13, color: AsfarPalette.text, height: 1.6)),
+                          const SizedBox(height: 6),
+                          _btn('استعادة', () {
+                            note.text = (it['text'] as String?) ?? '';
+                            setState(() {
+                              editing = true;
+                              dirty = true;
+                            });
+                            Navigator.pop(c);
+                          }),
+                        ]),
+                      ),
+                  ]),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.accent)))],
+        ),
+      ),
+    );
+  }
+
+  /// «ربط مواضع»: one note key per line (version|book|chapter|verse); later edits save to all linked positions.
+  Future<void> _link() async {
+    final meta = await VerseMarks._meta();
+    final cur = ((meta['groups'] as Map)[widget.noteKey] as List?)?.map((e) => '$e').toList() ?? [widget.noteKey];
+    final ctl = TextEditingController(text: cur.join('\n'));
+    String? err;
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(builder: (c, setD) {
+          return AlertDialog(
+            backgroundColor: AsfarPalette.card,
+            title: Text('ربط نفس النوتة بمواضع أخرى', style: TextStyle(color: AsfarPalette.text, fontSize: 15, fontWeight: FontWeight.w800)),
+            content: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(err ?? 'مفتاح كل موضع في سطر، بنفس الصيغة أدناه. التعديلات التالية تُحفظ لكل المواضع المرتبطة.', style: TextStyle(fontSize: 12, color: err != null ? Colors.redAccent : AsfarPalette.muted, height: 1.6)),
+                const SizedBox(height: 8),
+                TextField(controller: ctl, maxLines: 6, style: TextStyle(color: AsfarPalette.text, fontSize: 12.5)),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.muted))),
+              TextButton(
+                onPressed: () async {
+                  final refs = <String>{widget.noteKey, ...ctl.text.split('\n').map((x) => x.trim()).where((x) => x.isNotEmpty)}.toList();
+                  final bad = refs.any((x) {
+                    final p = x.split('|');
+                    if (p.length < 4) return true;
+                    if (p[0] == 'quran') {
+                      final b = int.tryParse(p[1]), n = int.tryParse(p[3]);
+                      return b == null || b < 1 || b > 114 || n == null || n < 1;
+                    }
+                    return false;
+                  });
+                  if (bad) return setD(() => err = 'مرجع غير صالح. استخدم مفتاحًا كاملًا.');
+                  final notesNow = await VerseMarks.notes();
+                  if (refs.any((x) => x != widget.noteKey && (notesNow[x] ?? '').isNotEmpty && notesNow[x] != note.text.trim())) {
+                    return setD(() => err = 'هناك نوتة مختلفة في موضع مختار. لن نستبدلها. اختر موضعًا فارغًا أو نسخة مطابقة.');
+                  }
+                  final m = await VerseMarks._meta();
+                  final g = Map<String, dynamic>.from(m['groups'] as Map);
+                  for (final r in refs) {
+                    g[r] = refs;
+                  }
+                  m['groups'] = g;
+                  await VerseMarks._putMeta(m);
+                  if (c.mounted) Navigator.pop(c);
+                  await _save();
+                },
+                child: Text('حفظ الروابط', style: TextStyle(color: AsfarPalette.accent)),
+              ),
+            ],
+          );
+        }),
+      ),
+    );
+    ctl.dispose();
+  }
+
+  Widget _btn(String label, VoidCallback f, {IconData? icon}) => GestureDetector(
+        onTap: f,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 32),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) ...[Icon(icon, size: 15, color: AsfarPalette.text), const SizedBox(width: 5)],
+            Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+          ]),
+        ),
+      );
+
+  @override
+  void dispose() {
+    note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final w = (mq.size.width - 16).clamp(240.0, 360.0);
+    final maxH = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 16;
+    pos ??= Offset((mq.size.width - w) / 2, mq.padding.top + 56);
+    final p = Offset(pos!.dx.clamp(4.0, (mq.size.width - w - 4).clamp(4.0, 9999.0)), pos!.dy.clamp(4.0, (mq.size.height - 120).clamp(4.0, 9999.0)));
+    final highlight = widget.highlight;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Stack(children: [
+        Positioned(
+          left: p.dx,
+          top: p.dy,
+          width: w,
+          child: Material(
+            color: AsfarPalette.card,
+            elevation: 14,
+            borderRadius: BorderRadius.circular(18),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: (maxH - p.dy + mq.padding.top).clamp(220.0, maxH)),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // title bar: drag handle
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onPanUpdate: (d) => setState(() => pos = p + d.delta),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('العدد ${VerseMarks.arabicNum(widget.verseNo)}', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                          Text(widget.refLabel, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                        ]),
+                      ),
+                      GestureDetector(
+                        onTap: _close,
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+                          child: Text('✕', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                        ),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: 8),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(children: [
+                            Text('تمييز:', style: TextStyle(fontSize: 10, color: AsfarPalette.muted)),
+                            const SizedBox(width: 6),
+                            for (final name in VerseMarks.colorOrder)
+                              GestureDetector(
+                                onTap: () => _color(name),
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  margin: const EdgeInsetsDirectional.only(end: 4),
+                                  decoration: BoxDecoration(
+                                    color: VerseMarks.colors[name],
+                                    borderRadius: BorderRadius.circular(9),
+                                    border: highlight == name ? Border.all(color: AsfarPalette.text, width: 2) : null,
+                                  ),
+                                ),
+                              ),
+                            GestureDetector(
+                              onTap: () => _color('none'),
+                              child: Container(
+                                height: 32,
+                                constraints: const BoxConstraints(minWidth: 44),
+                                padding: const EdgeInsets.symmetric(horizontal: 7),
+                                alignment: Alignment.center,
+                                margin: const EdgeInsetsDirectional.only(end: 4),
+                                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(9)),
+                                child: Text('إزالة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                              ),
+                            ),
+                            _btn(tags.isEmpty ? 'التصنيف ▾' : 'التصنيف (${tags.length}) ▾', _topics),
+                            if (widget.savedNote.isNotEmpty && !editing) ...[
+                              const SizedBox(width: 4),
+                              GestureDetector(
+                                onTap: () => setState(() => editing = true),
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+                                  child: Text('✎', style: TextStyle(fontSize: 15, color: AsfarPalette.text)),
+                                ),
+                              ),
+                            ],
+                          ]),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(spacing: 6, runSpacing: 6, children: [
+                          if (widget.onCommentary != null) _btn('تفسير', () => _closeThen(widget.onCommentary), icon: Icons.menu_book_outlined),
+                          if (widget.onQuranTafsir != null) _btn('تفسير القرآن', () => _closeThen(widget.onQuranTafsir), icon: Icons.nightlight_outlined),
+                          if (widget.onRelatedRefs != null) _btn('مراجع مرتبطة', () => _closeThen(widget.onRelatedRefs), icon: Icons.link),
+                          if (widget.onInterlinear != null) _btn('اللغة الأصلية', () => _closeThen(widget.onInterlinear), icon: Icons.translate),
+                          if (widget.onWitnesses != null) _btn('الشواهد النصية', () => _closeThen(widget.onWitnesses), icon: Icons.layers_outlined),
+                          if (widget.onParallelSet != null) _btn('＋ مجموعة توازٍ', () => _closeThen(widget.onParallelSet), icon: Icons.add),
+                          _btn('قالب جاهز ▾', _templates, icon: Icons.view_agenda_outlined),
+                          _btn('سجل التعديلات', _history, icon: Icons.history),
+                          _btn('ربط مواضع', _link, icon: Icons.link_outlined),
+                          _btn('نسخ', () {
+                            Clipboard.setData(ClipboardData(text: '${widget.refLabel}\n${note.text}'.trim()));
+                            setState(() => status = 'تم النسخ');
+                          }, icon: Icons.copy_outlined),
+                        ]),
+                        const SizedBox(height: 8),
+                        if (editing)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 170),
+                            child: TextField(
+                              controller: note,
+                              minLines: 7,
+                              maxLines: null,
+                              style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7),
+                              decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع...'),
+                            ),
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+                            child: SelectableText(widget.savedNote, style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7)),
+                          ),
+                        if (status != null)
+                          Padding(padding: const EdgeInsets.only(top: 4), child: Text(status!, style: TextStyle(fontSize: 11, color: AsfarPalette.muted))),
+                        const SizedBox(height: 8),
+                        GestureDetector(
+                          onTap: _save,
+                          child: Container(
+                            height: 42,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
+                            child: const Text('حفظ الملاحظة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                          ),
+                        ),
+                        if (widget.savedNote.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Align(alignment: AlignmentDirectional.centerStart, child: _btn('حذف الملاحظة', _delete, icon: Icons.delete_outline)),
+                        ],
+                      ]),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
   }
 }

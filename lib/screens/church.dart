@@ -11,6 +11,43 @@ import 'home.dart' show svgIcon;
 
 const _kPurple = Color(0xFFA855F7);
 
+/// Focus mode (وضع التركيز) shared by the Jewish and church readers. The app shell can listen to this to hide its
+/// own header, drawer and bubbles, like body.asfar39-focus on the page.
+final ValueNotifier<bool> asfarFocusMode = ValueNotifier(false);
+
+Widget focusButton() => GestureDetector(
+      onTap: () => asfarFocusMode.value = true,
+      child: Tooltip(
+        message: 'وضع التركيز',
+        child: Container(
+          width: 36, height: 36,
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+          child: Icon(Icons.center_focus_strong_outlined, size: 20, color: AsfarPalette.text),
+        ),
+      ),
+    );
+
+/// Wraps a reader so the floating «إنهاء وضع التركيز» button shows while focus mode is on.
+Widget focusScope(Widget child) => ValueListenableBuilder<bool>(
+      valueListenable: asfarFocusMode,
+      builder: (_, on, c) => Stack(children: [
+        Positioned.fill(child: c!),
+        if (on)
+          PositionedDirectional(
+            top: 12, end: 12,
+            child: GestureDetector(
+              onTap: () => asfarFocusMode.value = false,
+              child: Container(
+                height: 34, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+                decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.border)),
+                child: Text('إنهاء وضع التركيز', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              ),
+            ),
+          ),
+      ]),
+      child: child,
+    );
+
 Widget _search(String hint, ValueChanged<String> onChanged) => Container(
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -139,6 +176,12 @@ class _ChurchScreenState extends State<ChurchScreen> {
     _init();
   }
 
+  @override
+  void dispose() {
+    asfarFocusMode.value = false;
+    super.dispose();
+  }
+
   Future<void> _init() async {
     try {
       final c = await ChCatalog.load();
@@ -197,8 +240,16 @@ class _ChurchScreenState extends State<ChurchScreen> {
     }
     if (open != null) {
       final src = open!.source;
-      final sources = <String>[for (final e in savedItems) e.source].toSet().toList();
-      final works = [for (final e in savedItems) if (e.source == src) e];
+      final sources = <String>{for (final e in savedItems) e.source}.toList()..sort((a, b) => chSourceRank(a).compareTo(chSourceRank(b)));
+      // One entry per work (card) in this group; the open edition stands for its own card.
+      final seen = <String>{};
+      final works = <ChEdition>[
+        for (final e in savedItems)
+          if (e.source == src && seen.add(e.card)) (e.card == open!.card ? open! : e),
+      ];
+      final editions = [for (final e in savedItems) if (e.card == open!.card && e.lang == open!.lang) e];
+      final langs = <String>[for (final e in savedItems) if (e.card == open!.card) e.lang].toSet().toList();
+      String edLabel(ChEdition e) => '${chSourceNames[e.source] ?? e.source} · ${chLangNames[e.lang] ?? e.lang}';
       final top = <Widget>[
         SizedBox(
           height: 32,
@@ -210,9 +261,19 @@ class _ChurchScreenState extends State<ChurchScreen> {
           ]),
         ),
         const SizedBox(height: 10),
-        _dd(open!.title, () => _pickWork(works)),
+        _dd(saved.contains(open!.id) ? open!.title : '${open!.title} · عبر الإنترنت', () => _pickWork(works)),
+        const SizedBox(height: 10),
+        _dd(edLabel(open!), () async {
+          final v = await _sheet<String>(context, [for (final e in editions) (edLabel(e), e.id)], open!.id);
+          if (v != null) _select(editions.firstWhere((e) => e.id == v));
+        }),
       ];
-      return ChurchReader(key: ValueKey(open!.id), edition: open!, hooks: widget.hooks, header: _header(), pickerTop: top);
+      final langChips = <Widget>[
+        // The page hides the English button (CSS rule on #church-read-languages).
+        for (final l in langs.where((l) => l != 'en'))
+          _chip(chLangNames[l] ?? l, on: l == open!.lang, tap: () => _select(savedItems.firstWhere((e) => e.card == open!.card && e.lang == l))),
+      ];
+      return ChurchReader(key: ValueKey(open!.id), edition: open!, hooks: widget.hooks, header: _header(), pickerTop: top, langChips: langChips);
     }
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       _header(),
@@ -230,8 +291,9 @@ class ChurchReader extends StatefulWidget {
   final ChEdition edition;
   final Widget header;
   final List<Widget> pickerTop;
+  final List<Widget> langChips;
   final ChurchHooks? hooks;
-  const ChurchReader({super.key, required this.edition, required this.header, this.pickerTop = const [], this.hooks});
+  const ChurchReader({super.key, required this.edition, required this.header, this.pickerTop = const [], this.langChips = const [], this.hooks});
   @override
   State<ChurchReader> createState() => _ChurchReaderState();
 }
@@ -348,21 +410,23 @@ class _ChurchReaderState extends State<ChurchReader> {
     final e = widget.edition;
     final dir = e.rtl ? TextDirection.rtl : TextDirection.ltr;
     final part = parts.isEmpty ? null : parts[idx];
-    return ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
-      widget.header,
-      const SizedBox(height: 14),
+    return focusScope(ValueListenableBuilder<bool>(valueListenable: asfarFocusMode, builder: (ctx, focus, _) => ListView(controller: scroll, padding: EdgeInsets.fromLTRB(16, focus ? 56 : 23, 16, 20), children: [
+      if (!focus) widget.header,
+      if (!focus) const SizedBox(height: 14),
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _pill('تمييز', on: showMarks, tap: () => setState(() => showMarks = !showMarks)),
         _pill('−', w: 52, tap: () => _size(-1)),
         Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         _pill('+', w: 52, tap: () => _size(1)),
+        ...widget.langChips,
+        if (!focus) focusButton(),
       ]),
       const SizedBox(height: 14),
       Container(
         padding: const EdgeInsets.all(14), decoration: _card(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ...widget.pickerTop,
-          if (parts.length > 1) ...[
+          if (parts.isNotEmpty) ...[
             const SizedBox(height: 10),
             _dd(part?.title ?? '', _pick),
           ],
@@ -424,7 +488,7 @@ class _ChurchReaderState extends State<ChurchReader> {
             ],
           ]),
         ),
-    ]);
+    ])));
   }
 }
 

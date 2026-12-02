@@ -1,0 +1,223 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../core/theme.dart';
+
+/// One translation's text inside an exported verse card.
+class ExportBlock {
+  final String title, text;
+  final bool rtl;
+  const ExportBlock(this.title, this.text, this.rtl);
+}
+
+/// One exported verse card: heading + one block per translation.
+class ExportSection {
+  final String heading;
+  final List<ExportBlock> blocks;
+  const ExportSection(this.heading, this.blocks);
+}
+
+class _Row {
+  final List<TextPainter> a; // [title, body] per block (flattened pairs) or [heading]
+  final List<double> h;
+  final double height;
+  final bool heading;
+  _Row(this.a, this.h, this.height, this.heading);
+}
+
+/// The page's compare export menu (PNG / PDF / research text, one-column or two-column
+/// layout). Rendering is done with a canvas so it needs no extra package; the PDF embeds
+/// the rendered pages as Flate-compressed images (Arabic shaping stays correct).
+class CompareExport {
+  static const _w = 1200.0, _margin = 48.0, _gap = 18.0, _pad = 22.0;
+  static const _pageH = 1697.0; // A4 ratio at 1200 px wide
+
+  /// The page's asfar20.researchExport text shape.
+  static String research(String reference, List<ExportSection> sections) {
+    final b = StringBuffer('مقارنة نصوص\nالمرجع: $reference\n\n');
+    for (final s in sections) {
+      for (final k in s.blocks) {
+        b.writeln('[${k.title}]');
+        b.writeln(k.text);
+        b.writeln();
+      }
+    }
+    return b.toString().trimRight();
+  }
+
+  static TextPainter _tp(String t, double size, Color c, bool rtl, double w, {bool bold = false, double height = 1.7}) {
+    final p = TextPainter(
+      text: TextSpan(text: t, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: size, height: height, color: c, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+    );
+    p.layout(minWidth: w, maxWidth: w);
+    return p;
+  }
+
+  static List<_Row> _rows(List<ExportSection> secs, bool twoCols) {
+    final rows = <_Row>[];
+    final full = _w - _margin * 2;
+    final colW = twoCols ? (full - _gap) / 2 : full;
+    for (final s in secs) {
+      final hp = _tp(s.heading, 34, AsfarPalette.accent, true, full, bold: true, height: 1.4);
+      rows.add(_Row([hp], [hp.height], hp.height + 16, true));
+      for (var i = 0; i < s.blocks.length; i += twoCols ? 2 : 1) {
+        final ps = <TextPainter>[], hs = <double>[];
+        var rowH = 0.0;
+        for (var k = i; k < math.min(s.blocks.length, i + (twoCols ? 2 : 1)); k++) {
+          final blk = s.blocks[k];
+          final t = _tp(blk.title, 24, AsfarPalette.accent, blk.rtl, colW - _pad * 2, bold: true, height: 1.4);
+          final body = _tp(blk.text, 30, AsfarPalette.text, blk.rtl, colW - _pad * 2);
+          ps..add(t)..add(body);
+          final h = _pad + t.height + 8 + body.height + _pad;
+          hs.add(h);
+          rowH = math.max(rowH, h);
+        }
+        rows.add(_Row(ps, hs, rowH + _gap, false));
+      }
+    }
+    return rows;
+  }
+
+  static List<List<_Row>> _paginate(List<_Row> rows, bool paged) {
+    if (!paged) return [rows];
+    final pages = <List<_Row>>[[]];
+    var y = _margin;
+    for (final r in rows) {
+      if (y + r.height > _pageH - _margin && pages.last.isNotEmpty) {
+        pages.add([]);
+        y = _margin;
+      }
+      pages.last.add(r);
+      y += r.height;
+    }
+    return pages;
+  }
+
+  static Future<ui.Image> _draw(List<_Row> rows, bool twoCols, double height) async {
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec, Rect.fromLTWH(0, 0, _w, height));
+    c.drawRect(Rect.fromLTWH(0, 0, _w, height), Paint()..color = AsfarPalette.card);
+    final full = _w - _margin * 2;
+    final colW = twoCols ? (full - _gap) / 2 : full;
+    var y = _margin;
+    for (final r in rows) {
+      if (r.heading) {
+        r.a[0].paint(c, Offset(_margin, y));
+      } else {
+        final n = r.a.length ~/ 2;
+        for (var k = 0; k < n; k++) {
+          // RTL: the first column sits on the right.
+          final x = _margin + (twoCols ? (1 - k) * (colW + _gap) : 0);
+          final rr = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, colW, r.height - _gap), const Radius.circular(22));
+          c.drawRRect(rr, Paint()..color = AsfarPalette.inset);
+          r.a[k * 2].paint(c, Offset(x + _pad, y + _pad));
+          r.a[k * 2 + 1].paint(c, Offset(x + _pad, y + _pad + r.a[k * 2].height + 8));
+        }
+      }
+      y += r.height;
+    }
+    return rec.endRecording().toImage(_w.toInt(), height.ceil());
+  }
+
+  static Future<List<Uint8List>> png(List<ExportSection> secs, {required bool twoCols}) async {
+    final rows = _rows(secs, twoCols);
+    final total = rows.fold<double>(_margin * 2, (a, r) => a + r.height);
+    const maxH = 12000.0;
+    final out = <Uint8List>[];
+    // One tall image; split into chunks only if it would be too large for the GPU.
+    final parts = <List<_Row>>[[]];
+    var acc = _margin * 2;
+    if (total <= maxH) {
+      parts[0] = rows;
+    } else {
+      for (final r in rows) {
+        if (acc + r.height > maxH && parts.last.isNotEmpty) {
+          parts.add([]);
+          acc = _margin * 2;
+        }
+        parts.last.add(r);
+        acc += r.height;
+      }
+    }
+    for (final p in parts) {
+      final h = p.fold<double>(_margin * 2, (a, r) => a + r.height);
+      final img = await _draw(p, twoCols, h);
+      final bd = await img.toByteData(format: ui.ImageByteFormat.png);
+      if (bd != null) out.add(bd.buffer.asUint8List());
+    }
+    return out;
+  }
+
+  static Future<Uint8List> pdf(List<ExportSection> secs, {required bool twoCols}) async {
+    final pages = _paginate(_rows(secs, twoCols), true);
+    final objs = <List<int>>[]; // 1-based object bodies
+    int add(List<int> b) {
+      objs.add(b);
+      return objs.length;
+    }
+    List<int> s(String t) => t.codeUnits;
+    final imgIds = <int>[], contentIds = <int>[];
+    // reserve 1 = catalog, 2 = pages
+    objs.add([]);
+    objs.add([]);
+    for (final p in pages) {
+      final img = await _draw(p, twoCols, _pageH);
+      final bd = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final rgba = bd!.buffer.asUint8List();
+      final rgb = Uint8List(rgba.length ~/ 4 * 3);
+      for (var i = 0, j = 0; i < rgba.length; i += 4) {
+        rgb[j++] = rgba[i];
+        rgb[j++] = rgba[i + 1];
+        rgb[j++] = rgba[i + 2];
+      }
+      final z = ZLibCodec(level: 6).encode(rgb);
+      imgIds.add(add([
+        ...s('<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${z.length} >>\nstream\n'),
+        ...z,
+        ...s('\nendstream'),
+      ]));
+      final cs = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+      contentIds.add(add(s('<< /Length ${cs.length} >>\nstream\n$cs\nendstream')));
+    }
+    final pageIds = <int>[];
+    for (var i = 0; i < pages.length; i++) {
+      pageIds.add(add(s('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${imgIds[i]} 0 R >> >> /Contents ${contentIds[i]} 0 R >>')));
+    }
+    objs[0] = s('<< /Type /Catalog /Pages 2 0 R >>');
+    objs[1] = s('<< /Type /Pages /Kids [${pageIds.map((e) => '$e 0 R').join(' ')}] /Count ${pageIds.length} >>');
+    final out = BytesBuilder();
+    out.add(s('%PDF-1.4\n'));
+    final offs = <int>[];
+    for (var i = 0; i < objs.length; i++) {
+      offs.add(out.length);
+      out.add(s('${i + 1} 0 obj\n'));
+      out.add(objs[i]);
+      out.add(s('\nendobj\n'));
+    }
+    final xref = out.length;
+    out.add(s('xref\n0 ${objs.length + 1}\n0000000000 65535 f \n'));
+    for (final o in offs) {
+      out.add(s('${o.toString().padLeft(10, '0')} 00000 n \n'));
+    }
+    out.add(s('trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n$xref\n%%EOF'));
+    return out.toBytes();
+  }
+
+  static Future<void> shareBytes(List<Uint8List> files, String baseName, String ext, String text) async {
+    final dir = await getTemporaryDirectory();
+    final xs = <XFile>[];
+    for (var i = 0; i < files.length; i++) {
+      final f = File('${dir.path}/$baseName${files.length > 1 ? '_${i + 1}' : ''}.$ext');
+      await f.writeAsBytes(files[i]);
+      xs.add(XFile(f.path));
+    }
+    await Share.shareXFiles(xs, text: text);
+  }
+}

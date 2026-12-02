@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../core/theme.dart';
+import '../data/refs.dart';
+import '../data/search_engine.dart';
 import 'home_tiles.g.dart';
 
 Widget svgIcon(String name, Color color, double size) => SvgPicture.asset(
@@ -11,11 +13,15 @@ Widget svgIcon(String name, Color color, double size) => SvgPicture.asset(
     );
 
 class AsfarHeader extends StatefulWidget {
-  /// Called with the typed text when the search button / keyboard action fires
-  /// and the text is at least two characters. Wire this to the app's search.
+  /// Called with the typed text for scopes the local engine does not cover
+  /// (jewish/church). bible/quran/all are searched by SearchEngine here.
   final void Function(String text, String scope, bool topic)? onSearch;
+
+  /// Opens a search result at its place (wired by the coordinator to the app's
+  /// sections). Without it a hit opens a viewer dialog with its full text.
+  final void Function(SearchHit hit)? onOpenHit;
   final VoidCallback? onLogo;
-  const AsfarHeader({super.key, this.onSearch, this.onLogo});
+  const AsfarHeader({super.key, this.onSearch, this.onOpenHit, this.onLogo});
   @override
   State<AsfarHeader> createState() => _AsfarHeaderState();
 }
@@ -63,52 +69,31 @@ class _AsfarHeaderState extends State<AsfarHeader> {
               ));
       return;
     }
-    widget.onSearch?.call(t, _scope, _topic);
+    if (_scope == 'all' || _scope == 'bible' || _scope == 'quran') {
+      showSearchResults(context, query: t, scope: _scope, topical: _topic, onOpenHit: widget.onOpenHit);
+      return;
+    }
+    // نطاقا التقليد اليهودي والكنسي: لمخازنهما الخاصة (يوصّلها المنسّق عبر onSearch).
+    if (widget.onSearch != null) {
+      widget.onSearch!.call(t, _scope, _topic);
+      return;
+    }
+    showDialog(
+        context: context,
+        builder: (c) => Directionality(
+              textDirection: TextDirection.rtl,
+              child: AlertDialog(
+                backgroundColor: AsfarPalette.card,
+                title: Text('نتائج البحث',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                content: Text('البحث في هذا النطاق غير متاح في التطبيق بعد؛ جرّب «بحث شامل / الكل».',
+                    style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+              ),
+            ));
   }
 
   void _openAll() {
-    final c = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AsfarPalette.card,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-               Text('البحث الشامل',
-                  style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-              const Spacer(),
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق')),
-            ]),
-            Row(children: [
-              Expanded(
-                child: TextField(
-                  controller: c,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (v) {
-                    Navigator.pop(ctx);
-                    _scope = 'all';
-                    _execute(v);
-                  },
-                  decoration: const InputDecoration(hintText: 'ابحث في جميع الأقسام'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    _scope = 'all';
-                    _execute(c.text);
-                  },
-                  child: const Text('بحث')),
-            ]),
-          ]),
-        ),
-      ),
-    );
+    showSearchResults(context, query: _ctl.text.trim(), scope: 'all', topical: _topic, onOpenHit: widget.onOpenHit);
   }
 
   void _openMode() {
@@ -437,6 +422,268 @@ class _Tile extends StatelessWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// قسم البحث: نافذة نتائج البحث (نفس بنية نافذة الموقع: ملاحظة النطاق، فلتر
+// الأقسام، كل قسم بعنوان «القسم · العدد» وأول 100 نتيجة، وبطاقة النتيجة
+// «الموضع» فوق النص المقتطع إلى 900 حرف).
+
+void showSearchResults(BuildContext context,
+    {required String query,
+    required String scope,
+    required bool topical,
+    void Function(SearchHit hit)? onOpenHit}) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: AsfarPalette.card,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    builder: (ctx) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: FractionallySizedBox(
+        heightFactor: 0.92,
+        child: _SearchSheet(query: query, scope: scope, topical: topical, onOpenHit: onOpenHit),
+      ),
+    ),
+  );
+}
+
+class _SearchSheet extends StatefulWidget {
+  final String query, scope; // all | bible | quran
+  final bool topical;
+  final void Function(SearchHit hit)? onOpenHit;
+  const _SearchSheet({required this.query, required this.scope, required this.topical, this.onOpenHit});
+  @override
+  State<_SearchSheet> createState() => _SearchSheetState();
+}
+
+class _SearchSheetState extends State<_SearchSheet> {
+  late final TextEditingController _input;
+  SearchOutcome? _res;
+  bool _loading = false;
+  bool _tooShort = false;
+  String _filter = 'all';
+
+  bool get _all => widget.scope == 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    _input = TextEditingController(text: widget.query);
+    if (widget.query.trim().length >= 2) _run(widget.query);
+  }
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(String q) async {
+    final t = q.trim();
+    if (t.length < 2) {
+      setState(() {
+        _res = null;
+        _loading = false;
+        _tooShort = true;
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _tooShort = false;
+      _res = null;
+      _filter = 'all';
+    });
+    final r = widget.scope == 'bible'
+        ? await SearchEngine.searchBible(t, topical: widget.topical)
+        : widget.scope == 'quran'
+            ? await SearchEngine.searchQuran(t, topical: widget.topical)
+            : await SearchEngine.searchAll(t, topical: widget.topical);
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _res = r;
+    });
+  }
+
+  void _openHit(SearchHit h) {
+    final navContext = Navigator.of(context).context;
+    Navigator.pop(context);
+    final f = widget.onOpenHit;
+    if (f != null) {
+      f(h);
+      return;
+    }
+    showDialog(
+      context: navContext,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text(h.where, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+          content: SingleChildScrollView(child: Text(h.text, style: TextStyle(fontSize: 15, height: 1.8, color: AsfarPalette.text))),
+        ),
+      ),
+    );
+  }
+
+  String get _title {
+    if (_all) return 'البحث الشامل';
+    final r = _res;
+    if (widget.scope == 'bible' && r != null) return 'نتائج البحث (${arNum(r.total)})';
+    return widget.topical ? 'نتائج البحث · بحث موضوعي' : 'نتائج البحث · بحث نصي';
+  }
+
+  String get _loadingText => widget.scope == 'bible'
+      ? 'جاري البحث في الترجمات المحددة...'
+      : widget.scope == 'quran'
+          ? 'جاري البحث في القرآن الكريم...'
+          : 'جارٍ البحث في النصوص المحفوظة والمحمّلة…';
+
+  Widget _hitTile(SearchHit h) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: AsfarPalette.inset,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => _openHit(h),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(h.where, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+              const SizedBox(height: 4),
+              Text(h.text.length > 900 ? h.text.substring(0, 900) : h.text,
+                  style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _muted(String s, {double pad = 8}) => Padding(
+        padding: EdgeInsets.symmetric(vertical: pad),
+        child: Text(s, style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.muted)),
+      );
+
+  List<Widget> _body() {
+    final r = _res;
+    if (_loading) {
+      return [Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(_loadingText, style: TextStyle(fontSize: 14, color: AsfarPalette.muted))))];
+    }
+    if (_tooShort) {
+      return [
+        Center(
+            child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(_all ? 'اكتب حرفين على الأقل.' : 'اكتب كلمتين أو حرفين على الأقل في شريط البحث.',
+                    style: TextStyle(fontSize: 14, color: AsfarPalette.muted))))
+      ];
+    }
+    if (r == null) return [const SizedBox.shrink()];
+
+    if (_all) {
+      final children = <Widget>[
+        _muted((r.quranWarning.isNotEmpty ? '${r.quranWarning}. ' : '') + SearchEngine.scopeNote, pad: 4),
+        Container(
+          height: 40,
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isExpanded: true,
+              value: _filter,
+              dropdownColor: AsfarPalette.card,
+              items: [
+                DropdownMenuItem(value: 'all', child: Text('كل الأقسام', style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
+                for (final g in r.order)
+                  DropdownMenuItem(
+                      value: g, child: Text('$g (${arNum(r.counts[g] ?? 0)})', style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
+              ],
+              onChanged: (v) => setState(() => _filter = v ?? 'all'),
+            ),
+          ),
+        ),
+      ];
+      if (r.empty) {
+        children.add(_muted('لا توجد نتائج في البيانات المتاحة محليًا.', pad: 24));
+        return children;
+      }
+      for (final g in r.order) {
+        if (_filter != 'all' && _filter != g) continue;
+        children.add(Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 6),
+          child: Text('$g · ${arNum(r.counts[g] ?? 0)}',
+              style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        ));
+        for (final h in r.groups[g] ?? const <SearchHit>[]) {
+          children.add(_hitTile(h));
+        }
+      }
+      return children;
+    }
+
+    // نطاق محدد (الكتاب المقدس / القرآن الكريم).
+    if (widget.scope == 'quran' && r.error.isNotEmpty) return [_muted(r.error, pad: 24)];
+    if (widget.scope == 'bible' && r.sourcesEmpty) {
+      return [_muted('لا توجد ترجمات متاحة للبحث على الجهاز؛ نزّل ترجمة من التنزيلات أو اقرأ فصولًا أولًا.', pad: 24)];
+    }
+    final hits = r.groups.values.expand((x) => x).toList();
+    final children = <Widget>[];
+    if (widget.scope == 'quran' && r.quranWarning.isNotEmpty) children.add(_muted(r.quranWarning, pad: 4));
+    if (widget.scope == 'bible' && widget.topical && hits.isNotEmpty) {
+      final words = r.topicRawTerms.take(8).join('، ');
+      children.add(_muted(
+          'بحث موضوعي: ${r.topicNames.isNotEmpty ? 'الموضوع «${r.topicNames.join('، ')}» · ' : ''}النتائج مرتبة بعدد الكلمات المرتبطة بالموضوع (${words.isNotEmpty ? words : r.topicTokens.join('، ')})',
+          pad: 4));
+    }
+    if (hits.isEmpty) {
+      children.add(_muted(
+          widget.scope == 'quran'
+              ? 'لا توجد نتائج مطابقة.'
+              : 'لا توجد نتائج في الترجمات المحددة. ملاحظة: بعض المصادر غير الداعمة للبحث المباشر تُفحص فيها الفصول التي سبق تحميلها فقط.',
+          pad: 24));
+      return children;
+    }
+    for (final h in hits) {
+      children.add(_hitTile(h));
+    }
+    return children;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.of(context).viewInsets.bottom),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text(_title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          const Spacer(),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
+        ]),
+        if (_all)
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _input,
+                textInputAction: TextInputAction.search,
+                onSubmitted: _run,
+                decoration: const InputDecoration(hintText: 'ابحث في جميع الأقسام'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(onPressed: () => _run(_input.text), child: const Text('بحث')),
+          ]),
+        const SizedBox(height: 8),
+        Expanded(child: ListView(children: _body())),
+      ]),
     );
   }
 }

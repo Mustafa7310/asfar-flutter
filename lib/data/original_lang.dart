@@ -200,16 +200,81 @@ class OriginalLang {
   }
 
   /// "code|chapter:verse" of every verse containing the Strong's base. Reads all stored text files in an isolate.
-  static Future<List<String>> occurrences(String strong) async {
+  /// Downloaded pack: scanned from the stored files. Not downloaded: read online from the per-book position shards
+  /// (same ling protocol as the web 0.11.0), so counts work without the pack too.
+  static Future<List<String>> occurrences(String strong, {void Function(double)? onProgress}) async {
     final base = strong.length >= 5 ? strong.substring(0, 5) : strong;
     if (base.isEmpty) return [];
-    if (!await ready()) return [];
+    if (!await ready()) return _occurrencesOnline(base, onProgress);
     final hebrew = base.startsWith('H');
     final dir = await getApplicationSupportDirectory();
     final pack = analysisPacks.firstWhere((p) => p.id == (hebrew ? 'hebrew-positions' : 'greek-positions'));
     final paths = [for (final f in pack.files) '${dir.path}/downloads/${analysisFileName(f)}'];
     return Isolate.run(() => scanStrong(paths, base, !hebrew));
   }
+}
+
+final _occCache = <String, List<String>>{};
+
+Future<List<String>> _occurrencesOnline(String base, void Function(double)? onProgress) async {
+  final hit = _occCache[base];
+  if (hit != null) return hit;
+  final hebrew = base.startsWith('H');
+  final id = hebrew ? 'hebrew-positions' : 'greek-positions';
+  final codes = [for (var i = 0; i < bookCodes.length; i++) if (isNt(bookCodes[i]) != hebrew) bookCodes[i]];
+  final found = <String>{};
+  var done = 0, next = 0;
+  Future<void> worker() async {
+    while (next < codes.length) {
+      final code = codes[next++];
+      final body = await LingOnline.fetchShardRaw(id, code);
+      if (body != null) {
+        final part = await Isolate.run(() => scanShardBody(body, base, !hebrew));
+        found.addAll(part);
+      }
+      done++;
+      onProgress?.call(done / codes.length);
+    }
+  }
+  await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+  final out = sortVerseKeys(found.toList());
+  if (_occCache.length > 40) _occCache.remove(_occCache.keys.first);
+  return _occCache[base] = out;
+}
+
+/// One online position shard ({"verses":{"Gen.1.1":[[ref, word, strong, ...]]}}) -> "code|chapter:verse" of verses holding [base].
+List<String> scanShardBody(String body, String base, bool nt) {
+  final j = jsonDecode(body);
+  final verses = (j is Map ? j['verses'] : null) as Map?;
+  if (verses == null) return [];
+  final strip = RegExp(r'[A-Za-z]$');
+  final out = <String>[];
+  verses.forEach((k, v) {
+    if (k is! String || v is! List) return;
+    final m = RegExp(r'^([0-9A-Za-z]{3})\.(\d+)\.(\d+)$').firstMatch(k);
+    if (m == null) return;
+    for (final e in v) {
+      if (e is! List || e.length < 3) continue;
+      var s = '${e[2]}';
+      s = nt ? s.split('=').first : s.replaceAll(RegExp(r'[{}]'), '');
+      if (s.split(RegExp(r'[\\/]')).any((x) => x.replaceAll(strip, '').replaceAll(RegExp(r'_.*'), '') == base)) {
+        out.add('${m.group(1)}|${m.group(2)}:${m.group(3)}');
+        break;
+      }
+    }
+  });
+  return out;
+}
+
+List<String> sortVerseKeys(List<String> order) {
+  order.sort((a, b) {
+    final ca = bookCodes.indexOf(a.split('|').first), cb = bookCodes.indexOf(b.split('|').first);
+    if (ca != cb) return ca.compareTo(cb);
+    final ra = a.split('|').last.split(':'), rb = b.split('|').last.split(':');
+    final x = int.parse(ra[0]).compareTo(int.parse(rb[0]));
+    return x != 0 ? x : int.parse(ra[1]).compareTo(int.parse(rb[1]));
+  });
+  return order;
 }
 
 List<String> scanStrong(List<String> paths, String base, bool nt) {

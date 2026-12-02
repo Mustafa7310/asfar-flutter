@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/gestures.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
@@ -105,83 +108,43 @@ class _QuranScreenState extends State<QuranScreen> {
     if (n != null && n != surah) _load(n);
   }
 
+  /// Candidates for «ربط شواهد وآيات»: the current surah plus every surah already cached on the device.
+  Future<List<Map<String, String>>> _witnessCandidates(String curKey) async {
+    final p = await SharedPreferences.getInstance();
+    if (surahs.isEmpty) surahs = await repo.surahs();
+    final out = <Map<String, String>>[];
+    final seen = <String>{};
+    for (var n = 1; n <= 114; n++) {
+      List<String>? a;
+      if (n == surah && riwaya == null) {
+        a = ayahs;
+      } else if (p.getString('asfar_quran_hafs_$n') != null) {
+        try { a = await repo.ayahs(n); } catch (_) {}
+      }
+      if (a == null) continue;
+      final name = surahs[n - 1].name;
+      for (var i = 0; i < a.length; i++) {
+        if (n == surah && i + 1 == int.parse(curKey.split('|').last)) continue;
+        final token = '[[QURAN|$n|${i + 1}|$name]]';
+        if (seen.add(token)) out.add({'text': a[i], 'label': '$name ${i + 1}', 'token': token});
+      }
+    }
+    return out;
+  }
+
   Future<void> _verseSheet(String key, String refLabel, String ayahText, int n) async {
-    final hi = await VerseMarks.highlights();
-    final notes = await VerseMarks.notes();
-    final ctl = TextEditingController(text: notes[key] ?? '');
-    var saved = (notes[key] ?? '').isNotEmpty;
-    String? color = hi[key];
     if (!mounted) return;
     final sName = riwaya != null ? rSurahs[surah - 1].name : (surahs.isEmpty ? '' : surahs[surah - 1].name);
     await showModalBottomSheet(
       context: context,
       backgroundColor: AsfarPalette.card,
       isScrollControlled: true,
-      builder: (c) => StatefulBuilder(builder: (c, set) {
-        Widget ib(IconData i, VoidCallback f, {bool accent = false}) => GestureDetector(
-              onTap: f,
-              child: Container(width: 36, height: 36, margin: const EdgeInsetsDirectional.only(end: 6),
-                  decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, shape: BoxShape.circle),
-                  child: Icon(i, size: 18, color: accent ? Colors.white : AsfarPalette.text)),
-            );
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(14),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Text('الآية ${arabicDigits(n)}', style:  TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-                  const Spacer(),
-                  ib(Icons.close, () => Navigator.pop(c)),
-                ]),
-                Text('القرآن الكريم · $sName:$n', style:  TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                 Text('النص القرآني', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: ctl, maxLines: 4,
-                  style:  TextStyle(color: AsfarPalette.text, fontSize: 14),
-                  decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع...'),
-                  onChanged: (_) => set(() => saved = false),
-                ),
-                if (saved)  Padding(padding: EdgeInsets.only(top: 6), child: Text('محفوظ', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-                const SizedBox(height: 10),
-                Row(children: [
-                  for (final name in const ['yellow', 'green', 'blue', 'red'])
-                    GestureDetector(
-                      onTap: () async {
-                        color = color == name ? null : name;
-                        await VerseMarks.setHighlight(key, color);
-                        set(() {});
-                        _loadMarks();
-                      },
-                      child: Container(
-                        width: 32, height: 32, margin: const EdgeInsetsDirectional.only(end: 6),
-                        decoration: BoxDecoration(color: VerseMarks.colors[name], shape: BoxShape.circle, border: Border.all(color: color == name ? AsfarPalette.accent : AsfarPalette.border, width: color == name ? 2 : 1)),
-                      ),
-                    ),
-                  const Spacer(),
-                  ib(Icons.save_outlined, () async {
-                    await VerseMarks.setNote(key, ctl.text);
-                    set(() => saved = ctl.text.trim().isNotEmpty);
-                  }, accent: true),
-                  ib(Icons.delete_outline, () async {
-                    ctl.clear();
-                    await VerseMarks.setNote(key, null);
-                    set(() => saved = false);
-                  }),
-                ]),
-                const SizedBox(height: 10),
-                Row(children: [
-                  ib(Icons.copy, () => Clipboard.setData(ClipboardData(text: '$ayahText ﴿${arabicDigits(n)}﴾\n$refLabel'))),
-                ]),
-              ]),
-            ),
-          ),
-        );
-      }),
+      builder: (c) => QuranVersePanel(
+        noteKey: key, refLabel: refLabel, ayahText: ayahText, surahName: sName, surah: surah, ayah: n, surahs: surahs,
+        witnessCandidates: () => _witnessCandidates(key),
+      ),
     );
-    ctl.dispose();
+    _loadMarks();
   }
 
   @override
@@ -459,6 +422,694 @@ class _QuranScreenState extends State<QuranScreen> {
         height: 40, alignment: Alignment.center,
         decoration: BoxDecoration(color: f == null ? AsfarPalette.card : AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: prev ? [ico, const SizedBox(width: 6), txt] : [txt, const SizedBox(width: 6), ico]),
+      ),
+    );
+  }
+}
+const Map<String, List<String>> kNoteTopicCatalog = {
+  'الله وصفاته': ['الله', 'الرب', 'الإله', 'القدير', 'الرحمن', 'الرحيم', 'القداسة', 'المجد'],
+  'الخلق والطبيعة': ['خلق', 'السماوات', 'الأرض', 'البدء', 'النور', 'البحر', 'الشجر', 'الحيوان'],
+  'الملائكة والأرواح': ['ملاك', 'ملائكة', 'ملاك الرب', 'روح', 'أرواح', 'كاروبيم', 'سيرافيم'],
+  'الوحي والنبوة': ['نبي', 'أنبياء', 'نبوة', 'رؤيا', 'وحي', 'قال الرب', 'هكذا يقول الرب'],
+  'العهود والمواثيق': ['عهد', 'ميثاق', 'وعد', 'وعدت', 'قسم', 'أقسم', 'علامة العهد'],
+  'الشريعة والوصايا': ['شريعة', 'وصية', 'وصايا', 'ناموس', 'أحكام', 'فرائض', 'أوصى'],
+  'العبادة والطقوس': ['عبادة', 'صلاة', 'صلوا', 'يصلي', 'سجود', 'ذبيحة', 'صوم', 'ترنيم'],
+  'الهيكل والمقدسات': ['هيكل', 'مقدس', 'قدس', 'مذبح', 'تابوت', 'خيمة الاجتماع', 'بيت الرب'],
+  'الكهنوت والخدمة': ['كاهن', 'كهنة', 'كهنوت', 'لاوي', 'خدمة', 'خادم', 'رئيس الكهنة'],
+  'الخطيئة والشر': ['خطيئة', 'خطايا', 'شر', 'إثم', 'فساد', 'معصية', 'ذنب'],
+  'التوبة والخلاص': ['توبة', 'تاب', 'توبوا', 'غفر', 'مغفرة', 'خلاص', 'مخلص', 'نجاة'],
+  'الإيمان والأعمال': ['إيمان', 'آمن', 'يؤمن', 'مؤمن', 'أعمال', 'بر', 'ثقة'],
+  'المسيح والرسالة': ['المسيح', 'يسوع', 'ابن الإنسان', 'ابن الله', 'رسول', 'رسالة', 'إنجيل'],
+  'الحكمة والأمثال': ['حكمة', 'حكيم', 'أمثال', 'مثل', 'فهم', 'عقل', 'معرفة'],
+  'الأسرة والزواج': ['زواج', 'زوج', 'زوجة', 'أب', 'أم', 'أولاد', 'أبناء', 'أسرة'],
+  'المرأة ومكانتها': ['امرأة', 'نساء', 'زوجة', 'ابنة', 'أم', 'أرملة', 'عذراء'],
+  'المجتمع والعدالة': ['عدل', 'عدالة', 'فقير', 'مساكين', 'يتيم', 'غريب', 'ظلم', 'إنصاف'],
+  'الملوك والسلطة': ['ملك', 'ملوك', 'مملكة', 'عرش', 'سلطان', 'حاكم', 'رئيس'],
+  'الحرب والسلام': ['حرب', 'قتال', 'سلام', 'سلامًا', 'سيف', 'عدو', 'صلح'],
+  'الموت والآخرة': ['موت', 'مات', 'قيامة', 'قبر', 'حياة أبدية', 'آخرة', 'دينونة', 'سماء'],
+  'الأخلاق والفضائل': ['أخلاق', 'فضيلة', 'فضائل', 'خلق', 'تواضع', 'كرم', 'عفة'],
+  'الصلاة والدعاء': ['دعاء', 'ادع', 'صلاة', 'تضرع', 'ابتهال', 'سجود'],
+  'الصيام والزكاة والصدقة': ['صيام', 'صوم', 'زكاة', 'صدقة', 'عشور', 'إحسان', 'فقراء'],
+  'العلم والتعلم': ['علم', 'تعلم', 'معرفة', 'عقل', 'فهم', 'تفقه'],
+  'الصبر والابتلاء': ['صبر', 'ابتلاء', 'بلاء', 'محنة', 'احتمال', 'تجربة'],
+  'الرحمة والتسامح': ['رحمة', 'رحيم', 'تسامح', 'غفران', 'عفو', 'رأفة'],
+  'الأنبياء والرسل': ['نبي', 'رسول', 'رسل', 'أنبياء', 'مرسل'],
+  'الشكر والنعمة': ['شكر', 'نعمة', 'حمد', 'تسبيح', 'امتنان'],
+  'الأمانة والصدق': ['أمانة', 'صدق', 'كذب', 'وفاء', 'غش', 'شهادة'],
+  'الإخلاص والنية': ['إخلاص', 'نية', 'رياء', 'قلب', 'خلوص'],
+};
+
+// ───────────────────────── لوحة الآية القرآنية (verse-action-popover) ─────────────────────────
+
+const _kMetaKey = 'asfar_notes_meta_v45';
+const _kTopicsKey = 'asfar_verse_note_topics_v1';
+const _kCustomTopicsKey = 'asfar_custom_note_topics_v1';
+const _kDatesKey = 'asfar_verse_note_dates_v1';
+
+const _templates = <List<String>>[
+  ['اقتباس', '> نص الشاهد\n'],
+  ['قائمة', '\n• فكرة\n• فكرة\n'],
+  ['تمييز', '==مصطلح=='],
+  ['فاصل', '\n────────\n'],
+  ['مقارنة ترجمات', '\nالترجمة الأولى:\nالترجمة الثانية:\nأوجه الاتفاق:\nأوجه الاختلاف:\n'],
+  ['ملحوظة لغوية', '\nالمصطلح:\nالجذر/المعنى:\nالشاهد المعجمي:\nالنتيجة:\n'],
+  ['شاهد وإشكال ورد', '\nنص الشاهد:\nالملاحظة/الإشكال:\nالرد/الاعتراض:\nالمرجع المقابل:\n'],
+  ['ملخص فكرة', '\nالفكرة:\nالأدلة:\nالخلاصة:\n'],
+];
+
+/// Quran tafsir catalog of the page (asfar-090): source spa5k/tafsir_api pinned commit (via jsDelivr) and quranenc.com.
+const _tafsirCommit = '311a038bf532fa84566ca1bb2cdbeb210da3d5ed';
+const _tafsirBase = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@$_tafsirCommit/tafsir/';
+const _tafsirCatalog = <List<String>>[
+  ['qe:arabic_moyassar', 'التفسير الميسّر', 'نخبة من العلماء (مجمع الملك فهد لطباعة المصحف)'],
+  ['qe:arabic_mokhtasar', 'المختصر في تفسير القرآن الكريم', 'مركز تفسير للدراسات القرآنية'],
+  ['ar-tafsir-al-jalalayn', 'تفسير الجلالين', 'جلال الدين المحلي وجلال الدين السيوطي'],
+  ['ar-tafsir-al-tabari', 'تفسير الطبري (جامع البيان)', 'الطبري'],
+  ['ar-tafsir-as-saadi', 'تيسير الكريم الرحمن (السعدي)', 'السعدي'],
+  ['ar-tafsir-al-baghawi', 'تفسير البغوي (معالم التنزيل)', 'البغوي'],
+  ['ar-tafsir-ibn-kathir', 'تفسير ابن كثير', 'ابن كثير'],
+  ['al-muharrar-al-wajiz-ibn-atiyyah', 'المحرر الوجيز', 'ابن عطية'],
+  ['tafsir-ibn-al-jawzi', 'زاد المسير', 'ابن الجوزي'],
+  ['tafsir-al-mawardi', 'النكت والعيون', 'الماوردي'],
+  ['tafsir-al-razi', 'مفاتيح الغيب (التفسير الكبير)', 'الرازي'],
+  ['tafsir-al-samarqandi', 'بحر العلوم', 'السمرقندي'],
+  ['tafsir-ibn-abi-zamanin', 'تفسير ابن أبي زمنين', 'ابن أبي زمنين'],
+  ['tafsir-al-sam-ani', 'تفسير السمعاني', 'السمعاني'],
+  ['tafsir-makhi', 'الهداية إلى بلوغ النهاية', 'مكي بن أبي طالب'],
+  ['tafsir-al-nasafi', 'مدارك التنزيل', 'النسفي'],
+  ['tafsir-al-baydawi', 'أنوار التنزيل (البيضاوي)', 'البيضاوي'],
+  ['tafsir-abi-al-su-ood', 'إرشاد العقل السليم', 'أبو السعود'],
+  ['tafsir-al-alusi', 'روح المعاني', 'الألوسي'],
+  ['al-durr-al-manthur', 'الدر المنثور', 'السيوطي'],
+  ['tafsir-ibn-abi-hatim', 'تفسير ابن أبي حاتم', 'ابن أبي حاتم'],
+  ['mahasin-al-ta-wil-al-qasimi', 'محاسن التأويل', 'القاسمي'],
+  ['nazam-al-durar-al-biqa-i', 'نظم الدرر في تناسب الآيات والسور', 'البقاعي'],
+  ['ar-tafseer-al-qurtubi', 'الجامع لأحكام القرآن (القرطبي)', 'القرطبي'],
+  ['al-dur-al-masun-lil-samin-al-halabi', 'الدر المصون', 'السمين الحلبي'],
+];
+final Map<String, List<List<String>>> _tafsirMem = {};
+
+String _normAr(String s) => stripTashkeel(s)
+    .toLowerCase()
+    .replaceAll(RegExp('[أإآٱ]'), 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll('ة', 'ه');
+
+/// Plain-text version of the note for the preview (witness tokens shown as links' labels, ==x== and > quotes kept readable).
+String _renderNote(String v) {
+  var t = v.replaceAllMapped(RegExp(r'\[\[QURAN\|(\d+)\|(\d+)\|([^\]]+)\]\]'), (m) => '${m[3]} : ${arabicDigits(int.parse(m[2]!))}');
+  t = t.replaceAllMapped(RegExp(r'\[\[WITNESS\|([^|]+)\|(\d+)\|(\d+)\|(\d+)\|([^\]]+)\]\]'), (m) => 'سفر ${m[2]} ${arabicDigits(int.parse(m[3]!))} : ${arabicDigits(int.parse(m[4]!))} ${m[5]}');
+  t = t.replaceAllMapped(RegExp(r'==([^=\n]+)=='), (m) => m[1]!);
+  t = t.replaceAllMapped(RegExp(r'(^|\n)> ([^\n]+)'), (m) => '${m[1]}❝ ${m[2]}');
+  return t;
+}
+
+class _PanelMeta {
+  Map<String, dynamic> drafts = {}, history = {}, topics = {}, groups = {};
+  _PanelMeta();
+  _PanelMeta.from(Map<String, dynamic> j) {
+    drafts = Map<String, dynamic>.from(j['drafts'] ?? {});
+    history = Map<String, dynamic>.from(j['history'] ?? {});
+    topics = Map<String, dynamic>.from(j['topics'] ?? {});
+    groups = Map<String, dynamic>.from(j['groups'] ?? {});
+  }
+  Map<String, dynamic> toJson() => {'drafts': drafts, 'history': history, 'topics': topics, 'groups': groups};
+}
+
+class QuranVersePanel extends StatefulWidget {
+  final String noteKey, refLabel, ayahText, surahName;
+  final int surah, ayah;
+  final Future<List<Map<String, String>>> Function() witnessCandidates;
+  final List<Surah> surahs;
+  const QuranVersePanel({super.key, required this.noteKey, required this.refLabel, required this.ayahText, required this.surahName, required this.surah, required this.ayah, required this.witnessCandidates, required this.surahs});
+  @override
+  State<QuranVersePanel> createState() => _QuranVersePanelState();
+}
+
+class _QuranVersePanelState extends State<QuranVersePanel> {
+  final ctl = TextEditingController();
+  _PanelMeta meta = _PanelMeta();
+  Map<String, String> notes = {}, highlights = {}, topics = {};
+  List<String> custom = [];
+  String status = '', savedText = '';
+  bool editing = true, topicOpen = false, templatesOpen = false, ready = false;
+  final newTopic = TextEditingController();
+  Timer? _timer;
+  bool dirty = false;
+
+  String get k => widget.noteKey;
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    final p = await SharedPreferences.getInstance();
+    try { meta = _PanelMeta.from(Map<String, dynamic>.from(jsonDecode(p.getString(_kMetaKey) ?? '{}'))); } catch (_) {}
+    try { topics = Map<String, String>.from(jsonDecode(p.getString(_kTopicsKey) ?? '{}')); } catch (_) {}
+    try { custom = List<String>.from(jsonDecode(p.getString(_kCustomTopicsKey) ?? '[]')); } catch (_) {}
+    notes = await VerseMarks.notes();
+    highlights = await VerseMarks.highlights();
+    savedText = notes[k] ?? '';
+    var text = savedText;
+    final d = meta.drafts[k];
+    if (d is Map && d['text'] != null && d['text'] != savedText) {
+      text = d['text'] as String;
+      status = 'استُعيدت المسودة المحفوظة';
+    } else {
+      status = 'محفوظ';
+    }
+    ctl.text = text;
+    editing = text.isEmpty || text != savedText;
+    if (mounted) setState(() => ready = true);
+  }
+
+  @override
+  void dispose() {
+    _flushDraft();
+    _timer?.cancel();
+    ctl.dispose();
+    newTopic.dispose();
+    super.dispose();
+  }
+
+  Future<void> _putMeta() async => (await SharedPreferences.getInstance()).setString(_kMetaKey, jsonEncode(meta.toJson()));
+
+  void _flushDraft() {
+    _timer?.cancel();
+    if (!dirty) return;
+    dirty = false;
+    meta.drafts[k] = {'text': ctl.text, 'at': DateTime.now().millisecondsSinceEpoch};
+    _putMeta();
+  }
+
+  void _onInput(String _) {
+    dirty = true;
+    setState(() => status = 'جارٍ حفظ المسودة…');
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 500), () {
+      _flushDraft();
+      if (mounted) setState(() => status = 'المسودة محفوظة محليًا');
+    });
+  }
+
+  List<String> get _tags {
+    final t = meta.topics[k];
+    if (t is List) return List<String>.from(t);
+    final one = topics[k];
+    return one == null || one.isEmpty ? [] : [one];
+  }
+
+  void _remember(String ref, String old) {
+    final list = List<dynamic>.from(meta.history[ref] ?? []);
+    if (list.isEmpty || list.last['text'] != old) list.add({'text': old, 'at': DateTime.now().millisecondsSinceEpoch});
+    meta.history[ref] = list.length > 8 ? list.sublist(list.length - 8) : list;
+  }
+
+  Future<void> _commit() async {
+    final text = ctl.text.trim();
+    final p = await SharedPreferences.getInstance();
+    final linked = List<String>.from(meta.groups[k] ?? [k]);
+    _remember(k, savedText);
+    for (final r in linked.where((r) => r != k)) _remember(r, notes[r] ?? '');
+    final dates = <String, dynamic>{};
+    try { dates.addAll(Map<String, dynamic>.from(jsonDecode(p.getString(_kDatesKey) ?? '{}'))); } catch (_) {}
+    final tags = _tags;
+    for (final r in linked) {
+      await VerseMarks.setNote(r, text.isEmpty ? null : text);
+      if (text.isEmpty) { dates.remove(r); } else { dates[r] = DateTime.now().millisecondsSinceEpoch; }
+      meta.topics[r] = tags;
+      if (tags.isNotEmpty) { topics[r] = tags.first; } else { topics.remove(r); }
+    }
+    await p.setString(_kDatesKey, jsonEncode(dates));
+    await p.setString(_kTopicsKey, jsonEncode(topics));
+    meta.drafts.remove(k);
+    dirty = false;
+    await _putMeta();
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  Widget _ic(IconData i, String tip, VoidCallback f, {bool on = false, bool accent = false}) => Tooltip(
+        message: tip,
+        child: Semantics(
+          button: true, label: tip,
+          child: GestureDetector(
+            onTap: f,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              margin: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
+              decoration: BoxDecoration(color: accent || on ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
+              child: Icon(i, size: 18, color: accent || on ? Colors.white : AsfarPalette.text),
+            ),
+          ),
+        ),
+      );
+
+  Widget _btn(String t, VoidCallback f, {bool accent = false}) => GestureDetector(
+        onTap: f,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          margin: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
+          decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
+          child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: accent ? Colors.white : AsfarPalette.text)),
+        ),
+      );
+
+  Future<T?> _dialog<T>(String title, Widget Function(BuildContext, StateSetter) body) => showDialog<T>(
+        context: context,
+        builder: (c) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: Dialog(
+            backgroundColor: AsfarPalette.card,
+            insetPadding: const EdgeInsets.all(14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: StatefulBuilder(builder: (c, set) => ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .82),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(14),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                  const SizedBox(height: 10),
+                  body(c, set),
+                  const SizedBox(height: 8),
+                  _btn('إغلاق', () => Navigator.pop(c)),
+                ]),
+              ),
+            )),
+          ),
+        ),
+      );
+
+  void _insert(String text) {
+    final sel = ctl.selection;
+    final s = sel.isValid ? sel.start : ctl.text.length, e = sel.isValid ? sel.end : ctl.text.length;
+    ctl.text = ctl.text.replaceRange(s, e, text);
+    ctl.selection = TextSelection.collapsed(offset: s + text.length);
+    setState(() { editing = true; templatesOpen = false; });
+    _onInput(ctl.text);
+  }
+
+  Future<void> _setColor(String name) async {
+    final cur = highlights[k];
+    final next = cur == name ? null : name;
+    await VerseMarks.setHighlight(k, next);
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: '${_refLine()}\n${ctl.text}'));
+    if (mounted) setState(() => status = 'تم النسخ');
+  }
+
+  String _refLine() => 'القرآن الكريم · ${widget.surahName}:${widget.ayah} · النص القرآني';
+
+  Future<void> _delete() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('تأكيد', style: TextStyle(color: AsfarPalette.text, fontSize: 15, fontWeight: FontWeight.w700)),
+          content: Text('حذف الملاحظة؟ آخر نسخة ستظل في سجل التعديلات.', style: TextStyle(color: AsfarPalette.text, fontSize: 13.5)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: TextStyle(color: AsfarPalette.muted))),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text('متابعة', style: TextStyle(color: AsfarPalette.accent))),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) { ctl.text = ''; await _commit(); }
+  }
+
+  String _fmt(int ms) {
+    final d = DateTime.fromMillisecondsSinceEpoch(ms);
+    String two(int x) => arabicDigits(x).padLeft(2, '٠');
+    return '${arabicDigits(d.year)}/${two(d.month)}/${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
+  }
+
+  Future<void> _history() => _dialog('آخر 8 تعديلات', (c, set) {
+        final items = List<dynamic>.from(meta.history[k] ?? []).reversed.toList();
+        if (items.isEmpty) return Text('لا توجد تعديلات سابقة.', style: TextStyle(color: AsfarPalette.muted, fontSize: 13));
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final it in items)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_fmt((it['at'] as num).toInt()), style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                const SizedBox(height: 4),
+                Text((it['text'] as String).isEmpty ? 'ملاحظة فارغة' : it['text'] as String, style: TextStyle(fontSize: 13, color: AsfarPalette.text, height: 1.6)),
+                const SizedBox(height: 6),
+                _btn('استعادة', () {
+                  ctl.text = it['text'] as String;
+                  setState(() { editing = true; });
+                  _onInput(ctl.text);
+                  _flushDraft();
+                  Navigator.pop(c);
+                }),
+              ]),
+            ),
+        ]);
+      });
+
+  bool _validRef(String x) {
+    final p = x.split('|');
+    if (p.length < 4) return false;
+    final v = p[0];
+    if (v == 'quran') {
+      final b = int.tryParse(p[1]), n = int.tryParse(p[3]);
+      return b != null && b >= 1 && b <= 114 && n != null && n >= 1;
+    }
+    if (v == 'jewish' || v == 'church') return true;
+    return RegExp(r'^[A-Za-z0-9_\-]+$').hasMatch(v);
+  }
+
+  Future<void> _link() {
+    final a = TextEditingController(text: List<String>.from(meta.groups[k] ?? [k]).join('\n'));
+    var label = 'مفتاح كل موضع في سطر، بنفس الصيغة أدناه. مفاتيح اليهودي والكنسي تُنسخ كاملة من مركز النوتات. التعديلات التالية تُحفظ لكل المواضع المرتبطة.';
+    return _dialog('ربط نفس النوتة بمواضع أخرى', (c, set) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.6)),
+          const SizedBox(height: 8),
+          TextField(controller: a, maxLines: 5, style: TextStyle(color: AsfarPalette.text, fontSize: 13), textDirection: TextDirection.ltr),
+          const SizedBox(height: 8),
+          _btn('حفظ الروابط', () async {
+            final refs = <String>{k, ...a.text.split('\n').map((x) => x.trim()).where((x) => x.isNotEmpty)}.toList();
+            if (refs.any((x) => !_validRef(x))) { set(() => label = 'مرجع غير صالح. استخدم مفتاحًا كاملًا.'); return; }
+            if (refs.any((x) => x != k && (notes[x] ?? '').isNotEmpty && notes[x] != ctl.text.trim())) {
+              set(() => label = 'هناك نوتة مختلفة في موضع مختار. لن نستبدلها. اختر موضعًا فارغًا أو نسخة مطابقة.');
+              return;
+            }
+            for (final x in refs) { meta.groups[x] = refs; }
+            await _putMeta();
+            if (c.mounted) Navigator.pop(c);
+            await _commit();
+          }, accent: true),
+        ]));
+  }
+
+  Future<void> _witnesses() {
+    final q = TextEditingController();
+    String topic = '';
+    String hint = 'جارٍ تجهيز الشواهد من النصوص المحفوظة…';
+    List<Map<String, String>> cands = [];
+    final selected = <String, Map<String, String>>{};
+    var started = false;
+    final terms = _normAr(widget.ayahText).split(RegExp(r'\s+')).map((x) => x.replaceAll(RegExp(r'[^\p{L}]', unicode: true), '')).where((x) => x.length > 3 && !const {'الذين', 'الذي', 'كانت', 'وكان', 'الله', 'عليه', 'اليه', 'فقال', 'وقال'}.contains(x)).toList();
+    List<String> words(String v) => _normAr(v).split(RegExp(r'[^\p{L}]+', unicode: true)).where((w) => w.isNotEmpty).map((w) => w.replaceFirst(RegExp(r'^[وف](?=ال)'), '').replaceFirst(RegExp('^ال'), '')).toList();
+    int score(Map<String, String> x) {
+      if (topic.isEmpty) return terms.fold(0, (n, t) => n + (_normAr(x['text']!).contains(t) ? 1 : 0));
+      final tokens = words(x['text']!).toSet();
+      return (kNoteTopicCatalog[topic] ?? []).fold(0, (n, t) => n + (words(t).every(tokens.contains) ? 1 : 0));
+    }
+    return _dialog('ربط الشواهد والآيات', (c, set) {
+      if (!started) {
+        started = true;
+        widget.witnessCandidates().then((r) {
+          cands = r;
+          hint = 'اختر موضوعًا للتصفية بمفردات فهرس الموضوعات، أو استخدم اشتراك الألفاظ. هذه مطابقة آلية بقواعد معلنة وليست إحالات موثقة. عدد المرشحين: ${arabicDigits(r.length)}. يُعرض أول ١٠٠ مطابق.';
+          if (c.mounted) set(() {});
+        }).catchError((e) {
+          hint = 'تعذر تحميل بعض الشواهد: $e';
+          if (c.mounted) set(() {});
+        });
+      }
+      final nq = _normAr(q.text);
+      final shown = [for (final x in cands) if ((nq.isEmpty || _normAr('${x['text']} ${x['label']}').contains(nq))) (x, score(x))]
+          .where((e) => topic.isEmpty || e.$2 > 0).toList()
+        ..sort((a, b) => b.$2.compareTo(a.$2));
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        DropdownButton<String>(
+          isExpanded: true, value: topic, dropdownColor: AsfarPalette.card,
+          style: TextStyle(color: AsfarPalette.text, fontSize: 13),
+          items: [
+            const DropdownMenuItem(value: '', child: Text('كل الشواهد، مرتبة باشتراك الألفاظ')),
+            for (final t in kNoteTopicCatalog.keys) DropdownMenuItem(value: t, child: Text(t)),
+          ],
+          onChanged: (v) => set(() => topic = v ?? ''),
+        ),
+        TextField(controller: q, onChanged: (_) => set(() {}), style: TextStyle(color: AsfarPalette.text, fontSize: 13), decoration: const InputDecoration(hintText: 'بحث في نص الشاهد أو مرجعه')),
+        const SizedBox(height: 6),
+        Text(hint, style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.6)),
+        const SizedBox(height: 6),
+        if (shown.isEmpty && !hint.startsWith('جارٍ')) Text('لا توجد نتائج مطابقة. اكتب كلمة من الشاهد أو مرجعه.', style: TextStyle(color: AsfarPalette.muted, fontSize: 13)),
+        for (final e in shown.take(100))
+          CheckboxListTile(
+            dense: true, contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
+            value: selected.containsKey(e.$1['token']),
+            onChanged: (v) => set(() { if (v == true) { selected[e.$1['token']!] = e.$1; } else { selected.remove(e.$1['token']); } }),
+            title: Text('${e.$1['label']}\n${e.$1['text']}', style: TextStyle(fontSize: 13, color: AsfarPalette.text, height: 1.6)),
+          ),
+        const SizedBox(height: 6),
+        _btn('إدراج الشواهد المحددة', () {
+          if (selected.isEmpty) { set(() => hint = 'حدد شاهدًا واحدًا على الأقل من القائمة أولًا.'); return; }
+          final add = selected.values.map((x) => '${x['token']}\n${x['text']}').join('\n\n');
+          Navigator.pop(c);
+          _insert((ctl.text.isEmpty ? '' : '\n\n') + add);
+        }, accent: true),
+      ]);
+    });
+  }
+
+  Future<void> _tafsir() {
+    var slug = 'ar-tafsir-ibn-kathir';
+    var s = widget.surah, a = widget.ayah;
+    String body = 'جارٍ التحميل...', note = '';
+    var loadId = 0;
+    int count(int sn) => widget.surahs.isEmpty ? 286 : widget.surahs[sn - 1].ayahCount;
+    return showDialog(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Dialog.fullscreen(
+          backgroundColor: AsfarPalette.bg,
+          child: StatefulBuilder(builder: (c, set) {
+            Future<void> load() async {
+              final my = ++loadId;
+              set(() { body = 'جارٍ التحميل...'; note = ''; });
+              try {
+                final rows = await _tafsirSurah(slug, s);
+                if (my != loadId) return;
+                var hit = rows.where((r) => r[0] == '$a' && r[1].trim().isNotEmpty).toList();
+                if (hit.isNotEmpty) {
+                  set(() { body = hit.first[1]; note = ''; });
+                } else if (slug.startsWith('qe:')) {
+                  set(() { body = 'لا يوجد تعليق على هذه الآية في هذا الكتاب.'; });
+                } else {
+                  List<String>? prev;
+                  for (final r in rows) { if (int.parse(r[0]) < a && r[1].trim().isNotEmpty) prev = r; }
+                  set(() {
+                    body = prev?[1] ?? 'لا يوجد تعليق على هذه الآية في هذا الكتاب.';
+                    note = prev == null ? '' : 'هذا التعليق مشترك مع الآية ${prev[0]} (المصدر يجمع عدة آيات في تعليق واحد).';
+                  });
+                }
+              } catch (e) {
+                if (my == loadId) set(() => body = 'تعذر التحميل: ${e.toString().replaceFirst('Exception: ', '')} (يحتاج إنترنت أول مرة لكل سورة).');
+              }
+            }
+            if (loadId == 0) Future.microtask(load);
+            Widget card(Widget w) => Container(
+                  width: double.infinity, margin: const EdgeInsets.only(top: 10), padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
+                  child: w,
+                );
+            return SafeArea(
+              child: ListView(padding: const EdgeInsets.all(12), children: [
+                Align(alignment: AlignmentDirectional.centerStart, child: _btn('← اختيار المصدر', () => Navigator.pop(c))),
+                card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  DropdownButton<String>(
+                    isExpanded: true, value: slug, dropdownColor: AsfarPalette.card,
+                    style: TextStyle(color: AsfarPalette.text, fontSize: 13.5, fontWeight: FontWeight.w700),
+                    items: [for (final t in _tafsirCatalog) DropdownMenuItem(value: t[0], child: Text('${t[1]} · ${t[2]}', overflow: TextOverflow.ellipsis))],
+                    onChanged: (v) { if (v != null) { slug = v; load(); } },
+                  ),
+                  Row(children: [
+                    Expanded(child: DropdownButton<int>(
+                      isExpanded: true, value: s, dropdownColor: AsfarPalette.card, style: TextStyle(color: AsfarPalette.text, fontSize: 13),
+                      items: [for (var i = 1; i <= 114; i++) DropdownMenuItem(value: i, child: Text('$i. ${widget.surahs.isEmpty ? '' : widget.surahs[i - 1].name}'))],
+                      onChanged: (v) { if (v != null) { s = v; a = 1; load(); } },
+                    )),
+                    const SizedBox(width: 8),
+                    Expanded(child: DropdownButton<int>(
+                      isExpanded: true, value: a > count(s) ? 1 : a, dropdownColor: AsfarPalette.card, style: TextStyle(color: AsfarPalette.text, fontSize: 13),
+                      items: [for (var i = 1; i <= count(s); i++) DropdownMenuItem(value: i, child: Text('آية $i'))],
+                      onChanged: (v) { if (v != null) { a = v; load(); } },
+                    )),
+                  ]),
+                ])),
+                card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(body, style: TextStyle(fontSize: 15, height: 2, color: AsfarPalette.text)),
+                  if (note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(note, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+                ])),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: _btn('الآية السابقة', () { if (a > 1) { a--; } else if (s > 1) { s--; a = count(s); } load(); })),
+                  Expanded(child: _btn('الآية التالية', () { if (a < count(s)) { a++; } else if (s < 114) { s++; a = 1; } load(); })),
+                ]),
+                Padding(padding: const EdgeInsets.only(top: 8), child: Text('التفاسير الإسلامية فقط تظهر هنا. المصدر: spa5k/tafsir_api (QUL / quran.com) وquranenc.com. يحتاج إنترنت أول مرة لكل سورة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.7))),
+              ]),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  Future<List<List<String>>> _tafsirSurah(String slug, int n) async {
+    final key = '$slug|$n';
+    final hit = _tafsirMem[key];
+    if (hit != null) return hit;
+    List<List<String>> rows;
+    if (slug.startsWith('qe:')) {
+      final r = await http.get(Uri.parse('https://quranenc.com/api/v1/translation/sura/${slug.substring(3)}/$n')).timeout(const Duration(seconds: 25));
+      if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
+      final j = jsonDecode(utf8.decode(r.bodyBytes))['result'] as List;
+      rows = [for (final x in j) ['${x['aya']}', '${x['translation'] ?? ''}']];
+    } else {
+      final r = await http.get(Uri.parse('$_tafsirBase$slug/$n.json')).timeout(const Duration(seconds: 25));
+      if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      final list = (j is Map ? j['ayahs'] ?? j['data'] ?? [] : j) as List;
+      rows = [for (final x in list) ['${x['ayah']}', '${x['text'] ?? ''}']];
+    }
+    return _tafsirMem[key] = rows;
+  }
+
+  Widget _topicMenu() {
+    final all = <String>{...kNoteTopicCatalog.keys, ...custom}.toList();
+    final tags = _tags;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+      child: Column(children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 176),
+          child: ListView(shrinkWrap: true, children: [
+            for (final t in ['', ...all])
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () async {
+                  setState(() {
+                    if (t.isEmpty) { meta.topics[k] = <String>[]; }
+                    else { meta.topics[k] = tags.contains(t) ? tags.where((x) => x != t).toList() : [...tags, t]; }
+                  });
+                  await _putMeta();
+                },
+                child: Container(
+                  height: 36, padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(color: (t.isEmpty ? tags.isEmpty : tags.contains(t)) ? AsfarPalette.accent.withOpacity(.14) : null, borderRadius: BorderRadius.circular(10)),
+                  child: Row(children: [
+                    Expanded(child: Text(t.isEmpty ? 'بدون تصنيف' : t, style: TextStyle(fontSize: 13, color: (t.isEmpty ? tags.isEmpty : tags.contains(t)) ? AsfarPalette.accent : AsfarPalette.text))),
+                    if (t.isEmpty ? tags.isEmpty : tags.contains(t)) Icon(Icons.check, size: 16, color: AsfarPalette.accent),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+        const Divider(height: 12),
+        Row(children: [
+          Expanded(child: TextField(controller: newTopic, style: TextStyle(color: AsfarPalette.text, fontSize: 12.5), decoration: const InputDecoration(hintText: 'إضافة تصنيف جديد...', isDense: true))),
+          const SizedBox(width: 8),
+          _btn('إضافة', () async {
+            final name = newTopic.text.trim();
+            if (name.isEmpty) return;
+            if (!custom.contains(name) && !kNoteTopicCatalog.containsKey(name)) custom.add(name);
+            (await SharedPreferences.getInstance()).setString(_kCustomTopicsKey, jsonEncode(custom));
+            meta.topics[k] = {...tags, name}.toList();
+            newTopic.clear();
+            await _putMeta();
+            if (mounted) setState(() {});
+          }),
+        ]),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ready) return const SizedBox(height: 160, child: Center(child: CircularProgressIndicator()));
+    final hasNote = ctl.text.trim().isNotEmpty && !editing;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(14),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Text('الآية ${arabicDigits(widget.ayah)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                const Spacer(),
+                _btn('إغلاق', () => Navigator.pop(context)),
+              ]),
+              Text(_refLine(), style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+              const SizedBox(height: 8),
+              // تمييز
+              Row(children: [
+                for (final name in const ['yellow', 'green', 'blue', 'red'])
+                  Tooltip(
+                    message: const {'yellow': 'تمييز بالأصفر', 'green': 'تمييز بالأخضر', 'blue': 'تمييز بالأزرق', 'red': 'تمييز بالأحمر'}[name]!,
+                    child: GestureDetector(
+                      onTap: () => _setColor(name),
+                      child: Container(
+                        width: 32, height: 32, margin: const EdgeInsetsDirectional.only(end: 8),
+                        decoration: BoxDecoration(color: VerseMarks.colors[name], borderRadius: BorderRadius.circular(8), border: Border.all(color: highlights[k] == name ? AsfarPalette.text : AsfarPalette.border, width: highlights[k] == name ? 2 : 1)),
+                      ),
+                    ),
+                  ),
+                if (highlights[k] != null) _btn('إزالة', () async { await VerseMarks.setHighlight(k, null); if (mounted) Navigator.pop(context, true); }),
+              ]),
+              const SizedBox(height: 8),
+              // صف الأيقونات
+              Wrap(children: [
+                _ic(Icons.nightlight_outlined, 'تفسير القرآن', _tafsir),
+                _ic(Icons.article_outlined, 'قالب جاهز', () => setState(() => templatesOpen = !templatesOpen), on: templatesOpen),
+                _ic(Icons.sell_outlined, 'التصنيف', () => setState(() => topicOpen = !topicOpen), on: topicOpen),
+                if (hasNote) _ic(Icons.edit_outlined, 'تعديل الملاحظة', () => setState(() => editing = true)),
+                _ic(Icons.history, 'سجل التعديلات', _history),
+                _ic(Icons.link, 'ربط مواضع', _link),
+                _ic(Icons.copy, 'نسخ', _copy),
+                _ic(Icons.delete_outline, 'حذف الملاحظة', _delete),
+                _ic(Icons.insert_link, 'ربط شواهد وآيات', _witnesses),
+              ]),
+              if (templatesOpen)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+                  child: Wrap(children: [for (final t in _templates) _btn(t[0], () => _insert(t[1]))]),
+                ),
+              if (topicOpen) _topicMenu(),
+              if (_tags.isNotEmpty)
+                Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('التصنيف: ${_tags.join('، ')}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+              if (hasNote)
+                Container(
+                  width: double.infinity, margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+                  child: Text(_renderNote(ctl.text), style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.text)),
+                )
+              else
+                TextField(
+                  controller: ctl, minLines: 7, maxLines: 12, onChanged: _onInput,
+                  style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7),
+                  decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع...'),
+                ),
+              if (status.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(status, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+              const SizedBox(height: 8),
+              GestureDetector(
+                onTap: _commit,
+                child: Container(
+                  width: double.infinity, height: 42, alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
+                  child: const Text('حفظ الملاحظة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                ),
+              ),
+            ]),
+          ),
+        ),
       ),
     );
   }

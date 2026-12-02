@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/account_sync.dart';
+import '../core/at_insert.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/sync_merge.dart' show kNotebookKey;
@@ -64,7 +65,7 @@ class NotebookStore {
   static String bodyText(Map<String, dynamic> n) {
     final pages = n['pages'];
     if (pages is! List) return '';
-    return pages.map((p) => htmlToText('$p')).where((s) => s.isNotEmpty).join('\n\n');
+    return AtInsert.displayText(pages.map((p) => htmlToText('$p')).where((s) => s.isNotEmpty).join('\n\n'));
   }
 }
 
@@ -236,7 +237,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
         TextField(controller: tags, style: TextStyle(color: AsfarPalette.text), decoration: _dec('الوسوم: بحث، تاريخ، لغة')),
         const SizedBox(height: 10),
         for (final c in pages) ...[
-          TextField(controller: c, maxLines: null, minLines: 6, style: TextStyle(color: AsfarPalette.text, height: 1.7), decoration: _dec('اكتب هنا')),
+          AtInsertField(controller: c, maxLines: null, minLines: 6, style: TextStyle(color: AsfarPalette.text, height: 1.7), decoration: _dec('اكتب هنا — اكتب @ لإدراج شاهد أو مصدر')),
           const SizedBox(height: 10),
         ],
         TextButton(

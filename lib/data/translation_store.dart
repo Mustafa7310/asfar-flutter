@@ -10,6 +10,7 @@ import 'beblia_repo.dart';
 import 'bible_repo.dart';
 import 'bolls_repo.dart';
 import 'dl_catalog.dart';
+import 'downloader.dart' show dlErrorText;
 
 /// Offline store for downloaded Bible translations, mirroring the page's IndexedDB
 /// translation records: {id, name, source, downloadedAt, complete, chapters, emptyChapters}.
@@ -78,6 +79,19 @@ class TranslationDownloader {
   static final progress = ValueNotifier<Map<String, DlProgress>>({});
   static final _cancelled = <String>{};
 
+  /// Last failure reason per translation id (shown on its card until the next attempt).
+  static final errors = ValueNotifier<Map<String, String>>({});
+
+  static void _setError(String id, String? msg) {
+    final m = {...errors.value};
+    if (msg == null) {
+      m.remove(id);
+    } else {
+      m[id] = msg;
+    }
+    errors.value = m;
+  }
+
   static bool running(String id) => progress.value.containsKey(id);
 
   static void cancel(String id) => _cancelled.add(id);
@@ -94,6 +108,7 @@ class TranslationDownloader {
   static Future<void> download(DlVersion v) async {
     if (running(v.id)) return;
     _cancelled.remove(v.id);
+    _setError(v.id, null);
     final p = DlProgress();
     _set(v.id, p);
     try {
@@ -110,7 +125,12 @@ class TranslationDownloader {
       }
       _clear(v.id);
     } catch (e) {
-      p.error = e is _Cancelled ? null : '$e';
+      final reason = e is _Cancelled ? null : dlErrorText(e);
+      p.error = reason;
+      if (reason != null) {
+        _setError(v.id, reason);
+        _cancelled.add(v.id); // stop the other parallel workers
+      }
       _clear(v.id);
       if (e is! _Cancelled) rethrow;
     }

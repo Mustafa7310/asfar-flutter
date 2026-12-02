@@ -4,6 +4,7 @@ class NavTarget {
   static int? bibleChapter;
   static int? quranSurah;
   static int? downloadsTab;
+  static int? notesTab;
   static int? compareBook; // 0-based index into BibleRepo books
   static int? compareChapter;
   static int? compareVerse; // 0 = all

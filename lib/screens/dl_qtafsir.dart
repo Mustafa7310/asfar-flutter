@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../data/downloader.dart' show dlErrorText;
 import '../data/qtafsir.g.dart';
 import '../data/qtafsir_repo.dart';
 import 'dl_ui.dart';
@@ -46,7 +47,7 @@ class _QTafsirDownloadsTabState extends State<QTafsirDownloadsTab> {
       });
       if (mounted) setState(() => msg = 'اكتمل تنزيل ${b.$2}');
     } catch (e) {
-      if (mounted) setState(() => msg = 'توقف التنزيل عند السورة ${last + 1}: ${'$e'.replaceFirst('Exception: ', '')}');
+      if (mounted) setState(() => msg = 'توقف التنزيل عند السورة ${last + 1}: ${dlErrorText(e)}');
     }
     if (mounted) setState(() => busy.remove(b.$1));
     _refresh();

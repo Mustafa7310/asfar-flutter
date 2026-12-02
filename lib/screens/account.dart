@@ -1,6 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
 import '../data/sync_client.dart';
@@ -8,8 +13,10 @@ import '../data/sync_crypto.dart' show SyncDecryptError;
 
 /// Account + sync screen. Pass the app's single [AsfarSync] instance.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.sync});
+  const AccountScreen({super.key, required this.sync, this.onGuest});
   final AsfarSync sync;
+  /// "استخدام التطبيق كضيف": called after the guest choice (main returns to the home page).
+  final VoidCallback? onGuest;
   @override
   State<AccountScreen> createState() => _AccountScreenState();
 }
@@ -20,6 +27,9 @@ class _AccountScreenState extends State<AccountScreen> {
   bool _register = false, _busy = false, _showPass = false;
   String _status = '';
   bool _statusError = false;
+  String _conn = '';
+  bool _connError = false, _testing = false;
+  Uint8List? _photo;
   StreamSubscription<SyncState>? _sub;
 
   AsfarSync get s => widget.sync;
@@ -27,6 +37,7 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   void initState() {
     super.initState();
+    _loadPhoto();
     _sub = s.states.listen((st) {
       if (!mounted) return;
       setState(() {
@@ -76,6 +87,8 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _submit() => _run(() async {
+        if (_user.text.trim().isEmpty) throw SyncException('أدخل اسم المستخدم.');
+        if (_pass.text.length < 10) throw SyncException('كلمة المرور أقصر من ١٠ أحرف.');
         if (_register && _pass.text != _pass2.text) throw SyncException('كلمتا المرور غير متطابقتين.');
         final a = _register
             ? await s.register(name: _name.text, username: _user.text, password: _pass.text, onGuestData: _askGuest)
@@ -103,10 +116,80 @@ class _AccountScreenState extends State<AccountScreen> {
     if (r != null) await _run(() => s.resolveConflicts(preferRemote: r));
   }
 
+  Future<void> _loadPhoto() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final v = p.getString('asfar_profile_photo_v1');
+      if (v != null && v.startsWith('data:image/') && v.contains(',')) {
+        final b = base64Decode(v.substring(v.indexOf(',') + 1));
+        if (mounted) setState(() => _photo = b);
+      }
+    } catch (_) {}
+  }
+
+  /// اختبار الاتصال بالخادم: same texts as the page (cloud-conn-test).
+  Future<void> _testConn() async {
+    if (_testing) return;
+    setState(() { _testing = true; _connError = false; _conn = 'جارٍ اختبار الاتصال بالخادم...'; });
+    final t0 = DateTime.now();
+    String msg;
+    bool bad = true;
+    try {
+      final r = await http.get(Uri.parse('$kAsfarApiBase/v1/health'), headers: {'Cache-Control': 'no-store'}).timeout(const Duration(seconds: 12));
+      final ms = DateTime.now().difference(t0).inMilliseconds;
+      if (r.statusCode >= 200 && r.statusCode < 300) {
+        msg = 'الاتصال يعمل ($ms ملّي ثانية). يمكنك تسجيل الدخول.';
+        bad = false;
+      } else if (r.statusCode == 403) {
+        msg = 'وصلنا للخادم لكنه رفض عنوان هذا الجهاز. هذا إعداد في الخادم وليس خطأ في كلمة المرور.';
+      } else {
+        msg = 'الخادم ردّ برمز ${r.statusCode}. حاول لاحقًا.';
+      }
+    } on TimeoutException {
+      msg = 'انتهت مهلة الاختبار. الشبكة بطيئة أو الخادم لا يردّ.';
+    } on SocketException {
+      msg = 'الجهاز غير متصل بالإنترنت.';
+    } catch (_) {
+      msg = 'تعذر الوصول للخادم.';
+    }
+    if (mounted) setState(() { _testing = false; _conn = msg; _connError = bad; });
+  }
+
+  Future<void> _guest() async {
+    if (s.signedIn) await _run(s.logout);
+    widget.onGuest?.call();
+  }
+
+  Widget _profileHead(String name, String? username) => Container(
+        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(bottom: 14),
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+        child: Row(children: [
+          Container(
+            width: 64, height: 64,
+            decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle),
+            child: ClipOval(
+              child: _photo != null
+                  ? Image.memory(_photo!, width: 64, height: 64, fit: BoxFit.cover, gaplessPlayback: true)
+                  : Icon(Icons.person_outline, size: 34, color: AsfarPalette.onAccent),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              if (username != null)
+                Directionality(textDirection: TextDirection.ltr, child: Text('@$username', style: TextStyle(fontSize: 13, color: AsfarPalette.muted))),
+            ]),
+          ),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     return ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 28), children: [
+      _profileHead(s.signedIn ? s.account!.name : 'ضيف', s.signedIn ? s.account!.username : null),
       Text(s.signedIn ? 'حساب أسفار' : (_register ? 'إنشاء حساب جديد' : 'تسجيل الدخول'),
           style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
       const SizedBox(height: 14),
@@ -120,34 +203,74 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   List<Widget> _form(Color accent) => [
-        if (_register) _field(_name, 'الاسم'),
-        _field(_user, 'اسم المستخدم', ltr: true),
-        _field(_pass, 'كلمة المرور', obscure: !_showPass, ltr: true, suffix: IconButton(
+        if (_register) _field(_name, 'الاسم', label: 'الاسم'),
+        _field(_user, '', label: 'اسم المستخدم (User name)', ltr: true),
+        if (_register)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text('اختر اسمًا فريدًا من ٣ إلى ٣٠ حرفًا إنجليزيًا صغيرًا أو رقمًا أو _.', style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.muted)),
+          ),
+        _field(_pass, '', label: 'كلمة المرور (١٠ أحرف على الأقل)', obscure: !_showPass, ltr: true, suffix: IconButton(
           tooltip: _showPass ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور',
           icon: Icon(_showPass ? Icons.visibility_off : Icons.visibility, size: 20, color: AsfarPalette.muted),
           onPressed: () => setState(() => _showPass = !_showPass),
         )),
-        if (_register) _field(_pass2, 'تأكيد كلمة المرور', obscure: !_showPass, ltr: true),
-        if (_register)
-           Padding(
-            padding: EdgeInsets.only(bottom: 10),
-            child: Text('اليوزرنيم من ٣ إلى ٣٠ حرفًا إنجليزيًا صغيرًا أو رقمًا أو _. كلمة المرور لا تقل عن ١٠ أحرف. لا توجد استعادة لكلمة المرور، فاحفظها.',
-                style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.muted)),
-          ),
+        if (_register) _field(_pass2, '', label: 'تأكيد كلمة المرور', obscure: !_showPass, ltr: true),
         SizedBox(
           height: 46,
           child: FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: accent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: AsfarPalette.onAccent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
             onPressed: _busy ? null : _submit,
             child: _busy
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : Text(_register ? 'إنشاء الحساب' : 'دخول', style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
+                ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AsfarPalette.onAccent))
+                : Text(_register ? 'إنشاء الحساب' : 'دخول', style: TextStyle(fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
           ),
         ),
         const SizedBox(height: 10),
-        TextButton(
-          onPressed: _busy ? null : () => setState(() { _register = !_register; _status = ''; _pass.clear(); _pass2.clear(); }),
-          child: Text(_register ? 'لديك حساب؟ تسجيل الدخول' : 'ليس لديك حساب؟ إنشاء حساب جديد', style: TextStyle(color: accent, fontSize: 13)),
+        SizedBox(
+          height: 42,
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(side: BorderSide(color: AsfarPalette.border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            onPressed: _testing ? null : _testConn,
+            child: Text('اختبار الاتصال بالخادم', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+          ),
+        ),
+        if (_conn.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(_conn, style: TextStyle(fontSize: 12, height: 1.6, color: _connError ? const Color(0xFFB91C1C) : AsfarPalette.muted)),
+          ),
+        const SizedBox(height: 12),
+        if (!_register)
+          Row(children: [
+            Text('ليس لديك حساب؟ ', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+            GestureDetector(
+              onTap: _busy ? null : () => setState(() { _register = true; _status = ''; _pass.clear(); _pass2.clear(); }),
+              child: Text('إنشاء حساب جديد', style: TextStyle(fontSize: 12.5, color: accent, decoration: TextDecoration.underline, decorationColor: accent)),
+            ),
+          ])
+        else ...[
+          Row(children: [
+            Text('لديك حساب بالفعل؟ ', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+            GestureDetector(
+              onTap: _busy ? null : () => setState(() { _register = false; _status = ''; _pass.clear(); _pass2.clear(); }),
+              child: Text('تسجيل الدخول', style: TextStyle(fontSize: 12.5, color: accent, decoration: TextDecoration.underline, decorationColor: accent)),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Text('احفظ اسم المستخدم وكلمة المرور، فلا يمكن استرجاع كلمة المرور عند فقدها.', style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.muted)),
+        ],
+        const SizedBox(height: 14),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: GestureDetector(
+            onTap: _busy ? null : _guest,
+            child: Container(
+              height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+              child: Text('استخدام التطبيق كضيف', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+            ),
+          ),
         ),
       ];
 
@@ -189,28 +312,32 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
       );
 
-  Widget _field(TextEditingController c, String hint, {bool obscure = false, bool ltr = false, Widget? suffix}) => Padding(
+  Widget _field(TextEditingController c, String hint, {String? label, bool obscure = false, bool ltr = false, Widget? suffix}) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: SizedBox(
-          height: 48,
-          child: TextField(
-            controller: c,
-            obscureText: obscure,
-            enabled: !_busy,
-            autocorrect: false,
-            enableSuggestions: !ltr,
-            textDirection: ltr ? TextDirection.ltr : null,
-            style: TextStyle(fontSize: 14, color: AsfarPalette.text),
-            decoration: InputDecoration(
-              hintText: hint, hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 13),
-              filled: true, fillColor: AsfarPalette.inset, suffixIcon: suffix,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Theme.of(context).colorScheme.primary)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (label != null)
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(label, style: TextStyle(fontSize: 13.5, color: AsfarPalette.text))),
+          SizedBox(
+            height: 48,
+            child: TextField(
+              controller: c,
+              obscureText: obscure,
+              enabled: !_busy,
+              autocorrect: false,
+              enableSuggestions: !ltr,
+              textDirection: ltr ? TextDirection.ltr : null,
+              style: TextStyle(fontSize: 14, color: AsfarPalette.text),
+              decoration: InputDecoration(
+                hintText: hint, hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 13),
+                filled: true, fillColor: AsfarPalette.inset, suffixIcon: suffix,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Theme.of(context).colorScheme.primary)),
+              ),
             ),
           ),
-        ),
+        ]),
       );
 }
 
@@ -247,9 +374,9 @@ class _AsfarDialog<T> extends StatelessWidget {
                 height: 44,
                 child: a.primary
                     ? FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: accent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                        style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: AsfarPalette.onAccent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                         onPressed: () => Navigator.pop(context, a.value),
-                        child: Text(a.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))
+                        child: Text(a.label, style: TextStyle(color: AsfarPalette.onAccent, fontWeight: FontWeight.w700)))
                     : OutlinedButton(
                         style: OutlinedButton.styleFrom(side: BorderSide(color: AsfarPalette.border), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                         onPressed: () => Navigator.pop(context, a.value),

@@ -1,11 +1,17 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/account_sync.dart';
+import '../core/at_insert.dart';
 import '../core/personal.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
+import '../core/nav_target.dart';
 import '../core/verse_marks.dart';
+import '../core/witness.dart';
 import '../data/refs.dart';
 import 'notebook.dart';
 
@@ -51,6 +57,7 @@ class _NotesScreenState extends State<NotesScreen> {
   @override
   void initState() {
     super.initState();
+    final nt = NavTarget.notesTab; if (nt != null) { tab = nt; NavTarget.notesTab = null; }
     _reload = () => _load();
     Personal.changed.addListener(_reload);
     _load();
@@ -62,7 +69,21 @@ class _NotesScreenState extends State<NotesScreen> {
     super.dispose();
   }
 
+  /// A corrupt store must never take the page down: a bad record is skipped and the
+  /// reason is shown on screen instead of a gray page.
+  String? loadError;
+
   Future<void> _load() async {
+    try {
+      await _loadInner();
+      loadError = null;
+    } catch (e) {
+      loadError = '$e';
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _loadInner() async {
     final p = await SharedPreferences.getInstance();
     // One-time migration from the pre-sync list store.
     final legacy = p.getString(_legacyKey);
@@ -75,11 +96,13 @@ class _NotesScreenState extends State<NotesScreen> {
         final rawDates = p.getString(Personal.noteDatesKey);
         if (rawDates != null) dates.addAll({for (final e in (jsonDecode(rawDates) as Map).entries) e.key as String: (e.value as num).toInt()});
         for (final x in jsonDecode(legacy) as List) {
-          final m = Map<String, dynamic>.from(x);
-          final at = DateTime.tryParse('${m['at']}')?.millisecondsSinceEpoch ?? DateTime.now().millisecondsSinceEpoch;
-          final key = 'AI|0|$at|1';
-          map[key] = '${m['text']}';
-          dates[key] = at;
+          try {
+            final m = Map<String, dynamic>.from(x as Map);
+            final at = DateTime.tryParse('${m['at']}')?.millisecondsSinceEpoch ?? DateTime.now().millisecondsSinceEpoch;
+            final key = 'AI|0|$at|1';
+            map[key] = '${m['text']}';
+            dates[key] = at;
+          } catch (_) {}
         }
         await p.setString(Personal.notesKey, jsonEncode(map));
         await p.setString(Personal.noteDatesKey, jsonEncode(dates));
@@ -109,7 +132,7 @@ class _NotesScreenState extends State<NotesScreen> {
 
 
   // ---- parity state (web 0.11.0 notes page) ----
-  int tab = 1; // 0 = النوتة, 1 = ملاحظات القراءة
+  int tab = NavTarget.notesTab ?? 1; // 0 = النوتة, 1 = ملاحظات القراءة
   int sortMode = 0; // 0 الأحدث إضافة, 1 الأقدم إضافة, 2 ترتيب الكتاب المقدس
   String fSource = '', fTestament = '', fBook = '', fTopic = '';
   bool sortOpen = false, filterOpen = false;
@@ -144,10 +167,13 @@ class _NotesScreenState extends State<NotesScreen> {
     }
     try {
       final meta = jsonDecode(p.getString('asfar_notes_meta_v45') ?? '{}') as Map;
-      history = {
-        for (final e in ((meta['history'] ?? {}) as Map).entries)
-          e.key as String: [for (final x in e.value as List) Map<String, dynamic>.from(x as Map)]
-      };
+      final h = <String, List<Map<String, dynamic>>>{};
+      for (final e in ((meta['history'] ?? {}) as Map).entries) {
+        try {
+          h['${e.key}'] = [for (final x in (e.value as List)) Map<String, dynamic>.from(x as Map)];
+        } catch (_) {}
+      }
+      history = h;
     } catch (_) {
       history = {};
     }
@@ -196,7 +222,7 @@ class _NotesScreenState extends State<NotesScreen> {
       final bn = (b >= 1 && b <= 66) ? pd.bookNames[b - 1] : p[1];
       return '$bn ${Personal.arNum(int.tryParse(p[2]) ?? 0)} : ${Personal.arNum(int.tryParse(p[3]) ?? 0)}';
     }
-    if (p.length == 3 && p[0] == 'AI') return 'العبد العبراني 2.2';
+    if (p.length == 3 && p[0] == 'AI') return 'العبد العبراني';
     return key;
   }
 
@@ -261,15 +287,33 @@ class _NotesScreenState extends State<NotesScreen> {
           title: Text(_refOf(key), style: TextStyle(color: AsfarPalette.text, fontSize: 15)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              TextField(controller: ctl, maxLines: 4, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'الملاحظة')),
-              const SizedBox(height: 10),
+              AtInsertField(controller: ctl, maxLines: 4, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'الملاحظة — اكتب @ لإدراج شاهد أو مصدر')),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () async {
+                    final token = await WitnessPicker.show(context);
+                    if (token != null) {
+                      final sel = ctl.selection;
+                      final pos = sel.isValid ? sel.baseOffset : ctl.text.length;
+                      AtInsert.commit(ctl, pos < 0 ? ctl.text.length : pos, token);
+                    }
+                  },
+                  icon: const Icon(Icons.menu_book_outlined, size: 16),
+                  label: const Text('إضافة شاهد', style: TextStyle(fontSize: 12)),
+                ),
+              ),
+              const SizedBox(height: 6),
               DropdownButtonFormField<String?>(
                 initialValue: topic,
                 dropdownColor: AsfarPalette.card,
                 decoration: const InputDecoration(hintText: 'التصنيف (اختياري)'),
                 items: [
                   const DropdownMenuItem(value: null, child: Text('بدون تصنيف')),
-                  for (final t in [...fixedTopics, ...customTopics]) DropdownMenuItem(value: t, child: Text(t)),
+                  // A stored topic that is no longer in the lists must still be a valid item,
+                  // otherwise the dropdown throws and the page goes gray.
+                  for (final t in {...fixedTopics, ...customTopics, if (topic != null) topic!}) DropdownMenuItem(value: t, child: Text(t)),
                 ],
                 onChanged: (v) => ss(() => topic = v),
               ),
@@ -334,15 +378,16 @@ class _NotesScreenState extends State<NotesScreen> {
               ? Text('لا توجد نوتات محذوفة في السجل.', style: TextStyle(color: AsfarPalette.muted))
               : ListView(shrinkWrap: true, children: [
                   for (final k in deleted)
-                    ListTile(
-                      title: Text(_refOf(k), style: TextStyle(color: AsfarPalette.text, fontSize: 14)),
-                      subtitle: Text('${history[k]!.last['text']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: AsfarPalette.muted, fontSize: 12)),
-                      onTap: () async {
-                        await VerseMarks.setNote(k, '${history[k]!.last['text']}');
-                        if (context.mounted) Navigator.pop(d);
-                        await _load();
-                      },
-                    ),
+                    if ((history[k] ?? const []).isNotEmpty)
+                      ListTile(
+                        title: Text(_refOf(k), style: TextStyle(color: AsfarPalette.text, fontSize: 14)),
+                        subtitle: Text('${history[k]!.last['text']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: AsfarPalette.muted, fontSize: 12)),
+                        onTap: () async {
+                          await VerseMarks.setNote(k, '${history[k]!.last['text']}');
+                          if (context.mounted) Navigator.pop(d);
+                          await _load();
+                        },
+                      ),
                 ]),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق'))],
@@ -418,13 +463,240 @@ class _NotesScreenState extends State<NotesScreen> {
         ),
       ]);
 
+  // ---- تصدير واستعادة (the site's notes46 export menu) ----
+
+  Future<void> _shareText(String name, String content) async {
+    try {
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/$name');
+      await f.writeAsString(content);
+      await Share.shareXFiles([XFile(f.path)]);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر التصدير: $e')));
+      }
+    }
+  }
+
+  Future<void> _exportJson() async {
+    final p = await SharedPreferences.getInstance();
+    Map<String, dynamic> dec(String? raw) {
+      try {
+        final j = jsonDecode(raw ?? '{}');
+        return j is Map ? Map<String, dynamic>.from(j) : <String, dynamic>{};
+      } catch (_) {
+        return <String, dynamic>{};
+      }
+    }
+
+    final data = <String, dynamic>{
+      'format': 'asfar-notes-45',
+      'notes': dec(p.getString(Personal.notesKey)),
+      'dates': dec(p.getString(Personal.noteDatesKey)),
+      'topics': dec(p.getString(Personal.noteTopicsKey)),
+      'highlights': dec(p.getString(Personal.highlightsKey)),
+      'customTopics': customTopics,
+      'meta': dec(p.getString('asfar_notes_meta_v45')),
+    };
+    await _shareText('asfar-notes.json', const JsonEncoder.withIndent('  ').convert(data));
+  }
+
+  /// Same validation as the page's importData (format asfar-notes-45).
+  String? _validateImport(dynamic data) {
+    if (data is! Map) return 'ملف نوتات غير صالح';
+    final notes = data['notes'];
+    if (data['format'] != 'asfar-notes-45' || notes is! Map ||
+        notes.entries.any((e) => '${e.key}'.split('|').length < 4 || e.value is! String)) return 'ملف نوتات غير صالح';
+    for (final f in ['dates', 'topics', 'highlights']) {
+      if (data[f] is! Map) return 'بيانات ناقصة';
+    }
+    final ct = data['customTopics'];
+    if (ct is! List || ct.any((x) => x is! String)) return 'تصنيفات غير صالحة';
+    final meta = data['meta'];
+    if (meta != null) {
+      if (meta is! Map) return 'بيانات إضافية غير صالحة';
+      for (final f in ['drafts', 'history', 'topics', 'groups']) {
+        final v = meta[f];
+        if (v != null && v is! Map) return 'بيانات إضافية غير صالحة';
+      }
+      final mt = meta['topics'];
+      if (mt is Map && mt.values.any((tags) => tags is! List || (tags as List).any((t) => t is! String))) return 'تصنيفات متعددة غير صالحة';
+      final mg = meta['groups'];
+      if (mg is Map && mg.values.any((refs) => refs is! List || (refs as List).any((k) => k is! String || '$k'.split('|').length < 4)))
+        return 'مواضع مرتبطة غير صالحة';
+      final mh = meta['history'];
+      if (mh is Map && mh.values.any((l) => l is! List || (l as List).any((x) => x is! Map || x['text'] is! String))) return 'سجل غير صالح';
+    }
+    return null;
+  }
+
+  Future<void> _applyImport(Map<dynamic, dynamic> data, bool replace) async {
+    final p = await SharedPreferences.getInstance();
+    Map<String, dynamic> dec(String? raw) {
+      try {
+        final j = jsonDecode(raw ?? '{}');
+        return j is Map ? Map<String, dynamic>.from(j) : <String, dynamic>{};
+      } catch (_) {
+        return <String, dynamic>{};
+      }
+    }
+
+    Map<String, dynamic> merged(String field, String key) => replace
+        ? Map<String, dynamic>.from(data[field] as Map)
+        : <String, dynamic>{...dec(p.getString(key)), ...(data[field] as Map)};
+    final custom = <String>{
+      if (!replace) ...customTopics,
+      for (final t in (data['customTopics'] as List)) '$t',
+    }.toList();
+    final metaCur = dec(p.getString('asfar_notes_meta_v45'));
+    final incoming = (data['meta'] as Map?) ?? const {};
+    final meta = <String, dynamic>{
+      for (final f in ['drafts', 'history', 'topics', 'groups'])
+        f: <String, dynamic>{
+          if (!replace && metaCur[f] is Map) ...Map<String, dynamic>.from(metaCur[f] as Map),
+          if (incoming[f] is Map) ...Map<String, dynamic>.from(incoming[f] as Map),
+        },
+    };
+    await p.setString(Personal.notesKey, jsonEncode(merged('notes', Personal.notesKey)));
+    await p.setString(Personal.noteDatesKey, jsonEncode(merged('dates', Personal.noteDatesKey)));
+    await p.setString(Personal.noteTopicsKey, jsonEncode(merged('topics', Personal.noteTopicsKey)));
+    await p.setString(Personal.highlightsKey, jsonEncode(merged('highlights', Personal.highlightsKey)));
+    await p.setString('asfar_custom_note_topics_v1', jsonEncode(custom));
+    await p.setString('asfar_notes_meta_v45', jsonEncode(meta));
+    Personal.bump();
+    AccountSync.poke();
+    await _load();
+  }
+
+  Future<void> _importDialog() async {
+    final ctl = TextEditingController();
+    String? err;
+    final text = await showDialog<String>(
+      context: context,
+      builder: (d) => StatefulBuilder(builder: (d, ss) {
+        return AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('استعادة/دمج JSON', style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: ctl, maxLines: 6,
+              style: TextStyle(color: AsfarPalette.text, fontSize: 12),
+              decoration: const InputDecoration(hintText: 'الصق محتوى ملف asfar-notes.json هنا'),
+            ),
+            if (err != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(err!, style: const TextStyle(fontSize: 12, color: Colors.redAccent))),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
+            TextButton(
+              onPressed: () {
+                dynamic data;
+                try {
+                  data = jsonDecode(ctl.text);
+                } catch (_) {
+                  ss(() => err = 'ملف نوتات غير صالح');
+                  return;
+                }
+                final bad = _validateImport(data);
+                if (bad != null) {
+                  ss(() => err = bad);
+                  return;
+                }
+                Navigator.pop(d, ctl.text);
+              },
+              child: const Text('متابعة'),
+            ),
+          ],
+        );
+      }),
+    );
+    if (text == null || !mounted) return;
+    final data = jsonDecode(text) as Map;
+    final mode = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('استعادة النوتات', style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+        content: Text('الدمج يحتفظ بالمواضع غير الموجودة في الملف. الاستبدال يحذف المحتوى الحالي. صدّر نسخة أولًا.', style: TextStyle(color: AsfarPalette.text, fontSize: 13, height: 1.7)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(d, 'merge'), child: const Text('دمج')),
+          TextButton(onPressed: () => Navigator.pop(d, 'replace'), child: const Text('استبدال')),
+        ],
+      ),
+    );
+    if (mode == null || !mounted) return;
+    try {
+      await _applyImport(data, mode == 'replace');
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت الاستعادة'), duration: Duration(milliseconds: 1500)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت الاستعادة: $e')));
+    }
+  }
+
+  Future<void> _exportMenu() async {
+    final items = _items;
+    if (!mounted) return;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (d) => SimpleDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('تصدير واستعادة', style: TextStyle(color: AsfarPalette.text, fontSize: 15)),
+        children: [
+          for (final o in [('md', 'تصدير Markdown'), ('txt', 'تصدير نص'), ('json', 'نسخة JSON'), ('import', 'استعادة/دمج JSON')])
+            SimpleDialogOption(onPressed: () => Navigator.pop(d, o.$1), child: Text(o.$2, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    String plain(String t) => AtInsert.displayText(t);
+    if (choice == 'md') {
+      await _shareText('notes.md', [for (final n in items) '## ${_refOf(n['key'] as String)}\n\n${'${n['text']}'.isEmpty ? 'تظليل فقط' : plain('${n['text']}')}'].join('\n\n'));
+    } else if (choice == 'txt') {
+      await _shareText('notes.txt', [for (final n in items) '${_refOf(n['key'] as String)}\n${plain('${n['text']}')}'].join('\n\n'));
+    } else if (choice == 'json') {
+      await _exportJson();
+    } else if (choice == 'import') {
+      await _importDialog();
+    }
+  }
+
+  /// The page used to die to a gray screen on any build-time exception; show the reason instead.
+  Widget _errorView(Object e) => ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 20), children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('تعذر عرض صفحة الملاحظات', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            const SizedBox(height: 8),
+            Text('السبب: $e', style: TextStyle(fontSize: 12, height: 1.6, color: AsfarPalette.muted)),
+            const SizedBox(height: 12),
+            _btn('إعادة المحاولة', () => _load(), accent: true),
+          ]),
+        ),
+      ]);
+
   @override
   Widget build(BuildContext context) {
+    try {
+      return _buildBody(context);
+    } catch (e) {
+      return _errorView(e);
+    }
+  }
+
+  Widget _buildBody(BuildContext context) {
     final items = _items;
     return ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 20), children: [
       Text('الملاحظات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
       const SizedBox(height: 4),
       Text('كل الملاحظات التي أضفتها أثناء القراءة، مع الإحالة إلى موضع النص.', style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
+      if (loadError != null)
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
+          child: Text('تعذر تحميل بعض الملاحظات: $loadError', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        ),
       const SizedBox(height: 12),
       Row(children: [
         Expanded(
@@ -449,6 +721,15 @@ class _NotesScreenState extends State<NotesScreen> {
             height: 40, padding: const EdgeInsets.symmetric(horizontal: 10), alignment: Alignment.center,
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
             child: Text('نوتات محذوفة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          ),
+        ),
+        const SizedBox(width: 8),
+        GestureDetector(
+          onTap: _exportMenu,
+          child: Container(
+            height: 40, padding: const EdgeInsets.symmetric(horizontal: 10), alignment: Alignment.center,
+            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+            child: Text('↥ تصدير', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
           ),
         ),
       ]),
@@ -522,7 +803,10 @@ class _NotesScreenState extends State<NotesScreen> {
                 ]),
                 if ('${n['text']}'.isNotEmpty) ...[
                   const SizedBox(height: 6),
-                  Text('${n['text']}', style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text)),
+                  Text.rich(
+                    AtInsert.noteSpans('${n['text']}'),
+                    style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text),
+                  ),
                 ],
               ]),
             ),
@@ -623,7 +907,12 @@ class _SavedScreenState extends State<SavedScreen> {
                 height: 44, padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
-                  Expanded(child: Text('${opts.firstWhere((o) => o['id'] == cur, orElse: () => opts.first)['name']}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                  Expanded(
+                    child: Text(
+                      opts.isEmpty ? '—' : '${opts.firstWhere((o) => o['id'] == cur, orElse: () => opts.first)['name']}',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text),
+                    ),
+                  ),
                   Icon(Icons.keyboard_arrow_down, size: 20, color: AsfarPalette.muted),
                 ]),
               ),

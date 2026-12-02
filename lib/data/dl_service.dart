@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bible_repo.dart';
 import 'dl_catalog.dart';
+import 'downloader.dart' show dlErrorText;
 
 /// The page extends its static translation list at runtime from HelloAO's
 /// available_translations.json (24h cache). This mirrors that merge: dedupe by
@@ -113,6 +114,12 @@ class DlCatalogService {
 
   static List<DlVersion>? _mem;
 
+  /// Reason the live HelloAO list could not be fetched (null when it loaded or came from cache).
+  static String? liveError;
+
+  /// Stable public contract for other screens (read only): same list as [all].
+  static Future<List<DlVersion>> mergedVersions() => all();
+
   /// Static catalog merged with live HelloAO editions (cached 24h in prefs).
   static Future<List<DlVersion>> all() async {
     if (_mem != null) return _mem!;
@@ -124,7 +131,9 @@ class DlCatalogService {
     if (cached != null && DateTime.now().millisecondsSinceEpoch - savedAt < 86400000) {
       try {
         catalog = jsonDecode(cached) as List;
-      } catch (_) {}
+      } catch (e) {
+        liveError = 'تعذر قراءة الفهرس المخزن: $e';
+      }
     }
     if (catalog == null) {
       try {
@@ -135,7 +144,10 @@ class DlCatalogService {
           await p.setString('asfar_helloao_catalog', jsonEncode(catalog));
           await p.setInt('asfar_helloao_catalog_at', DateTime.now().millisecondsSinceEpoch);
         }
-      } catch (_) {}
+        if (r.statusCode != 200) liveError = 'تعذر جلب قائمة HelloAO: HTTP ${r.statusCode}';
+      } catch (e) {
+        liveError = 'تعذر جلب قائمة HelloAO: ${dlErrorText(e)}';
+      }
     }
     if (catalog != null) {
       final knownKeys = <String>{
@@ -174,6 +186,8 @@ class DlCatalogService {
         knownKeys.add('$lang|${_normCat(shortName)}');
       }
     }
+    if (catalog == null) return versions; // not cached: the next call retries the live list
+    liveError = null;
     return _mem = versions;
   }
 }

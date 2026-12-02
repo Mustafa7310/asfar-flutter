@@ -12,6 +12,7 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -42,6 +43,11 @@ class BubbleOverlayService : Service() {
     private var nbView: View? = null
     private var abdView: View? = null
     private var accent: Int = 0xFFFF5100.toInt()
+    private var onAccent: Int = 0xFFFFFFFF.toInt()
+
+    /** dp -> px with the real display density (the page's CSS px are dp). */
+    private fun dp(v: Float): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -50,6 +56,7 @@ class BubbleOverlayService : Service() {
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         accent = prefs.getInt("accent", accent)
+        onAccent = prefs.getInt("on_accent", onAccent)
         startForegroundWithNotification()
     }
 
@@ -57,9 +64,10 @@ class BubbleOverlayService : Service() {
         when (intent?.action) {
             "sync" -> {
                 accent = intent.getIntExtra("accent", accent)
+                onAccent = intent.getIntExtra("onAccent", onAccent)
                 val nb = intent.getBooleanExtra("notebook", false)
                 val abd = intent.getBooleanExtra("abd", false)
-                prefs.edit().putBoolean("notebook", nb).putBoolean("abd", abd).putInt("accent", accent).apply()
+                prefs.edit().putBoolean("notebook", nb).putBoolean("abd", abd).putInt("accent", accent).putInt("on_accent", onAccent).apply()
                 applyState(nb, abd)
             }
             else -> {
@@ -90,6 +98,8 @@ class BubbleOverlayService : Service() {
         // A new accent repaints existing bubbles.
         nbView?.background?.let { (it as? GradientDrawable)?.setColor(accent) }
         abdView?.background?.let { (it as? GradientDrawable)?.setColor(accent) }
+        (abdView as? FrameLayout)?.getChildAt(0)?.let { (it as? TextView)?.setTextColor(onAccent) }
+        (nbView as? FrameLayout)?.getChildAt(0)?.let { (it as? ImageView)?.setColorFilter(onAccent) }
     }
 
     private fun removeBubble(v: View?) {
@@ -109,17 +119,20 @@ class BubbleOverlayService : Service() {
 
     private fun addNotebookBubble(): View {
         val d = resources.displayMetrics.density
-        val size = (48 * d).toInt()
+        val size = dp(48f)
+        val icon = dp(24f)
         val fl = FrameLayout(this).apply {
             background = ovalAccent()
             elevation = 6 * d
             addView(ImageView(context).apply {
                 setImageResource(R.drawable.ic_bubble_notebook)
-                scaleType = ImageView.ScaleType.CENTER
-            }, FrameLayout.LayoutParams(size, size))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                adjustViewBounds = false
+                setColorFilter(onAccent)
+            }, FrameLayout.LayoutParams(icon, icon, Gravity.CENTER))
         }
         val p = overlayParams(size, right = false).apply {
-            x = prefs.getInt("nb_x", (20 * d).toInt())
+            x = prefs.getInt("nb_x", dp(20f))
             y = prefs.getInt("nb_y", defaultY(size, bottomDp = 110))
         }
         attachDrag(fl, p, size, "nb") { openApp("notebook") }
@@ -129,19 +142,21 @@ class BubbleOverlayService : Service() {
 
     private fun addAbdBubble(): View {
         val d = resources.displayMetrics.density
-        val size = (46 * d).toInt()
+        val size = dp(46f)
         val fl = FrameLayout(this).apply {
             background = ovalAccent()
             elevation = 6 * d
             addView(TextView(context).apply {
                 text = "א"
-                textSize = 24f
-                setTextColor(0xFFFFFFFF.toInt())
+                // dp, not sp: the system font scale must not enlarge the glyph (page: 24px).
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 24f)
+                setTextColor(onAccent)
+                includeFontPadding = false
                 gravity = Gravity.CENTER
             }, FrameLayout.LayoutParams(size, size))
         }
         val p = overlayParams(size, right = true).apply {
-            x = (16 * d).toInt()
+            x = dp(16f)
             y = defaultY(size, bottomDp = 90)
         }
         fl.setOnClickListener { openApp("ai") }
@@ -152,7 +167,7 @@ class BubbleOverlayService : Service() {
     /** y so the bubble's bottom edge sits bottomDp above the screen bottom. */
     private fun defaultY(size: Int, bottomDp: Int): Int {
         val h = resources.displayMetrics.heightPixels
-        val margin = (bottomDp * resources.displayMetrics.density).toInt()
+        val margin = dp(bottomDp.toFloat())
         return (h - margin - size).coerceAtLeast(0)
     }
 
@@ -161,7 +176,7 @@ class BubbleOverlayService : Service() {
      *  passed the slop is a tap. */
     private fun attachDrag(target: View, p: WindowManager.LayoutParams, size: Int, key: String, onTap: () -> Unit) {
         val d = resources.displayMetrics.density
-        val slop = (8 * d).toInt()
+        val slop = dp(8f)
         var downX = 0f
         var downY = 0f
         var startX = 0
@@ -187,7 +202,7 @@ class BubbleOverlayService : Service() {
                 MotionEvent.ACTION_UP -> {
                     if (moved) {
                         val width = resources.displayMetrics.widthPixels
-                        val edge = (20 * d).toInt()
+                        val edge = dp(20f)
                         p.x = if (p.x + size / 2 < width / 2) edge else width - size - edge
                         try { wm.updateViewLayout(target, p) } catch (_: Exception) {}
                         prefs.edit().putInt(key + "_x", p.x).putInt(key + "_y", p.y).apply()

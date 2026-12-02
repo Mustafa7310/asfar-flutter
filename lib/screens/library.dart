@@ -1,11 +1,15 @@
-import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/theme.dart';
+import '../data/library_store.dart';
 
-/// Library: my books, my videos, my quotes. Items are kept on this device.
-/// Archive upload from files is not built yet (needs a file picker).
+/// المكتبة: كتبي (nested folders of files), فيديوهاتي (links with title/thumbnail), اقتباساتي (image folders).
+/// Mirrors the web "p99" library. Data keys: asfar_library_v1 / asfar_videos_v1 / asfar_quotes_v1 (see LibraryStore).
 class LibraryScreen extends StatefulWidget {
   final VoidCallback onBack;
   const LibraryScreen({super.key, required this.onBack});
@@ -15,135 +19,1193 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   static const tabs = ['كتبي', 'فيديوهاتي', 'اقتباساتي'];
-  static const keys = ['asfar_lib_books_v1', 'asfar_lib_videos_v1', 'asfar_lib_quotes_v1'];
+  static const colors = ['#f97316', '#ef4444', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899'];
+
   int tab = 0;
-  final items = <List<Map<String, dynamic>>>[[], [], []];
-  final link = TextEditingController();
+  Map<String, dynamic> vd = {'folders': [], 'items': []};
+  Map<String, dynamic> qd = {'folders': [], 'images': []};
+  Map<String, dynamic> ld = {'folders': [], 'files': []};
+  final vthumb = <String, File>{}, qimg = <String, File>{}, bthumb = <String, File>{}, libpic = <String, File>{};
+
+  String msg = '';
+  bool busy = false;
+  String confirm = '';
+  bool menu = false;
+  String lf = '', bcat = '';
+  String vf = '', vcat = '';
+  String qf = '', qcat = '';
+  final burl = TextEditingController(), vurl = TextEditingController(), qurl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _read();
+    _load();
   }
 
-  Future<void> _read() async {
-    final p = await SharedPreferences.getInstance();
-    for (var i = 0; i < 3; i++) {
-      final raw = p.getString(keys[i]);
-      items[i] = raw == null ? [] : [for (final x in jsonDecode(raw) as List) Map<String, dynamic>.from(x)];
+  @override
+  void dispose() {
+    burl.dispose();
+    vurl.dispose();
+    qurl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    vd = await LibraryStore.readVideos();
+    qd = await LibraryStore.readQuotes();
+    ld = await LibraryStore.readLibrary();
+    vthumb.clear();
+    qimg.clear();
+    bthumb.clear();
+    libpic.clear();
+    for (final i in _l(vd['items'])) {
+      final f = await LibraryStore.getBlob('thumb', i['id']);
+      if (f != null) vthumb[i['id']] = f;
     }
+    for (final i in _l(qd['images'])) {
+      final f = await LibraryStore.getBlob('img', i['id']);
+      if (f != null) qimg[i['id']] = f;
+    }
+    for (final i in _l(ld['files'])) {
+      if (i['th'] == true) {
+        final f = await LibraryStore.getBlob('bthumb', i['id']);
+        if (f != null) bthumb[i['id']] = f;
+      }
+    }
+    for (final i in _l(ld['folders'])) {
+      if (i['pic'] == true) {
+        final f = await LibraryStore.getBlob('bthumb', 'lib:${i['id']}');
+        if (f != null) libpic[i['id']] = f;
+      }
+    }
+    imageCache.clear();
+    imageCache.clearLiveImages();
     if (mounted) setState(() {});
   }
 
-  Future<void> _save() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setString(keys[tab], jsonEncode(items[tab]));
-    setState(() {});
+  List<Map<String, dynamic>> _l(dynamic x) => (x as List).cast<Map<String, dynamic>>();
+  Color _hex(String h) => Color(int.parse('FF${h.substring(1)}', radix: 16));
+  void _say(String m) => setState(() => msg = m);
+
+  // ---------- shared widgets ----------
+  Widget _btn(String label, VoidCallback? onTap, {bool accent = false, Color? fg}) => GestureDetector(
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? .5 : 1,
+          child: Container(
+            height: accent ? 40 : 34,
+            padding: EdgeInsets.symmetric(horizontal: accent ? 16 : 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(accent ? 14 : 10)),
+            child: Text(label, style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w700, color: accent ? Colors.white : (fg ?? AsfarPalette.text))),
+          ),
+        ),
+      );
+
+  Widget _icon(IconData i, VoidCallback onTap, {Color? color, String? tip}) => IconButton(
+        onPressed: onTap,
+        tooltip: tip,
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+        icon: Icon(i, size: 18, color: color ?? AsfarPalette.text),
+      );
+
+  Widget _muted(String t) => Padding(padding: const EdgeInsets.only(top: 6, bottom: 6), child: Text(t, style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)));
+
+  Widget _tag(String t) => Container(
+        margin: const EdgeInsetsDirectional.only(end: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: AsfarPalette.diffBg, borderRadius: BorderRadius.circular(999)),
+        child: Text(t, style: TextStyle(fontSize: 11.5, color: AsfarPalette.diffFg)),
+      );
+
+  Widget _field(TextEditingController c, String hint, {bool ltr = false}) => SizedBox(
+        height: 42,
+        child: TextField(
+          controller: c,
+          textDirection: ltr ? TextDirection.ltr : null,
+          style: TextStyle(fontSize: 15.2, color: AsfarPalette.text),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
+            filled: true,
+            fillColor: AsfarPalette.inset,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AsfarPalette.border)),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AsfarPalette.border)),
+          ),
+        ),
+      );
+
+  Widget _chips(List<String> cats, String cur, void Function(String) on, {String all = 'الكل'}) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final c in ['', ...cats])
+            GestureDetector(
+              onTap: () => on(c),
+              child: Container(
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: cur == c ? AsfarPalette.text : Colors.transparent, borderRadius: BorderRadius.circular(999), border: cur == c ? null : Border.all(color: AsfarPalette.border)),
+                child: Text(c.isEmpty ? all : c, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: cur == c ? AsfarPalette.bg : AsfarPalette.muted)),
+              ),
+            ),
+        ]),
+      );
+
+  Widget _card(Widget child, {String? color, VoidCallback? onTap}) {
+    final has = color != null && color.isNotEmpty;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AsfarPalette.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: has ? _hex(color) : AsfarPalette.border, width: has ? 2 : 1),
+        ),
+        child: child,
+      ),
+    );
   }
 
-  Future<String?> _ask(String title, String hint) async {
-    final c = TextEditingController();
+  Widget _placeholder(String title, String src) => Container(
+        decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFFF97316)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+        alignment: Alignment.center,
+        child: Text((src.isEmpty ? '؟' : src.substring(0, 1)).toUpperCase(), style: const TextStyle(fontSize: 40, color: Colors.white, fontWeight: FontWeight.w700)),
+      );
+
+  Widget _grid(List<Widget> kids, {double ratio = .8}) => GridView.count(
+        crossAxisCount: 2,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: ratio,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        children: kids,
+      );
+
+  Future<String?> _ask(String title, {String initial = '', String hint = ''}) async {
+    final c = TextEditingController(text: initial);
     final r = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: AsfarPalette.card,
         title: Text(title, style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
-        content: TextField(controller: c, autofocus: true, style: TextStyle(color: AsfarPalette.text), decoration: InputDecoration(hintText: hint)),
+        content: TextField(controller: c, autofocus: true, maxLength: 60, style: TextStyle(color: AsfarPalette.text), decoration: InputDecoration(hintText: hint)),
         actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')), TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('حفظ'))],
       ),
     );
     return (r == null || r.isEmpty) ? null : r;
   }
 
-  Widget _tab(int i) => GestureDetector(
-        onTap: () => setState(() => tab = i),
-        child: Container(
-          height: 36, padding: const EdgeInsets.symmetric(horizontal: 18), alignment: Alignment.center,
-          margin: const EdgeInsetsDirectional.only(end: 8),
-          decoration: BoxDecoration(
-            color: tab == i ? AsfarPalette.text : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-            border: tab == i ? null : Border.all(color: AsfarPalette.border),
+  Widget _swatches(String cur, void Function(String) on) => Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final c in ['', ...colors])
+          GestureDetector(
+            onTap: () => on(c),
+            child: Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: c.isEmpty ? AsfarPalette.inset : _hex(c), border: Border.all(color: cur == c ? AsfarPalette.text : Colors.transparent, width: 3)),
+            ),
           ),
+      ]);
+
+  // ================= books =================
+  List<Map<String, dynamic>> _lf(String parent) => _l(ld['folders']).where((f) => (f['parent'] ?? '') == parent).toList();
+  List<String> _cats(Map f) => (f['cats'] is List && (f['cats'] as List).isNotEmpty) ? [for (final x in f['cats']) x.toString()] : ((f['cat'] ?? '').toString().isNotEmpty ? [f['cat'].toString()] : <String>[]);
+  List<String> _descend(String id) => [id, for (final f in _lf(id)) ..._descend(f['id'])];
+  List<Map<String, dynamic>> _folderPath(String id) {
+    final out = <Map<String, dynamic>>[];
+    Map<String, dynamic>? c = _l(ld['folders']).where((f) => f['id'] == id).firstOrNull;
+    var n = 0;
+    while (c != null && n++ < 30) {
+      out.insert(0, c);
+      final par = c['parent'];
+      c = _l(ld['folders']).where((f) => f['id'] == par).firstOrNull;
+    }
+    return out;
+  }
+
+  String _counts(String id) => '${_l(ld['files']).where((x) => x['folder'] == id).length} ملف · ${_lf(id).length} مجلد';
+
+  Future<void> _addBook(String folder, String name, {Uint8List? bytes, String? path}) async {
+    final id = LibraryStore.uid();
+    final rec = <String, dynamic>{'id': id, 'folder': folder, 'name': name, 'size': 0, 'at': DateTime.now().millisecondsSinceEpoch, 'th': false};
+    if (bytes != null) {
+      await LibraryStore.putBlob('book', id, bytes);
+      rec['size'] = bytes.length;
+    } else {
+      await LibraryStore.putBlobFromFile('book', id, path!);
+      rec['size'] = await File(path).length();
+    }
+    if (LibraryStore.ext(name) == 'cbz') {
+      try {
+        final data = bytes ?? await File(path!).readAsBytes();
+        final t = await LibraryStore.coverOf(data, 'cbz');
+        if (t != null) {
+          await LibraryStore.putBlob('bthumb', id, t);
+          rec['th'] = true;
+        }
+      } catch (_) {}
+    }
+    (ld['files'] as List).add(rec);
+  }
+
+  Future<void> _pickBooks() async {
+    setState(() => menu = false);
+    final r = await FilePicker.platform.pickFiles(allowMultiple: true);
+    if (r == null) return;
+    setState(() { busy = true; msg = 'جارٍ إضافة الملفات…'; });
+    var n = 0;
+    for (final f in r.files) {
+      if (f.path == null) continue;
+      try {
+        await _addBook(lf, f.name, path: f.path);
+        n++;
+      } catch (_) {}
+    }
+    await LibraryStore.writeLibrary(ld);
+    busy = false;
+    msg = 'أُضيف $n ملف.';
+    await _load();
+  }
+
+  Future<void> _pickArchive() async {
+    setState(() => menu = false);
+    final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['zip', 'cbz', 'tar', 'tgz', 'gz']);
+    final f = r?.files.single;
+    if (f == null || f.path == null) return;
+    try {
+      await _importArchive(await File(f.path!).readAsBytes(), f.name);
+    } catch (e) {
+      busy = false;
+      _say(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  Future<void> _importArchive(Uint8List data, String fileName) async {
+    setState(() { busy = true; msg = 'جارٍ فك الأرشيف وحفظ الملفات…'; });
+    final a = LibraryStore.readArchive(data, fileName, RegExp(r'.'));
+    Map<String, dynamic> mk(String name, String parent) {
+      var f = _l(ld['folders']).where((x) => (x['parent'] ?? '') == parent && x['name'] == name).firstOrNull;
+      if (f == null) {
+        f = {'id': LibraryStore.uid(), 'name': name, 'parent': parent};
+        (ld['folders'] as List).add(f);
+      }
+      return f;
+    }
+
+    final root = mk(a.name.isEmpty ? 'أرشيف' : a.name, lf);
+    var n = 0, bad = 0;
+    for (final f in a.files) {
+      try {
+        final parts = f.path.split('/').where((s) => s.isNotEmpty).toList();
+        final nm = parts.removeLast();
+        var par = root['id'] as String;
+        for (final p in parts) {
+          par = mk(p, par)['id'] as String;
+        }
+        await _addBook(par, nm, bytes: f.bytes);
+        n++;
+      } catch (_) {
+        bad++;
+      }
+    }
+    await LibraryStore.writeLibrary(ld);
+    lf = root['id'] as String;
+    busy = false;
+    msg = 'أُنشئ المجلد «${root['name']}» بـ $n ملف${(bad + a.skipped) > 0 ? ' (تخطّي ${bad + a.skipped})' : ''}';
+    await _load();
+  }
+
+  Future<void> _bookLink() async {
+    final u = burl.text.trim(), bad = LibraryStore.linkNote(u);
+    if (bad.isNotEmpty) return _say(bad);
+    setState(() { busy = true; msg = 'جارٍ التنزيل من الرابط…'; });
+    try {
+      final r = await LibraryStore.fetchLink(u);
+      var name = r.name;
+      if (!RegExp(r'\.[a-z0-9]{1,6}$', caseSensitive: false).hasMatch(name) && r.type.contains('pdf')) name += '.pdf';
+      await _addBook(lf, name, bytes: r.bytes);
+      await LibraryStore.writeLibrary(ld);
+      burl.clear();
+      msg = 'أُضيف الملف «$name».';
+    } catch (e) {
+      msg = LibraryStore.linkFail(e);
+    }
+    busy = false;
+    await _load();
+  }
+
+  Future<void> _openBook(Map<String, dynamic> f) async {
+    final file = await LibraryStore.getBlob('book', f['id']);
+    if (file == null) return _say('الملف غير موجود على الجهاز.');
+    final e = LibraryStore.ext(f['name']);
+    if (!mounted) return;
+    if (RegExp(r'^(jpe?g|png|webp|gif|bmp)$').hasMatch(e)) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ViewerPage(title: f['name'], child: InteractiveViewer(maxScale: 6, child: Center(child: Image.file(file))))));
+    } else if (RegExp(r'^(txt|md|csv|json|xml|log|srt)$').hasMatch(e)) {
+      final t = await file.readAsString();
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ViewerPage(title: f['name'], child: SingleChildScrollView(padding: const EdgeInsets.all(14), child: SelectableText(t, style: TextStyle(fontSize: 16, height: 1.8, color: AsfarPalette.text))))));
+    } else {
+      // pdf, epub, docx, cbz...: hand the file to a reader app installed on the phone
+      await Share.shareXFiles([XFile(file.path, name: f['name'])]);
+    }
+  }
+
+  Future<void> _bookOptions(String id) async {
+    final f = _l(ld['folders']).firstWhere((x) => x['id'] == id);
+    final isLib = (f['parent'] ?? '').toString().isEmpty;
+    final name = TextEditingController(text: f['name']), cat = TextEditingController(text: _cats(f).join('، '));
+    var col = (f['color'] ?? '').toString();
+    File? pend;
+    var removePic = false, conf = false;
+    await showDialog(
+      context: context,
+      builder: (d) => StatefulBuilder(builder: (ctx, set) {
+        final File? shown = removePic ? null : (pend ?? libpic[id]);
+        return AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('خيارات «${f['name']}»', style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (isLib) ...[
+                Row(children: [
+                  Container(width: 72, height: 72, clipBehavior: Clip.antiAlias, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)), child: shown != null ? Image.file(shown, fit: BoxFit.cover) : Center(child: Text('بدون صورة', style: TextStyle(fontSize: 11, color: AsfarPalette.muted)))),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Wrap(spacing: 6, runSpacing: 6, children: [
+                      _btn('اختيار صورة', () async {
+                        final r = await FilePicker.platform.pickFiles(type: FileType.image);
+                        final p = r?.files.single.path;
+                        if (p != null) set(() { pend = File(p); removePic = false; });
+                      }),
+                      _btn('إزالة الصورة', () => set(() { pend = null; removePic = true; })),
+                    ]),
+                  ),
+                ]),
+                const SizedBox(height: 10),
+              ],
+              TextField(controller: name, maxLength: 60, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'الاسم')),
+              if (isLib) ...[
+                TextField(controller: cat, maxLength: 90, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'التصنيفات (افصل بينها بفاصلة، مثال: لاهوت، تاريخ)')),
+                const SizedBox(height: 8),
+                _muted('لون إطار البطاقة'),
+                _swatches(col, (c) => set(() => col = c)),
+              ],
+            ]),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                if (!conf) return set(() => conf = true);
+                Navigator.pop(d);
+                await _deleteFolder(id);
+              },
+              child: Text(conf ? 'تأكيد الحذف بكل محتواه' : 'حذف', style: const TextStyle(color: Color(0xFFEF4444))),
+            ),
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
+            TextButton(
+              onPressed: () async {
+                final nm = name.text.trim();
+                if (nm.isNotEmpty) f['name'] = nm;
+                if (isLib) {
+                  final cs = cat.text.split(RegExp(r'[,،;؛\n]+')).map((x) => x.trim()).where((x) => x.isNotEmpty).map((x) => x.length > 24 ? x.substring(0, 24) : x).toSet().take(8).toList();
+                  if (cs.isEmpty) { f.remove('cats'); f.remove('cat'); } else { f['cats'] = cs; f['cat'] = cs.first; }
+                  if (col.isEmpty) { f.remove('color'); } else { f['color'] = col; }
+                  if (pend != null) {
+                    await LibraryStore.putBlob('bthumb', 'lib:$id', await LibraryStore.shrinkImage(await pend!.readAsBytes(), 256));
+                    f['pic'] = true;
+                  } else if (removePic && f['pic'] == true) {
+                    await LibraryStore.delBlob('bthumb', 'lib:$id');
+                    f['pic'] = false;
+                  }
+                }
+                await LibraryStore.writeLibrary(ld);
+                if (d.mounted) Navigator.pop(d);
+                await _load();
+              },
+              child: const Text('حفظ'),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  Future<void> _deleteFolder(String id) async {
+    final ids = _descend(id);
+    for (final f in _l(ld['files']).where((x) => ids.contains(x['folder']))) {
+      await LibraryStore.delBlob('book', f['id']);
+      await LibraryStore.delBlob('bthumb', f['id']);
+    }
+    for (final i in ids) {
+      await LibraryStore.delBlob('bthumb', 'lib:$i');
+    }
+    final par = (_l(ld['folders']).where((x) => x['id'] == id).firstOrNull?['parent'] ?? '').toString();
+    ld['files'] = _l(ld['files']).where((x) => !ids.contains(x['folder'])).toList();
+    ld['folders'] = _l(ld['folders']).where((x) => !ids.contains(x['id'])).toList();
+    await LibraryStore.writeLibrary(ld);
+    if (ids.contains(lf)) lf = par;
+    await _load();
+  }
+
+  Future<void> _move(String kind, String id) async {
+    final item = kind == 'f' ? _l(ld['folders']).firstWhere((x) => x['id'] == id) : _l(ld['files']).firstWhere((x) => x['id'] == id);
+    final blocked = kind == 'f' ? _descend(id) : <String>[];
+    final to = await showDialog<String>(
+      context: context,
+      builder: (d) => SimpleDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('نقل «${item['name']}» إلى:', style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+        children: [
+          SimpleDialogOption(onPressed: () => Navigator.pop(d, ''), child: Text('المكتبة (الرئيسي)', style: TextStyle(color: AsfarPalette.text))),
+          for (final f in _l(ld['folders']).where((x) => !blocked.contains(x['id'])))
+            SimpleDialogOption(onPressed: () => Navigator.pop(d, f['id'] as String), child: Text(_folderPath(f['id']).map((x) => x['name']).join(' / '), style: TextStyle(color: AsfarPalette.text))),
+        ],
+      ),
+    );
+    if (to == null) return;
+    if (kind == 'f') { item['parent'] = to; } else { item['folder'] = to; }
+    await LibraryStore.writeLibrary(ld);
+    await _load();
+  }
+
+  Widget _booksView() {
+    final subs = _lf(lf);
+    final curF = lf.isEmpty ? null : _l(ld['folders']).where((f) => f['id'] == lf).firstOrNull;
+    final files = _l(ld['files']).where((f) => f['folder'] == lf).toList()..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+    final cats = <String>{for (final f in subs) ..._cats(f)}.toList();
+    final shown = lf.isEmpty && bcat.isNotEmpty ? subs.where((f) => _cats(f).contains(bcat)).toList() : subs;
+    final path = lf.isEmpty ? <Map<String, dynamic>>[] : _folderPath(lf);
+    Future<void> newFolder() async {
+      setState(() => menu = false);
+      final n = await _ask(lf.isEmpty ? 'اسم المكتبة' : 'اسم المجلد');
+      if (n == null) return;
+      (ld['folders'] as List).add({'id': LibraryStore.uid(), 'name': n, 'parent': lf});
+      await LibraryStore.writeLibrary(ld);
+      await _load();
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (lf.isEmpty) ...[
+        Wrap(spacing: 8, runSpacing: 8, children: [_btn('+ مكتبة جديدة', newFolder, accent: true), _btn('رفع أرشيف', busy ? null : _pickArchive)]),
+        const SizedBox(height: 10),
+        Row(children: [_btn('إضافة من رابط', busy ? null : _bookLink), const SizedBox(width: 8), Expanded(child: _field(burl, 'رابط كتاب (Dropbox أو رابط مباشر)', ltr: true))]),
+        if (cats.isNotEmpty) ...[const SizedBox(height: 10), _chips(cats, bcat, (c) => setState(() => bcat = c))],
+      ] else ...[
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
+          _btn('المكتبة', () => setState(() { lf = ''; msg = ''; menu = false; })),
+          for (final f in path) ...[Text('/', style: TextStyle(color: AsfarPalette.muted)), _btn(f['name'], () => setState(() { lf = f['id']; msg = ''; menu = false; }))],
+        ]),
+        const SizedBox(height: 10),
+        _card(
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(children: [
+              if (libpic[lf] != null) Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.file(libpic[lf]!, width: 52, height: 52, fit: BoxFit.cover))),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text('${curF?['name'] ?? ''}  ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)), for (final c in _cats(curF ?? {})) _tag(c)]),
+                Text(_counts(lf), style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+              ])),
+              _icon(Icons.more_horiz, () => _bookOptions(lf), tip: 'خيارات'),
+              _icon(Icons.add, () => setState(() => menu = !menu), color: AsfarPalette.accent, tip: 'إضافة'),
+            ]),
+          ),
+          color: curF?['color']?.toString(),
+        ),
+        if (menu) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, runSpacing: 8, children: [_btn('إضافة كتاب', _pickBooks), _btn('إضافة مجلد', newFolder), _btn('رفع أرشيف', _pickArchive)])),
+      ],
+      if (msg.isNotEmpty) _muted(msg),
+      const SizedBox(height: 10),
+      for (final f in shown)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: lf.isEmpty
+              ? _card(
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(children: [
+                      if (libpic[f['id']] != null) Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.file(libpic[f['id']]!, width: 52, height: 52, fit: BoxFit.cover))),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text('${f['name']}  ', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)), for (final c in _cats(f)) _tag(c)]),
+                        Text(_counts(f['id']), style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                      ])),
+                      _icon(Icons.more_horiz, () => _bookOptions(f['id']), tip: 'خيارات'),
+                    ]),
+                  ),
+                  color: f['color']?.toString(),
+                  onTap: () => setState(() { lf = f['id']; msg = ''; menu = false; }),
+                )
+              : _card(
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Row(children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() { lf = f['id']; msg = ''; menu = false; }),
+                          child: Row(children: [
+                            Icon(Icons.folder_outlined, size: 22, color: AsfarPalette.text),
+                            const SizedBox(width: 8),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(f['name'], style: TextStyle(fontSize: 14, color: AsfarPalette.text)), Text(_counts(f['id']), style: TextStyle(fontSize: 12, color: AsfarPalette.muted))])),
+                          ]),
+                        ),
+                      ),
+                      _icon(Icons.drive_file_move_outline, () => _move('f', f['id']), tip: 'نقل'),
+                      _icon(Icons.more_horiz, () => _bookOptions(f['id']), tip: 'خيارات'),
+                    ]),
+                  ),
+                ),
+        ),
+      if (files.isNotEmpty)
+        _grid([
+          for (final f in files)
+            _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(
+                child: bthumb[f['id']] != null
+                    ? Image.file(bthumb[f['id']]!, fit: BoxFit.cover)
+                    : Container(color: const Color(0xFF3B4252), alignment: Alignment.center, child: Text(LibraryStore.ext(f['name']).toUpperCase(), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white))),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(f['name'], maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
+                  Text('${LibraryStore.ext(f['name']).toUpperCase()} · ${LibraryStore.sizeText(f['size'] ?? 0)}', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                ]),
+              ),
+              Row(children: [
+                const SizedBox(width: 6),
+                _btn('فتح', () => _openBook(f)),
+                const Spacer(),
+                _icon(Icons.edit_outlined, () async {
+                  final n = await _ask('اسم الملف', initial: f['name']);
+                  if (n == null) return;
+                  f['name'] = n;
+                  await LibraryStore.writeLibrary(ld);
+                  await _load();
+                }, tip: 'تعديل'),
+                _icon(Icons.drive_file_move_outline, () => _move('i', f['id']), tip: 'نقل'),
+                confirm == 'bi${f['id']}'
+                    ? _icon(Icons.check, () async {
+                        ld['files'] = _l(ld['files']).where((x) => x['id'] != f['id']).toList();
+                        await LibraryStore.writeLibrary(ld);
+                        await LibraryStore.delBlob('book', f['id']);
+                        await LibraryStore.delBlob('bthumb', f['id']);
+                        confirm = '';
+                        await _load();
+                      }, color: const Color(0xFFEF4444), tip: 'تأكيد الحذف')
+                    : _icon(Icons.delete_outline, () => setState(() => confirm = 'bi${f['id']}'), tip: 'حذف'),
+              ]),
+            ])),
+        ], ratio: .62),
+      if (shown.isEmpty && files.isEmpty) _muted(lf.isEmpty ? 'أنشئ مكتبة جديدة (اسم وصورة اختيارية)، أو ارفع أرشيفًا فيتحول إلى مكتبة بمجلداته الداخلية.' : 'المجلد فارغ. اضغط + لإضافة كتاب أو مجلد أو أرشيف.'),
+      _muted('الملفات تُحفظ كما هي على الجهاز (تستهلك مساحة بحجمها). الصورة المصغّرة للصفحة الأولى تُستخرج من cbz، وغيرها يظهر ببطاقة بنوع الملف.'),
+    ]);
+  }
+
+  // ================= videos =================
+  Future<void> _addVideo() async {
+    final u = vurl.text.trim();
+    if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(u)) return _say('الصق رابطًا صحيحًا يبدأ بـ http');
+    if (LibraryStore.playlistId(u).isNotEmpty && LibraryStore.ytId(u).isEmpty) {
+      return _say('قوائم تشغيل يوتيوب لا تُقرأ داخل التطبيق بعد. أضف روابط الفيديوهات واحدًا واحدًا.');
+    }
+    setState(() { busy = true; msg = ''; });
+    final id = LibraryStore.uid();
+    final it = <String, dynamic>{'id': id, 'url': u, 'src': LibraryStore.srcName(u), 'title': '', 'thumbUrl': '', 'folder': vf, 'cat': '', 'at': DateTime.now().millisecondsSinceEpoch};
+    var m = (title: '', thumbUrl: '', meta: false, viaMicrolink: false);
+    try {
+      m = await LibraryStore.videoMeta(u);
+    } catch (_) {}
+    it['title'] = m.title;
+    it['thumbUrl'] = m.thumbUrl;
+    if (m.thumbUrl.isNotEmpty) {
+      try {
+        await LibraryStore.saveVideoThumb(id, m.thumbUrl);
+      } catch (_) {}
+    }
+    if ((it['title'] as String).isEmpty) it['title'] = '${it['src']} · ${DateTime.now().toString().substring(0, 10)}';
+    (vd['items'] as List).add(it);
+    await LibraryStore.writeVideos(vd);
+    vurl.clear();
+    busy = false;
+    msg = m.meta
+        ? 'فيسبوك وإنستجرام لا يعطيان الصورة ولا العنوان لأي تطبيق بدون مفتاح أو تسجيل دخول. أضف الصورة والعنوان يدويًا من «تعديل».'
+        : '${m.thumbUrl.isEmpty ? 'لا تتيح هذه الخدمة صورة مصغّرة تلقائيًا (${it['src']}). اضغط تعديل لإضافة صورة. ' : ''}${m.title.isEmpty ? 'لم يُجلب العنوان، عدّله يدويًا.' : ''}${m.viaMicrolink ? ' (جُلبت البيانات عبر microlink.io)' : ''}';
+    await _load();
+    if ((m.thumbUrl.isEmpty || m.title.isEmpty) && mounted) {
+      final fresh = _l(vd['items']).where((x) => x['id'] == id).firstOrNull;
+      if (fresh != null) await _editVideo(fresh);
+    }
+  }
+
+  Future<void> _editVideo(Map<String, dynamic> it) async {
+    final img = TextEditingController(), title = TextEditingController(text: it['title']), cat = TextEditingController(text: it['cat'] ?? '');
+    var folder = (it['folder'] ?? '').toString(), conf = false;
+    File? pend;
+    await showDialog(
+      context: context,
+      builder: (d) => StatefulBuilder(builder: (ctx, set) {
+        final File? shown = pend ?? vthumb[it['id']];
+        return AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('تعديل الفيديو', style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              AspectRatio(aspectRatio: 16 / 9, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: shown != null ? Image.file(shown, fit: BoxFit.cover) : _placeholder(it['title'], it['src']))),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: _field(img, 'رابط الصورة', ltr: true)),
+                const SizedBox(width: 6),
+                _btn('من المعرض', () async {
+                  final r = await FilePicker.platform.pickFiles(type: FileType.image);
+                  final p = r?.files.single.path;
+                  if (p != null) set(() => pend = File(p));
+                }),
+              ]),
+              TextField(controller: title, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'العنوان')),
+              TextField(controller: cat, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'التصنيف (اختياري)')),
+              DropdownButton<String>(
+                isExpanded: true,
+                dropdownColor: AsfarPalette.card,
+                value: _l(vd['folders']).any((f) => f['id'] == folder) ? folder : '',
+                items: [DropdownMenuItem(value: '', child: Text('بدون مجلد', style: TextStyle(color: AsfarPalette.text))), for (final f in _l(vd['folders'])) DropdownMenuItem(value: f['id'] as String, child: Text(f['name'], style: TextStyle(color: AsfarPalette.text)))],
+                onChanged: (v) => set(() => folder = v ?? ''),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                if (!conf) return set(() => conf = true);
+                vd['items'] = _l(vd['items']).where((x) => x['id'] != it['id']).toList();
+                await LibraryStore.writeVideos(vd);
+                await LibraryStore.delBlob('thumb', it['id']);
+                if (d.mounted) Navigator.pop(d);
+                await _load();
+              },
+              child: Text(conf ? 'تأكيد الحذف' : 'حذف', style: const TextStyle(color: Color(0xFFEF4444))),
+            ),
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
+            TextButton(
+              onPressed: () async {
+                final t = title.text.trim();
+                if (t.isNotEmpty) it['title'] = t;
+                it['cat'] = cat.text.trim();
+                it['folder'] = folder;
+                final link = img.text.trim();
+                if (pend != null) {
+                  try {
+                    await LibraryStore.putBlob('thumb', it['id'], await LibraryStore.shrinkImage(await pend!.readAsBytes(), 480));
+                  } catch (_) {}
+                } else if (link.isNotEmpty) {
+                  try {
+                    await LibraryStore.saveVideoThumb(it['id'], link);
+                  } catch (_) {
+                    it['thumbUrl'] = link;
+                  }
+                }
+                await LibraryStore.writeVideos(vd);
+                if (d.mounted) Navigator.pop(d);
+                await _load();
+              },
+              child: const Text('حفظ'),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  Widget _videosView() {
+    final cats = <String>{for (final i in _l(vd['items'])) if ((i['cat'] ?? '').toString().isNotEmpty) i['cat'].toString()}.toList();
+    final list = _l(vd['items']).where((i) => (vf.isEmpty || i['folder'] == vf) && (vcat.isEmpty || i['cat'] == vcat)).toList()..sort((a, b) => ((b['at'] ?? 0) as num).compareTo((a['at'] ?? 0) as num));
+    final folders = _l(vd['folders']);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Expanded(child: _field(vurl, 'الصق رابط الفيديو هنا', ltr: true)), const SizedBox(width: 8), _btn(busy ? 'جارٍ الجلب…' : 'إضافة', busy ? null : _addVideo, accent: true)]),
+      if (msg.isNotEmpty) _muted(msg),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        DropdownButton<String>(
+          dropdownColor: AsfarPalette.card,
+          value: folders.any((f) => f['id'] == vf) ? vf : '',
+          items: [DropdownMenuItem(value: '', child: Text('كل المجلدات', style: TextStyle(color: AsfarPalette.text))), for (final f in folders) DropdownMenuItem(value: f['id'] as String, child: Text(f['name'], style: TextStyle(color: AsfarPalette.text)))],
+          onChanged: (v) => setState(() { vf = v ?? ''; confirm = ''; }),
+        ),
+        _btn('+ مجلد', () async {
+          final n = await _ask('اسم المجلد');
+          if (n == null) return;
+          final f = {'id': LibraryStore.uid(), 'name': n};
+          (vd['folders'] as List).add(f);
+          await LibraryStore.writeVideos(vd);
+          vf = f['id']!;
+          await _load();
+        }),
+        if (vf.isNotEmpty) ...[
+          _btn('إعادة تسمية', () async {
+            final f = folders.firstWhere((x) => x['id'] == vf);
+            final n = await _ask('اسم المجلد', initial: f['name']);
+            if (n == null) return;
+            f['name'] = n;
+            await LibraryStore.writeVideos(vd);
+            await _load();
+          }),
+          _btn(confirm == 'vf' ? 'تأكيد حذف المجلد' : 'حذف المجلد', () async {
+            if (confirm != 'vf') return setState(() => confirm = 'vf');
+            vd['folders'] = folders.where((f) => f['id'] != vf).toList();
+            for (final i in _l(vd['items'])) {
+              if (i['folder'] == vf) i['folder'] = '';
+            }
+            await LibraryStore.writeVideos(vd);
+            vf = '';
+            confirm = '';
+            await _load();
+          }),
+        ],
+      ]),
+      if (cats.isNotEmpty) ...[const SizedBox(height: 8), _chips(cats, vcat, (c) => setState(() => vcat = c), all: 'كل التصنيفات')],
+      const SizedBox(height: 8),
+      if (list.isEmpty) _muted('لا توجد فيديوهات هنا بعد. الصق رابط فيديو من يوتيوب أو غيره لتظهر صورته وعنوانه.'),
+      if (list.isNotEmpty)
+        _grid([
+          for (final it in list)
+            _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              GestureDetector(
+                onTap: () => launchUrl(Uri.parse(it['url']), mode: LaunchMode.externalApplication),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: vthumb[it['id']] != null
+                      ? Image.file(vthumb[it['id']]!, fit: BoxFit.cover)
+                      : (it['thumbUrl'] ?? '').toString().isNotEmpty
+                          ? Image.network(it['thumbUrl'], fit: BoxFit.cover, errorBuilder: (_, __, ___) => _placeholder(it['title'], it['src']))
+                          : _placeholder(it['title'], it['src']),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                child: Text((it['title'] ?? '').toString().isEmpty ? it['url'] : it['title'], maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
+              ),
+              Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 0), child: Wrap(children: [_tag(it['src'] ?? ''), if ((it['cat'] ?? '').toString().isNotEmpty) _tag(it['cat'])])),
+              const Spacer(),
+              Row(children: [
+                const SizedBox(width: 6),
+                _btn('فتح', () => launchUrl(Uri.parse(it['url']), mode: LaunchMode.externalApplication)),
+                const Spacer(),
+                _icon(Icons.edit_outlined, () => _editVideo(it), tip: 'تعديل'),
+                _icon(Icons.copy, () async {
+                  await Clipboard.setData(ClipboardData(text: it['url']));
+                  _say('تم نسخ الرابط');
+                }, tip: 'نسخ الرابط'),
+              ]),
+            ])),
+        ], ratio: .78),
+      _muted('الصور المصغّرة تُحفظ نسخًا صغيرة على الجهاز. القوائم والروابط تدخل في النسخة الاحتياطية.'),
+    ]);
+  }
+
+  // ================= quotes (image folders) =================
+  List<Map<String, dynamic>> _qk(String parent) => _l(qd['folders']).where((f) => (f['parent'] ?? '') == parent).toList();
+  List<String> _qtree(String id) => [id, for (final k in _qk(id)) ..._qtree(k['id'])];
+  List<Map<String, dynamic>> _qpath(String id) {
+    final out = <Map<String, dynamic>>[];
+    Map<String, dynamic>? c = _l(qd['folders']).where((f) => f['id'] == id).firstOrNull;
+    var n = 0;
+    while (c != null && n++ < 20) {
+      out.insert(0, c);
+      final par = c['parent'];
+      c = _l(qd['folders']).where((f) => f['id'] == par).firstOrNull;
+    }
+    return out;
+  }
+
+  Future<Map<String, int>> _addImages(List<({String name, Uint8List bytes})> files, String folder) async {
+    var n = 0, bad = 0;
+    for (final f in files) {
+      try {
+        final b = await LibraryStore.shrinkImage(f.bytes, 1600), id = LibraryStore.uid();
+        await LibraryStore.putBlob('img', id, b);
+        (qd['images'] as List).add({'id': id, 'folder': folder, 'name': f.name, 'at': DateTime.now().millisecondsSinceEpoch + n});
+        n++;
+      } catch (_) {
+        bad++;
+      }
+    }
+    await LibraryStore.writeQuotes(qd);
+    return {'n': n, 'bad': bad};
+  }
+
+  /// Folder for a path inside an archive (nested; depth capped at 8, deeper levels merge into level 8).
+  String _qfolderFor(List<String> parts, String root) {
+    var par = root;
+    for (final p in parts) {
+      if (_qpath(par).length >= LibraryStore.maxQuoteDepth) break;
+      var f = _l(qd['folders']).where((x) => (x['parent'] ?? '') == par && x['name'] == p).firstOrNull;
+      if (f == null) {
+        f = {'id': LibraryStore.uid(), 'name': p, 'parent': par, 'at': DateTime.now().millisecondsSinceEpoch};
+        (qd['folders'] as List).add(f);
+      }
+      par = f['id'] as String;
+    }
+    return par;
+  }
+
+  Future<Map<String, int>> _importImageArchive(Uint8List data, String fileName) async {
+    final a = LibraryStore.readArchive(data, fileName, LibraryStore.imgRe);
+    if (a.files.isEmpty) throw Exception('لا توجد صور داخل الملف');
+    var target = qf;
+    if (target.isEmpty) {
+      final fo = {'id': LibraryStore.uid(), 'name': a.name.isEmpty ? 'مجلد' : a.name, 'parent': '', 'at': DateTime.now().millisecondsSinceEpoch};
+      (qd['folders'] as List).add(fo);
+      target = fo['id'] as String;
+    }
+    var n = 0, bad = a.skipped;
+    for (final f in a.files) {
+      final parts = f.path.split('/').where((s) => s.isNotEmpty).toList();
+      final nm = parts.removeLast();
+      final r = await _addImages([(name: nm, bytes: f.bytes)], _qfolderFor(parts, target));
+      n += r['n']!;
+      bad += r['bad']!;
+    }
+    await LibraryStore.writeQuotes(qd);
+    return {'n': n, 'bad': bad};
+  }
+
+  Future<void> _pickZip() async {
+    final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['zip', 'tar', 'tgz', 'gz']);
+    final f = r?.files.single;
+    if (f == null || f.path == null) return;
+    setState(() { busy = true; msg = 'جارٍ فك الأرشيف وحفظ الصور…'; });
+    try {
+      final res = await _importImageArchive(await File(f.path!).readAsBytes(), f.name);
+      msg = 'أُضيفت ${res['n']} صورة${res['bad']! > 0 ? ' وتعذّرت ${res['bad']}' : ''}.';
+    } catch (e) {
+      msg = e.toString().replaceFirst('Exception: ', '');
+    }
+    busy = false;
+    await _load();
+  }
+
+  Future<void> _pickImages() async {
+    final r = await FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: true);
+    if (r == null) return;
+    setState(() { busy = true; msg = 'جارٍ حفظ الصور…'; });
+    final files = <({String name, Uint8List bytes})>[];
+    for (final f in r.files) {
+      if (f.path != null) files.add((name: f.name, bytes: await File(f.path!).readAsBytes()));
+    }
+    final res = await _addImages(files, qf);
+    busy = false;
+    msg = 'أُضيفت ${res['n']} صورة${res['bad']! > 0 ? ' وتعذّرت ${res['bad']}' : ''}.';
+    await _load();
+  }
+
+  Future<void> _quoteLink() async {
+    final u = qurl.text.trim(), bad = LibraryStore.linkNote(u);
+    if (bad.isNotEmpty) return _say(bad);
+    setState(() { busy = true; msg = 'جارٍ التنزيل من الرابط…'; });
+    try {
+      final r = await LibraryStore.fetchLink(u);
+      Map<String, int> res;
+      if (r.type.contains('zip') || r.name.toLowerCase().endsWith('.zip')) {
+        res = await _importImageArchive(r.bytes, r.name);
+      } else if (r.type.startsWith('image/') || LibraryStore.imgRe.hasMatch(r.name)) {
+        var t = qf;
+        if (t.isEmpty) {
+          var fo = _qk('').where((x) => x['name'] == 'من الروابط').firstOrNull;
+          if (fo == null) {
+            fo = {'id': LibraryStore.uid(), 'name': 'من الروابط', 'parent': '', 'at': DateTime.now().millisecondsSinceEpoch};
+            (qd['folders'] as List).add(fo);
+            await LibraryStore.writeQuotes(qd);
+          }
+          t = fo['id'] as String;
+        }
+        res = await _addImages([(name: r.name, bytes: r.bytes)], t);
+      } else {
+        throw Exception('الرابط ليس صورة ولا ملف zip');
+      }
+      qurl.clear();
+      msg = 'أُضيفت ${res['n']} صورة${res['bad']! > 0 ? ' وتعذّرت ${res['bad']}' : ''}.';
+    } catch (e) {
+      msg = LibraryStore.linkFail(e);
+    }
+    busy = false;
+    await _load();
+  }
+
+  Future<void> _newQFolder(String parent) async {
+    if (parent.isNotEmpty && _qpath(parent).length >= LibraryStore.maxQuoteDepth) return _say('وصلت إلى أقصى عمق للمجلدات (${LibraryStore.maxQuoteDepth} مستويات).');
+    final n = await _ask('اسم المجلد');
+    if (n == null) return;
+    final f = {'id': LibraryStore.uid(), 'name': n, 'parent': parent, 'at': DateTime.now().millisecondsSinceEpoch};
+    (qd['folders'] as List).add(f);
+    await LibraryStore.writeQuotes(qd);
+    qf = f['id'] as String;
+    await _load();
+  }
+
+  Future<void> _editQFolder(Map<String, dynamic> f) async {
+    final name = TextEditingController(text: f['name']), cat = TextEditingController(text: f['cat'] ?? '');
+    var col = (f['color'] ?? '').toString();
+    await showDialog(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('تعديل المجلد', style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              TextField(controller: name, maxLength: 60, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'الاسم')),
+              TextField(controller: cat, maxLength: 24, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'التصنيف (يظهر كوسم)')),
+              const SizedBox(height: 8),
+              _muted('لون إطار المجلد'),
+              _swatches(col, (c) => set(() => col = c)),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
+            TextButton(
+              onPressed: () async {
+                if (name.text.trim().isNotEmpty) f['name'] = name.text.trim();
+                final c = cat.text.trim();
+                if (c.isEmpty) { f.remove('cat'); } else { f['cat'] = c; }
+                if (col.isEmpty) { f.remove('color'); } else { f['color'] = col; }
+                await LibraryStore.writeQuotes(qd);
+                if (d.mounted) Navigator.pop(d);
+                await _load();
+              },
+              child: const Text('حفظ'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteQFolder(String id) async {
+    final ids = _qtree(id);
+    for (final i in _l(qd['images']).where((x) => ids.contains(x['folder']))) {
+      await LibraryStore.delBlob('img', i['id']);
+    }
+    final par = (_l(qd['folders']).where((x) => x['id'] == id).firstOrNull?['parent'] ?? '').toString();
+    qd['images'] = _l(qd['images']).where((x) => !ids.contains(x['folder'])).toList();
+    qd['folders'] = _l(qd['folders']).where((x) => !ids.contains(x['id'])).toList();
+    await LibraryStore.writeQuotes(qd);
+    qf = par;
+    confirm = '';
+    await _load();
+  }
+
+  Widget _qcard(Map<String, dynamic> f) {
+    final kids = _qk(f['id']).length, n = _l(qd['images']).where((i) => i['folder'] == f['id']).length;
+    final cover = _l(qd['images']).where((i) => i['folder'] == f['id'] && qimg[i['id']] != null).firstOrNull;
+    return _card(
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: cover != null ? Image.file(qimg[cover['id']]!, fit: BoxFit.cover, cacheWidth: 400) : Container(color: AsfarPalette.inset, child: Icon(Icons.folder_outlined, size: 40, color: AsfarPalette.muted))),
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(f['name'], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            if ((f['cat'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: _tag(f['cat'])),
+            Text('$n صورة${kids > 0 ? ' · $kids مجلد فرعي' : ''}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+          ]),
+        ),
+      ]),
+      color: f['color']?.toString(),
+      onTap: () => setState(() { qf = f['id']; msg = ''; confirm = ''; }),
+    );
+  }
+
+  Widget _quotesView() {
+    if (qf.isEmpty) {
+      final top = _qk('');
+      final cats = <String>{for (final f in top) if ((f['cat'] ?? '').toString().isNotEmpty) f['cat'].toString()}.toList();
+      final shown = top.where((f) => qcat.isEmpty || f['cat'] == qcat).toList();
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [_btn('+ مجلد جديد', () => _newQFolder(''), accent: true), _btn('رفع ملف zip', busy ? null : _pickZip)]),
+        const SizedBox(height: 10),
+        Row(children: [_btn('إضافة من رابط', busy ? null : _quoteLink), const SizedBox(width: 8), Expanded(child: _field(qurl, 'رابط صورة أو ملف zip (Dropbox أو رابط مباشر)', ltr: true))]),
+        _muted('رابط ملف zip ينشئ مجلدًا جديدًا باسم الملف، ورابط صورة مفردة يُحفظ في مجلد «من الروابط».'),
+        if (msg.isNotEmpty) _muted(msg),
+        if (cats.isNotEmpty) _chips(cats, qcat, (c) => setState(() => qcat = c)),
+        if (shown.isNotEmpty) _grid([for (final f in shown) _qcard(f)], ratio: .9) else _muted('أنشئ مجلدًا وأضف صورك، أو ارفع ملف zip فيتحول إلى مجلد تلقائيًا.'),
+      ]);
+    }
+    final f = _l(qd['folders']).where((x) => x['id'] == qf).firstOrNull;
+    if (f == null) {
+      qf = '';
+      return _quotesView();
+    }
+    final imgs = _l(qd['images']).where((i) => i['folder'] == qf).toList()..sort((a, b) => ((a['at'] ?? 0) as num).compareTo((b['at'] ?? 0) as num));
+    final kids = _qk(qf);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+        _btn('← ${(f['parent'] ?? '').toString().isNotEmpty ? 'المجلد الأعلى' : 'المجلدات'}', () => setState(() { qf = (f['parent'] ?? '').toString(); msg = ''; confirm = ''; })),
+        Text(_qpath(qf).map((x) => x['name']).join(' ‹ '), style: TextStyle(fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+      ]),
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        _btn('+ إضافة صور', busy ? null : _pickImages, accent: true),
+        _btn('+ مجلد فرعي', () => _newQFolder(qf)),
+        _btn('رفع ملف zip', busy ? null : _pickZip),
+        _btn('تعديل', () => _editQFolder(f)),
+        _btn(confirm == 'qf' ? 'تأكيد حذف المجلد وما بداخله' : 'حذف المجلد', () {
+          if (confirm != 'qf') return setState(() => confirm = 'qf');
+          _deleteQFolder(qf);
+        }),
+      ]),
+      if (msg.isNotEmpty) _muted(msg),
+      const SizedBox(height: 8),
+      Row(children: [_btn('إضافة من رابط', busy ? null : _quoteLink), const SizedBox(width: 8), Expanded(child: _field(qurl, 'رابط صورة أو ملف zip (Dropbox أو رابط مباشر)', ltr: true))]),
+      const SizedBox(height: 10),
+      if (kids.isNotEmpty) ...[_grid([for (final k in kids) _qcard(k)], ratio: .9), const SizedBox(height: 10)],
+      if (imgs.isNotEmpty)
+        GridView.count(
+          crossAxisCount: 3,
+          mainAxisSpacing: 6,
+          crossAxisSpacing: 6,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (final i in imgs)
+              GestureDetector(
+                onTap: () => _viewImage(imgs, i['id']),
+                child: ClipRRect(borderRadius: BorderRadius.circular(12), child: qimg[i['id']] != null ? Image.file(qimg[i['id']]!, fit: BoxFit.cover, cacheWidth: 300) : Container(color: AsfarPalette.inset)),
+              ),
+          ],
+        )
+      else if (kids.isEmpty)
+        _muted('المجلد فارغ.'),
+      _muted('تُحفظ الصور على الجهاز (أطول ضلع حتى 1600 بكسل) ولا تدخل في النسخة الاحتياطية. المجلدات المتداخلة حتى ${LibraryStore.maxQuoteDepth} مستويات.'),
+    ]);
+  }
+
+  Future<void> _viewImage(List<Map<String, dynamic>> imgs, String startId) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => _ImageStripViewer(
+        imgs: imgs,
+        files: qimg,
+        startId: startId,
+        onDelete: (id) async {
+          qd['images'] = _l(qd['images']).where((x) => x['id'] != id).toList();
+          await LibraryStore.writeQuotes(qd);
+          await LibraryStore.delBlob('img', id);
+          await _load();
+        },
+      ),
+    ));
+  }
+
+  // ================= build =================
+  Widget _tab(int i) => GestureDetector(
+        onTap: () => setState(() { tab = i; msg = ''; menu = false; confirm = ''; }),
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          alignment: Alignment.center,
+          margin: const EdgeInsetsDirectional.only(end: 8),
+          decoration: BoxDecoration(color: tab == i ? AsfarPalette.text : Colors.transparent, borderRadius: BorderRadius.circular(999), border: tab == i ? null : Border.all(color: AsfarPalette.border)),
           child: Text(tabs[i], style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: tab == i ? AsfarPalette.bg : AsfarPalette.muted)),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
-    final list = items[tab];
     return ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [
       Row(children: [for (var i = 0; i < 3; i++) _tab(i)]),
       const SizedBox(height: 18),
-      Row(children: [
-        GestureDetector(
-          onTap: () async {
-            final n = await _ask(tab == 2 ? 'اقتباس جديد' : 'مكتبة جديدة', tab == 2 ? 'نص الاقتباس' : 'اسم المكتبة');
-            if (n != null) { list.add({'title': n}); _save(); }
-          },
-          child: Container(
-            height: 40, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
-            decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-            child: Text(tab == 2 ? 'اقتباس جديد +' : 'مكتبة جديدة +', style: const TextStyle(fontSize: 13.3, fontWeight: FontWeight.w700, color: Colors.white)),
-          ),
-        ),
-      ]),
-      if (tab != 2) ...[
-        const SizedBox(height: 10),
-        Row(children: [
-          GestureDetector(
-            onTap: () async {
-              final u = link.text.trim();
-              if (u.isEmpty) return;
-              list.add({'title': u, 'url': u});
-              link.clear();
-              await _save();
-            },
-            child: Container(
-              height: 34, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
-              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-              child: Text('إضافة من رابط', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: SizedBox(
-              height: 42,
-              child: TextField(
-                controller: link,
-                style: TextStyle(fontSize: 15.2, color: AsfarPalette.text),
-                decoration: InputDecoration(
-                  hintText: tab == 0 ? 'رابط كتاب (Dropbox أو رابط مباشر)' : 'رابط فيديو',
-                  hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 15.2),
-                  filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AsfarPalette.border)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AsfarPalette.border)),
+      if (tab == 0) _booksView() else if (tab == 1) _videosView() else _quotesView(),
+    ]);
+  }
+}
+
+/// Simple full-screen page for opening a book image or text file.
+class _ViewerPage extends StatelessWidget {
+  final String title;
+  final Widget child;
+  const _ViewerPage({required this.title, required this.child});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: AsfarPalette.bg,
+        appBar: AppBar(backgroundColor: AsfarPalette.bg, foregroundColor: AsfarPalette.text, title: Text(title, style: const TextStyle(fontSize: 15))),
+        body: child,
+      );
+}
+
+/// Quote image viewer: strip of thumbnails on top, pinch/zoom image, zoom buttons, share and delete.
+class _ImageStripViewer extends StatefulWidget {
+  final List<Map<String, dynamic>> imgs;
+  final Map<String, File> files;
+  final String startId;
+  final Future<void> Function(String id) onDelete;
+  const _ImageStripViewer({required this.imgs, required this.files, required this.startId, required this.onDelete});
+  @override
+  State<_ImageStripViewer> createState() => _ImageStripViewerState();
+}
+
+class _ImageStripViewerState extends State<_ImageStripViewer> {
+  late String cur = widget.startId;
+  final tc = TransformationController();
+  bool confirmDel = false;
+
+  void _zoomBy(double k) {
+    final m = tc.value.clone();
+    m.scale(k, k, 1.0);
+    tc.value = m;
+  }
+
+  @override
+  void dispose() {
+    tc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = widget.files[cur];
+    final item = widget.imgs.firstWhere((x) => x['id'] == cur, orElse: () => <String, dynamic>{});
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text((item['name'] ?? '').toString(), style: const TextStyle(fontSize: 14))),
+      body: Column(children: [
+        SizedBox(
+          height: 68,
+          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(6), children: [
+            for (final x in widget.imgs)
+              if (widget.files[x['id']] != null)
+                GestureDetector(
+                  onTap: () => setState(() { cur = x['id']; tc.value = Matrix4.identity(); confirmDel = false; }),
+                  child: Container(
+                    width: 56,
+                    margin: const EdgeInsetsDirectional.only(end: 6),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: x['id'] == cur ? AsfarPalette.accent : Colors.transparent, width: 2)),
+                    child: ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.file(widget.files[x['id']]!, fit: BoxFit.cover, cacheWidth: 150)),
+                  ),
                 ),
-              ),
-            ),
-          ),
-        ]),
-      ],
-      const SizedBox(height: 14),
-      if (list.isEmpty)
-        Text('أنشئ مكتبة جديدة (اسم وصورة اختيارية)، أو ارفع أرشيفًا فيتحول إلى مكتبة بمجلداته.', style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.muted)),
-      for (var i = 0; i < list.length; i++)
-        Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-          child: Row(children: [
-            Expanded(
-              child: GestureDetector(
-                onTap: list[i]['url'] == null ? null : () => launchUrl(Uri.parse(list[i]['url']), mode: LaunchMode.externalApplication),
-                child: Text(list[i]['title'], style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.text)),
-              ),
-            ),
-            GestureDetector(onTap: () { list.removeAt(i); _save(); }, child: Icon(Icons.close, size: 18, color: AsfarPalette.muted)),
           ]),
         ),
-      const SizedBox(height: 10),
-      Text('الملفات تُحفظ كما هي على الجهاز (تستهلك مساحة بحجمها).', style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
-    ]);
+        Expanded(child: f == null ? const SizedBox() : InteractiveViewer(transformationController: tc, minScale: 1, maxScale: 8, child: Center(child: Image.file(f)))),
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Wrap(spacing: 8, alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            IconButton(onPressed: () => _zoomBy(1.4), icon: const Icon(Icons.zoom_in, color: Colors.white)),
+            IconButton(onPressed: () => _zoomBy(1 / 1.4), icon: const Icon(Icons.zoom_out, color: Colors.white)),
+            TextButton(onPressed: () => tc.value = Matrix4.identity(), child: const Text('الحجم الأصلي')),
+            TextButton(onPressed: f == null ? null : () => Share.shareXFiles([XFile(f.path, name: (item['name'] ?? 'image').toString())]), child: const Text('تنزيل')),
+            TextButton(
+              onPressed: () async {
+                if (!confirmDel) return setState(() => confirmDel = true);
+                await widget.onDelete(cur);
+                if (context.mounted) Navigator.pop(context);
+              },
+              child: Text(confirmDel ? 'تأكيد حذف الصورة' : 'حذف', style: const TextStyle(color: Color(0xFFEF4444))),
+            ),
+          ]),
+        ),
+      ]),
+    );
   }
 }

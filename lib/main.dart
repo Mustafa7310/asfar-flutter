@@ -152,7 +152,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   static final _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني', 'database': 'قاعدة البيانات',
-    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الحساب والمزامنة', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
+    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الملف الشخصي', 'tts': 'إعدادات الصوت', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
   };
 
   void go(String p) => setState(() { page = p; });
@@ -175,7 +175,9 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return  SavedScreen();
       case 'account':
         final s = _sync;
-        return s == null ? const Center(child: CircularProgressIndicator()) : AccountScreen(sync: s);
+        return s == null ? const Center(child: CircularProgressIndicator()) : AccountScreen(sync: s, onGuest: () => go('home'));
+      case 'tts':
+        return const TtsSettingsScreen();
       case 'guide':
         return const GuideScreen();
       case 'sources':
@@ -214,8 +216,9 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       key: _key,
       endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (id == 'bubble') Bubbles.setNotebook(!Bubbles.notebookOn.value);
         if (id == 'aibubble') Bubbles.setAbd(!Bubbles.abdOn.value);
-        if (id == 'check_update') checkForUpdate(context);
-        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account', 'guide', 'sources'}.contains(id)) go(id); }),
+        if (id == 'ai-prefs') go('ai');
+        if (id == 'notebook') { NavTarget.notesTab = 0; go('notes'); }
+        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account', 'guide', 'sources', 'tts'}.contains(id)) go(id); }),
       body: Stack(children: [Column(children: [
         home
             ? AsfarHeader(onSearch: _onHeaderSearch, onLogo: () => _key.currentState?.openEndDrawer())

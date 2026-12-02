@@ -36,7 +36,7 @@ class AsfarPalettes {
       case 'p5':
         return dark
             ? _s(0xFF02110C, 0xFF0A2419, 0xFF010906, 0xFFF3EBD6, 0xFF9FAE9F, 0xFF2A8057, 0xFFFFFFFF, 0x302A8057, 0xFF7FC49C)
-            : _s(0xFFF3EBD6, 0xFFFAF5E6, 0xFFE6DDC2, 0xFF02110C, 0xFF4F5A50, 0xFF1A422F, 0xFFFFFFFF, 0x301A422F, 0xFF1A422F);
+            : _s(0xFFF3EBD6, 0xFFFAF5E6, 0xFFE6DDC2, 0xFF02110C, 0xFF4F5A50, 0xFF1A422F, 0xFFF3EBD6, 0x301A422F, 0xFF1A422F);
       case 'p3':
       default:
         return dark
@@ -145,7 +145,7 @@ ThemeData asfarTheme() {
   return ThemeData(
     brightness: dark ? Brightness.dark : Brightness.light,
     scaffoldBackgroundColor: s.bg,
-    colorScheme: (dark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(primary: s.accent, surface: s.card),
+    colorScheme: (dark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(primary: s.accent, onPrimary: s.onAccent, surface: s.card),
     useMaterial3: true,
   );
 }

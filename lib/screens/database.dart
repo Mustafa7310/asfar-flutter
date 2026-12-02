@@ -20,6 +20,39 @@ const _maxImportBytes = 100 * 1024 * 1024;
 bool _isCache(String k) => _cachePrefixes.any(k.startsWith);
 bool _isSecret(String k) => _secretHints.any(k.toLowerCase().contains);
 
+
+/// Sections the user can include in a backup / restore (the page's p101 dialog, without the
+/// IndexedDB-only extras that do not exist on Android). Keys are the page's localStorage names.
+class _Grp {
+  final String id, label, detail;
+  final List<String> keys;
+  const _Grp(this.id, this.label, this.detail, this.keys);
+}
+
+const _groups = [
+  _Grp('notes', 'الملاحظات على الآيات', 'نصوص الملاحظات وتواريخها وتصنيفاتها وأنواعها', ['asfar_verse_notes_v1', 'asfar_verse_note_dates_v1', 'asfar_verse_note_topics_v1', 'asfar_verse_note_kinds_v1', 'asfar_notes_meta_v45', 'asfar_custom_note_topics_v1']),
+  _Grp('hl', 'التظليل', 'تظليل الآيات وكلمات المقارنة', ['asfar_verse_highlights_v1', 'asfar_compare_word_highlights_v1']),
+  _Grp('saved', 'المحفوظات', 'المقارنات والقوائم المحفوظة', ['asfar_saved_v1']),
+  _Grp('compare', 'إعدادات المقارنة', 'حجم الخط وترتيب الترجمات وثيم التصدير', ['asfar_compare_font_size_v1', 'asfar_compare_export_theme_v1', 'asfar_compare_selected_order_v1', 'asfar_compare_version_order_v1']),
+  _Grp('read', 'القراءة', 'مواضع القراءة وأحجام الخطوط وآخر قسم', ['asfar_read_font_size_v1', 'asfar_quran_font_size_v1', 'asfar_reading_positions_v1', 'asfar_last_reading_section_v1']),
+  _Grp('ui', 'المظهر والخطوط', 'الثيم وحجم الخط وخطوط التقاليد والتفضيلات العامة', ['asfar_theme_mode', 'asfar_palette', 'asfar_ui_font_size_v1', 'asfar_tradition_fonts_v1', 'asfar_prefs_v1']),
+  _Grp('profile', 'الملف الشخصي والصورة', 'الاسم والصورة الشخصية', ['asfar_cloud_profile_v1', 'asfar_profile_photo_v1']),
+  _Grp('ai', 'العبد العبراني: المحادثات والتفضيلات', 'سجل البحث وتفضيلات النموذج والأدوات', ['asfar_ai_history_v1', 'asfar_ai_preferences', 'asfar_ai_model_profiles_v1', 'asfar_ai_tools_v1', 'asfar_ai_yt_channels_v1']),
+  _Grp('par', 'المواضع المتوازية والمفاهيم والمراجعة', 'ما أضفته للتوازيات والمشاريع وبطاقات المراجعة', ['asfar_parallels_user_v1', 'asfar_concepts_user_v1', 'asfar_projects_v1', 'asfar_srs_v1']),
+  _Grp('lex', 'ملاحظات المعاجم', 'ملاحظاتك على الألفاظ', ['asfar_lexical_notes_v1']),
+  _Grp('lib', 'المكتبة (القوائم)', 'الفيديوهات والاقتباسات وقوائم الكتب', ['asfar_videos_v1', 'asfar_quotes_v1', 'asfar_library_v1']),
+  _Grp('church', 'ملاحظات التقليد الكنسي القديمة', 'تعليقات قديمة تم ترحيلها', ['asfar_church_legacy_annotations_v1', 'asfar_church_migrated_annotations_v1']),
+  _Grp('voice', 'الصوت وفقاعة النوتة', 'إعدادات القراءة الصوتية وفقاعتا النوتة والعبد', ['asfar_tts_v1', 'asfar_nb_bubble_v1', 'asfar_notebook_bubble41', 'asfar_assistant_bubble39']),
+];
+const _otherGrp = _Grp('other', 'إعدادات أخرى', 'أي بيانات أخرى للتطبيق غير مذكورة أعلاه', []);
+
+final _sessionKeyRe = RegExp(r'^(asfar_cloud_account|asfar_account_workspaces|asfar_personal_owner|asfar_sync_meta|asfar_cloud_session)');
+bool _allowedKey(String k) => k.startsWith('asfar_') && !_sessionKeyRe.hasMatch(k);
+String _groupOf(String k) {
+  for (final g in _groups) { if (g.keys.contains(k)) return g.id; }
+  return _otherGrp.id;
+}
+
 class DatabaseScreen extends StatefulWidget {
   final AsfarSync? sync;
   const DatabaseScreen({super.key, this.sync});
@@ -82,12 +115,101 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     }
   }
 
+
+  /// "اختر ما تريد تصديره / استعادته": returns the chosen section ids, or null when cancelled.
+  Future<Set<String>?> _pick(bool export, Iterable<String> keys) async {
+    final ks = keys.where(_allowedKey).toList();
+    final counts = <String, int>{};
+    for (final k in ks) { counts[_groupOf(k)] = (counts[_groupOf(k)] ?? 0) + 1; }
+    final rows = [..._groups, _otherGrp].where((g) => (counts[g.id] ?? 0) > 0).toList();
+    if (rows.isEmpty) { _say('لا توجد بيانات قابلة للاختيار.'); return null; }
+    final sel = <String>{for (final g in rows) g.id};
+    final acc = Theme.of(context).colorScheme.primary;
+    String err = '';
+    return showDialog<Set<String>>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => Dialog(
+          backgroundColor: AsfarPalette.card,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: AsfarPalette.border)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(export ? 'اختر ما تريد تصديره' : 'اختر ما تريد استعادته من الملف', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+              const SizedBox(height: 6),
+              Text(
+                export
+                    ? 'ما لا تحدده لن يدخل ملف النسخة. مفاتيح API لا تُضمَّن أبدًا.'
+                    : 'طريقة الاستيراد المختارة: ${mode == 'merge' ? 'إضافة إلى البيانات الحالية' : 'استبدال'}. ما لا تحدده يبقى كما هو في تطبيقك دون تغيير.',
+                style: TextStyle(fontSize: 12, height: 1.6, color: AsfarPalette.muted),
+              ),
+              const SizedBox(height: 10),
+              Row(children: [
+                _Btn('تحديد الكل', AsfarPalette.inset, AsfarPalette.text, () => set(() => sel..clear()..addAll(rows.map((g) => g.id)))),
+                const SizedBox(width: 8),
+                _Btn('إلغاء التحديد', AsfarPalette.inset, AsfarPalette.text, () => set(() => sel.clear())),
+              ]),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView(shrinkWrap: true, children: [
+                  for (final g in rows)
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => set(() { if (!sel.add(g.id)) sel.remove(g.id); err = ''; }),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: sel.contains(g.id) ? acc : AsfarPalette.border)),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Container(
+                            width: 22, height: 22, margin: const EdgeInsets.only(top: 1),
+                            decoration: BoxDecoration(color: sel.contains(g.id) ? acc : Colors.transparent, borderRadius: BorderRadius.circular(6), border: Border.all(color: sel.contains(g.id) ? acc : AsfarPalette.muted)),
+                            child: sel.contains(g.id) ? Icon(Icons.check, size: 16, color: AsfarPalette.onAccent) : null,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Row(children: [
+                                Flexible(child: Text(g.label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                                  child: Text('${counts[g.id]} عنصر', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+                                ),
+                              ]),
+                              const SizedBox(height: 2),
+                              Text(g.detail, style: TextStyle(fontSize: 11.5, height: 1.5, color: AsfarPalette.muted)),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                    ),
+                ]),
+              ),
+              if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(err, style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)))),
+              Row(children: [
+                _Btn('متابعة', acc, AsfarPalette.onAccent, () {
+                  if (sel.isEmpty) { set(() => err = 'اختر عنصرًا واحدًا على الأقل'); return; }
+                  Navigator.pop(c, Set<String>.of(sel));
+                }),
+                const SizedBox(width: 8),
+                _Btn('إلغاء', AsfarPalette.inset, AsfarPalette.text, () => Navigator.pop(c)),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _say(String s) { if (mounted) setState(() => status = s); }
 
   Future<Map<String, dynamic>> _snapshot(SharedPreferences p) async {
     final data = <String, dynamic>{};
     for (final k in p.getKeys()) {
-      if (_isCache(k) || _isSecret(k)) continue;
+      if (_isCache(k) || _isSecret(k) || !_allowedKey(k)) continue;
       data[k] = p.get(k);
     }
     return {'app': 'asfar-android', 'version': 1, 'at': DateTime.now().toUtc().toIso8601String(), 'prefs': data};
@@ -106,6 +228,12 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     try {
       final p = await SharedPreferences.getInstance();
       final snap = await _snapshot(p);
+      final all = Map<String, dynamic>.from(snap['prefs'] as Map);
+      final sel = await _pick(true, all.keys);
+      if (sel == null) { if (mounted) setState(() => busy = false); return; }
+      all.removeWhere((k, _) => !sel.contains(_groupOf(k)));
+      snap['prefs'] = all;
+      snap['partial'] = true;
       final f = await _writeBackup(snap, 'asfar_backup_');
       await Clipboard.setData(ClipboardData(text: jsonEncode(snap)));
       _say('تم حفظ النسخة في ${f.path} ونُسخ محتواها إلى الحافظة. مفاتيح API غير مضمّنة.');
@@ -124,12 +252,19 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       _say('لا توجد بيانات شخصية قابلة للاستيراد في نسخة الويب هذه.');
       return;
     }
-    if (!await _confirmImport(wb.keys.length)) return;
+    final sel = await _pick(false, wb.keys.keys);
+    if (sel == null) return;
+    final keys = Map<String, String>.of(wb.keys)..removeWhere((k, _) => !sel.contains(_groupOf(k)));
+    if (!await _confirmImport(keys.length)) return;
     setState(() => busy = true);
     try {
       final p = await SharedPreferences.getInstance();
-      if (mode == 'replace') await _writeBackup(await _snapshot(p), 'asfar_auto_backup_');
-      final n = await WebBackup.apply(wb.keys, replace: mode == 'replace');
+      if (mode == 'replace') {
+        await _writeBackup(await _snapshot(p), 'asfar_auto_backup_');
+        // Replace only the chosen sections; everything else stays as it is.
+        for (final k in webPersonalKeys) { if (sel.contains(_groupOf(k))) await p.remove(k); }
+      }
+      final n = await WebBackup.apply(keys, replace: false);
       _say('استُوردت $n عنصرًا من نسخة الويب (الملاحظات والتظليل والمحفوظات والإعدادات). الترجمات المنزّلة والتقليد الكنسي والنوتة لا تُستورد من هذا الملف؛ نزّلها من التنزيلات. مفاتيح API لا تُستورد. أعد فتح التطبيق لتظهر البيانات.');
     } catch (_) {
       _say('تعذر الاستيراد.');
@@ -152,7 +287,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       _say('الملف ليس نسخة أسفار صالحة. لم يتغير شيء.');
       return;
     }
-    prefs.removeWhere((k, _) => _isCache(k) || _isSecret(k));
+    prefs.removeWhere((k, _) => _isCache(k) || _isSecret(k) || !_allowedKey(k));
+    final sel = await _pick(false, prefs.keys);
+    if (sel == null) return;
+    prefs.removeWhere((k, _) => !sel.contains(_groupOf(k)));
     final ok = await _confirmImport(prefs.length);
     if (!ok) return;
     setState(() => busy = true);
@@ -160,8 +298,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       final p = await SharedPreferences.getInstance();
       if (mode == 'replace') {
         await _writeBackup(await _snapshot(p), 'asfar_auto_backup_');
+        // Replace only the chosen sections; everything else stays as it is.
         for (final k in p.getKeys().toList()) {
-          if (!_isCache(k) && !_isSecret(k)) await p.remove(k);
+          if (!_isCache(k) && !_isSecret(k) && _allowedKey(k) && sel.contains(_groupOf(k))) await p.remove(k);
         }
       }
       for (final e in prefs.entries) {
@@ -228,7 +367,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
             Text(msg, style: TextStyle(fontSize: 15, height: 1.7, color: AsfarPalette.text)),
             const SizedBox(height: 16),
             Row(children: [
-              _Btn('استيراد', acc, Colors.white, () => Navigator.pop(c, true)),
+              _Btn('استيراد', acc, AsfarPalette.onAccent, () => Navigator.pop(c, true)),
               const SizedBox(width: 8),
               _Btn('إلغاء', AsfarPalette.inset, AsfarPalette.text, () => Navigator.pop(c, false)),
             ]),
@@ -278,7 +417,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         const SizedBox(height: 6),
         Text('تصدير واستعادة الملاحظات والتظليل والمحفوظات والإعدادات المحلية.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
         const SizedBox(height: 12),
-        _Btn('تنزيل نسخة احتياطية شاملة', acc, Colors.white, busy ? null : _export, full: true),
+        _Btn('تنزيل نسخة احتياطية شاملة', acc, AsfarPalette.onAccent, busy ? null : _export, full: true),
         const SizedBox(height: 10),
         _Field(pasted, 'الصق محتوى ملف النسخة هنا، أو اتركه فارغًا لاستخدام الحافظة', ltr: true, lines: 3),
         const SizedBox(height: 10),
