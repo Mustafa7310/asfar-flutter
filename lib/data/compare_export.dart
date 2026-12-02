@@ -60,20 +60,20 @@ class CompareExport {
     return p;
   }
 
-  static List<_Row> _rows(List<ExportSection> secs, bool twoCols) {
+  static List<_Row> _rows(List<ExportSection> secs, bool twoCols, AsfarScheme scheme) {
     final rows = <_Row>[];
     final full = _w - _margin * 2;
     final colW = twoCols ? (full - _gap) / 2 : full;
     for (final s in secs) {
-      final hp = _tp(s.heading, 34, AsfarPalette.accent, true, full, bold: true, height: 1.4);
+      final hp = _tp(s.heading, 34, scheme.accent, true, full, bold: true, height: 1.4);
       rows.add(_Row([hp], [hp.height], hp.height + 16, true));
       for (var i = 0; i < s.blocks.length; i += twoCols ? 2 : 1) {
         final ps = <TextPainter>[], hs = <double>[];
         var rowH = 0.0;
         for (var k = i; k < math.min(s.blocks.length, i + (twoCols ? 2 : 1)); k++) {
           final blk = s.blocks[k];
-          final t = _tp(blk.title, 24, AsfarPalette.accent, blk.rtl, colW - _pad * 2, bold: true, height: 1.4);
-          final body = _tp(blk.text, 30, AsfarPalette.text, blk.rtl, colW - _pad * 2);
+          final t = _tp(blk.title, 24, scheme.accent, blk.rtl, colW - _pad * 2, bold: true, height: 1.4);
+          final body = _tp(blk.text, 30, scheme.text, blk.rtl, colW - _pad * 2);
           ps..add(t)..add(body);
           final h = _pad + t.height + 8 + body.height + _pad;
           hs.add(h);
@@ -100,10 +100,10 @@ class CompareExport {
     return pages;
   }
 
-  static Future<ui.Image> _draw(List<_Row> rows, bool twoCols, double height) async {
+  static Future<ui.Image> _draw(List<_Row> rows, bool twoCols, double height, AsfarScheme scheme) async {
     final rec = ui.PictureRecorder();
     final c = Canvas(rec, Rect.fromLTWH(0, 0, _w, height));
-    c.drawRect(Rect.fromLTWH(0, 0, _w, height), Paint()..color = AsfarPalette.card);
+    c.drawRect(Rect.fromLTWH(0, 0, _w, height), Paint()..color = scheme.card);
     final full = _w - _margin * 2;
     final colW = twoCols ? (full - _gap) / 2 : full;
     var y = _margin;
@@ -116,7 +116,7 @@ class CompareExport {
           // RTL: the first column sits on the right.
           final x = _margin + (twoCols ? (1 - k) * (colW + _gap) : 0);
           final rr = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, colW, r.height - _gap), const Radius.circular(22));
-          c.drawRRect(rr, Paint()..color = AsfarPalette.inset);
+          c.drawRRect(rr, Paint()..color = scheme.inset);
           r.a[k * 2].paint(c, Offset(x + _pad, y + _pad));
           r.a[k * 2 + 1].paint(c, Offset(x + _pad, y + _pad + r.a[k * 2].height + 8));
         }
@@ -126,8 +126,9 @@ class CompareExport {
     return rec.endRecording().toImage(_w.toInt(), height.ceil());
   }
 
-  static Future<List<Uint8List>> png(List<ExportSection> secs, {required bool twoCols}) async {
-    final rows = _rows(secs, twoCols);
+  static Future<List<Uint8List>> png(List<ExportSection> secs, {required bool twoCols, AsfarScheme? scheme}) async {
+    final sc = scheme ?? ThemeController.instance.scheme;
+    final rows = _rows(secs, twoCols, sc);
     final total = rows.fold<double>(_margin * 2, (a, r) => a + r.height);
     const maxH = 12000.0;
     final out = <Uint8List>[];
@@ -148,15 +149,16 @@ class CompareExport {
     }
     for (final p in parts) {
       final h = p.fold<double>(_margin * 2, (a, r) => a + r.height);
-      final img = await _draw(p, twoCols, h);
+      final img = await _draw(p, twoCols, h, sc);
       final bd = await img.toByteData(format: ui.ImageByteFormat.png);
       if (bd != null) out.add(bd.buffer.asUint8List());
     }
     return out;
   }
 
-  static Future<Uint8List> pdf(List<ExportSection> secs, {required bool twoCols}) async {
-    final pages = _paginate(_rows(secs, twoCols), true);
+  static Future<Uint8List> pdf(List<ExportSection> secs, {required bool twoCols, AsfarScheme? scheme}) async {
+    final sc = scheme ?? ThemeController.instance.scheme;
+    final pages = _paginate(_rows(secs, twoCols, sc), true);
     final objs = <List<int>>[]; // 1-based object bodies
     int add(List<int> b) {
       objs.add(b);
@@ -168,7 +170,7 @@ class CompareExport {
     objs.add([]);
     objs.add([]);
     for (final p in pages) {
-      final img = await _draw(p, twoCols, _pageH);
+      final img = await _draw(p, twoCols, _pageH, sc);
       final bd = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
       final rgba = bd!.buffer.asUint8List();
       final rgb = Uint8List(rgba.length ~/ 4 * 3);

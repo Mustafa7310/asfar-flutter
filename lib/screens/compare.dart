@@ -528,10 +528,11 @@ class CompareScreenState extends State<CompareScreen> {
 
   /// قائمة تصدير جدول المقارنة: الصيغة (PNG / PDF / نص بحثي) والتخطيط (صف واحد / صفّان)، مثل الصفحة.
   Future<void> _exportVerse(int n) async {
-    var format = 'png', layout = 'single';
+    var format = 'png', layout = 'single', theme = 'cur';
     final p = await SharedPreferences.getInstance();
     format = p.getString('asfar_compare_export_format_v1') ?? 'png';
     layout = p.getString('asfar_compare_export_layout_v1') ?? 'single';
+    theme = p.getString('asfar_compare_export_theme_v1') ?? 'cur';
     if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
@@ -560,6 +561,10 @@ class CompareScreenState extends State<CompareScreen> {
               legend('التخطيط'),
               radio('l', 'single', 'صف واحد (عمود رأسي)', layout, (v) => layout = v),
               radio('l', 'double', 'صفّان جنبًا إلى جنب (شبكة عمودين)', layout, (v) => layout = v),
+              legend('المظهر'),
+              radio('t', 'cur', 'مثل التطبيق الآن', theme, (v) => theme = v),
+              radio('t', 'light', 'فاتح', theme, (v) => theme = v),
+              radio('t', 'dark', 'داكن', theme, (v) => theme = v),
             ]),
             actions: [
               TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
@@ -572,6 +577,8 @@ class CompareScreenState extends State<CompareScreen> {
     if (ok != true) return;
     await p.setString('asfar_compare_export_format_v1', format);
     await p.setString('asfar_compare_export_layout_v1', layout);
+    await p.setString('asfar_compare_export_theme_v1', theme);
+    final scheme = theme == 'cur' ? null : AsfarPalettes.of(ThemeController.instance.palette, theme == 'dark');
     final ref = '$_bookName ${arabicDigits(chapter)} : ${arabicDigits(n)}';
     final sec = ExportSection(ref, [
       for (final v in _ordered)
@@ -582,10 +589,10 @@ class CompareScreenState extends State<CompareScreen> {
       final base = 'asfar_compare_${chapter}_$n';
       if (format == 'png') {
         _toast('جاري إنشاء الصورة…');
-        await CompareExport.shareBytes(await CompareExport.png([sec], twoCols: two), base, 'png', ref);
+        await CompareExport.shareBytes(await CompareExport.png([sec], twoCols: two, scheme: scheme), base, 'png', ref);
       } else if (format == 'pdf') {
         _toast('جاري إنشاء PDF…');
-        await CompareExport.shareBytes([await CompareExport.pdf([sec], twoCols: two)], base, 'pdf', ref);
+        await CompareExport.shareBytes([await CompareExport.pdf([sec], twoCols: two, scheme: scheme)], base, 'pdf', ref);
       } else {
         final text = CompareExport.research(ref, [sec]);
         if (!mounted) return;

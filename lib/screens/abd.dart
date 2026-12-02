@@ -1365,15 +1365,12 @@ class _AbdScreenState extends State<AbdScreen> {
                           child: Row(children: [
                             if (h.pinned) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.push_pin, size: 14, color: AsfarPalette.accent)),
                             Expanded(child: Text(h.title.isEmpty ? 'محادثة جديدة' : h.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
-                            PopupMenuButton<String>(
-                              icon: Icon(Icons.more_vert, size: 20, color: AsfarPalette.text),
-                              color: AsfarPalette.card,
-                              onSelected: (v) => _histAction(h, v),
-                              itemBuilder: (_) => [
-                                PopupMenuItem(value: 'pin', child: Text(h.pinned ? 'إلغاء التثبيت' : 'تثبيت', style: TextStyle(color: AsfarPalette.text))),
-                                PopupMenuItem(value: 'rename', child: Text('إعادة التسمية', style: TextStyle(color: AsfarPalette.text))),
-                                PopupMenuItem(value: 'del', child: Text('حذف', style: TextStyle(color: AsfarPalette.text))),
-                              ],
+                            GestureDetector(
+                              onTap: () => _histMenu(h),
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Icon(Icons.more_vert, size: 20, color: AsfarPalette.text),
+                              ),
                             ),
                           ]),
                         ),
@@ -1399,6 +1396,34 @@ class _AbdScreenState extends State<AbdScreen> {
         Expanded(child: GestureDetector(onTap: () => setState(() => histOpen = false), child: Container(color: const Color(0x61000000)))),
       ]),
     );
+  }
+
+  /// قائمة إجراءات المحادثة المحفوظة — بطاقة داخلية مخصصة (لا قوائم نظام).
+  Future<void> _histMenu(AiChat h) async {
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const SizedBox(height: 8),
+          for (final (id, label) in [('pin', h.pinned ? 'إلغاء التثبيت' : 'تثبيت'), ('rename', 'إعادة التسمية'), ('del', 'حذف')])
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.pop(c, id),
+              child: Container(
+                width: double.infinity,
+                margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+                child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+              ),
+            ),
+          const SizedBox(height: 10),
+        ]),
+      ),
+    );
+    if (v != null) await _histAction(h, v);
   }
 
   Future<void> _histAction(AiChat h, String v) async {

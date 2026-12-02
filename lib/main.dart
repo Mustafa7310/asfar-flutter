@@ -18,6 +18,7 @@ import 'package:file_picker/file_picker.dart';
 import 'data/search_engine.dart';
 import 'core/nav_target.dart';
 import 'core/update_check.dart';
+import 'core/witness.dart';
 import 'data/refs.dart';
 import 'screens/church.dart';
 import 'screens/jewish.dart';
@@ -161,6 +162,12 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         }
       }
       return out;
+    };
+    // مكتبة الشواهد: نفس منتقي الشواهد المستخدم في لوحة الآية، يعود كنص مرفق.
+    AbdAttachments.witnessLibrary = (ctx) async {
+      final token = await WitnessPicker.show(ctx);
+      if (token == null) return null;
+      return AbdAttachment(name: 'شاهد نصي', type: 'text', text: token, witness: true);
     };
   }
 

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../core/theme.dart';
 import '../data/sync_client.dart';
@@ -116,6 +117,25 @@ class _AccountScreenState extends State<AccountScreen> {
     if (r != null) await _run(() => s.resolveConflicts(preferRemote: r));
   }
 
+  /// اختيار/تغيير الصورة الشخصية (تُحفظ كـ data URL في asfar_profile_photo_v1 مثل الموقع).
+  Future<void> _pickPhoto() async {
+    try {
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 256, maxHeight: 256);
+      if (f == null) return;
+      final bytes = await f.readAsBytes();
+      if (bytes.length > 2 * 1024 * 1024) {
+        setState(() { _status = 'الصورة أكبر من 2 ميغابايت.'; _statusError = true; });
+        return;
+      }
+      final mime = f.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      final p = await SharedPreferences.getInstance();
+      await p.setString('asfar_profile_photo_v1', 'data:$mime;base64,${base64Encode(bytes)}');
+      if (mounted) setState(() { _photo = bytes; _status = 'حُدّثت الصورة الشخصية.'; _statusError = false; });
+    } catch (_) {
+      if (mounted) setState(() { _status = 'تعذر اختيار الصورة.'; _statusError = true; });
+    }
+  }
+
   Future<void> _loadPhoto() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -165,13 +185,16 @@ class _AccountScreenState extends State<AccountScreen> {
         margin: const EdgeInsets.only(bottom: 14),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Row(children: [
-          Container(
-            width: 64, height: 64,
-            decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle),
-            child: ClipOval(
-              child: _photo != null
-                  ? Image.memory(_photo!, width: 64, height: 64, fit: BoxFit.cover, gaplessPlayback: true)
-                  : Icon(Icons.person_outline, size: 34, color: AsfarPalette.onAccent),
+          GestureDetector(
+            onTap: _pickPhoto,
+            child: Container(
+              width: 64, height: 64,
+              decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle),
+              child: ClipOval(
+                child: _photo != null
+                    ? Image.memory(_photo!, width: 64, height: 64, fit: BoxFit.cover, gaplessPlayback: true)
+                    : Icon(Icons.person_outline, size: 34, color: AsfarPalette.onAccent),
+              ),
             ),
           ),
           const SizedBox(width: 14),
