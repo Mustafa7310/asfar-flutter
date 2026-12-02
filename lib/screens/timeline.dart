@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../data/refs.dart';
+import '../data/timeline_data.dart';
 import 'pc_widgets.dart';
 
 const _min = -1500, _max = 2000;
 String _yr(int y) => y < 0 ? '${-y} ق.م.' : '$y م';
 
-/// الخط الزمني والخريطة (0.8.8): parallel-track timeline with disputed dates as ranges, and an offline points-only map.
+/// الخط الزمني والخريطة: فلترة بالمصدر والنوع، لون ثابت لكل مصدر، خط زمني مدمج يتحرك يمينًا وشمالًا، وخريطة نقاط قابلة للسحب والتكبير.
 class TimelineView extends StatefulWidget {
   final VoidCallback onClose, onConcepts;
   final void Function(Ref ref)? onOpenRef;
@@ -19,10 +20,11 @@ class TimelineView extends StatefulWidget {
 
 class _TimelineViewState extends State<TimelineView> {
   late bool map = widget.initialMap;
-  int sel = -1;
+  int sel = -1, selMerged = -1;
   String query = '';
+  String srcFilter = '', typeFilter = '';
+  bool merged = false;
 
-  // The page's single header row: رجوع, title, the two view buttons, المفاهيم (0.8.8 p89-row).
   Widget _hdrBtn(String t, VoidCallback f) => GestureDetector(
         onTap: f,
         child: Container(
@@ -46,9 +48,37 @@ class _TimelineViewState extends State<TimelineView> {
     if (it != null) widget.onOpenRef?.call(it);
   }
 
+  /// منتقي مخصص (لا قوائم نظام): قائمة خيارات في نافذة سفلية.
+  Future<void> _choose(String title, List<MapEntry<String, String>> options, String current, void Function(String) onPick) async {
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(padding: const EdgeInsets.all(14), child: Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+            for (final o in options)
+              ListTile(
+                dense: true,
+                title: Text(o.value, style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: o.key == current ? FontWeight.w800 : FontWeight.w400)),
+                trailing: o.key == current ? Icon(Icons.check, size: 18, color: pcAccent) : null,
+                onTap: () => Navigator.pop(c, o.key),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (v != null) setState(() => onPick(v));
+  }
+
+  List<TlItem> get _events => TimelineStore.filtered(src: srcFilter, type: typeFilter, query: query).where((x) => x.type != 'place').toList();
+  List<TlItem> get _places => TimelineStore.filtered(src: srcFilter, query: query).where((x) => x.type == 'place').toList();
+
   @override
   Widget build(BuildContext context) {
-    final d = ParallelsData.instance;
+    final events = _events;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _hdrBtn('رجوع', widget.onClose),
@@ -60,15 +90,15 @@ class _TimelineViewState extends State<TimelineView> {
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-        child: Text('تنبيه: المحتوى كله مُجمَّع يدويًا من المعرفة الأكاديمية العامة وليس من قاعدة بيانات مرخّصة، ويحتاج مراجعة متخصص. التواريخ الخلافية تظهر كنطاق مع الآراء. النطاق لا يعني أن الحدث استغرق هذه المدة، بل أن تاريخه غير محسوم.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
+        child: Text('تنبيه: المحتوى مُجمَّع من مصادر مفتوحة الترخيص ومن المعرفة الأكاديمية العامة ويحتاج مراجعة متخصص. التواريخ الخلافية تظهر كنطاق مع الآراء. النطاق لا يعني أن الحدث استغرق هذه المدة، بل أن تاريخه غير محسوم.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
       ),
       const SizedBox(height: 8),
-      // شريط بحث بالاسم (بند المفاهيم): يصفّي الأحداث والشخصيات في الخط الزمني، والأماكن في الخريطة.
+      // شريط بحث بالاسم: يصفّي الأحداث والشخصيات في الخط الزمني، والأماكن في الخريطة.
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
         child: TextField(
-          onChanged: (v) => setState(() => query = v.trim()),
+          onChanged: (v) => setState(() { query = v.trim(); sel = -1; selMerged = -1; }),
           style: TextStyle(color: AsfarPalette.text, fontSize: 14),
           decoration: InputDecoration(
             border: InputBorder.none,
@@ -78,104 +108,174 @@ class _TimelineViewState extends State<TimelineView> {
           ),
         ),
       ),
+      const SizedBox(height: 8),
+      // زرا التصنيف: المصدر (لون ثابت لكل مصدر) والنوع (حدث/شخصية).
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        _segBtn('المصدر: ${srcFilter.isEmpty ? 'الكل' : tlSourceOf(srcFilter).label}', srcFilter.isNotEmpty, () => _choose('تصنيف المصدر', [const MapEntry('', 'كل المصادر'), for (final s in tlSources) MapEntry(s.id, s.label)], srcFilter, (v) => srcFilter = v)),
+        if (!map) _segBtn('النوع: ${typeFilter.isEmpty ? 'الكل' : (typeFilter == 'event' ? 'حدث تاريخي' : 'شخصية')}', typeFilter.isNotEmpty, () => _choose('تصنيف النوع', const [MapEntry('', 'الكل'), MapEntry('event', 'حدث تاريخي'), MapEntry('person', 'شخصية تاريخية')], typeFilter, (v) => typeFilter = v)),
+        if (!map) _segBtn('مدمج', merged, () => setState(() { merged = !merged; selMerged = -1; })),
+      ]),
+      const SizedBox(height: 6),
+      // وسيلة إيضاح الألوان.
+      Wrap(spacing: 10, runSpacing: 6, children: [
+        for (final s in tlSources)
+          if (srcFilter.isEmpty || srcFilter == s.id)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 9, height: 9, decoration: BoxDecoration(color: Color(s.color), shape: BoxShape.circle)),
+              const SizedBox(width: 4),
+              Text(s.label, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+            ]),
+      ]),
       const SizedBox(height: 4),
       if (!map) ...[
-        for (final t in d.tracks) ...[
-          if (d.events.where((x) => x[0] == t[0] && _matches(x)).isNotEmpty)
-            Padding(padding: const EdgeInsets.fromLTRB(0, 18, 0, 8), child: Text(t[1] as String, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
-          for (final e in d.events.where((x) => x[0] == t[0] && _matches(x))) _event(e),
-        ],
-        if (query.isNotEmpty && d.events.where(_matches).isEmpty)
+        if (!merged)
+          for (final t in ParallelsData.instance.tracks) ...[
+            if (events.where((x) => (_trackSrcName(x)) == t[0]).isNotEmpty)
+              Padding(padding: const EdgeInsets.fromLTRB(0, 18, 0, 8), child: Text(t[1] as String, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+            for (final e in events.where((x) => (_trackSrcName(x)) == t[0])) _event(e),
+          ]
+        else
+          _mergedAxis(events),
+        if (events.isEmpty)
           Padding(padding: const EdgeInsets.all(24), child: Text('لا نتائج مطابقة.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AsfarPalette.muted))),
       ] else
-        _map(d),
+        _map(_places),
     ]);
   }
 
-  bool _matches(List<dynamic> e) {
-    if (query.isEmpty) return true;
-    final q = query.replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '');
-    return '${e[1]} ${e[4]}'.replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '').contains(q);
-  }
+  /// اسم المجموعة القديمة التي ينتمي إليها العنصر (للعرض المجمّع بالمسارات).
+  String _trackSrcName(TlItem it) => const {'bible': 'nt', 'quran': 'qur', 'sunnah': 'had', 'jewish': 'tal', 'church': 'cou'}[it.src] ?? 'nt';
 
-  Widget _event(List<dynamic> e) {
-    final a = (e[2] as num).toInt(), b = (e[3] as num).toInt();
-    final refs = List<String>.from(e[5] as List);
-    final extra = e.length > 6 ? e[6] as String : null;
+  Widget _srcChip(TlItem e) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: tlColorOf(e.src).withValues(alpha: .12), borderRadius: BorderRadius.circular(999), border: Border.all(color: tlColorOf(e.src).withValues(alpha: .4))),
+        child: Text(tlSourceOf(e.src).label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: tlColorOf(e.src))),
+      );
+
+  Widget _event(TlItem e) {
+    final a = e.y1, b = e.y2;
     return Container(
       margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(14), width: double.infinity, decoration: pcCardDeco(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(e[1] as String, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        Row(children: [
+          Expanded(child: Text(e.name, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+          _srcChip(e),
+        ]),
         const SizedBox(height: 10),
         LayoutBuilder(builder: (c, k) {
           final w = k.maxWidth;
           final l = (a - _min) / (_max - _min), bw = ((b - a) / (_max - _min)).clamp(0.006, 1.0);
-          // The page positions bars with `left` in an RTL box, so the early end sits at the right.
           return Container(
             height: 8, width: w,
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
             child: Stack(children: [
-              Positioned(right: w * l, width: w * bw, top: 0, bottom: 0, child: Container(decoration: BoxDecoration(color: pcAccent, borderRadius: BorderRadius.circular(999)))),
+              Positioned(right: w * l, width: w * bw, top: 0, bottom: 0, child: Container(decoration: BoxDecoration(color: tlColorOf(e.src), borderRadius: BorderRadius.circular(999)))),
             ]),
           );
         }),
         const SizedBox(height: 8),
         Text(a == b ? _yr(a) : '${_yr(a)} إلى ${_yr(b)}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-        const SizedBox(height: 4),
-        Text(e[4] as String, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8)),
-        if (refs.isNotEmpty || extra != null)
+        if (e.note.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(e.note, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8)),
+        ],
+        if (e.refs.isNotEmpty || e.extra != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final r in refs) PcBtn('افتح ${r.replaceFirst(RegExp(r'^q '), 'قرآن ').replaceAllMapped(RegExp(r'(\d):(\d)'), (m) => '${m[1]} : ${m[2]}')}', () => _ref(r)),
-              if (extra != null) PcBtn('افتح في قارئ الحديث', () => widget.onOpenRef?.call(Ref('hadith', bi: int.parse(extra.split(':')[1]), n: 1, label: hadithNames[int.parse(extra.split(':')[1])]))),
+              for (final r in e.refs) PcBtn('افتح ${r.replaceFirst(RegExp(r'^q '), 'قرآن ').replaceAllMapped(RegExp(r'(\d):(\d)'), (m) => '${m[1]} : ${m[2]}')}', () => _ref(r)),
+              if (e.extra != null) PcBtn('افتح في قارئ الحديث', () => widget.onOpenRef?.call(Ref('hadith', bi: int.parse(e.extra!.split(':')[1]), n: 1, label: hadithNames[int.parse(e.extra!.split(':')[1])]))),
             ]),
           ),
       ]),
     );
   }
 
-  Widget _map(ParallelsData d) {
-    final q = query.replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '');
-    final pts = q.isEmpty ? d.points : [for (final p in d.points) if ('${p[0]}'.replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '').contains(q)) p];
+  /// الخط الزمني المدمج: محور واحد يتحرك يمينًا وشمالًا بنقاط ملوّنة حسب المصدر.
+  Widget _mergedAxis(List<TlItem> events) {
+    final sorted = [...events]..sort((a, b) => a.y1.compareTo(b.y1));
+    if (sorted.isEmpty) return const SizedBox.shrink();
+    const axisW = 2600.0, axisH = 170.0;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 8),
+      Container(
+        decoration: pcCardDeco(),
+        clipBehavior: Clip.hardEdge,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          reverse: true,
+          child: GestureDetector(
+            onTapUp: (t) {
+              var best = -1;
+              var bd = 24.0;
+              for (var i = 0; i < sorted.length; i++) {
+                final o = _axisXy(sorted[i], axisW, axisH, i);
+                final dist = (o - t.localPosition).distance;
+                if (dist < bd) { bd = dist; best = i; }
+              }
+              if (best >= 0) setState(() => selMerged = best);
+            },
+            child: SizedBox(width: axisW, height: axisH, child: CustomPaint(painter: _AxisPainter(sorted, selMerged))),
+          ),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text('اسحب الخط يمينًا وشمالًا واضغط على نقطة لعرضها. لون النقطة يدل على المصدر.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
+      if (selMerged >= 0 && selMerged < sorted.length) Padding(padding: const EdgeInsets.only(top: 8), child: _event(sorted[selMerged])),
+    ]);
+  }
+
+  static Offset _axisXy(TlItem e, double w, double h, int i) {
+    final x = ((e.y1 - _min) / (_max - _min)) * (w - 80) + 40;
+    final y = h / 2 + (i.isEven ? -34 : 34);
+    return Offset(x, y);
+  }
+
+  Widget _map(List<TlItem> pts) {
     return Container(
       padding: const EdgeInsets.all(14), decoration: pcCardDeco(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         LayoutBuilder(builder: (c, k) {
           final w = k.maxWidth, h = w * 330 / 600;
-          return GestureDetector(
-            onTapUp: (t) {
-              var best = -1;
-              var bd = 28.0;
-              for (var i = 0; i < pts.length; i++) {
-                final p = _xy(pts[i], w, h);
-                final dist = (p - t.localPosition).distance;
-                if (dist < bd) { bd = dist; best = i; }
-              }
-              if (best >= 0) setState(() => sel = best);
-            },
-            child: SizedBox(width: w, height: h, child: CustomPaint(painter: _MapPainter(pts, sel, pcAccent))),
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: w, height: h,
+              child: InteractiveViewer(
+                minScale: 1, maxScale: 10, panEnabled: true, scaleEnabled: true,
+                child: GestureDetector(
+                  onTapUp: (t) {
+                    var best = -1;
+                    var bd = 30.0;
+                    for (var i = 0; i < pts.length; i++) {
+                      final p = _xy(pts[i], w * 2.2, h * 2.2);
+                      final dist = (p - t.localPosition).distance;
+                      if (dist < bd) { bd = dist; best = i; }
+                    }
+                    if (best >= 0) setState(() => sel = best);
+                  },
+                  child: SizedBox(width: w * 2.2, height: h * 2.2, child: CustomPaint(painter: _MapPainter(pts, sel))),
+                ),
+              ),
+            ),
           );
         }),
         const SizedBox(height: 10),
         Text(
-          sel >= 0 && sel < pts.length ? '${pts[sel][0]}: خط العرض ${pts[sel][1]}، خط الطول ${pts[sel][2]} (تقريبي).' : (pts.isEmpty ? 'لا نتائج مطابقة.' : 'اضغط على نقطة. الخريطة نقاط فقط بدون خرائط خلفية، تعمل بدون إنترنت. المواقع القديمة المختلف عليها (مثل جبل سيناء) تقريبية أو تقليدية.'),
+          sel >= 0 && sel < pts.length ? '${pts[sel].name}: خط العرض ${pts[sel].lat}، خط الطول ${pts[sel].lon} (تقريبي).' : (pts.isEmpty ? 'لا نتائج مطابقة.' : 'اسحب بإصبع للتحريك وضمّ/باعد إصبعين للتكبير، واضغط على نقطة. الخريطة نقاط فقط بدون خرائط خلفية وتعمل بدون إنترنت. المواقع القديمة المختلف عليها تقريبية أو تقليدية.'),
           style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8),
         ),
-        const SizedBox(height: 6),
-        Text('إحداثيات المدن الكبرى مدخلة يدويًا وتقريبية. لم تُستخدم قاعدة OpenBible لأن ترخيصها لم يُتحقق منه ضمن هذه الجولة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
       ]),
     );
   }
 }
 
-Offset _xy(List<dynamic> p, double w, double h) => Offset(((p[2] as num).toDouble() - 5) / 61 * w, (46 - (p[1] as num).toDouble()) / 34 * h);
+Offset _xy(TlItem p, double w, double h) => Offset(((p.lon ?? 0) - 5) / 61 * w, (46 - (p.lat ?? 0)) / 34 * h);
 
 class _MapPainter extends CustomPainter {
-  final List<List<dynamic>> pts;
+  final List<TlItem> pts;
   final int sel;
-  final Color accent;
-  _MapPainter(this.pts, this.sel, this.accent);
+  _MapPainter(this.pts, this.sel);
   @override
   void paint(Canvas canvas, Size s) {
     final grid = Paint()..color = const Color(0x40808080)..strokeWidth = 1;
@@ -189,16 +289,53 @@ class _MapPainter extends CustomPainter {
     }
     for (var i = 0; i < pts.length; i++) {
       final o = _xy(pts[i], s.width, s.height);
-      canvas.drawCircle(o, i == sel ? 6.5 : 4.5, Paint()..color = i == sel ? accent : AsfarPalette.text);
-      final tp = TextPainter(
-        text: TextSpan(text: pts[i][0] as String, style: TextStyle(fontSize: 9.5, color: i == sel ? accent : AsfarPalette.muted, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w500)),
-        textDirection: TextDirection.rtl,
-      )..layout();
-      // Label to the right of the dot as in the page (RTL text, anchored at the dot).
-      tp.paint(canvas, Offset(o.dx + 7 - 0, o.dy - tp.height / 2));
+      final c = tlColorOf(pts[i].src);
+      canvas.drawCircle(o, i == sel ? 6.5 : 4.5, Paint()..color = i == sel ? AsfarPalette.accent : c);
+      if (i == sel || pts.length <= 60) {
+        final tp = TextPainter(
+          text: TextSpan(text: pts[i].name, style: TextStyle(fontSize: 9.5, color: i == sel ? AsfarPalette.accent : AsfarPalette.muted, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w500)),
+          textDirection: TextDirection.rtl,
+        )..layout();
+        tp.paint(canvas, Offset(o.dx + 7, o.dy - tp.height / 2));
+      }
     }
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.sel != sel || old.accent != accent;
+  bool shouldRepaint(_MapPainter old) => old.sel != sel || old.pts != pts;
+}
+
+class _AxisPainter extends CustomPainter {
+  final List<TlItem> items;
+  final int sel;
+  _AxisPainter(this.items, this.sel);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final mid = s.height / 2;
+    final line = Paint()..color = const Color(0x60808080)..strokeWidth = 2;
+    canvas.drawLine(Offset(0, mid), Offset(s.width, mid), line);
+    for (var y = _min; y <= _max; y += 500) {
+      final x = ((y - _min) / (_max - _min)) * (s.width - 80) + 40;
+      canvas.drawLine(Offset(x, mid - 5), Offset(x, mid + 5), line);
+      final tp = TextPainter(text: TextSpan(text: _yr(y), style: TextStyle(fontSize: 9, color: AsfarPalette.muted)), textDirection: TextDirection.rtl)..layout();
+      tp.paint(canvas, Offset(x - tp.width / 2, mid + 8));
+    }
+    for (var i = 0; i < items.length; i++) {
+      final e = items[i];
+      final x = ((e.y1 - _min) / (_max - _min)) * (s.width - 80) + 40;
+      final up = i.isEven;
+      final y = mid + (up ? -34 : 34);
+      final c = tlColorOf(e.src);
+      canvas.drawLine(Offset(x, mid), Offset(x, y + (up ? 5 : -5)), Paint()..color = c..strokeWidth = 1);
+      canvas.drawCircle(Offset(x, y), i == sel ? 6.5 : 4.5, Paint()..color = i == sel ? AsfarPalette.accent : c);
+      final tp = TextPainter(
+        text: TextSpan(text: e.name, style: TextStyle(fontSize: 9, color: i == sel ? AsfarPalette.accent : AsfarPalette.text, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w400)),
+        textDirection: TextDirection.rtl, maxLines: 1, ellipsis: '…',
+      )..layout(maxWidth: 110);
+      tp.paint(canvas, Offset((x - tp.width / 2).clamp(0.0, s.width - tp.width), y + (up ? -tp.height - 6 : 8)));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AxisPainter old) => old.sel != sel || old.items != items;
 }
