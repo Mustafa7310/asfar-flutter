@@ -13,6 +13,7 @@ import '../core/nav_target.dart';
 import '../core/verse_marks.dart';
 import '../core/witness.dart';
 import '../data/refs.dart';
+import 'lexical_card.dart';
 import 'notebook.dart';
 
 Widget _btn(String t, VoidCallback f, {bool accent = false, double h = 40}) => GestureDetector(
@@ -811,6 +812,8 @@ class _NotesScreenState extends State<NotesScreen> {
               ]),
             ),
           ),
+        // «بطاقات لغوية محفوظة» (renderResearchNotes في الموقع) تظهر في آخر صفحة الملاحظات.
+        const LexicalNotesSection(),
       ],
     ]);
   }

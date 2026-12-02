@@ -1,0 +1,231 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../core/theme.dart';
+import '../data/lexical.dart';
+import 'abd.dart' show AbdBridge;
+
+/// يحسب فهرس الكلمة المنقورة داخل LexicalService.tokens(fullText):
+/// نرتّب ظهور الكلمة بين الكلمات المعروضة ثم نأخذ الظهور الموازي له بين الرموز.
+int? lexicalWordIndex(String fullText, List<String> shownWords, int tappedIndex) {
+  if (tappedIndex < 0 || tappedIndex >= shownWords.length) return null;
+  final clean = RegExp(r"[\p{L}\p{M}]+(?:['’־-][\p{L}\p{M}]+)*", unicode: true);
+  String cl(String s) => clean.firstMatch(s)?.group(0) ?? s;
+  final target = cl(shownWords[tappedIndex]);
+  if (target.isEmpty) return null;
+  var ordinal = 0;
+  for (var i = 0; i < tappedIndex; i++) {
+    if (cl(shownWords[i]) == target) ordinal++;
+  }
+  final toks = LexicalService.tokens(fullText);
+  var seen = -1;
+  for (var i = 0; i < toks.length; i++) {
+    final w = toks[i][0]!;
+    if (w == target || LexicalService.norm(w) == LexicalService.norm(target)) {
+      seen++;
+      if (seen == ordinal) return i;
+    }
+  }
+  return null;
+}
+
+/// البطاقة اللغوية المشتركة (renderLexical في الموقع): تُفتح فورًا وتتحدّث بعد كل مرحلة جلب.
+Future<void> showLexicalInspect(
+  BuildContext context, {
+  required String word,
+  required String language,
+  required String label,
+  required String contextText,
+  String section = '',
+  String? bookCode,
+  int? chapter,
+  int? verse,
+  int? surah,
+  String? versionApi,
+  String? fullText,
+  int? wordIndex,
+  VoidCallback? onSendToAbd,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  void toast(String t) => messenger.showSnackBar(SnackBar(content: Text(t), duration: const Duration(seconds: 1)));
+
+  LexicalEntry? latest;
+  void Function(void Function())? sheetSet;
+  // يبدأ الجلب فورًا؛ البطاقة تعرض «جارٍ جلب المعجم…» ثم تتحدث مع onUpdate.
+  final fut = LexicalService.inspect(
+    word: word,
+    language: language,
+    label: label,
+    context: contextText,
+    section: section,
+    bookCode: bookCode,
+    chapter: chapter,
+    verse: verse,
+    surah: surah,
+    versionApi: versionApi,
+    fullText: fullText,
+    wordIndex: wordIndex,
+    onUpdate: (e) {
+      latest = e;
+      final s = sheetSet;
+      if (s != null) s(() {});
+    },
+  );
+
+  Widget pill(String t, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+        ),
+      );
+
+  await showModalBottomSheet(
+    context: context,
+    backgroundColor: AsfarPalette.card,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (c) => StatefulBuilder(
+      builder: (c, setS) {
+        sheetSet = setS;
+        final e = latest;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .8),
+            child: ListView(padding: const EdgeInsets.all(18), children: [
+              Text('البطاقة اللغوية', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              const SizedBox(height: 12),
+              if (e == null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent)),
+                )
+              else ...[
+                for (final f in e.fields())
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(f.key, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+                      const SizedBox(height: 2),
+                      Directionality(
+                        textDirection: f.key == 'الكلمة' || f.key == 'المعاني' ? TextDirection.ltr : TextDirection.rtl,
+                        child: SizedBox(width: double.infinity, child: Text(f.value, style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.text))),
+                      ),
+                    ]),
+                  ),
+                const SizedBox(height: 6),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  pill('نسخ البطاقة', () async {
+                    await Clipboard.setData(ClipboardData(text: e.text()));
+                    toast('تم النسخ');
+                  }),
+                  pill('إضافة إلى الملاحظات', () async {
+                    await LexicalService.saveNote(e);
+                    toast('حُفظت البطاقة في الملاحظات البحثية.');
+                  }),
+                  pill('إرسال إلى المساعد · تجريبي', () {
+                    Navigator.pop(c);
+                    AbdBridge.ask(LexicalService.assistantDraft(e));
+                    onSendToAbd?.call();
+                  }),
+                  pill(contextAnalysisButtonLabel, () async {
+                    final yes = await showDialog<bool>(
+                      context: c,
+                      builder: (d) => AlertDialog(
+                        backgroundColor: AsfarPalette.card,
+                        title: Text(contextAnalysisDecisionTitle, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                        content: Text(contextAnalysisDecisionBody, style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.text)),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(d, false), child: Text('إلغاء', style: TextStyle(color: AsfarPalette.muted))),
+                          TextButton(onPressed: () => Navigator.pop(d, true), child: Text(contextAnalysisButtonLabel, style: TextStyle(color: AsfarPalette.accent))),
+                        ],
+                      ),
+                    );
+                    if (yes == true) {
+                      if (c.mounted) Navigator.pop(c);
+                      AbdBridge.ask(LexicalService.contextAnalysisPrompt(e));
+                      onSendToAbd?.call();
+                    }
+                  }),
+                ]),
+              ],
+            ]),
+          ),
+        );
+      },
+    ),
+  );
+  sheetSet = null;
+  await fut;
+}
+
+/// قسم «بطاقات لغوية محفوظة» في صفحة الملاحظات (renderResearchNotes في الموقع).
+class LexicalNotesSection extends StatefulWidget {
+  const LexicalNotesSection({super.key});
+  @override
+  State<LexicalNotesSection> createState() => _LexicalNotesSectionState();
+}
+
+class _LexicalNotesSectionState extends State<LexicalNotesSection> {
+  List<LexicalNote> notes = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final n = await LexicalService.loadNotes();
+      if (mounted) setState(() => notes = n);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (notes.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 18),
+      Text('بطاقات لغوية محفوظة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+      const SizedBox(height: 8),
+      for (final n in notes)
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(n.text, style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, children: [
+              GestureDetector(
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: n.text));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ'), duration: Duration(seconds: 1)));
+                },
+                child: Container(
+                  height: 32, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                  child: Text('نسخ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                ),
+              ),
+              GestureDetector(
+                onTap: () async {
+                  await LexicalService.deleteNote(n.id);
+                  await _load();
+                },
+                child: Container(
+                  height: 32, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                  child: Text('حذف', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                ),
+              ),
+            ]),
+          ]),
+        ),
+    ]);
+  }
+}

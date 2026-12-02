@@ -12,7 +12,9 @@ import '../core/theme.dart';
 import '../data/quran_repo.dart';
 import '../data/riwaya_store.dart';
 import '../data/riwayat.g.dart';
+import '../data/lexical.dart';
 import 'home.dart' show svgIcon;
+import 'lexical_card.dart';
 
 /// Stroke icons drawn from the page's own SVG paths (24x24 box): chevrons and the focus-mode corners.
 class AsfarGlyph extends StatelessWidget {
@@ -268,7 +270,37 @@ class _QuranScreenState extends State<QuranScreen> {
       final hi = highlights[noteKey];
       final refLabel = 'سورة ${riwaya != null ? rSurahs[surah - 1].name : (surahs.isEmpty ? '' : surahs[surah - 1].name)} : ${i + 1}';
       final base = TextStyle(fontFamily: rFamily, fontSize: fontSize, height: 2.4, color: AsfarPalette.text);
-      spans.add(TextSpan(text: '$t ', style: base.copyWith(backgroundColor: hi != null ? VerseMarks.colors[hi] : null)));
+      if (lingCheck) {
+        // وضع الفحص اللغوي: كل كلمة قابلة للنقر وتفتح البطاقة اللغوية (مثل asfar20 في الموقع).
+        final toks = LexicalService.tokens(t);
+        var pos = 0;
+        for (var wi = 0; wi < toks.length; wi++) {
+          final m = toks[wi];
+          if (m.start > pos) spans.add(TextSpan(text: t.substring(pos, m.start), style: base));
+          final w = m[0]!;
+          spans.add(TextSpan(
+              text: w,
+              style: base.copyWith(backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
+              recognizer: TapGestureRecognizer()
+                ..onTap = () => showLexicalInspect(
+                      context,
+                      word: w,
+                      language: 'ar',
+                      label: refLabel,
+                      contextText: t,
+                      section: 'quran',
+                      surah: surah,
+                      verse: i + 1,
+                      fullText: t,
+                      wordIndex: wi,
+                    )));
+          pos = m.end;
+        }
+        if (pos < t.length) spans.add(TextSpan(text: t.substring(pos), style: base));
+        spans.add(TextSpan(text: ' ', style: base));
+      } else {
+        spans.add(TextSpan(text: '$t ', style: base.copyWith(backgroundColor: hi != null ? VerseMarks.colors[hi] : null)));
+      }
       // The page's number button has 2px side padding and the verse span 1.76px; the gap between spans is a normal space.
       spans.add(const WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: SizedBox(width: 2)));
       spans.add(TextSpan(

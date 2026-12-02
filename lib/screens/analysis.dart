@@ -179,7 +179,7 @@ class _AnalysisTabState extends State<AnalysisTab> {
     }).toList();
     final children = <Widget>[
       DlIntro('تنزيلات التحليل اللغوي', [
-        Align(alignment: AlignmentDirectional.centerStart, child: dlBadge('تم تنزيلها: ${arabicDigits(have.length + (originalHave ? 1 : 0))} / ${arabicDigits(_packs.length + 1)}', accent: true)),
+        Align(alignment: AlignmentDirectional.centerStart, child: dlBadge('تم تنزيلها: ${arabicDigits(have.length)} / ${arabicDigits(_packs.length)}', accent: true)),
         dlPara('الحزم اختيارية، تُنزّل من المصدر أو المرآة المثبتة وتُحفظ على هذا الجهاز فقط. لا بيانات لغوية مضمّنة ولا ضغط إضافي. الفحص لا ينزّل حزمًا تلقائيًا. النسخة الاحتياطية الشاملة تشمل الحزم المحفوظة. ويمكن إعادة تنزيلها هنا. حذف بيانات المتصفح يحذفها.', size: 12.5, lh: 20.6),
         dlPara('تغييرات البيانات المحلية: استخراج الحقول وتحويل الصيغة وإزالة تنسيق HTML الآمن. BDB من OpenScriptures غير مكتمل؛ النسخة البديلة غير المختصرة منفصلة. صفوف TAHOT وTAGNT تتضمن قراءات بديلة وليست عدد كلمات طبعة واحدة. LSJ مختارات الكتاب المقدس وليست كل المعجم الكلاسيكي.', size: 12.5, lh: 20.6),
         DlInput('ابحث في الحزم…', (v) => setState(() => q = v.trim().toLowerCase())),
