@@ -10,14 +10,17 @@ String _yr(int y) => y < 0 ? '${-y} ق.م.' : '$y م';
 class TimelineView extends StatefulWidget {
   final VoidCallback onClose, onConcepts;
   final void Function(Ref ref)? onOpenRef;
-  const TimelineView({super.key, required this.onClose, required this.onConcepts, this.onOpenRef});
+  /// يفتح مباشرة على الخريطة (زر «الخريطة» المنفصل في صفحة المفاهيم).
+  final bool initialMap;
+  const TimelineView({super.key, required this.onClose, required this.onConcepts, this.onOpenRef, this.initialMap = false});
   @override
   State<TimelineView> createState() => _TimelineViewState();
 }
 
 class _TimelineViewState extends State<TimelineView> {
-  bool map = false;
+  late bool map = widget.initialMap;
   int sel = -1;
+  String query = '';
 
   // The page's single header row: رجوع, title, the two view buttons, المفاهيم (0.8.8 p89-row).
   Widget _hdrBtn(String t, VoidCallback f) => GestureDetector(
@@ -60,14 +63,39 @@ class _TimelineViewState extends State<TimelineView> {
         child: Text('تنبيه: المحتوى كله مُجمَّع يدويًا من المعرفة الأكاديمية العامة وليس من قاعدة بيانات مرخّصة، ويحتاج مراجعة متخصص. التواريخ الخلافية تظهر كنطاق مع الآراء. النطاق لا يعني أن الحدث استغرق هذه المدة، بل أن تاريخه غير محسوم.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
       ),
       const SizedBox(height: 8),
-      if (!map)
+      // شريط بحث بالاسم (بند المفاهيم): يصفّي الأحداث والشخصيات في الخط الزمني، والأماكن في الخريطة.
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
+        child: TextField(
+          onChanged: (v) => setState(() => query = v.trim()),
+          style: TextStyle(color: AsfarPalette.text, fontSize: 14),
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            hintText: map ? 'ابحث عن مكان بالاسم...' : 'ابحث عن حدث تاريخي أو شخصية بالاسم...',
+            hintStyle: TextStyle(color: AsfarPalette.muted),
+            prefixIcon: Icon(Icons.search, size: 20, color: AsfarPalette.muted),
+          ),
+        ),
+      ),
+      const SizedBox(height: 4),
+      if (!map) ...[
         for (final t in d.tracks) ...[
-          Padding(padding: const EdgeInsets.fromLTRB(0, 18, 0, 8), child: Text(t[1] as String, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
-          for (final e in d.events.where((x) => x[0] == t[0])) _event(e),
-        ]
-      else
+          if (d.events.where((x) => x[0] == t[0] && _matches(x)).isNotEmpty)
+            Padding(padding: const EdgeInsets.fromLTRB(0, 18, 0, 8), child: Text(t[1] as String, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+          for (final e in d.events.where((x) => x[0] == t[0] && _matches(x))) _event(e),
+        ],
+        if (query.isNotEmpty && d.events.where(_matches).isEmpty)
+          Padding(padding: const EdgeInsets.all(24), child: Text('لا نتائج مطابقة.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AsfarPalette.muted))),
+      ] else
         _map(d),
     ]);
+  }
+
+  bool _matches(List<dynamic> e) {
+    if (query.isEmpty) return true;
+    final q = query.replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '');
+    return '${e[1]} ${e[4]}'.replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '').contains(q);
   }
 
   Widget _event(List<dynamic> e) {
@@ -108,7 +136,8 @@ class _TimelineViewState extends State<TimelineView> {
   }
 
   Widget _map(ParallelsData d) {
-    final pts = d.points;
+    final q = query.replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '');
+    final pts = q.isEmpty ? d.points : [for (final p in d.points) if ('${p[0]}'.replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '').contains(q)) p];
     return Container(
       padding: const EdgeInsets.all(14), decoration: pcCardDeco(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -130,7 +159,7 @@ class _TimelineViewState extends State<TimelineView> {
         }),
         const SizedBox(height: 10),
         Text(
-          sel >= 0 ? '${pts[sel][0]}: خط العرض ${pts[sel][1]}، خط الطول ${pts[sel][2]} (تقريبي).' : 'اضغط على نقطة. الخريطة نقاط فقط بدون خرائط خلفية، تعمل بدون إنترنت. المواقع القديمة المختلف عليها (مثل جبل سيناء) تقريبية أو تقليدية.',
+          sel >= 0 && sel < pts.length ? '${pts[sel][0]}: خط العرض ${pts[sel][1]}، خط الطول ${pts[sel][2]} (تقريبي).' : (pts.isEmpty ? 'لا نتائج مطابقة.' : 'اضغط على نقطة. الخريطة نقاط فقط بدون خرائط خلفية، تعمل بدون إنترنت. المواقع القديمة المختلف عليها (مثل جبل سيناء) تقريبية أو تقليدية.'),
           style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8),
         ),
         const SizedBox(height: 6),

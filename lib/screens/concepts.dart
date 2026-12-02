@@ -26,7 +26,7 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
   List<String> topics = [];
   Map<String, _Summary> sums = {};
   String? open;
-  bool timeline = false;
+  bool timeline = false, mapFirst = false;
   // detail data
   List<Ref> anchors = [];
   List<(String, String)> texts = [];
@@ -90,7 +90,7 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (timeline) return TimelineView(onClose: () => setState(() => timeline = false), onConcepts: () => setState(() => timeline = false), onOpenRef: widget.onOpenRef);
+    if (timeline) return TimelineView(onClose: () => setState(() => timeline = false), onConcepts: () => setState(() => timeline = false), onOpenRef: widget.onOpenRef, initialMap: mapFirst);
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: open == null ? _list() : _detail(open!));
   }
 
@@ -99,7 +99,11 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
         const SizedBox(height: 6),
         Text('كل مفهوم صفحة بتجمع نصوصه المحورية من الكتاب المقدس والقرآن، والمواضع المتوازية المرتبطة بيه، وملاحظاتك المصنفة تحته. المفاهيم هي نفسها موضوعات تصنيف الملاحظات.', style: TextStyle(fontSize: 13.5, color: AsfarPalette.muted, height: 1.8)),
         const SizedBox(height: 12),
-        Align(alignment: AlignmentDirectional.centerStart, child: IntrinsicWidth(child: PcBtn('الخط الزمني والخريطة', () => setState(() => timeline = true), accent: true, h: 40))),
+        Row(children: [
+          IntrinsicWidth(child: PcBtn('الخط الزمني', () => setState(() { mapFirst = false; timeline = true; }), accent: true, h: 40)),
+          const SizedBox(width: 8),
+          IntrinsicWidth(child: PcBtn('الخريطة', () => setState(() { mapFirst = true; timeline = true; }), h: 40)),
+        ]),
         const SizedBox(height: 14),
         if (!loaded) Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
         for (final t in topics)
