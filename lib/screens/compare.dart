@@ -126,7 +126,7 @@ class CompareScreenState extends State<CompareScreen> {
   Set<int> multiVerses = {};
   bool hideTashkeel = false, loading = true;
   Set<String> downloaded = {}; // منزّلة count in the الترجمات button, like the page
-  bool showDifferences = false; // الافتراضي: الفروق مخفية (طلب المستخدم)
+  bool showDifferences = NavTarget.compareShowDiff ?? false; // الافتراضي: الفروق مخفية (طلب المستخدم) - إلا لو جاء الطلب من نافذة الملاحظة
   // المرجع لكل لغة (referenceByLang). ar: SVD افتراضيًا، ويمكن تغييره من واجهة الفروق.
   final refByLang = <String, String>{'ar': 'SVD'};
   static String _lang(String api) => api.startsWith('grc')
@@ -389,6 +389,7 @@ class CompareScreenState extends State<CompareScreen> {
       chapter = NavTarget.compareChapter ?? 1;
       verse = NavTarget.compareVerse ?? 1;
       NavTarget.compareBook = NavTarget.compareChapter = NavTarget.compareVerse = null;
+      NavTarget.compareShowDiff = null;
     }
     final cv = NavTarget.compareVersions;
     if (cv != null && cv.isNotEmpty) {

@@ -283,7 +283,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'tafsir_quran':
         return QTafsirScreen(onSourceBack: () => go('read'));
       case 'bible':
-        return asfarFixedTextScale(BibleScreen(onSourceBack: () => go('read'), onDownloads: () { NavTarget.downloadsTab = 5; go('downloads'); }));
+        return asfarFixedTextScale(BibleScreen(onSourceBack: () => go('read'), onDownloads: () { NavTarget.downloadsTab = 5; go('downloads'); }, onCompare: () => go('compare')));
       default:
         return const SizedBox();
     }

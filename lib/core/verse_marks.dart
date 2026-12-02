@@ -195,6 +195,7 @@ class VerseMarks {
     VoidCallback? onRelatedRefs,
     VoidCallback? onQuranTafsir,
     VoidCallback? onParallelSet,
+    VoidCallback? onDiffTable,
   }) async {
     final hi = await highlights();
     final notesMap = await notes();
@@ -224,6 +225,7 @@ class VerseMarks {
         onRelatedRefs: onRelatedRefs,
         onQuranTafsir: onQuranTafsir,
         onParallelSet: onParallelSet,
+        onDiffTable: onDiffTable,
       ),
     );
   }
@@ -237,7 +239,7 @@ class VerseMarks {
 class _VerseActionCard extends StatefulWidget {
   final String noteKey, refLabel, verseNo, savedNote;
   final String? highlight, draftText;
-  final VoidCallback? onChanged, onCommentary, onInterlinear, onWitnesses, onRelatedRefs, onQuranTafsir, onParallelSet;
+  final VoidCallback? onChanged, onCommentary, onInterlinear, onWitnesses, onRelatedRefs, onQuranTafsir, onParallelSet, onDiffTable;
   const _VerseActionCard({
     required this.noteKey,
     required this.refLabel,
@@ -252,6 +254,7 @@ class _VerseActionCard extends StatefulWidget {
     this.onRelatedRefs,
     this.onQuranTafsir,
     this.onParallelSet,
+    this.onDiffTable,
   });
 
   @override
@@ -659,6 +662,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                         ),
                         const SizedBox(height: 8),
                         Wrap(spacing: 6, runSpacing: 6, children: [
+                          if (widget.onDiffTable != null) _btn('جدول الفروق', () => _closeThen(widget.onDiffTable), icon: Icons.table_chart_outlined),
                           if (widget.onCommentary != null) _btn('تفسير', () => _closeThen(widget.onCommentary), icon: Icons.menu_book_outlined),
                           if (widget.onQuranTafsir != null) _btn('تفسير القرآن', () => _closeThen(widget.onQuranTafsir), icon: Icons.nightlight_outlined),
                           if (widget.onRelatedRefs != null) _btn('مراجع مرتبطة', () => _closeThen(widget.onRelatedRefs), icon: Icons.link),

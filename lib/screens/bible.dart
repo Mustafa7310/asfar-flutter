@@ -19,8 +19,8 @@ import 'home.dart' show svgIcon;
 
 class BibleScreen extends StatefulWidget {
   final VoidCallback onSourceBack;
-  final VoidCallback? onDownloads;
-  const BibleScreen({super.key, required this.onSourceBack, this.onDownloads});
+  final VoidCallback? onDownloads, onCompare;
+  const BibleScreen({super.key, required this.onSourceBack, this.onDownloads, this.onCompare});
   @override
   State<BibleScreen> createState() => _BibleScreenState();
 }
@@ -424,7 +424,14 @@ class _BibleScreenState extends State<BibleScreen> {
                             onWitnesses: () => Navigator.of(context).push(MaterialPageRoute(
                                 builder: (_) => WitnessesScreen(bookIdx: bookIdx, osis: books[bookIdx].id, bookName: books[bookIdx].name, chapter: chapter, verse: e.key))),
                             onRelatedRefs: () => _showRelatedRefs(bookIdx + 1, chapter, e.key),
-                            onParallelSet: () => showParallelSetEditor(context, refEditorText(Ref('bible', b: bookIdx + 1, ch: chapter, v1: e.key))));
+                            onParallelSet: () => showParallelSetEditor(context, refEditorText(Ref('bible', b: bookIdx + 1, ch: chapter, v1: e.key))),
+                            onDiffTable: widget.onCompare == null ? null : () {
+                              NavTarget.compareBook = bookIdx;
+                              NavTarget.compareChapter = chapter;
+                              NavTarget.compareVerse = e.key;
+                              NavTarget.compareShowDiff = true;
+                              widget.onCompare!();
+                            });
                           final noted = (notes[noteKey] ?? '').isNotEmpty;
                           return WidgetSpan(
                             alignment: PlaceholderAlignment.baseline,
