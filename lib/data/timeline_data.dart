@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:ui';
+import 'package:flutter/services.dart' show rootBundle;
 import 'refs.dart';
 
 /// مصادر الخط الزمني والخريطة الخمسة + لون ثابت لكل مصدر مشترك بين العرضين.
@@ -55,11 +57,25 @@ const _pointSrc = <String, String>{
 };
 
 class TimelineStore {
-  /// العناصر الحالية (من parallels المدمج) موحّدة بالشكل الجديد.
-  /// الحزمة القابلة للتنزيل (كل المصادر الخمسة) ستُدمج هنا لاحقًا عند اعتماد مصادر البيانات.
+  static List<TlItem>? _pack;
+
+  /// يحمّل حزمة الخط الزمني المدمجة (الكتاب المقدس: 451 حدثًا و86 شخصية و1,309 أماكن).
+  static Future<void> load() async {
+    if (_pack != null) return;
+    try {
+      final raw = await rootBundle.loadString('assets/timeline/timeline_pack.json');
+      _pack = [for (final e in jsonDecode(raw) as List) TlItem.fromJson(e as Map)];
+    } catch (_) {
+      _pack = const [];
+    }
+  }
+
+  /// العناصر: حزمة الكتاب المقدس + عناصر parallels المدمجة (أحداث تدوين المصادر بملاحظاتها العربية).
   static List<TlItem> items() {
     final d = ParallelsData.instance;
+    final packPlaces = {for (final p in (_pack ?? const <TlItem>[])) if (p.type == 'place') p.name};
     return [
+      ...?_pack,
       for (final e in d.events)
         TlItem(
           src: _trackSrc['${e[0]}'] ?? 'bible',
@@ -72,7 +88,8 @@ class TimelineStore {
           extra: e.length > 6 ? e[6] as String : null,
         ),
       for (final p in d.points)
-        TlItem(src: _pointSrc['${p[0]}'] ?? 'bible', type: 'place', name: '${p[0]}', lat: (p[1] as num).toDouble(), lon: (p[2] as num).toDouble()),
+        if (!packPlaces.contains('${p[0]}'))
+          TlItem(src: _pointSrc['${p[0]}'] ?? 'bible', type: 'place', name: '${p[0]}', lat: (p[1] as num).toDouble(), lon: (p[2] as num).toDouble()),
     ];
   }
 

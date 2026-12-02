@@ -4,7 +4,7 @@ import '../data/refs.dart';
 import '../data/timeline_data.dart';
 import 'pc_widgets.dart';
 
-const _min = -1500, _max = 2000;
+const _min = -4100, _max = 2000;
 String _yr(int y) => y < 0 ? '${-y} ق.م.' : '$y م';
 
 /// الخط الزمني والخريطة: فلترة بالمصدر والنوع، لون ثابت لكل مصدر، خط زمني مدمج يتحرك يمينًا وشمالًا، وخريطة نقاط قابلة للسحب والتكبير.
@@ -24,6 +24,12 @@ class _TimelineViewState extends State<TimelineView> {
   String query = '';
   String srcFilter = '', typeFilter = '';
   bool merged = false;
+
+  @override
+  void initState() {
+    super.initState();
+    TimelineStore.load().then((_) { if (mounted) setState(() {}); });
+  }
 
   Widget _hdrBtn(String t, VoidCallback f) => GestureDetector(
         onTap: f,
@@ -90,7 +96,7 @@ class _TimelineViewState extends State<TimelineView> {
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-        child: Text('تنبيه: المحتوى مُجمَّع من مصادر مفتوحة الترخيص ومن المعرفة الأكاديمية العامة ويحتاج مراجعة متخصص. التواريخ الخلافية تظهر كنطاق مع الآراء. النطاق لا يعني أن الحدث استغرق هذه المدة، بل أن تاريخه غير محسوم.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
+        child: Text('تنبيه: بيانات الكتاب المقدس من OpenBible (CC BY 4.0) وTheographic/viz.bible (CC BY-SA 4.0) وأسماء ويكيداتا، وباقي المصادر مُجمَّع من المعرفة الأكاديمية العامة ويحتاج مراجعة متخصص. التواريخ الخلافية تظهر كنطاق مع الآراء، وتأريخ الأحداث الكتابية يتبع مذهبًا حسابيًا واحدًا (اجتهادي). النطاق لا يعني أن الحدث استغرق هذه المدة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
       ),
       const SizedBox(height: 8),
       // شريط بحث بالاسم: يصفّي الأحداث والشخصيات في الخط الزمني، والأماكن في الخريطة.
@@ -314,7 +320,7 @@ class _AxisPainter extends CustomPainter {
     final mid = s.height / 2;
     final line = Paint()..color = const Color(0x60808080)..strokeWidth = 2;
     canvas.drawLine(Offset(0, mid), Offset(s.width, mid), line);
-    for (var y = _min; y <= _max; y += 500) {
+    for (var y = -4000; y <= _max; y += 500) {
       final x = ((y - _min) / (_max - _min)) * (s.width - 80) + 40;
       canvas.drawLine(Offset(x, mid - 5), Offset(x, mid + 5), line);
       final tp = TextPainter(text: TextSpan(text: _yr(y), style: TextStyle(fontSize: 9, color: AsfarPalette.muted)), textDirection: TextDirection.rtl)..layout();

@@ -35,6 +35,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icons/
+    - assets/timeline/
     - assets/church/
     - assets/bible/
     - assets/commentary/quoting-passages.json

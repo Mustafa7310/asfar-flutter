@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:asfar/data/timeline_data.dart';
@@ -44,5 +46,17 @@ void main() {
     await t.tap(find.text('الخريطة'));
     await t.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget);
+  });
+
+  test('bundled pack has Bible events, people and places', () {
+    final items = [for (final e in (jsonDecode(File('assets/timeline/timeline_pack.json').readAsStringSync()) as List)) TlItem.fromJson(e as Map)];
+    final ev = items.where((x) => x.type == 'event' && x.src == 'bible');
+    final pp = items.where((x) => x.type == 'person');
+    final pl = items.where((x) => x.type == 'place');
+    expect(ev.length, greaterThan(450));
+    expect(pp.length, greaterThanOrEqualTo(86));
+    expect(pl.length, greaterThan(1300));
+    expect(ev.any((x) => x.name == 'التجلي'), isTrue);
+    expect(pl.any((x) => x.name.contains('القدس')), isTrue);
   });
 }
