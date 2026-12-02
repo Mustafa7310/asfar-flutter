@@ -12,6 +12,7 @@ import '../core/nav_target.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/ai_history.dart';
+import 'notebook.dart' show NotebookStore;
 
 // ---- storage keys: identical to the web (localStorage names) so account sync carries them ----
 const _kCfg = 'asfar_ai_config_v2'; // {endpoint, model, remember, provider37}
@@ -624,6 +625,7 @@ class _AbdScreenState extends State<AbdScreen> {
   final input = TextEditingController();
   final scroll = ScrollController();
   bool busy = false, settings = false, listening = false, sheet = false, histOpen = false, trackMenu = false, loaded = false;
+  int? selectedMsg;
   String? error, status;
   String track = 'general';
   int _gen = 0;
@@ -801,6 +803,10 @@ class _AbdScreenState extends State<AbdScreen> {
       'content': parts.length > 1 || snap.any((f) => f.text != null) ? parts : userText,
       if (comparisonHtml != null) 'comparisonHTML': comparisonHtml,
       if (track != 'general') 'track44': track,
+      if (snap.isNotEmpty)
+        'atts': [
+          for (final f in snap) {'name': f.name, 'type': f.type, 'witness': f.witness, 'dataUrl': f.dataUrl, 'text': f.text}
+        ],
     };
     msgs.add(m);
     attachments.clear();
@@ -1050,52 +1056,184 @@ class _AbdScreenState extends State<AbdScreen> {
 
   static String _noDiacritics(String s) => s.replaceAll(RegExp('[\u064B-\u0670\u06D6-\u06ED]'), '');
 
+  /// بيانات مرفقات رسالة مستخدم مخزنة في `atts` (بند: الصور شبكة، الملفات رأسية، تُفتح داخل التطبيق).
+  List<Map<String, dynamic>> _msgAtts(Map m) => [
+        for (final a in (m['atts'] as List?) ?? const [])
+          if (a is Map) Map<String, dynamic>.from(a)
+      ];
+
+  void _previewImage(String name, String dataUrl) {
+    final mm = AbdClient._dataUrl.firstMatch(dataUrl);
+    if (mm == null) return;
+    showDialog(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Dialog(
+          backgroundColor: AsfarPalette.card,
+          insetPadding: const EdgeInsets.all(16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(child: Padding(padding: const EdgeInsets.all(12), child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)))),
+              IconButton(onPressed: () => Navigator.pop(c), icon: Icon(Icons.close, color: AsfarPalette.muted)),
+            ]),
+            Flexible(child: InteractiveViewer(maxScale: 5, child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: Image.memory(base64Decode(mm.group(2)!))))),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  void _previewFile(String name, String? text) {
+    showDialog(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text(name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: text != null && text.isNotEmpty
+                  ? SelectableText(text, style: TextStyle(fontSize: 13, height: 1.8, color: AsfarPalette.text))
+                  : Text('لا تتوفر معاينة نصية لهذا الملف.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+            ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.muted)))],
+        ),
+      ),
+    );
+  }
+
+  Widget _msgAttachments(Map m, bool me) {
+    final atts = _msgAtts(m);
+    if (atts.isEmpty) return const SizedBox.shrink();
+    final images = [for (final a in atts) if ('${a['dataUrl'] ?? ''}'.isNotEmpty && '${a['type']}'.startsWith('image/')) a];
+    final files = [for (final a in atts) if (!images.contains(a)) a];
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (images.isNotEmpty)
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final a in images)
+              GestureDetector(
+                onTap: () => _previewImage('${a['name']}', '${a['dataUrl']}'),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.memory(base64Decode(AbdClient._dataUrl.firstMatch('${a['dataUrl']}')!.group(2)!), width: 96, height: 96, fit: BoxFit.cover),
+                ),
+              ),
+          ]),
+        for (final a in files)
+          GestureDetector(
+            onTap: () => _previewFile('${a['name']}', a['text'] as String?),
+            child: Container(
+              margin: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(color: me ? AsfarPalette.onAccent.withValues(alpha: .12) : AsfarPalette.inset, borderRadius: BorderRadius.circular(10), border: Border.all(color: me ? AsfarPalette.onAccent.withValues(alpha: .3) : AsfarPalette.border)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(a['witness'] == true ? Icons.format_quote : Icons.insert_drive_file_outlined, size: 17, color: me ? AsfarPalette.onAccent : AsfarPalette.accent),
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 200),
+                  child: Text('${a['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: me ? AsfarPalette.onAccent : AsfarPalette.text)),
+                ),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+
   Widget _bubble(int i) {
     final m = msgs[i];
     final me = m['role'] == 'user';
     final text = AiChat.textOf(m['content']);
     final last = i == msgs.length - 1;
+    final sel = selectedMsg == i;
     final cmp = m['comparisonHTML'] is String ? _comparisonMarkdown(m['comparisonHTML']) : '';
     return Align(
       alignment: me ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * (me ? .88 : .96)),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: me ? AsfarPalette.accent : AsfarPalette.card,
-          borderRadius: BorderRadiusDirectional.only(
-              topStart: Radius.circular(me ? 5 : 18), topEnd: Radius.circular(me ? 18 : 5), bottomStart: const Radius.circular(18), bottomEnd: const Radius.circular(18)),
-          border: me ? null : Border.all(color: AsfarPalette.border),
+      child: GestureDetector(
+        onTap: me ? () => setState(() => selectedMsg = sel ? null : i) : null,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * (me ? .88 : .96)),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: me ? AsfarPalette.accent : AsfarPalette.card,
+            borderRadius: BorderRadiusDirectional.only(
+                topStart: Radius.circular(me ? 5 : 18), topEnd: Radius.circular(me ? 18 : 5), bottomStart: const Radius.circular(18), bottomEnd: const Radius.circular(18)),
+            border: me ? null : Border.all(color: sel ? AsfarPalette.accent : AsfarPalette.border),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (me)
+              SelectableText(text, style: TextStyle(fontSize: 14, height: 1.9, color: AsfarPalette.onAccent))
+            else
+              AiMarkdown(text, fontSize: prefs.font.toDouble()),
+            if (me) _msgAttachments(m, me),
+            if (me && cmp.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(12)),
+                child: AiMarkdown(cmp, fontSize: 13),
+              ),
+            const SizedBox(height: 8),
+            if (!me)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                _actIcon(Icons.copy_outlined, 'نسخ', () => Clipboard.setData(ClipboardData(text: text))),
+                const SizedBox(width: 4),
+                _actIcon(Icons.format_clear, 'نسخ بدون تشكيل', () => Clipboard.setData(ClipboardData(text: _noDiacritics(text)))),
+                const SizedBox(width: 4),
+                _actIcon(Icons.bookmark_add_outlined, 'حفظ', () => _saveReply(text)),
+                if (last && !busy) ...[
+                  const SizedBox(width: 4),
+                  _actIcon(Icons.refresh, 'إعادة', _retry),
+                ],
+              ])
+            else if (sel)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                GestureDetector(onTap: () { setState(() => selectedMsg = null); _editTurn(i); }, child: Icon(Icons.edit_outlined, size: 17, color: AsfarPalette.onAccent.withValues(alpha: .85))),
+                const SizedBox(width: 14),
+                GestureDetector(onTap: () { setState(() => selectedMsg = null); _removeTurn(i); }, child: Icon(Icons.delete_outline, size: 18, color: AsfarPalette.onAccent.withValues(alpha: .85))),
+              ]),
+          ]),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (me)
-            SelectableText(text, style: TextStyle(fontSize: 14, height: 1.9, color: AsfarPalette.onAccent))
-          else
-            AiMarkdown(text, fontSize: prefs.font.toDouble()),
-          if (me && cmp.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(12)),
-              child: AiMarkdown(cmp, fontSize: 13),
-            ),
-          const SizedBox(height: 8),
-          if (!me)
-            Wrap(spacing: 7, runSpacing: 6, children: [
-              _act('نسخ منسقًا', () => Clipboard.setData(ClipboardData(text: text))),
-              _act('نسخ بدون تشكيل', () => Clipboard.setData(ClipboardData(text: _noDiacritics(text)))),
-              if (last && !busy) _act('إعادة', _retry),
-            ])
-          else
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              GestureDetector(onTap: () => _editTurn(i), child: Icon(Icons.edit_outlined, size: 17, color: AsfarPalette.onAccent.withValues(alpha: .85))),
-              const SizedBox(width: 14),
-              GestureDetector(onTap: () => _removeTurn(i), child: Icon(Icons.delete_outline, size: 18, color: AsfarPalette.onAccent.withValues(alpha: .85))),
-            ]),
-        ]),
       ),
     );
   }
+
+  Future<void> _saveReply(String text) async {
+    final nb = await NotebookStore.load();
+    final id = 'nb_${DateTime.now().millisecondsSinceEpoch}';
+    final now = NotebookStore.nowIso();
+    nb[id] = {
+      'id': id,
+      'authorPlace': 'below', 'color': '#6876cd', 'paged': false, 'numbers': true, 'shared': false, 'author': '',
+      'title': text.replaceAll(RegExp(r'\s+'), ' ').trim().split(' ').take(8).join(' '),
+      'mode': 'note',
+      'pages': [NotebookStore.textToHtml(text)],
+      'tags': <String>['العبد العبراني'],
+      'created': now,
+      'updated': now,
+    };
+    await NotebookStore.save(nb);
+    if (mounted) setState(() => status = 'حُفظ الرد في الدفتر');
+  }
+
+  Widget _actIcon(IconData i, String tip, VoidCallback f) => Tooltip(
+        message: tip,
+        child: GestureDetector(
+          onTap: f,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            width: 32, height: 32,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: AsfarPalette.border)),
+            child: Icon(i, size: 16, color: AsfarPalette.muted),
+          ),
+        ),
+      );
 
   Widget _act(String t, VoidCallback f) => GestureDetector(
         onTap: f,
@@ -1117,7 +1255,13 @@ class _AbdScreenState extends State<AbdScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
             child: Row(children: [
-              Text(attachments[i].witness ? '❝' : attachments[i].dataUrl != null ? '▧' : '▤', style: TextStyle(fontSize: 18, color: AsfarPalette.accent)),
+              if (attachments[i].dataUrl != null && attachments[i].type.startsWith('image/'))
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.memory(base64Decode(AbdClient._dataUrl.firstMatch(attachments[i].dataUrl!)!.group(2)!), width: 40, height: 40, fit: BoxFit.cover),
+                )
+              else
+                Text(attachments[i].witness ? '❝' : '▤', style: TextStyle(fontSize: 18, color: AsfarPalette.accent)),
               const SizedBox(width: 8),
               Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(attachments[i].witness ? 'شاهد نصي' : attachments[i].dataUrl != null ? 'صورة' : attachments[i].text != null ? 'ملف نصي' : 'ملف', style: TextStyle(fontSize: 9.5, color: AsfarPalette.muted)),
