@@ -4,6 +4,8 @@ import '../core/theme.dart';
 import '../data/bible_repo.dart';
 import '../data/bolls_repo.dart';
 import '../data/lexical.dart';
+import '../data/refs.dart';
+import '../data/witness_quotes.g.dart';
 
 /// الشواهد النصية لآية (لوحة p84 في الموقع): نصوص النسخ الأصلية للآية نفسها،
 /// مع تمييز كلمات اليوناني المختلفة بين الشهود (diffGreek في الموقع).
@@ -108,6 +110,15 @@ class _WitnessesScreenState extends State<WitnessesScreen> {
                     child: Text('إغلاق', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                   ),
                 ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuoteIndexScreen())),
+                  child: Container(
+                    height: 36, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                    child: Text('اقتباسات العهد القديم في الجديد', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  ),
+                ),
                 const SizedBox(width: 10),
                 Expanded(child: Text('الشواهد النصية · ${widget.bookName} ${widget.chapter}:${widget.verse}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
               ]),
@@ -139,6 +150,163 @@ class _WitnessesScreenState extends State<WitnessesScreen> {
                           ),
                       ]),
                     ),
+                ]),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+
+int _bookOf(String code) => p84Codes.indexOf(code) + 1; // 1..66
+
+String _qLabel(String code, int ch, int v) => refLabel(Ref('bible', b: _bookOf(code), ch: ch, v1: v));
+
+/// فهرس «اقتباسات العهد القديم في العهد الجديد» (قائمة p84 في الموقع، 29 اقتباسًا).
+class QuoteIndexScreen extends StatelessWidget {
+  const QuoteIndexScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AsfarPalette.bg,
+        body: SafeArea(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Row(children: [
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                    child: Text('إغلاق', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text('اقتباسات العهد القديم في العهد الجديد', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+              ]),
+            ),
+            Expanded(
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: [
+                for (var i = 0; i < p84Quotes.length; i++)
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => QuoteScreen(index: i))),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+                      child: Text('${_qLabel(p84Quotes[i].$1, p84Quotes[i].$2, p84Quotes[i].$3)} ← ${_qLabel(p84Quotes[i].$4, p84Quotes[i].$5, p84Quotes[i].$6)} · ${p84Quotes[i].$7}', style: TextStyle(fontSize: 14, color: AsfarPalette.text, height: 1.6)),
+                    ),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// بطاقة اقتباس واحدة: العهد الجديد (تشندورف) + الماسوري + السبعينية (برنتون)، كما في p84.
+class QuoteScreen extends StatefulWidget {
+  final int index;
+  const QuoteScreen({super.key, required this.index});
+
+  @override
+  State<QuoteScreen> createState() => _QuoteScreenState();
+}
+
+class _QuoteScreenState extends State<QuoteScreen> {
+  String nt = '', mt = '', lxx = '';
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final q = p84Quotes[widget.index];
+    Future<String> get(Future<Map<int, String>> f, int v) async {
+      try {
+        return (await f)[v] ?? '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    final r = await Future.wait([
+      get(BibleRepo().chapter('grc_tis', q.$1, q.$2), q.$3),
+      get(BollsRepo().chapter('HBOMAS', _bookOf(q.$4), q.$5), q.$6),
+      get(BibleRepo().chapter('grc_bre', q.$4, q.$5), q.$6),
+    ]);
+    if (mounted) {
+      setState(() {
+        nt = r[0];
+        mt = r[1];
+        lxx = r[2];
+        loading = false;
+      });
+    }
+  }
+
+  Widget _card(String title, String sub, String txt, {bool heb = false}) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+          const SizedBox(height: 2),
+          Text(sub, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+          const SizedBox(height: 6),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: SizedBox(
+              width: double.infinity,
+              child: Text(txt.isEmpty ? '—' : txt, textAlign: TextAlign.left, style: TextStyle(fontSize: 15, height: 1.9, color: AsfarPalette.text, fontFamily: heb ? 'AsfarHebrew' : null)),
+            ),
+          ),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final q = p84Quotes[widget.index];
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AsfarPalette.bg,
+        body: SafeArea(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Row(children: [
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                    child: Text('إغلاق', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text('${_qLabel(q.$1, q.$2, q.$3)} ← ${_qLabel(q.$4, q.$5, q.$6)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+              ]),
+            ),
+            if (loading) Expanded(child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
+            if (!loading)
+              Expanded(
+                child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: [
+                  _card('العهد الجديد (تشندورف)', _qLabel(q.$1, q.$2, q.$3), nt),
+                  _card('الماسوري', _qLabel(q.$4, q.$5, q.$6), mt, heb: true),
+                  _card('السبعينية (برنتون)', '${_qLabel(q.$4, q.$5, q.$6)} (قد يختلف الترقيم)', lxx),
+                  Text('القائمة مرجعية منتقاة يدويًا. النصوص كما في المصادر دون حكم على أي صيغة اقتبس منها الكاتب. بعض الاقتباسات تقتبس المعنى لا اللفظ.', style: TextStyle(fontSize: 11, color: AsfarPalette.muted, height: 1.7)),
                 ]),
               ),
           ]),
