@@ -14,7 +14,7 @@ plugins {
 
 android {
     namespace = "it.plus.asfar.asfar"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
