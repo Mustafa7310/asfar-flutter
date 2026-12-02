@@ -322,13 +322,13 @@ class _NotesScreenState extends State<NotesScreen> {
               Row(children: [
                 Text('تمييز:', style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
                 const SizedBox(width: 8),
-                for (final c in VerseMarks.colorOrder)
+                for (final c in VerseMarks.swatchOrder)
                   GestureDetector(
                     onTap: () => ss(() => color = color == c ? null : c),
                     child: Container(
                       width: 26, height: 26, margin: const EdgeInsets.symmetric(horizontal: 3),
                       decoration: BoxDecoration(
-                        color: VerseMarks.colors[c],
+                        color: VerseMarks.swatchColors[c],
                         shape: BoxShape.circle,
                         border: color == c ? Border.all(color: AsfarPalette.text, width: 2) : null,
                       ),

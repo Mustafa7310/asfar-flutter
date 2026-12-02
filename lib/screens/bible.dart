@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/nav_target.dart';
@@ -32,6 +33,7 @@ class _BibleScreenState extends State<BibleScreen> {
   int chapter = 1;
   Map<int, String> verses = {};
   Map<String, String> highlights = {};
+  Map<String, String> notes = {};
   bool loading = true;
   String? error;
   // The page's asfar_read_font_size_v1: default ٢٠, steps of 1, clamped ١٢–٣٤.
@@ -64,7 +66,8 @@ class _BibleScreenState extends State<BibleScreen> {
 
   Future<void> _loadMarks() async {
     final h = await VerseMarks.highlights();
-    if (mounted) setState(() => highlights = h);
+    final n = await VerseMarks.notes();
+    if (mounted) setState(() { highlights = h; notes = n; });
   }
 
   Future<void> _load() async {
@@ -410,12 +413,7 @@ class _BibleScreenState extends State<BibleScreen> {
                           ? () => CommentaryPanel.show(context, bookNo: bookIdx + 1, chapter: chapter, verse: e.key, refLabel: refLabel, onGoDownloads: widget.onDownloads)
                           : null;
                       verseKeys[e.key] = verseKeys[e.key] ?? GlobalKey();
-                      return WidgetSpan(
-                        alignment: PlaceholderAlignment.baseline,
-                        baseline: TextBaseline.alphabetic,
-                        child: GestureDetector(
-                          key: verseKeys[e.key],
-                          onTap: () => VerseMarks.showActions(
+                      void openActions() => VerseMarks.showActions(
                             context, noteKey, refLabel,
                             bookName: books.isEmpty ? '' : books[bookIdx].name, chapter: chapter, verse: e.key,
                             versionName: ver.name,
@@ -426,24 +424,28 @@ class _BibleScreenState extends State<BibleScreen> {
                             onWitnesses: () => Navigator.of(context).push(MaterialPageRoute(
                                 builder: (_) => WitnessesScreen(bookIdx: bookIdx, osis: books[bookIdx].id, bookName: books[bookIdx].name, chapter: chapter, verse: e.key))),
                             onRelatedRefs: () => _showRelatedRefs(bookIdx + 1, chapter, e.key),
-                            onParallelSet: () => showParallelSetEditor(context, refEditorText(Ref('bible', b: bookIdx + 1, ch: chapter, v1: e.key))),
-                          ),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: highlights[noteKey] != null ? VerseMarks.colors[highlights[noteKey]] : null,
-                              borderRadius: BorderRadius.circular(7),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 2),
-                            child: Text.rich(TextSpan(children: [
-                              TextSpan(
-                                text: '﴿${ver.rtl ? arabicDigits(e.key) : e.key}﴾ ',
-                                style: TextStyle(fontSize: fontSize * .78, color: AsfarPalette.accent, fontWeight: FontWeight.w400),
+                            onParallelSet: () => showParallelSetEditor(context, refEditorText(Ref('bible', b: bookIdx + 1, ch: chapter, v1: e.key))));
+                          final noted = (notes[noteKey] ?? '').isNotEmpty;
+                          return WidgetSpan(
+                            alignment: PlaceholderAlignment.baseline,
+                            baseline: TextBaseline.alphabetic,
+                            child: Container(
+                              key: verseKeys[e.key],
+                              decoration: BoxDecoration(
+                                color: highlights[noteKey] != null ? VerseMarks.colors[highlights[noteKey]] : null,
+                                borderRadius: BorderRadius.circular(7),
                               ),
-                              TextSpan(text: e.value.endsWith(' ') ? e.value : '${e.value} ', style: TextStyle(fontSize: fontSize, height: 2.2, color: AsfarPalette.text)),
-                            ])),
-                          ),
-                        ),
-                      );
+                              padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 2),
+                              child: Text.rich(TextSpan(children: [
+                                TextSpan(
+                                  text: '﴿${ver.rtl ? arabicDigits(e.key) : e.key}﴾ ',
+                                  style: TextStyle(fontSize: fontSize * .78, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
+                                  recognizer: TapGestureRecognizer()..onTap = openActions,
+                                ),
+                                TextSpan(text: e.value.endsWith(' ') ? e.value : '${e.value} ', style: TextStyle(fontSize: fontSize, height: 2.2, color: AsfarPalette.text)),
+                              ])),
+                            ),
+                          );
                     }(),
                   ],
                 ]),

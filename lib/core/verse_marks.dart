@@ -27,6 +27,21 @@ class VerseMarks {
   /// The page's verse popover shows exactly these four color buttons plus «إزالة».
   static const colorOrder = ['yellow', 'green', 'blue', 'red'];
 
+  /// Swatch order in the note window (أصفر، أحمر، أخضر، أزرق) with solid swatch colors.
+  static const swatchOrder = ['yellow', 'red', 'green', 'blue'];
+  static const swatchColors = <String, Color>{
+    'yellow': Color(0xFFFFDC46),
+    'red': Color(0xFFEB6969),
+    'green': Color(0xFF69BE82),
+    'blue': Color(0xFF699BE1),
+  };
+
+  /// لون رقم الآية صاحبة الملاحظة: اللون المعاكس للون الثيم المميز (يختلف حسب الثيم).
+  static Color noteIndicator(Color accent) {
+    final h = HSVColor.fromColor(accent);
+    return h.withHue((h.hue + 180) % 360).toColor();
+  }
+
   static Future<Map<String, String>> highlights() async {
     final raw = (await SharedPreferences.getInstance()).getString(Personal.highlightsKey);
     if (raw == null) return {};
@@ -546,7 +561,8 @@ class _VerseActionCardState extends State<_VerseActionCard> {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final w = (mq.size.width - 16).clamp(240.0, 360.0);
-    final maxH = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 16;
+    final full = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 16;
+    final maxH = mq.size.height * .75 < full ? mq.size.height * .75 : full;
     pos ??= Offset((mq.size.width - w) / 2, mq.padding.top + 56);
     final p = Offset(pos!.dx.clamp(4.0, (mq.size.width - w - 4).clamp(4.0, 9999.0)), pos!.dy.clamp(4.0, (mq.size.height - 120).clamp(4.0, 9999.0)));
     final highlight = widget.highlight;
@@ -598,7 +614,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                           child: Row(children: [
                             Text('تمييز:', style: TextStyle(fontSize: 10, color: AsfarPalette.muted)),
                             const SizedBox(width: 6),
-                            for (final name in VerseMarks.colorOrder)
+                            for (final name in VerseMarks.swatchOrder)
                               GestureDetector(
                                 onTap: () => _color(name),
                                 child: Container(
@@ -606,7 +622,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                                   height: 32,
                                   margin: const EdgeInsetsDirectional.only(end: 4),
                                   decoration: BoxDecoration(
-                                    color: VerseMarks.colors[name],
+                                    color: VerseMarks.swatchColors[name],
                                     borderRadius: BorderRadius.circular(9),
                                     border: highlight == name ? Border.all(color: AsfarPalette.text, width: 2) : null,
                                   ),

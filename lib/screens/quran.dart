@@ -74,6 +74,7 @@ class _QuranScreenState extends State<QuranScreen> {
   String rFamily = 'AsfarQuranUnicode';
   bool loading = true;
   Map<String, String> highlights = {};
+  Map<String, String> notes = {};
   bool pickingRiwaya = false, lingCheck = false, focus = false;
   static const _fsKey = 'asfar_compare_font_size_v1'; // shared with the comparison page, range 12-32 like the web
 
@@ -142,6 +143,7 @@ class _QuranScreenState extends State<QuranScreen> {
       context: context,
       backgroundColor: AsfarPalette.card,
       isScrollControlled: true,
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .75),
       builder: (c) => QuranVersePanel(
         noteKey: key, refLabel: refLabel, ayahText: ayahText, surahName: sName, surah: surah, ayah: n, surahs: surahs,
         witnessCandidates: () => _witnessCandidates(key),
@@ -182,7 +184,8 @@ class _QuranScreenState extends State<QuranScreen> {
 
   Future<void> _loadMarks() async {
     final h = await VerseMarks.highlights();
-    if (mounted) setState(() => highlights = h);
+    final n = await VerseMarks.notes();
+    if (mounted) setState(() { highlights = h; notes = n; });
   }
 
   Future<void> _load(int n) async {
@@ -304,9 +307,10 @@ class _QuranScreenState extends State<QuranScreen> {
       }
       // The page's number button has 2px side padding and the verse span 1.76px; the gap between spans is a normal space.
       spans.add(const WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: SizedBox(width: 2)));
+      final noted = (notes[noteKey] ?? '').isNotEmpty;
       spans.add(TextSpan(
           text: '﴿${arabicDigits(i + 1)}﴾',
-          style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: fontSize * .78, height: 2.4 / .78, color: AsfarPalette.accent),
+          style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: fontSize * .78, height: 2.4 / .78, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
           recognizer: TapGestureRecognizer()..onTap = () => _verseSheet(noteKey, refLabel, t, i + 1)));
       spans.add(const WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: SizedBox(width: 3.76)));
       spans.add(TextSpan(text: ' ', style: base));
@@ -1044,14 +1048,14 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               const SizedBox(height: 8),
               // تمييز
               Row(children: [
-                for (final name in const ['yellow', 'green', 'blue', 'red'])
+                for (final name in VerseMarks.swatchOrder)
                   Tooltip(
                     message: const {'yellow': 'تمييز بالأصفر', 'green': 'تمييز بالأخضر', 'blue': 'تمييز بالأزرق', 'red': 'تمييز بالأحمر'}[name]!,
                     child: GestureDetector(
                       onTap: () => _setColor(name),
                       child: Container(
                         width: 32, height: 32, margin: const EdgeInsetsDirectional.only(end: 8),
-                        decoration: BoxDecoration(color: VerseMarks.colors[name], borderRadius: BorderRadius.circular(8), border: Border.all(color: highlights[k] == name ? AsfarPalette.text : AsfarPalette.border, width: highlights[k] == name ? 2 : 1)),
+                        decoration: BoxDecoration(color: VerseMarks.swatchColors[name], borderRadius: BorderRadius.circular(8), border: Border.all(color: highlights[k] == name ? AsfarPalette.text : AsfarPalette.border, width: highlights[k] == name ? 2 : 1)),
                       ),
                     ),
                   ),
