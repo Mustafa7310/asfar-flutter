@@ -9,6 +9,8 @@ import '../data/original_lang.dart' show bookCodes;
 import '../data/btafsir_parse.dart' show canonBooks;
 import 'commentary_panel.dart';
 import 'interlinear.dart';
+import 'witnesses.dart';
+import '../data/related_refs.g.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
 
@@ -78,6 +80,72 @@ class _BibleScreenState extends State<BibleScreen> {
       if (!mounted) return;
       setState(() { loading = false; error = 'تعذر تحميل النص. تحقق من الاتصال ثم أعد المحاولة.'; });
     }
+  }
+
+  /// The site's p91 «مراجع مرتبطة» overlay: lists cross-references for the verse
+  /// (RelatedRefsData) with a فتح button that jumps the reader to that verse.
+  void _showRelatedRefs(int book, int ch, int v) {
+    final bookName = (int b) => (b >= 1 && b <= books.length) ? books[b - 1].name : 'سفر $b';
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .6),
+          child: FutureBuilder<List<RelatedRef>>(
+            future: RelatedRefsData.forVerse(book, ch, v),
+            builder: (c, snap) {
+              final refs = snap.data ?? const <RelatedRef>[];
+              return Column(mainAxisSize: MainAxisSize.min, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 16, 6),
+                  child: Row(children: [
+                    Expanded(child: Text('مراجع مرتبطة بـ ${bookName(book)} $ch:$v', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(c),
+                      child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.close, size: 18, color: AsfarPalette.muted)),
+                    ),
+                  ]),
+                ),
+                if (snap.connectionState != ConnectionState.done)
+                  const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+                else if (refs.isEmpty)
+                  Padding(padding: const EdgeInsets.all(20), child: Text('لا توجد مراجع مرتبطة لهذه الآية.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)))
+                else
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: refs.length,
+                      itemBuilder: (c, i) {
+                        final r = refs[i];
+                        return ListTile(
+                          dense: true,
+                          title: Text('${bookName(r.b)} ${r.ch}:${r.v1}${r.v2 > r.v1 ? '–${r.v2}' : ''}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                          trailing: TextButton(
+                            onPressed: () {
+                              Navigator.pop(c);
+                              setState(() { bookIdx = r.b - 1; chapter = r.ch; });
+                              _load().then((_) {
+                                final key = verseKeys[r.v1];
+                                if (key?.currentContext != null) {
+                                  Scrollable.ensureVisible(key!.currentContext!, duration: const Duration(milliseconds: 250), alignment: .3);
+                                }
+                              });
+                            },
+                            child: const Text('فتح'),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ]);
+            },
+          ),
+        ),
+      ),
+    );
   }
 
   /// The page's asfar-option-sheet: anchored popover with a title bar (×), a
@@ -353,6 +421,9 @@ class _BibleScreenState extends State<BibleScreen> {
                             onCommentary: openCommentary,
                             onInterlinear: () => Navigator.of(context).push(MaterialPageRoute(
                                 builder: (_) => Scaffold(backgroundColor: AsfarPalette.bg, body: SafeArea(child: InterlinearScreen(code: bookCodes[bookIdx], chapter: chapter, onBack: () => Navigator.of(context).pop()))))),
+                            onWitnesses: () => Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => WitnessesScreen(bookIdx: bookIdx, osis: books[bookIdx].id, bookName: books[bookIdx].name, chapter: chapter, verse: e.key))),
+                            onRelatedRefs: () => _showRelatedRefs(bookIdx + 1, chapter, e.key),
                           ),
                           child: Container(
                             decoration: BoxDecoration(

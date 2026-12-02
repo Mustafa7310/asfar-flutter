@@ -52,7 +52,7 @@ class CompareScreenState extends State<CompareScreen> {
   Future<void>? _catFuture;
   final openGroups = <String>{};
   String versionFilter = '';
-  static const _groupOrder = ['العربية', 'اللهجات العربية', 'الإنجليزية', 'الفرنسية', 'الألمانية', 'اليونانية', 'العبرية', 'اللاتينية', 'السريانية'];
+  static const _groupOrder = ['العربية', 'اللهجات العربية', 'الإنجليزية', 'الفرنسية', 'الألمانية', 'اليونانية', 'العبرية', 'اللاتينية', 'السريانية', 'المخطوطات', 'الهندية', 'الصينية', 'الإيطالية', 'الروسية'];
   static const _groupByLang = {'ar': 'العربية', 'en': 'الإنجليزية', 'fr': 'الفرنسية', 'de': 'الألمانية', 'el': 'اليونانية', 'he': 'العبرية', 'la': 'اللاتينية', 'sy': 'السريانية'};
 
   CmpV _fromBible(BibleVersion b) {

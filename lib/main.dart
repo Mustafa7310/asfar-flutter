@@ -277,7 +277,16 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final home = page == 'home';
-    return Scaffold(
+    // System back: close the open sheet/page first (Navigator local history),
+    // then go back one section (read sources → القراءة, others → الرئيسية);
+    // the app exits only from the home page.
+    return PopScope(
+      canPop: home,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        go(readPages.contains(page) ? 'read' : 'home');
+      },
+      child: Scaffold(
       key: _key,
       endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (id == 'bubble') Bubbles.setNotebook(!Bubbles.notebookOn.value);
         if (id == 'aibubble') Bubbles.setAbd(!Bubbles.abdOn.value);
@@ -304,6 +313,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
           : AnimatedBuilder(
               animation: Listenable.merge([CompareScreenState.focusMode, asfarFocusMode]),
               builder: (_, __) => ((CompareScreenState.focusMode.value && page == 'compare') || (asfarFocusMode.value && (page == 'church' || page == 'jewish'))) ? const SizedBox.shrink() : AsfarBottomBar(current: const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : page, onTap: go)),
+      ),
     );
   }
 }

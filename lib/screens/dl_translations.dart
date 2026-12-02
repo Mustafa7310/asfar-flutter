@@ -110,13 +110,17 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
     if (error != null) return Padding(padding: EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted)));
     final vs = versions;
     if (vs == null) return Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent)));
-    final groups = <String>[];
+    // The page's VERSION_GROUPS order: fixed language groups first, then any
+    // extra group (e.g. الهندية/الصينية/الإيطالية/الروسية) appended in catalog order.
+    const fixedOrder = ['العربية', 'اللهجات العربية', 'الإنجليزية', 'الفرنسية', 'الألمانية', 'اليونانية', 'العبرية', 'اللاتينية', 'السريانية', 'المخطوطات'];
+    final found = <String>[];
     for (final v in vs) {
-      if (!groups.contains(v.group)) groups.add(v.group);
+      if (!found.contains(v.group)) found.add(v.group);
     }
     for (final p in dlPlaceholders) {
-      if (!groups.contains(p.group)) groups.add(p.group);
+      if (!found.contains(p.group)) found.add(p.group);
     }
+    final groups = [for (final g in fixedOrder) if (found.contains(g)) g, for (final g in found) if (!fixedOrder.contains(g)) g];
     final prog = TranslationDownloader.progress.value;
     var anyVisible = false;
     final groupWidgets = <Widget>[
