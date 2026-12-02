@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +15,7 @@ import '../core/nav_target.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/ai_history.dart';
+import '../data/compare_export.dart';
 import 'notebook.dart' show NotebookStore;
 
 // ---- storage keys: identical to the web (localStorage names) so account sync carries them ----
@@ -626,6 +630,7 @@ class _AbdScreenState extends State<AbdScreen> {
   final scroll = ScrollController();
   bool busy = false, settings = false, listening = false, sheet = false, histOpen = false, trackMenu = false, loaded = false;
   int? selectedMsg;
+  final _pdfKeys = <int, GlobalKey>{};
   String? error, status;
   String track = 'general';
   int _gen = 0;
@@ -1171,7 +1176,10 @@ class _AbdScreenState extends State<AbdScreen> {
             if (me)
               SelectableText(text, style: TextStyle(fontSize: 14, height: 1.9, color: AsfarPalette.onAccent))
             else
-              AiMarkdown(text, fontSize: prefs.font.toDouble()),
+              RepaintBoundary(
+                key: _pdfKeys.putIfAbsent(i, () => GlobalKey()),
+                child: ColoredBox(color: AsfarPalette.card, child: AiMarkdown(text, fontSize: prefs.font.toDouble())),
+              ),
             if (me) _msgAttachments(m, me),
             if (me && cmp.isNotEmpty)
               Container(
@@ -1187,6 +1195,8 @@ class _AbdScreenState extends State<AbdScreen> {
                 _actIcon(Icons.format_clear, 'نسخ بدون تشكيل', () => Clipboard.setData(ClipboardData(text: _noDiacritics(text)))),
                 const SizedBox(width: 4),
                 _actIcon(Icons.bookmark_add_outlined, 'حفظ', () => _saveReply(text)),
+                const SizedBox(width: 4),
+                _actIcon(Icons.download_outlined, 'تحميل PDF', () => _downloadReply(i)),
                 if (last && !busy) ...[
                   const SizedBox(width: 4),
                   _actIcon(Icons.refresh, 'إعادة', _retry),
@@ -1220,6 +1230,30 @@ class _AbdScreenState extends State<AbdScreen> {
     };
     await NotebookStore.save(nb);
     if (mounted) setState(() => status = 'حُفظ الرد في الدفتر');
+  }
+
+  /// تحميل الرد PDF بنفس تنسيقه وألوانه داخل المحادثة: يلتقط فقاعة الرد كما هي ويقسمها صفحات A4.
+  Future<void> _downloadReply(int i) async {
+    final ro = _pdfKeys[i]?.currentContext?.findRenderObject();
+    if (ro is! RenderRepaintBoundary) return;
+    setState(() => status = 'جاري إنشاء PDF…');
+    try {
+      final img = await ro.toImage(pixelRatio: 2.0);
+      final w = img.width, h = img.height;
+      final pageH = (w * 842 / 595).round();
+      final pages = <ui.Image>[];
+      for (var y = 0; y < h; y += pageH) {
+        final slice = math.min(pageH, h - y).toInt();
+        final rec = ui.PictureRecorder();
+        ui.Canvas(rec).drawImageRect(img, Rect.fromLTWH(0, y.toDouble(), w.toDouble(), slice.toDouble()), Rect.fromLTWH(0, 0, w.toDouble(), slice.toDouble()), ui.Paint());
+        pages.add(await rec.endRecording().toImage(w, slice));
+      }
+      final bytes = await CompareExport.pdfFromImages(pages);
+      await CompareExport.shareBytes([bytes], 'رد-العبد-العبراني', 'pdf', 'رد من العبد العبراني');
+      if (mounted) setState(() => status = null);
+    } catch (e) {
+      if (mounted) setState(() => status = 'تعذر إنشاء PDF: $e');
+    }
   }
 
   Widget _actIcon(IconData i, String tip, VoidCallback f) => Tooltip(

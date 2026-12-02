@@ -201,6 +201,16 @@ class CompareExport {
   static Future<Uint8List> pdf(List<ExportSection> secs, {required bool twoCols, AsfarScheme? scheme}) async {
     final sc = scheme ?? ThemeController.instance.scheme;
     final pages = _paginate(_rows(secs, twoCols, sc), true);
+    final imgs = <ui.Image>[];
+    for (final p in pages) {
+      imgs.add(await _draw(p, twoCols, _pageH, sc, scale: 1.6));
+    }
+    return pdfFromImages(imgs);
+  }
+
+  /// Generic writer: one A4 page per image (top-aligned, aspect kept). Used by compare export
+  /// and by the Abd reply PDF (captures the styled bubble as-is).
+  static Future<Uint8List> pdfFromImages(List<ui.Image> images) async {
     final objs = <List<int>>[]; // 1-based object bodies
     int add(List<int> b) {
       objs.add(b);
@@ -211,8 +221,7 @@ class CompareExport {
     // reserve 1 = catalog, 2 = pages
     objs.add([]);
     objs.add([]);
-    for (final p in pages) {
-      final img = await _draw(p, twoCols, _pageH, sc, scale: 1.6);
+    for (final img in images) {
       final bd = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
       final rgba = bd!.buffer.asUint8List();
       final rgb = Uint8List(rgba.length ~/ 4 * 3);
@@ -227,11 +236,12 @@ class CompareExport {
         ...z,
         ...s('\nendstream'),
       ]));
-      final cs = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+      final ph = 595 * img.height / img.width;
+      final cs = 'q 595 0 0 ${ph.toStringAsFixed(2)} 0 ${(842 - ph).toStringAsFixed(2)} cm /Im0 Do Q';
       contentIds.add(add(s('<< /Length ${cs.length} >>\nstream\n$cs\nendstream')));
     }
     final pageIds = <int>[];
-    for (var i = 0; i < pages.length; i++) {
+    for (var i = 0; i < images.length; i++) {
       pageIds.add(add(s('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${imgIds[i]} 0 R >> >> /Contents ${contentIds[i]} 0 R >>')));
     }
     objs[0] = s('<< /Type /Catalog /Pages 2 0 R >>');
