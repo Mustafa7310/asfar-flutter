@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'beblia_repo.dart';
+import 'bible_repo.dart';
 import 'bolls_repo.dart';
 import 'dl_catalog.dart';
+import 'translation_store.dart' show osisCode;
 
 /// جلب إصحاح من المصادر غير HelloAO — مطابق لـ SOURCE_ADAPTERS في الموقع 0.11.0:
 /// getbible / sefaria / ntvmr، وباقي المصادر عبر bolls.life، وbeblia عبر ملفات XML.
@@ -39,6 +41,11 @@ class SourceAdapters {
     switch (v.source) {
       case 'beblia':
         return BebliaRepo().chapter(v.file!, book, ch);
+      case 'helloao':
+        // إصدارات HelloAO الثابتة (مثل NAV عبر ARBNAV): جلب مباشر من واجهة HelloAO.
+        final code = osisCode(book);
+        if (code.isEmpty) return {};
+        return BibleRepo().chapter(v.apiId ?? v.id, code, ch);
       case 'getbible':
         return _getbible(v.apiId!, book, ch);
       case 'sefaria':

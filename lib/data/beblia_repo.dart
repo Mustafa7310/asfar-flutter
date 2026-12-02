@@ -37,19 +37,25 @@ class BebliaRepo {
       .replaceAll('&apos;', "'")
       .replaceAll('&amp;', '&');
 
+  // The Beblia repo served <BIBLEBOOK bnumber>/<CHAPTER cnumber>/<VERSE vnumber> until 2026,
+  // then converted every file to <book number>/<chapter number>/<verse number>. Accept both.
+  static final _bookRe = RegExp(r'<(BIBLEBOOK|book)\b[^>]*\b(?:bnumber|number)="(\d+)"[^>]*>([\s\S]*?)</\1>');
+  static final _chRe = RegExp(r'<(CHAPTER|chapter)\b[^>]*\b(?:cnumber|number)="(\d+)"[^>]*>([\s\S]*?)</\1>');
+  static final _vRe = RegExp(r'<(VERSE|verse)\b[^>]*\b(?:vnumber|number)="(\d+)"[^>]*>([\s\S]*?)</\1>');
+
   /// Whole-file parse: {bookNumber: {chapter: {verse: text}}}, for full-translation downloads.
   static Map<int, Map<int, Map<int, String>>> parseAll(String doc) {
     final out = <int, Map<int, Map<int, String>>>{};
-    for (final bm in RegExp(r'<BIBLEBOOK bnumber="(\d+)"[^>]*>([\s\S]*?)</BIBLEBOOK>').allMatches(doc)) {
-      final b = int.parse(bm.group(1)!);
+    for (final bm in _bookRe.allMatches(doc)) {
+      final b = int.parse(bm.group(2)!);
       final chs = <int, Map<int, String>>{};
-      for (final cm in RegExp(r'<CHAPTER cnumber="(\d+)"[^>]*>([\s\S]*?)</CHAPTER>').allMatches(bm.group(2)!)) {
+      for (final cm in _chRe.allMatches(bm.group(3)!)) {
         final vs = <int, String>{};
-        for (final vm in RegExp(r'<VERSE vnumber="(\d+)"[^>]*>([\s\S]*?)</VERSE>').allMatches(cm.group(2)!)) {
-          final t = _unescape(vm.group(2)!.replaceAll(RegExp(r'<[^>]+>'), '')).replaceAll(RegExp(r'\s+'), ' ').trim();
-          if (t.isNotEmpty) vs[int.parse(vm.group(1)!)] = t;
+        for (final vm in _vRe.allMatches(cm.group(3)!)) {
+          final t = _unescape(vm.group(3)!.replaceAll(RegExp(r'<[^>]+>'), '')).replaceAll(RegExp(r'\s+'), ' ').trim();
+          if (t.isNotEmpty) vs[int.parse(vm.group(2)!)] = t;
         }
-        if (vs.isNotEmpty) chs[int.parse(cm.group(1)!)] = vs;
+        if (vs.isNotEmpty) chs[int.parse(cm.group(2)!)] = vs;
       }
       if (chs.isNotEmpty) out[b] = chs;
     }
@@ -59,18 +65,14 @@ class BebliaRepo {
   /// Verse number -> text for one chapter of one Beblia XML file. [bnumber] is 1..66.
   Future<Map<int, String>> chapter(String file, int bnumber, int ch) async {
     final doc = await _doc(file);
-    final bi = doc.indexOf('<BIBLEBOOK bnumber="$bnumber"');
-    if (bi < 0) return {};
-    final bend = doc.indexOf('</BIBLEBOOK>', bi);
-    final book = doc.substring(bi, bend < 0 ? doc.length : bend);
-    final ci = book.indexOf('<CHAPTER cnumber="$ch"');
-    if (ci < 0) return {};
-    final cend = book.indexOf('</CHAPTER>', ci);
-    final chap = book.substring(ci, cend < 0 ? book.length : cend);
+    final bm = RegExp('<(?:BIBLEBOOK|book)\\b[^>]*\\b(?:bnumber|number)="$bnumber"[^>]*>([\\s\\S]*?)</(?:BIBLEBOOK|book)>').firstMatch(doc);
+    if (bm == null) return {};
+    final cm = RegExp('<(?:CHAPTER|chapter)\\b[^>]*\\b(?:cnumber|number)="$ch"[^>]*>([\\s\\S]*?)</(?:CHAPTER|chapter)>').firstMatch(bm.group(1)!);
+    if (cm == null) return {};
     final out = <int, String>{};
-    for (final m in RegExp(r'<VERSE vnumber="(\d+)"[^>]*>([\s\S]*?)</VERSE>').allMatches(chap)) {
-      final t = _unescape(m.group(2)!.replaceAll(RegExp(r'<[^>]+>'), '')).replaceAll(RegExp(r'\s+'), ' ').trim();
-      if (t.isNotEmpty) out[int.parse(m.group(1)!)] = t;
+    for (final m in _vRe.allMatches(cm.group(1)!)) {
+      final t = _unescape(m.group(3)!.replaceAll(RegExp(r'<[^>]+>'), '')).replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (t.isNotEmpty) out[int.parse(m.group(2)!)] = t;
     }
     return out;
   }

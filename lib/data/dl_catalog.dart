@@ -28,7 +28,8 @@ const dlVersions = <DlVersion>[
   DlVersion('BEBLIA_GNA', 'الأخبار السارة / المشتركة (Beblia GNA)', 'العربية', 'beblia', 'dynamic', shortName: null, lang: 'ar', dir: 'rtl', file: 'ArabicGNABible.xml', apiId: null, note: null, ntOnly: false, bundle: null),
   DlVersion('BEBLIA_ERV', 'العربية المبسطة / السهلة (Beblia ERV)', 'العربية', 'beblia', 'simplified', shortName: null, lang: 'ar', dir: 'rtl', file: 'ArabicERVBible.xml', apiId: null, note: null, ntOnly: false, bundle: null),
   DlVersion('BEBLIA_AVDDV', 'فاندايك بالتشكيل (Beblia AVDDV)', 'العربية', 'beblia', 'fusha', shortName: null, lang: 'ar', dir: 'rtl', file: 'ArabicAVDDVBible.xml', apiId: null, note: null, ntOnly: false, bundle: null),
-  DlVersion('NAV', 'كتاب الحياة (NAV)', 'العربية', 'ebible', 'dynamic', shortName: null, lang: 'ar', dir: 'rtl', file: null, apiId: null, note: null, ntOnly: false, bundle: null),
+  // NAV أُزيلت من bolls (إشعار إزالة من Biblica)؛ تُجلب من HelloAO بالمعرف ARBNAV.
+  DlVersion('NAV', 'كتاب الحياة (NAV)', 'العربية', 'helloao', 'dynamic', shortName: null, lang: 'ar', dir: 'rtl', file: null, apiId: 'ARBNAV', note: null, ntOnly: false, bundle: null),
   DlVersion('BEBLIA_1978', 'العهد الجديد ١٩٧٨ بالحروف اللاتينية (APD، Beblia)', 'العربية', 'beblia', 'simplified', shortName: null, lang: 'ar', dir: 'ltr', file: 'Arabic1978Bible.xml', apiId: null, note: null, ntOnly: true, bundle: null),
   DlVersion('BEBLIA_APD', 'الترجمة العربية APD (Beblia)', 'العربية', 'beblia', 'simplified', shortName: null, lang: 'ar', dir: 'rtl', file: 'ArabicAPDBible.xml', apiId: null, note: null, ntOnly: false, bundle: null),
   DlVersion('BEBLIA_SAB', 'الترجمة العربية SAB (Beblia)', 'العربية', 'beblia', 'dynamic', shortName: null, lang: 'ar', dir: 'rtl', file: 'ArabicSABBible.xml', apiId: null, note: null, ntOnly: false, bundle: null),

@@ -116,10 +116,12 @@ class TranslationDownloader {
         await _bundle(v, p);
       } else if (v.source == 'beblia') {
         await _beblia(v, p);
-      } else if (v.source == 'helloao' || v.source == 'ebible' || v.source == 'getbible') {
-        await _perChapter(v, p, helloao: true);
+      } else if (v.source == 'helloao' || v.source == 'ebible') {
+        await _perChapter(v, p, mode: 'helloao');
+      } else if (v.source == 'getbible') {
+        await _perChapter(v, p, mode: 'getbible');
       } else if (v.source == 'bolls') {
-        await _perChapter(v, p, helloao: false);
+        await _perChapter(v, p, mode: 'bolls');
       } else {
         throw Exception('مصدر غير مدعوم للتنزيل (${v.source})');
       }
@@ -213,10 +215,10 @@ class TranslationDownloader {
 
   /// Per-chapter download with 5 parallel workers, partial checkpoint saves, resume of
   /// chapters already stored (the page's helloao/bolls path).
-  static Future<void> _perChapter(DlVersion v, DlProgress p, {required bool helloao}) async {
+  static Future<void> _perChapter(DlVersion v, DlProgress p, {required String mode}) async {
     List<(int, int)> bookChapters;
     final osisOf = <int, String>{};
-    if (helloao) {
+    if (mode == 'helloao') {
       final api = v.apiId ?? v.id;
       final books = (jsonDecode((await _get('${BibleRepo.base}/$api/books.json')).body)['books'] as List);
       bookChapters = [
@@ -228,6 +230,14 @@ class TranslationDownloader {
         final i = osisIndex('${bk['id']}');
         if (i > 0) osisOf[i] = '${bk['id']}';
       }
+    } else if (mode == 'getbible') {
+      final api = v.apiId ?? v.id;
+      final root = jsonDecode((await _get('https://api.getbible.net/v2/$api.json', secs: 120)).body);
+      bookChapters = [
+        for (final bk in (root['books'] as List? ?? []))
+          if (bk is Map && (bk['nr'] as num?) != null && (bk['chapters'] as List? ?? []).isNotEmpty)
+            ((bk['nr'] as num).toInt(), (bk['chapters'] as List).length),
+      ];
     } else {
       final start = v.ntOnly ? 40 : 1;
       bookChapters = [for (var b = start; b <= 66; b++) (b, dlBookChapters[b - 1])];
@@ -276,9 +286,17 @@ class TranslationDownloader {
         for (var attempt = 0; attempt < 3; attempt++) {
           _checkCancel(v.id);
           try {
-            if (helloao) {
+            if (mode == 'helloao') {
               final api = v.apiId ?? v.id;
               map = await BibleRepo().chapter(api, osisOf[job.$1] ?? '${job.$1}', job.$2);
+            } else if (mode == 'getbible') {
+              final api = v.apiId ?? v.id;
+              final body = jsonDecode((await _get('https://api.getbible.net/v2/$api/${job.$1}/${job.$2}.json')).body);
+              map = {
+                for (final row in (body['verses'] as List? ?? []))
+                  if (row is Map && ((row['verse'] as num?) ?? 0) > 0 && '${row['text'] ?? ''}'.trim().isNotEmpty)
+                    (row['verse'] as num).toInt(): '${row['text']}'.replaceAll(RegExp(r'<[^>]+>'), '').replaceAll(RegExp(r'\s+'), ' ').trim(),
+              };
             } else {
               map = await BollsRepo().chapter(v.id, job.$1, job.$2);
             }
@@ -311,11 +329,16 @@ class TranslationDownloader {
 
 class _Cancelled implements Exception {}
 
+/// OSIS book codes in the page's BOOKS order (1-based index = book number).
+const osisCodes = [
+  'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL',
+  'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV',
+];
+
+/// OSIS code for a 1-based book number; '' when out of range.
+String osisCode(int book) => book >= 1 && book <= osisCodes.length ? osisCodes[book - 1] : '';
+
 /// 1-based index of an OSIS book code in the page's BOOKS order; 0 when unknown.
 int osisIndex(String code) {
-  const codes = [
-    'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL',
-    'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV',
-  ];
-  return codes.indexOf(code.toUpperCase()) + 1;
+  return osisCodes.indexOf(code.toUpperCase()) + 1;
 }
