@@ -264,6 +264,7 @@ const jewishWorks = <JewishWork>[
   JewishWork("midrash-rabbah-3", "مدراش", "Vayikra Rabbah", "لاويين رباه", 2, false, false),
   JewishWork("midrash-rabbah-4", "مدراش", "Bamidbar Rabbah", "عدد رباه", 2, false, false),
   JewishWork("midrash-rabbah-5", "مدراش", "Devarim Rabbah", "تثنية رباه", 2, false, false),
+  JewishWork("midrash-rabbah-general", "مدراش", "Midrash Rabbah", "مدراش رباه — طبعة TE", 4, false, false),
   JewishWork("midrash-10", "مدراش", "Mekhilta DeRabbi Yishmael", "مخيلتا ربي يشماعيل", 1.5, false, false),
   JewishWork("midrash-11", "مدراش", "Sifra", "سفرا", 1.5, false, false),
   JewishWork("midrash-12", "مدراش", "Sifrei Devarim", "سفري التثنية", 1.5, false, false),
