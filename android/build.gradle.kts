@@ -27,6 +27,15 @@ subprojects {
             compileSdkVersion(36)
         }
     }
+    // file_picker 8.3.7 hardcodes `compileSdk 34` in its own script, which runs
+    // after the callback above; re-assert 36 once each library module is evaluated.
+    plugins.withId("com.android.library") {
+        afterEvaluate {
+            extensions.configure(com.android.build.gradle.LibraryExtension::class.java) {
+                compileSdk = 36
+            }
+        }
+    }
 }
 
 tasks.register<Delete>("clean") {
