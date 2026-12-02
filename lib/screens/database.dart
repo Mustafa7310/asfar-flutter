@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:share_plus/share_plus.dart';
 import '../core/theme.dart';
 import '../data/sync_client.dart';
 import '../data/web_backup.dart';
@@ -236,9 +238,11 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       snap['partial'] = true;
       final f = await _writeBackup(snap, 'asfar_backup_');
       await Clipboard.setData(ClipboardData(text: jsonEncode(snap)));
-      _say('تم حفظ النسخة في ${f.path} ونُسخ محتواها إلى الحافظة. مفاتيح API غير مضمّنة.');
-    } catch (_) {
-      _say('تعذر إنشاء النسخة.');
+      // الموقع ينزّل الملف؛ على أندرويد تُفتح ورقة المشاركة ليحفظه المستخدم حيث يشاء.
+      await Share.shareXFiles([XFile(f.path)], subject: 'نسخة أسفار الاحتياطية');
+      _say('تم إنشاء النسخة وفتح مشاركتها لحفظها، ونُسخ محتواها إلى الحافظة. مفاتيح API غير مضمّنة.');
+    } catch (e) {
+      _say('تعذر إنشاء النسخة: $e');
     }
     if (mounted) setState(() => busy = false);
   }
@@ -266,8 +270,8 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       }
       final n = await WebBackup.apply(keys, replace: false);
       _say('استُوردت $n عنصرًا من نسخة الويب (الملاحظات والتظليل والمحفوظات والإعدادات). الترجمات المنزّلة والتقليد الكنسي والنوتة لا تُستورد من هذا الملف؛ نزّلها من التنزيلات. مفاتيح API لا تُستورد. أعد فتح التطبيق لتظهر البيانات.');
-    } catch (_) {
-      _say('تعذر الاستيراد.');
+    } catch (e) {
+      _say('تعذر الاستيراد: $e');
     }
     if (mounted) setState(() => busy = false);
   }
@@ -335,19 +339,42 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       if (res.bodyBytes.length > _maxImportBytes) throw Exception('big');
       if (mounted) setState(() => busy = false);
       await _import(utf8.decode(res.bodyBytes));
-    } catch (_) {
-      _say('تعذر تنزيل الملف من الرابط. إذا منع Dropbox الاتصال، انسخ محتوى الملف والصقه هنا.');
+    } catch (e) {
+      _say('تعذر تنزيل الملف من الرابط ($e). إذا منع Dropbox الاتصال، انسخ محتوى الملف والصقه هنا.');
       if (mounted) setState(() => busy = false);
     }
   }
 
+  /// «استيراد ملف نسخة»: يفتح منتقي ملفات الجهاز (مثل input[type=file] في الموقع)؛
+  /// إن ألغى المستخدم الاختيار وكان حقل اللصق ممتلئًا، يُستورد منه.
   Future<void> _importPasted() async {
+    try {
+      final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['json', 'txt'], withData: true);
+      final f = (r != null && r.files.isNotEmpty) ? r.files.first : null;
+      final bytes = f?.bytes;
+      if (bytes != null && bytes.isNotEmpty) {
+        if (bytes.length > _maxImportBytes) { _say('الملف أكبر من ١٠٠ ميجابايت.'); return; }
+        await _import(utf8.decode(bytes));
+        return;
+      }
+      if (f != null && f.path != null) {
+        final file = File(f.path!);
+        final len = await file.length();
+        if (len > _maxImportBytes) { _say('الملف أكبر من ١٠٠ ميجابايت.'); return; }
+        await _import(await file.readAsString());
+        return;
+      }
+    } catch (e) {
+      _say('تعذر فتح الملف: $e');
+      return;
+    }
+    // أُلغي الاختيار: استخدم الحقل أو الحافظة.
     final t = pasted.text.trim();
     if (t.isEmpty) {
       final c = await Clipboard.getData('text/plain');
       pasted.text = c?.text ?? '';
     }
-    if (pasted.text.trim().isEmpty) { _say('لا يوجد نص لاستيراده.'); return; }
+    if (pasted.text.trim().isEmpty) { _say('اختر ملف نسخة أو الصق محتواه.'); return; }
     await _import(pasted.text.trim());
   }
 
@@ -419,7 +446,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         const SizedBox(height: 12),
         _Btn('تنزيل نسخة احتياطية شاملة', acc, AsfarPalette.onAccent, busy ? null : _export, full: true),
         const SizedBox(height: 10),
-        _Field(pasted, 'الصق محتوى ملف النسخة هنا، أو اتركه فارغًا لاستخدام الحافظة', ltr: true, lines: 3),
+        _Field(pasted, 'أو الصق محتوى ملف النسخة هنا، أو اتركه فارغًا لاستخدام الحافظة', ltr: true, lines: 3),
         const SizedBox(height: 10),
         _Btn('استيراد ملف نسخة', AsfarPalette.inset, AsfarPalette.text, busy ? null : _importPasted, full: true),
         const SizedBox(height: 12),
