@@ -14,6 +14,7 @@ from curated_quran import QURAN_EVENTS, QURAN_PEOPLE, QURAN_PLACES
 from curated_sunnah import SUNNAH_EVENTS, SUNNAH_PEOPLE, SUNNAH_PLACES
 from curated_jewish import JEWISH_EVENTS, JEWISH_PEOPLE, JEWISH_PLACES
 from curated_church import CHURCH_EVENTS, CHURCH_PEOPLE, CHURCH_PLACES
+from curated_extra import (EXTRA_QURAN_EVENTS, EXTRA_QURAN_PEOPLE, EXTRA_QURAN_PLACES, EXTRA_SUNNAH_EVENTS, EXTRA_SUNNAH_PEOPLE, EXTRA_SUNNAH_PLACES, EXTRA_JEWISH_EVENTS, EXTRA_JEWISH_PEOPLE, EXTRA_JEWISH_PLACES, EXTRA_CHURCH_EVENTS, EXTRA_CHURCH_PEOPLE, EXTRA_CHURCH_PLACES)
 
 BN = ["التكوين","الخروج","اللاويين","العدد","التثنية","يشوع","القضاة","راعوث","صموئيل الأول","صموئيل الثاني","الملوك الأول","الملوك الثاني","أخبار الأيام الأول","أخبار الأيام الثاني","عزرا","نحميا","أستير","أيوب","المزامير","الأمثال","الجامعة","نشيد الأنشاد","إشعياء","إرميا","مراثي إرميا","حزقيال","دانيال","هوشع","يوئيل","عاموس","عوبديا","يونان","ميخا","ناحوم","حبقوق","صفنيا","حجي","زكريا","ملاخي","متى","مرقس","لوقا","يوحنا","أعمال الرسل","رومية","كورنثوس الأولى","كورنثوس الثانية","غلاطية","أفسس","فيليبي","كولوسي","تسالونيكي الأولى","تسالونيكي الثانية","تيموثاوس الأولى","تيموثاوس الثانية","تيطس","فليمون","العبرانيين","يعقوب","بطرس الأولى","بطرس الثانية","يوحنا الأولى","يوحنا الثانية","يوحنا الثالثة","يهوذا","رؤيا يوحنا"]
 
@@ -92,7 +93,7 @@ def main():
         name = PLACE_OVERRIDES.get(p['slug']) or ar.get(p.get('wikidata', '')) or p['name']
         items.append({'s': 'bible', 't': 'place', 'n': name, 'la': round(lat, 5), 'lo': round(lon, 5), 'y1': 0, 'y2': 0})
     # المصادر المنسقة يدويًا (القرآن، السنة، اليهودي، الكنسي)
-    for src, ev, pp, pl in [('quran', QURAN_EVENTS, QURAN_PEOPLE, QURAN_PLACES), ('sunnah', SUNNAH_EVENTS, SUNNAH_PEOPLE, SUNNAH_PLACES), ('jewish', JEWISH_EVENTS, JEWISH_PEOPLE, JEWISH_PLACES), ('church', CHURCH_EVENTS, CHURCH_PEOPLE, CHURCH_PLACES)]:
+    for src, ev, pp, pl in [('quran', QURAN_EVENTS + EXTRA_QURAN_EVENTS, QURAN_PEOPLE + EXTRA_QURAN_PEOPLE, QURAN_PLACES + EXTRA_QURAN_PLACES), ('sunnah', SUNNAH_EVENTS + EXTRA_SUNNAH_EVENTS, SUNNAH_PEOPLE + EXTRA_SUNNAH_PEOPLE, SUNNAH_PLACES + EXTRA_SUNNAH_PLACES), ('jewish', JEWISH_EVENTS + EXTRA_JEWISH_EVENTS, JEWISH_PEOPLE + EXTRA_JEWISH_PEOPLE, JEWISH_PLACES + EXTRA_JEWISH_PLACES), ('church', CHURCH_EVENTS + EXTRA_CHURCH_EVENTS, CHURCH_PEOPLE + EXTRA_CHURCH_PEOPLE, CHURCH_PLACES + EXTRA_CHURCH_PLACES)]:
         for n, y1, y2, r, note in ev:
             items.append({'s': src, 't': 'event', 'n': n, 'y1': y1, 'y2': y2, 'r': r, **({'d': note} if note else {})})
         for n, y1, y2, r in pp:
