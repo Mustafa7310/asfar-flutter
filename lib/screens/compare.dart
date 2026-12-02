@@ -390,6 +390,11 @@ class CompareScreenState extends State<CompareScreen> {
       verse = NavTarget.compareVerse ?? 1;
       NavTarget.compareBook = NavTarget.compareChapter = NavTarget.compareVerse = null;
     }
+    final cv = NavTarget.compareVersions;
+    if (cv != null && cv.isNotEmpty) {
+      selected..clear()..addAll(cv);
+      NavTarget.compareVersions = null;
+    }
     _load();
     Future(() async {
       try {

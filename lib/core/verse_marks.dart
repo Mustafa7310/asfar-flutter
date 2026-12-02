@@ -1,3 +1,4 @@
+import 'at_insert.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -676,12 +677,11 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                         if (editing)
                           ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: 170),
-                            child: TextField(
+                            child: AtInsertField(
                               controller: note,
                               minLines: 7,
-                              maxLines: null,
                               style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7),
-                              decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع...'),
+                              decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع — اكتب @ لإدراج شاهد...'),
                             ),
                           )
                         else

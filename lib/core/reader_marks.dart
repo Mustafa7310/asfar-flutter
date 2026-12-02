@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
+import 'at_insert.dart';
 import 'verse_marks.dart';
 
 /// مخزن تمييزات قسم واحد: مفتاح الموضع (توفره الصفحة) إلى {فهرس الكلمة: اللون}.
@@ -189,12 +190,12 @@ Future<void> showReaderMarkNote(BuildContext context, {required String noteKey, 
           Text(verseText, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
         ],
         const SizedBox(height: 10),
-        TextField(
+        AtInsertField(
           controller: ctl,
           maxLines: 5,
           minLines: 3,
           style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.6),
-          decoration: const InputDecoration(hintText: 'اكتب ملاحظتك هنا…', isDense: true),
+          decoration: const InputDecoration(hintText: 'اكتب ملاحظتك هنا — اكتب @ لإدراج شاهد…', isDense: true),
         ),
       ]),
       actions: [

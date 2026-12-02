@@ -251,7 +251,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'notes':
         return  NotesScreen();
       case 'saved':
-        return  SavedScreen();
+        return  SavedScreen(onOpenCompare: () => go('compare'));
       case 'account':
         final s = _sync;
         return s == null ? const Center(child: CircularProgressIndicator()) : AccountScreen(sync: s, onGuest: () => go('home'));

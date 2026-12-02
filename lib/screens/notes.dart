@@ -25,8 +25,8 @@ Widget _btn(String t, VoidCallback f, {bool accent = false, double h = 40}) => G
       ),
     );
 
-Future<String?> _ask(BuildContext context, String title, String hint, {bool multi = false}) async {
-  final c = TextEditingController();
+Future<String?> _ask(BuildContext context, String title, String hint, {bool multi = false, String? initial}) async {
+  final c = TextEditingController(text: initial);
   final r = await showDialog<String>(
     context: context,
     builder: (d) => AlertDialog(
@@ -842,7 +842,8 @@ class _NotesScreenState extends State<NotesScreen> {
 /// sync carries them. Items are saved from Compare (not built yet); the screen
 /// manages the structure and lists what is there.
 class SavedScreen extends StatefulWidget {
-  const SavedScreen({super.key});
+  final VoidCallback? onOpenCompare;
+  const SavedScreen({super.key, this.onOpenCompare});
   @override
   State<SavedScreen> createState() => _SavedScreenState();
 }
@@ -1002,7 +1003,63 @@ class _SavedScreenState extends State<SavedScreen> {
         Text('المقارنات المحفوظة (${Personal.arNum(items.length)})', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
         const SizedBox(height: 14),
         if (items.isEmpty) Text('لا توجد مقارنات محفوظة في هذه القائمة بعد.', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+        // بطاقة كل مقارنة محفوظة: فتح في المقارنة، تعديل الملاحظة، حذف (زي الموقع).
+        for (final x in items)
+          if (x is Map) _savedItem(Map<String, dynamic>.from(x)),
       ]),
     ]);
   }
+
+  String _savedRef(Map<String, dynamic> it) {
+    final b = (it['bookId'] as num?)?.toInt() ?? 0;
+    final pd = ParallelsData.instance;
+    final bn = (b >= 1 && b <= 66) ? pd.bookNames[b - 1] : '';
+    final range = it['range'];
+    final vv = range is List && range.isNotEmpty ? range.map((x) => Personal.arNum((x as num).toInt())).join('–') : Personal.arNum((it['verse'] as num?)?.toInt() ?? 0);
+    return '$bn ${Personal.arNum((it['chapter'] as num?)?.toInt() ?? 0)}:$vv';
+  }
+
+  Widget _savedItem(Map<String, dynamic> it) {
+    final id = '${it['id']}';
+    final ref = _savedRef(it);
+    final title = '${it['title'] ?? ''}';
+    final note = '${it['note'] ?? ''}';
+    final versions = it['versions'] is List ? it['versions'] as List : const [];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(title.isNotEmpty ? title : ref, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+          _itemIcon(Icons.open_in_new, 'فتح في المقارنة', () {
+            NavTarget.compareBook = ((it['bookId'] as num?)?.toInt() ?? 1) - 1;
+            NavTarget.compareChapter = (it['chapter'] as num?)?.toInt() ?? 1;
+            NavTarget.compareVerse = (it['verse'] as num?)?.toInt() ?? 1;
+            NavTarget.compareVersions = [for (final v in versions) '$v'];
+            widget.onOpenCompare?.call();
+          }),
+          _itemIcon(Icons.edit_outlined, 'تعديل الملاحظة', () async {
+            final n = await _ask(context, 'ملاحظة المحفوظة', 'ملاحظة', initial: note);
+            if (n != null) {
+              final idx = (d['items'] as List).indexWhere((x) => (x as Map)['id'] == id);
+              if (idx >= 0) { (d['items'] as List)[idx]['note'] = n; _save(); }
+            }
+          }),
+          _itemIcon(Icons.delete_outline, 'حذف المحفوظة', () async {
+            (d['items'] as List).removeWhere((x) => (x as Map)['id'] == id);
+            _save();
+          }),
+        ]),
+        if (title.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(ref, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+        if (note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(note, style: TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.text))),
+        Padding(padding: const EdgeInsets.only(top: 4), child: Text('${Personal.arNum(versions.length)} ترجمات', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted))),
+      ]),
+    );
+  }
+
+  Widget _itemIcon(IconData ic, String tip, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Padding(padding: const EdgeInsets.all(6), child: Icon(ic, size: 18, color: AsfarPalette.muted)),
+      );
 }

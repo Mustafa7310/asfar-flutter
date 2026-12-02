@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import '../core/at_insert.dart';
 import '../core/abd_inbound.dart';
 import '../core/ai_markdown.dart';
 import '../core/nav_target.dart';
@@ -1160,10 +1161,10 @@ class _AbdScreenState extends State<AbdScreen> {
             child: Container(
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(22), border: Border.all(color: AsfarPalette.border)),
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: TextField(
+              child: AtInsertField(
                 controller: input, minLines: 1, maxLines: 5,
                 style: TextStyle(color: AsfarPalette.text, fontSize: 15),
-                decoration: InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1)، أو سؤالك البحثي...', hintStyle: TextStyle(color: AsfarPalette.muted)),
+                decoration: InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1) أو @ لإدراج شاهد، أو سؤالك البحثي...', hintStyle: TextStyle(color: AsfarPalette.muted)),
               ),
             ),
           ),
