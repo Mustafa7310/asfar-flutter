@@ -22,8 +22,10 @@ subprojects {
 // file_picker's transitive flutter_plugin_android_lifecycle requires android-36;
 // plugin library modules default to their own compileSdk (34), so force 36 everywhere.
 subprojects {
-    afterEvaluate {
-        (extensions.findByName("android") as? com.android.build.gradle.BaseExtension)?.compileSdkVersion(36)
+    plugins.withId("com.android.base") {
+        extensions.configure(com.android.build.gradle.BaseExtension::class.java) {
+            compileSdkVersion(36)
+        }
     }
 }
 
