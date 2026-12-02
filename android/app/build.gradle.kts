@@ -61,6 +61,11 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = if (keyProps.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            // AGP 9 minifies release by default; R8 default rules strip reflectively-loaded
+            // classes (Room's WorkDatabase_Impl deps, kotlinx.coroutines) -> WorkManager crash
+            // at cold start on real devices. Disable until proper keep rules are curated.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }
