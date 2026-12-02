@@ -27,6 +27,7 @@ import 'screens/parallels.dart';
 import 'screens/concepts.dart';
 import 'core/bubbles.dart';
 import 'screens/database.dart';
+import 'package:pdfrx/pdfrx.dart';
 import 'screens/qtafsir.dart';
 import 'core/reminders.dart';
 import 'screens/downloads.dart';
@@ -37,7 +38,13 @@ import 'data/sync_client.dart';
 import 'screens/account.dart';
 import 'screens/guide.dart';
 
-void main() => runApp(const AsfarApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await pdfrxFlutterInitialize();
+  } catch (_) {}
+  runApp(const AsfarApp());
+}
 
 class AsfarApp extends StatefulWidget {
   const AsfarApp({super.key});

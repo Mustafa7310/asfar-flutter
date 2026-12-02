@@ -4,6 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:pdfrx/pdfrx.dart';
+import 'dart:ui' as ui;
 import 'package:url_launcher/url_launcher.dart';
 import '../core/theme.dart';
 import '../data/library_store.dart';
@@ -70,6 +72,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (i['th'] == true) {
         final f = await LibraryStore.getBlob('bthumb', i['id']);
         if (f != null) bthumb[i['id']] = f;
+      } else if (LibraryStore.ext('${i['name']}') == 'pdf') {
+        // ملفات أقدم بلا مصغّرة: توليد كسول من الصفحة الأولى
+        final book = await LibraryStore.getBlob('book', i['id']);
+        if (book != null) {
+          final t = await pdfThumb(book);
+          if (t != null) {
+            await LibraryStore.putBlob('bthumb', i['id'], t);
+            bthumb[i['id']] = await LibraryStore.blobFile('bthumb', i['id']);
+            i['th'] = true;
+          }
+        }
       }
     }
     for (final i in _l(ld['folders'])) {
@@ -256,6 +269,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
           rec['th'] = true;
         }
       } catch (_) {}
+    } else if (LibraryStore.ext(name) == 'pdf') {
+      // مصغّرة PDF: الصفحة الأولى مرسومة محليًا (pdfrx)
+      final t = await pdfThumb(await LibraryStore.blobFile('book', id));
+      if (t != null) {
+        await LibraryStore.putBlob('bthumb', id, t);
+        rec['th'] = true;
+      }
     }
     (ld['files'] as List).add(rec);
   }
@@ -357,8 +377,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
       final t = await file.readAsString();
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ViewerPage(title: f['name'], child: SingleChildScrollView(padding: const EdgeInsets.all(14), child: SelectableText(t, style: TextStyle(fontSize: 16, height: 1.8, color: AsfarPalette.text))))));
+    } else if (e == 'pdf') {
+      // الكتب تُعرض داخل التطبيق (pdfrx)
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ViewerPage(title: f['name'], child: PdfViewer.file(file.path))));
     } else {
-      // pdf, epub, docx, cbz...: hand the file to a reader app installed on the phone
+      // epub, docx, cbz...: hand the file to a reader app installed on the phone
       await Share.shareXFiles([XFile(file.path, name: f['name'])]);
     }
   }
@@ -1299,5 +1322,32 @@ class _ImageStripViewerState extends State<_ImageStripViewer> {
         ),
       ]),
     );
+  }
+}
+
+/// يرسم الصفحة الأولى من ملف PDF كصورة PNG صغيرة (مصغّرة الكتب).
+Future<Uint8List?> pdfThumb(File file, {int width = 300}) async {
+  try {
+    final doc = await PdfDocument.openFile(file.path);
+    try {
+      if (doc.pages.isEmpty) return null;
+      final page = doc.pages.first;
+      final w = width.toDouble();
+      final h = page.height > 0 ? page.height * w / page.width : w * 1.414;
+      final img = await page.render(fullWidth: w, fullHeight: h);
+      if (img == null) return null;
+      try {
+        final uiImg = await img.createImage();
+        final bd = await uiImg.toByteData(format: ui.ImageByteFormat.png);
+        uiImg.dispose();
+        return bd?.buffer.asUint8List();
+      } finally {
+        img.dispose();
+      }
+    } finally {
+      doc.dispose();
+    }
+  } catch (_) {
+    return null;
   }
 }

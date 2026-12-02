@@ -124,7 +124,8 @@ class _NotesScreenState extends State<NotesScreen> {
         dates.addAll({for (final e in (jsonDecode(rawDates) as Map).entries) e.key as String: (e.value as num).toInt()});
       } catch (_) {}
     }
-    final list = [for (final e in map.entries) {'key': e.key, 'text': e.value, 'at': dates[e.key] ?? 0}];
+    // النوع الصريح dynamic ضروري: لو استُنتج Map<String, Object> تنكسر orElse في firstWhere وقت التشغيل.
+    final list = [for (final e in map.entries) <String, dynamic>{'key': e.key, 'text': e.value, 'at': dates[e.key] ?? 0}];
     list.sort((a, b) => (b['at'] as int).compareTo(a['at'] as int));
     await _loadExtra();
     Reminders.setNotesCount(list.length);
@@ -255,10 +256,10 @@ class _NotesScreenState extends State<NotesScreen> {
 
   List<Map<String, dynamic>> get _items {
     final keys = <String>{...notes.map((n) => n['key'] as String), ...highlights.keys};
-    var list = [for (final k in keys) {
+    var list = [for (final k in keys) <String, dynamic>{
       'key': k,
-      'text': notes.firstWhere((n) => n['key'] == k, orElse: () => {'text': ''})['text'],
-      'at': notes.firstWhere((n) => n['key'] == k, orElse: () => {'at': 0})['at'],
+      'text': notes.firstWhere((n) => n['key'] == k, orElse: () => <String, dynamic>{'text': ''})['text'],
+      'at': notes.firstWhere((n) => n['key'] == k, orElse: () => <String, dynamic>{'at': 0})['at'],
     }];
     if (q.isNotEmpty) list = [for (final n in list) if ('${n['text']}'.contains(q) || _refOf(n['key'] as String).contains(q)) n];
     if (fSource.isNotEmpty) list = [for (final n in list) if (_sourceOf(n['key'] as String) == fSource) n];
