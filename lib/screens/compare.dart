@@ -804,10 +804,10 @@ class CompareScreenState extends State<CompareScreen> {
     if (!mounted) return;
     final tmp = {...selected};
     versionFilter = '';
-    final r = await showModalBottomSheet<Set<String>>(
+    final acc = Theme.of(context).colorScheme.primary;
+    String err = '';
+    final r = await showDialog<Set<String>>(
       context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
       builder: (c) => StatefulBuilder(builder: (c, set) {
         final q = stripTashkeel(versionFilter).toLowerCase().trim();
         final groups = <String, List<CmpV>>{};
@@ -821,82 +821,98 @@ class CompareScreenState extends State<CompareScreen> {
             return ix(a).compareTo(ix(b));
           });
         final visible = [for (final k in keys) ...groups[k]!];
-        Widget btn(String t, VoidCallback f) => GestureDetector(
-              onTap: f,
-              child: Container(
-                height: 34, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-              ),
-            );
-        return SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .85),
-            child: Padding(
-              padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('قوائم الترجمات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-                    const SizedBox(height: 2),
-                    Text('اضغط على أي لغة لفتح أو طيّ الترجمات', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      btn('تحديد الكل', () => set(() => tmp.addAll(visible.map((v) => v.api)))),
-                      const SizedBox(width: 8),
-                      btn('إلغاء تحديد الكل', () => set(() => tmp.removeAll(visible.map((v) => v.api)))),
-                    ]),
-                    const SizedBox(height: 8),
-                    TextField(
-                      style: TextStyle(color: AsfarPalette.text, fontSize: 14),
-                      decoration: const InputDecoration(hintText: 'تصفية سريعة', isDense: true, prefixIcon: Icon(Icons.search, size: 18)),
-                      onChanged: (t) => set(() => versionFilter = t),
-                    ),
-                  ]),
-                ),
-                Flexible(
-                  child: ListView(shrinkWrap: true, children: [
-                    if (catalog.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
-                    for (final g in keys) ...[
-                      InkWell(
-                        onTap: () => set(() => openGroups.contains(g) ? openGroups.remove(g) : openGroups.add(g)),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          child: Row(children: [
-                            Expanded(child: Text('$g (${arabicDigits(groups[g]!.where((v) => tmp.contains(v.api)).length)}/${arabicDigits(groups[g]!.length)})', style: TextStyle(fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-                            Icon(q.isNotEmpty || openGroups.contains(g) ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: AsfarPalette.muted),
-                          ]),
-                        ),
-                      ),
-                      if (q.isNotEmpty || openGroups.contains(g))
-                        for (final v in groups[g]!)
-                          CheckboxListTile(
-                            dense: true,
-                            value: tmp.contains(v.api),
-                            activeColor: AsfarPalette.accent,
-                            title: Text(v.name, style: TextStyle(color: AsfarPalette.text, fontSize: 14)),
-                            onChanged: (x) => set(() { x == true ? tmp.add(v.api) : tmp.remove(v.api); }),
-                          ),
-                    ],
-                  ]),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(c, tmp),
-                    child: Container(height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-                        child: const Text('تم', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
-                  ),
-                ),
+        return Dialog(
+          backgroundColor: AsfarPalette.card,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: AsfarPalette.border)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('اختر الترجمات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+              const SizedBox(height: 6),
+              Text('الترجمات المحددة فقط تظهر في جدول المقارنة.', style: TextStyle(fontSize: 12, height: 1.6, color: AsfarPalette.muted)),
+              const SizedBox(height: 10),
+              Row(children: [
+                _pickerBtn('تحديد الكل', AsfarPalette.inset, AsfarPalette.text, () => set(() => tmp.addAll(visible.map((v) => v.api)))),
+                const SizedBox(width: 8),
+                _pickerBtn('إلغاء التحديد', AsfarPalette.inset, AsfarPalette.text, () => set(() => tmp.removeAll(visible.map((v) => v.api)))),
               ]),
-            ),
+              const SizedBox(height: 8),
+              TextField(
+                style: TextStyle(color: AsfarPalette.text, fontSize: 14),
+                decoration: const InputDecoration(hintText: 'تصفية سريعة', isDense: true, prefixIcon: Icon(Icons.search, size: 18)),
+                onChanged: (t) => set(() => versionFilter = t),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView(shrinkWrap: true, children: [
+                  if (catalog.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
+                  for (final g in keys) ...[
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => set(() => openGroups.contains(g) ? openGroups.remove(g) : openGroups.add(g)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(children: [
+                          Expanded(child: Text('$g (${arabicDigits(groups[g]!.where((v) => tmp.contains(v.api)).length)}/${arabicDigits(groups[g]!.length)})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
+                          Icon(q.isNotEmpty || openGroups.contains(g) ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: AsfarPalette.muted),
+                        ]),
+                      ),
+                    ),
+                    if (q.isNotEmpty || openGroups.contains(g))
+                      for (final v in groups[g]!)
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => set(() { if (!tmp.add(v.api)) tmp.remove(v.api); err = ''; }),
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: tmp.contains(v.api) ? acc : AsfarPalette.border)),
+                            child: Row(children: [
+                              Container(
+                                width: 22, height: 22,
+                                decoration: BoxDecoration(color: tmp.contains(v.api) ? acc : Colors.transparent, borderRadius: BorderRadius.circular(6), border: Border.all(color: tmp.contains(v.api) ? acc : AsfarPalette.muted)),
+                                child: tmp.contains(v.api) ? Icon(Icons.check, size: 16, color: AsfarPalette.onAccent) : null,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(v.name, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                                child: Text(v.shortName, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+                              ),
+                            ]),
+                          ),
+                        ),
+                  ],
+                ]),
+              ),
+              if (err.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(err, style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)))),
+              Row(children: [
+                _pickerBtn('متابعة', acc, AsfarPalette.onAccent, () {
+                  if (tmp.isEmpty) { set(() => err = 'اختر ترجمة واحدة على الأقل'); return; }
+                  Navigator.pop(c, tmp);
+                }),
+                const SizedBox(width: 8),
+                _pickerBtn('إلغاء', AsfarPalette.inset, AsfarPalette.text, () => Navigator.pop(c)),
+              ]),
+            ]),
           ),
         );
       }),
     );
     if (r != null) { selected..clear()..addAll(r); _load(); }
   }
+
+  Widget _pickerBtn(String t, Color bg, Color fg, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          height: 38, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
+        ),
+      );
 
   Widget _versionCard(CmpV v, int n, {Key? key, int? dragIndex}) => Container(
         key: key,
