@@ -29,8 +29,13 @@ jobs:
           name: asfar-screens
           path: out/*.png
           if-no-files-found: ignore
-      - run: flutter build apk --release --split-per-abi
+      - run: flutter build apk --release
+      - run: flutter build appbundle --release
       - uses: actions/upload-artifact@v4
         with:
           name: asfar-apk
           path: build/app/outputs/flutter-apk/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asfar-aab
+          path: build/app/outputs/bundle/release/*.aab
