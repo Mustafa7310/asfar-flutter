@@ -1148,15 +1148,6 @@ class _AbdScreenState extends State<AbdScreen> {
               child: Icon(Icons.add, size: 22, color: AsfarPalette.text),
             ),
           ),
-          if (typing)
-            GestureDetector(
-              onTap: () => setState(() => trackMenu = !trackMenu),
-              child: Container(
-                height: 44, margin: const EdgeInsetsDirectional.only(end: 8), padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
-                decoration: BoxDecoration(color: track != 'general' ? AsfarPalette.accent.withValues(alpha: .16) : AsfarPalette.inset, borderRadius: BorderRadius.circular(22), border: Border.all(color: track != 'general' ? AsfarPalette.accent : AsfarPalette.border)),
-                child: Text(track == 'general' ? 'مسارات العبد' : _track(track).label, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: track != 'general' ? AsfarPalette.accent : AsfarPalette.text)),
-              ),
-            ),
           Expanded(
             child: Container(
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(22), border: Border.all(color: AsfarPalette.border)),
@@ -1182,7 +1173,7 @@ class _AbdScreenState extends State<AbdScreen> {
             child: Container(
               width: 44, height: 44,
               decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: busy || canSend ? 1 : .4), shape: BoxShape.circle),
-              child: Icon(busy ? Icons.stop_rounded : Icons.send_rounded, size: 20, color: Colors.white, textDirection: TextDirection.ltr),
+              child: Icon(busy ? Icons.stop_rounded : Icons.send_rounded, size: 20, color: Colors.white, textDirection: TextDirection.rtl),
             ),
           ),
         ]),
