@@ -15,7 +15,10 @@ import '../core/nav_target.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/ai_history.dart';
+import '../data/bible_repo.dart';
+import '../data/bolls_repo.dart';
 import '../data/compare_export.dart';
+import '../data/quran_repo.dart';
 import 'notebook.dart' show NotebookStore;
 
 // ---- storage keys: identical to the web (localStorage names) so account sync carries them ----
@@ -169,7 +172,9 @@ class AbdAttachment {
   final String name, type;
   final String? dataUrl, text;
   final bool witness;
-  AbdAttachment({required this.name, required this.type, this.dataUrl, this.text, this.witness = false});
+  /// Arabic source section name for witness chips (e.g. «القرآن الكريم»).
+  final String? source;
+  AbdAttachment({required this.name, required this.type, this.dataUrl, this.text, this.witness = false, this.source});
 }
 
 /// Pickers are wired by the host app (image_picker / file_picker are not in pubspec; see REPORT).
@@ -810,7 +815,7 @@ class _AbdScreenState extends State<AbdScreen> {
       if (track != 'general') 'track44': track,
       if (snap.isNotEmpty)
         'atts': [
-          for (final f in snap) {'name': f.name, 'type': f.type, 'witness': f.witness, 'dataUrl': f.dataUrl, 'text': f.text}
+          for (final f in snap) {'name': f.name, 'type': f.type, 'witness': f.witness, 'source': f.source, 'dataUrl': f.dataUrl, 'text': f.text}
         ],
     };
     msgs.add(m);
@@ -1089,7 +1094,30 @@ class _AbdScreenState extends State<AbdScreen> {
     );
   }
 
-  void _previewFile(String name, String? text) {
+  static const _usfm = ['GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL', 'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV'];
+  static String _usfmAt(int book1) => _usfm[(book1 - 1).clamp(0, 65)];
+
+  /// يحلّ رمز الشاهد إلى نصه الفعلي أونلاين/من المحفوظات (نفس مصادر منتقي الشواهد).
+  static Future<String> _resolveWitness(String token) async {
+    final parsed = AtInsert.parseTextToken(token);
+    if (parsed == null) return AtInsert.displayText(token);
+    final (kind, p) = parsed;
+    try {
+      if (kind == 'QURAN') {
+        final ay = await QuranRepo().ayahs(int.parse(p[0]));
+        return '${ay[int.parse(p[1]) - 1]}\n\n${p[2]} : ${p[1]}';
+      }
+      final version = p[0], book = int.parse(p[1]), chapter = int.parse(p[2]), verse = int.parse(p[3]);
+      final map = version.contains('_')
+          ? await BibleRepo().chapter(version, _usfmAt(book), chapter)
+          : await BollsRepo().chapter(version, book, chapter);
+      return '${map[verse] ?? ''}\n\n${AtInsert.tokenLabel(token)}';
+    } catch (_) {
+      return AtInsert.displayText(token);
+    }
+  }
+
+  void _previewFile(String name, String? text, {bool witness = false}) {
     showDialog(
       context: context,
       builder: (c) => Directionality(
@@ -1100,9 +1128,16 @@ class _AbdScreenState extends State<AbdScreen> {
           content: SizedBox(
             width: 420,
             child: SingleChildScrollView(
-              child: text != null && text.isNotEmpty
-                  ? SelectableText(text, style: TextStyle(fontSize: 13, height: 1.8, color: AsfarPalette.text))
-                  : Text('لا تتوفر معاينة نصية لهذا الملف.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+              child: witness && text != null
+                  ? FutureBuilder<String>(
+                      future: _resolveWitness(text),
+                      builder: (c, snap) => snap.hasData
+                          ? SelectableText(snap.data!, style: TextStyle(fontSize: 14, height: 1.9, color: AsfarPalette.text))
+                          : Padding(padding: const EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
+                    )
+                  : text != null && text.isNotEmpty
+                      ? SelectableText(text, style: TextStyle(fontSize: 13, height: 1.8, color: AsfarPalette.text))
+                      : Text('لا تتوفر معاينة نصية لهذا الملف.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
             ),
           ),
           actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.muted)))],
@@ -1132,7 +1167,7 @@ class _AbdScreenState extends State<AbdScreen> {
           ]),
         for (final a in files)
           GestureDetector(
-            onTap: () => _previewFile('${a['name']}', a['text'] as String?),
+            onTap: () => _previewFile('${a['name']}', a['text'] as String?, witness: a['witness'] == true),
             child: Container(
               margin: const EdgeInsets.only(top: 6),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1298,7 +1333,7 @@ class _AbdScreenState extends State<AbdScreen> {
                 Text(attachments[i].witness ? '❝' : '▤', style: TextStyle(fontSize: 18, color: AsfarPalette.accent)),
               const SizedBox(width: 8),
               Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(attachments[i].witness ? 'شاهد نصي' : attachments[i].dataUrl != null ? 'صورة' : attachments[i].text != null ? 'ملف نصي' : 'ملف', style: TextStyle(fontSize: 9.5, color: AsfarPalette.muted)),
+                Text(attachments[i].witness ? (attachments[i].source ?? 'شاهد نصي') : attachments[i].dataUrl != null ? 'صورة' : attachments[i].text != null ? 'ملف نصي' : 'ملف', style: TextStyle(fontSize: 9.5, color: AsfarPalette.muted)),
                 SizedBox(width: 110, child: Text(attachments[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AsfarPalette.text))),
               ]),
               const SizedBox(width: 6),

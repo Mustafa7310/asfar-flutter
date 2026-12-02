@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/at_insert.dart';
 import 'core/theme.dart';
 import 'screens/home.dart';
 import 'screens/drawer.dart';
@@ -177,11 +178,11 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       }
       return out;
     };
-    // مكتبة الشواهد: نفس منتقي الشواهد المستخدم في لوحة الآية، يعود كنص مرفق.
+    // مكتبة الشواهد: منتقي @ بكل أقسام القراءة؛ المرفق يحمل اسم المصدر وعنوان الشاهد.
     AbdAttachments.witnessLibrary = (ctx) async {
-      final token = await WitnessPicker.show(ctx);
+      final token = await AtInsert.pick(ctx);
       if (token == null) return null;
-      return AbdAttachment(name: 'شاهد نصي', type: 'text', text: token, witness: true);
+      return AbdAttachment(name: AtInsert.tokenLabel(token), type: 'text', text: token, witness: true, source: AtInsert.sourceName(token));
     };
   }
 

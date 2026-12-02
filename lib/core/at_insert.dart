@@ -108,6 +108,40 @@ class AtInsert {
     return TextSpan(style: base, children: spans);
   }
 
+  /// Arabic name of a token's source section (for attachment chips and witness labels).
+  static String sourceName(String token) {
+    final m = _tokenRe.firstMatch(token);
+    if (m == null) return 'شاهد نصي';
+    final kind = m[1]!;
+    if (kind == 'WITNESS') return 'الكتاب المقدس';
+    if (kind == 'QURAN') return 'القرآن الكريم';
+    if (kind == 'CHAT' || kind == 'ASFAI') return 'محادثة';
+    if (kind == 'LINK29') return 'رابط';
+    final src = _label(kind, m[2]!).$2;
+    return switch (src) {
+      'sunna' => 'كتب السنة',
+      'jewish' => 'التقليد اليهودي',
+      'church' => 'التقليد الكنسي',
+      'qtafsir' => 'تفاسير القرآن الكريم',
+      'btafsir' => 'تفاسير الكتاب المقدس',
+      _ => 'شاهد نصي',
+    };
+  }
+
+  /// The display label of a token (e.g. «البقرة : 255»), for chips and titles.
+  static String tokenLabel(String token) {
+    final m = _tokenRe.firstMatch(token);
+    if (m == null) return token;
+    return _label(m[1]!, m[2]!).$1;
+  }
+
+  /// Parses a WITNESS/QURAN token into (kind, fields) for live content resolution; null if not a text token.
+  static (String, List<String>)? parseTextToken(String token) {
+    final m = RegExp(r'^\[\[(WITNESS|QURAN)\|([^\]]*)\]\]$').firstMatch(token.trim());
+    if (m == null) return null;
+    return (m[1]!, m[2]!.split('|'));
+  }
+
   /// Plain-text view with tokens replaced by their labels (search, previews).
   static String displayText(String text) {
     return text.replaceAllMapped(_tokenRe, (m) => _label(m[1]!, m[2]!).$1);
