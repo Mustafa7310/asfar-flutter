@@ -140,19 +140,25 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Widget _chips(List<String> cats, String cur, void Function(String) on, {String all = 'الكل'}) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final c in ['', ...cats])
-            GestureDetector(
-              onTap: () => on(c),
-              child: Container(
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: cur == c ? AsfarPalette.text : Colors.transparent, borderRadius: BorderRadius.circular(999), border: cur == c ? null : Border.all(color: AsfarPalette.border)),
-                child: Text(c.isEmpty ? all : c, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: cur == c ? AsfarPalette.bg : AsfarPalette.muted)),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (final c in ['', ...cats])
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: GestureDetector(
+                  onTap: () => on(c),
+                  child: Container(
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: cur == c ? AsfarPalette.text : Colors.transparent, borderRadius: BorderRadius.circular(999), border: cur == c ? null : Border.all(color: AsfarPalette.border)),
+                    child: Text(c.isEmpty ? all : c, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: cur == c ? AsfarPalette.bg : AsfarPalette.muted)),
+                  ),
+                ),
               ),
-            ),
-        ]),
+          ]),
+        ),
       );
 
   Widget _card(Widget child, {String? color, VoidCallback? onTap}) {
@@ -275,7 +281,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> _pickArchive() async {
     setState(() => menu = false);
-    final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['zip', 'cbz', 'tar', 'tgz', 'gz']);
+    final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['zip', 'cbz', 'tar', 'tgz', 'gz', '7z', 'rar']);
     final f = r?.files.single;
     if (f == null || f.path == null) return;
     try {
@@ -288,7 +294,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Future<void> _importArchive(Uint8List data, String fileName) async {
     setState(() { busy = true; msg = 'جارٍ فك الأرشيف وحفظ الملفات…'; });
-    final a = LibraryStore.readArchive(data, fileName, RegExp(r'.'));
+    final a = await LibraryStore.readArchive(data, fileName, RegExp(r'.'));
     Map<String, dynamic> mk(String name, String parent) {
       var f = _l(ld['folders']).where((x) => (x['parent'] ?? '') == parent && x['name'] == name).firstOrNull;
       if (f == null) {
@@ -493,14 +499,24 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (lf.isEmpty) ...[
-        Wrap(spacing: 8, runSpacing: 8, children: [_btn('+ مكتبة جديدة', newFolder, accent: true), _btn('رفع أرشيف', busy ? null : _pickArchive)]),
-        const SizedBox(height: 10),
-        Row(children: [_btn('إضافة من رابط', busy ? null : _bookLink), const SizedBox(width: 8), Expanded(child: _field(burl, 'رابط كتاب (Dropbox أو رابط مباشر)', ltr: true))]),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            _btn('+ مكتبة جديدة', newFolder, accent: true),
+            const SizedBox(width: 8),
+            _btn('رفع ملف مضغوط', busy ? null : _pickArchive),
+            const SizedBox(width: 8),
+            _btn('إضافة من رابط', busy ? null : _bookLink),
+            const SizedBox(width: 8),
+            SizedBox(width: 200, child: _field(burl, 'رابط كتاب (Dropbox أو رابط مباشر)', ltr: true)),
+          ]),
+        ),
         if (cats.isNotEmpty) ...[const SizedBox(height: 10), _chips(cats, bcat, (c) => setState(() => bcat = c))],
       ] else ...[
-        Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
-          _btn('المكتبة', () => setState(() { lf = ''; msg = ''; menu = false; })),
-          for (final f in path) ...[Text('/', style: TextStyle(color: AsfarPalette.muted)), _btn(f['name'], () => setState(() { lf = f['id']; msg = ''; menu = false; }))],
+        Row(children: [
+          _icon(Icons.arrow_back, () => setState(() { lf = (curF?['parent'] ?? '').toString(); msg = ''; menu = false; }), tip: 'رجوع'),
+          const SizedBox(width: 4),
+          if (path.length > 1) TextButton(onPressed: () => setState(() { lf = ''; msg = ''; menu = false; }), child: Text('المكتبة', style: TextStyle(color: AsfarPalette.muted, fontSize: 12))),
         ]),
         const SizedBox(height: 10),
         _card(
@@ -518,7 +534,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           color: curF?['color']?.toString(),
         ),
-        if (menu) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, runSpacing: 8, children: [_btn('إضافة كتاب', _pickBooks), _btn('إضافة مجلد', newFolder), _btn('رفع أرشيف', _pickArchive)])),
+        if (menu) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, runSpacing: 8, children: [_btn('إضافة كتاب', _pickBooks), _btn('إضافة مجلد', newFolder), _btn('رفع ملف مضغوط', _pickArchive)])),
       ],
       if (msg.isNotEmpty) _muted(msg),
       const SizedBox(height: 10),
@@ -854,7 +870,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<Map<String, int>> _importImageArchive(Uint8List data, String fileName) async {
-    final a = LibraryStore.readArchive(data, fileName, LibraryStore.imgRe);
+    final a = await LibraryStore.readArchive(data, fileName, LibraryStore.imgRe);
     if (a.files.isEmpty) throw Exception('لا توجد صور داخل الملف');
     var target = qf;
     if (target.isEmpty) {

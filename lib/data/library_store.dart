@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:koni_archive/koni_archive.dart';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -285,20 +286,66 @@ class LibraryStore {
   }
 
   // ---------- archives: zip, tar, tar.gz/tgz, gz (7z/rar/xz/bz2 refused with a message, like the page) ----------
-  static ArchiveResult readArchive(Uint8List u8, String fileName, RegExp accept) {
+  static Future<ArchiveResult> readArchive(Uint8List u8, String fileName, RegExp accept) async {
     final nm = fileName.replaceFirst(RegExp(r'\.(zip|tar|tgz|gz|cbz)$', caseSensitive: false), '').replaceFirst(RegExp(r'\.tar$', caseSensitive: false), '');
     bool is_(List<int> b) => u8.length >= b.length && [for (var i = 0; i < b.length; i++) u8[i] == b[i]].every((x) => x);
-    if (is_([0x50, 0x4b])) return _unzip(u8, accept, nm);
+    if (is_([0x50, 0x4b])) return _stripRoot(_unzip(u8, accept, nm));
     var data = u8;
     if (is_([0x1f, 0x8b])) data = Uint8List.fromList(gzip.decode(u8));
-    if (data.length > 512 && utf8.decode(data.sublist(257, 262), allowMalformed: true) == 'ustar') return _untar(data, accept, nm);
-    if (is_([0x37, 0x7a, 0xbc, 0xaf]) || is_([0x52, 0x61, 0x72, 0x21]) || is_([0xfd, 0x37, 0x7a, 0x58]) || is_([0x42, 0x5a, 0x68])) {
-      throw Exception('صيغة الأرشيف (7z أو rar أو xz أو bz2) غير مدعومة. حوّلها إلى zip أو tar.gz ثم ارفعها');
+    if (data.length > 512 && utf8.decode(data.sublist(257, 262), allowMalformed: true) == 'ustar') return _stripRoot(_untar(data, accept, nm));
+    if (is_([0x37, 0x7a, 0xbc, 0xaf]) || is_([0x52, 0x61, 0x72, 0x21])) {
+      return _stripRoot(await _koniRead(u8, accept, nm));
+    }
+    if (is_([0xfd, 0x37, 0x7a, 0x58]) || is_([0x42, 0x5a, 0x68])) {
+      throw Exception('صيغة الأرشيف (xz أو bz2) غير مدعومة. المدعوم: zip وtar وtar.gz وgz و7z وrar');
     }
     if (is_([0x1f, 0x8b]) || fileName.toLowerCase().endsWith('.gz')) {
       return ArchiveResult(nm, accept.hasMatch(nm) ? [ArcFile(nm, data)] : [], 0);
     }
-    throw Exception('ليس أرشيفًا معروفًا (المدعوم: zip وtar وtar.gz وgz)');
+    throw Exception('ليس أرشيفًا معروفًا (المدعوم: zip وtar وtar.gz وgz و7z وrar)');
+  }
+
+  // Strips a single common top-level folder so a zip of "X/..." imported as "X" doesn't nest X/X.
+  static ArchiveResult _stripRoot(ArchiveResult a) {
+    if (a.files.isEmpty) return a;
+    String? root;
+    for (final f in a.files) {
+      final i = f.path.indexOf('/');
+      if (i <= 0) return a;
+      final r = f.path.substring(0, i);
+      if (root == null) {
+        root = r;
+      } else if (root != r) {
+        return a;
+      }
+    }
+    return ArchiveResult(a.name, [for (final f in a.files) ArcFile(f.path.substring(root!.length + 1), f.bytes)], a.skipped);
+  }
+
+  // 7z / RAR via koni_archive (pure Dart).
+  static Future<ArchiveResult> _koniRead(Uint8List u8, RegExp accept, String nm) async {
+    final a = await Archive.openBytes(u8);
+    final out = <ArcFile>[];
+    var skipped = 0;
+    try {
+      for (final e in a.entries) {
+        if (out.length >= 2000) break;
+        if (e.type != ArchiveEntryType.file) continue;
+        if (e.path.endsWith('/') || _skipPath.hasMatch(e.path) || !accept.hasMatch(e.path)) continue;
+        if (e.isEncrypted || e.uncompressedSize > 400 * 1024 * 1024) {
+          skipped++;
+          continue;
+        }
+        try {
+          out.add(ArcFile(e.path, await a.readBytes(e)));
+        } catch (_) {
+          skipped++;
+        }
+      }
+    } finally {
+      await a.close();
+    }
+    return ArchiveResult(nm, out, skipped);
   }
 
   static final _skipPath = RegExp(r'(^|/)(__MACOSX|\.)');
