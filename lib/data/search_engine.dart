@@ -4,7 +4,10 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'beblia_repo.dart';
 import 'bible_repo.dart';
+import 'bolls_repo.dart';
+import 'dl_catalog.dart';
 import 'hadith_store.dart';
 import 'refs.dart';
 import 'translation_store.dart';
@@ -425,6 +428,100 @@ class SearchEngine {
     return out;
   }
 
+  /// بحث أونلاين (بند «البحث يكون أونلاين»): الترجمات المختارة صراحة في إعدادات البحث وغير المنزّلة
+  /// تُجلب من مصدرها مرة واحدة لكل جلسة — complete.simple.json من HelloAO، مسح فصول bolls.life، أو ملف Beblia كاملًا.
+  /// بلا تحديد صريح يبقى البحث محليًا (السلوك السابق)، وبحد أقصى 6 ترجمات أونلاين في البحث الواحد.
+  static final _onlineCorpus = <String, Map<int, Map<int, Map<int, String>>>>{};
+
+  static const _osisCodes = [
+    'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL',
+    'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV',
+  ];
+
+  static Future<Map<int, Map<int, Map<int, String>>>?> _onlineCorpusFor(BibleVersion v) async {
+    final hit = _onlineCorpus[v.api];
+    if (hit != null) return hit;
+    try {
+      if (v.beblia != null) {
+        final out = BebliaRepo.parseAll(await BebliaRepo().raw(v.beblia!));
+        return out.isEmpty ? null : (_onlineCorpus[v.api] = out);
+      }
+      if (v.bolls) {
+        final repo = BollsRepo();
+        final out = {for (var b = 1; b <= dlBookChapters.length; b++) b: <int, Map<int, String>>{}};
+        var next = 0, any = false;
+        Future<void> worker() async {
+          while (next < dlBookChapters.length) {
+            final b = ++next;
+            for (var ch = 1; ch <= dlBookChapters[b - 1]; ch++) {
+              try {
+                final m = await repo.chapter(v.api, b, ch);
+                if (m.isNotEmpty) { out[b]![ch] = m; any = true; }
+              } catch (_) {}
+            }
+          }
+        }
+        await Future.wait([for (var i = 0; i < 6; i++) worker()]);
+        return any ? (_onlineCorpus[v.api] = out) : null;
+      }
+      final r = await http
+          .get(Uri.parse('${BibleRepo.base}/${v.api}/complete.simple.json'))
+          .timeout(const Duration(seconds: 90));
+      if (r.statusCode != 200) return null;
+      final out = parseCompleteSimple(jsonDecode(utf8.decode(r.bodyBytes)));
+      return out.isEmpty ? null : (_onlineCorpus[v.api] = out);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Parses HelloAO complete.simple.json into {book(1-based): {chapter: {verse: text}}}.
+  static Map<int, Map<int, Map<int, String>>> parseCompleteSimple(dynamic j) {
+    final out = <int, Map<int, Map<int, String>>>{};
+    for (final b in (j is Map ? j['books'] : null) as List? ?? const []) {
+      if (b is! Map) continue;
+      final bi = osisIndex('${b['id']}');
+      if (bi <= 0) continue;
+      final chs = <int, Map<int, String>>{};
+      for (final c in (b['chapters'] as List?) ?? const []) {
+        if (c is! Map || c['chapter'] is! Map) continue;
+        final chn = (c['chapter']['number'] as num?)?.toInt() ?? 0;
+        final verses = <int, String>{};
+        for (final row in (c['chapter']['content'] as List?) ?? const []) {
+          if (row is! Map || row['type'] != 'verse') continue;
+          final n = (row['number'] as num?)?.toInt() ?? 0;
+          final t = '${row['text'] ?? ''}'.replaceAll(RegExp(r'\s+'), ' ').trim();
+          if (n > 0 && t.isNotEmpty) verses[n] = t;
+        }
+        if (chn > 0 && verses.isNotEmpty) chs[chn] = verses;
+      }
+      if (chs.isNotEmpty) out[bi] = chs;
+    }
+    return out;
+  }
+
+  static Future<void> _searchOnlineBibles(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    final sel = await selectedTranslationIds();
+    if (sel == null) return;
+    final dl = await _effectiveIds();
+    var fetched = 0;
+    for (final v in bibleVersions) {
+      if (fetched >= 6) break;
+      final ids = [v.api, 'HELLOAO_${v.api}'];
+      if (!ids.any(sel.contains) || ids.any(dl.contains)) continue;
+      final corpus = await _onlineCorpusFor(v);
+      if (corpus == null) continue;
+      fetched++;
+      corpus.forEach((b, chs) {
+        chs.forEach((ch, verses) {
+          verses.forEach((n, text) {
+            _add(out, seen, m, 'الكتاب المقدس', text, '${v.name} · ${_osisCodes[(b - 1).clamp(0, 65)]} $ch:$n', SearchTarget.bible(v.api, b, ch, n));
+          });
+        });
+      });
+    }
+  }
+
   static Future<void> _searchHadith(SearchOutcome out, Set<String> seen, _Matcher m) async {
     for (var i = 0; i < hadithBooks.length; i++) {
       final b = hadithBooks[i];
@@ -495,6 +592,7 @@ class SearchEngine {
     await _searchQuranFull(out, seen, m);
     await _searchDownloadedBibles(out, seen, m);
     await _searchCachedBibles(out, seen, m);
+    await _searchOnlineBibles(out, seen, m);
     await _searchHadith(out, seen, m);
     await _searchNotes(out, seen, m);
     _searchConcepts(out, seen, m);

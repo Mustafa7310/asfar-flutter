@@ -27,6 +27,9 @@ class BebliaRepo {
     return _mem[file] = raw;
   }
 
+  /// Whole translation document (downloaded once, cached on disk): used by online search.
+  Future<String> raw(String file) => _doc(file);
+
   static String _unescape(String s) => s
       .replaceAll('&lt;', '<')
       .replaceAll('&gt;', '>')
