@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -7,7 +8,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:speech_to_text/speech_to_text.dart';
+import 'package:record/record.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:path_provider/path_provider.dart';
 import '../core/at_insert.dart';
 import '../core/abd_inbound.dart';
 import '../core/ai_markdown.dart';
@@ -676,14 +679,18 @@ class _AbdScreenState extends State<AbdScreen> {
   final attachments = <AbdAttachment>[];
   final input = TextEditingController();
   final scroll = ScrollController();
-  bool busy = false, settings = false, listening = false, sheet = false, histOpen = false, trackMenu = false, loaded = false;
+  bool busy = false, settings = false, sheet = false, histOpen = false, trackMenu = false, loaded = false;
   int? selectedMsg;
   final _pdfKeys = <int, GlobalKey>{};
   String? error, status;
   String track = 'general';
   int _gen = 0;
   String histQ = '';
-  final stt = SpeechToText();
+  final stt = AudioRecorder();
+  bool recording = false;
+  Timer? recTimer;
+  int recSecs = 0;
+  String? recPath;
 
   @override
   void initState() {
@@ -703,7 +710,9 @@ class _AbdScreenState extends State<AbdScreen> {
   void dispose() {
     AbdBridge.pending.removeListener(_takePending);
     AbdInbound.signal.removeListener(_takeInbound);
-    stt.stop();
+    recTimer?.cancel();
+    if (recording) stt.stop();
+    stt.dispose();
     super.dispose();
   }
 
@@ -806,24 +815,56 @@ class _AbdScreenState extends State<AbdScreen> {
   }
 
   // ---- sending
+  // ---- voice recording (WhatsApp-like: records and sends a voice message, no speech-to-text)
+  static String _fmtSecs(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+
   Future<void> _mic() async {
-    if (listening) {
-      await stt.stop();
-      setState(() => listening = false);
+    if (recording) {
+      await _finishRecording();
       return;
     }
-    final ok = await stt.initialize(onStatus: (st) {
-      if ((st == 'done' || st == 'notListening') && mounted) setState(() => listening = false);
-    }, onError: (_) { if (mounted) setState(() => listening = false); });
-    if (!ok) {
-      setState(() => error = 'تعذر تشغيل الإدخال الصوتي. تحقق من إذن الميكروفون.');
+    try {
+      if (!await stt.hasPermission()) {
+        setState(() => error = 'إذن الميكروفون غير ممنوح. فعّله من إعدادات الجهاز.');
+        return;
+      }
+      final dir = await getApplicationDocumentsDirectory();
+      recPath = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await stt.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: recPath!);
+      recTimer?.cancel();
+      recSecs = 0;
+      recTimer = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() => recSecs++); });
+      setState(() { recording = true; error = null; });
+    } catch (_) {
+      setState(() => error = 'تعذر بدء التسجيل. تحقق من إذن الميكروفون.');
+    }
+  }
+
+  Future<void> _cancelRecording() async {
+    recTimer?.cancel();
+    try { await stt.stop(); } catch (_) {}
+    final p = recPath;
+    if (p != null) { try { await File(p).delete(); } catch (_) {} }
+    recPath = null;
+    if (mounted) setState(() { recording = false; recSecs = 0; });
+  }
+
+  Future<void> _finishRecording() async {
+    recTimer?.cancel();
+    String? path;
+    try { path = await stt.stop(); } catch (_) {}
+    path ??= recPath;
+    recPath = null;
+    if (mounted) setState(() { recording = false; });
+    if (path == null || recSecs < 1) {
+      if (path != null) { try { await File(path).delete(); } catch (_) {} }
+      if (mounted) setState(() => recSecs = 0);
       return;
     }
-    setState(() { listening = true; error = null; });
-    await stt.listen(localeId: 'ar_SA', onResult: (r) {
-      input.text = r.recognizedWords;
-      input.selection = TextSelection.collapsed(offset: input.text.length);
-    });
+    final secs = recSecs;
+    if (mounted) setState(() => recSecs = 0);
+    attachments.add(AbdAttachment(name: 'رسالة صوتية ${_fmtSecs(secs)}', type: 'voice', dataUrl: path));
+    await _send();
   }
 
   void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -844,7 +885,9 @@ class _AbdScreenState extends State<AbdScreen> {
     final userText = clean.isEmpty ? 'حلّل المرفقات المرفقة.' : clean;
     final parts = <Map<String, dynamic>>[{'type': 'text', 'text': userText}];
     for (final f in snap) {
-      if (f.dataUrl != null && f.type.startsWith('image/')) {
+      if (f.type == 'voice') {
+        parts.add({'type': 'text', 'text': '[رسالة صوتية مرفقة: ${f.name}]'});
+      } else if (f.dataUrl != null && f.type.startsWith('image/')) {
         parts.add({'type': 'text', 'text': '[صورة مرفقة: ${f.name}]'});
         parts.add({'type': 'image_url', 'image_url': {'url': f.dataUrl}});
       } else if (f.text != null) {
@@ -1209,6 +1252,9 @@ class _AbdScreenState extends State<AbdScreen> {
               ),
           ]),
         for (final a in files)
+          if ('${a['type']}' == 'voice' && '${a['dataUrl'] ?? ''}'.isNotEmpty)
+            _VoicePlayer(path: '${a['dataUrl']}', name: '${a['name']}', me: me)
+          else
           GestureDetector(
             onTap: () => _previewFile('${a['name']}', a['text'] as String?, witness: a['witness'] == true),
             child: Container(
@@ -1405,23 +1451,43 @@ class _AbdScreenState extends State<AbdScreen> {
             ),
           ),
           Expanded(
-            child: Container(
-              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(22), border: Border.all(color: AsfarPalette.border)),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: AtInsertField(
-                controller: input, minLines: 1, maxLines: 5,
-                style: TextStyle(color: AsfarPalette.text, fontSize: 15),
-                decoration: InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1) أو @ لإدراج شاهد، أو سؤالك البحثي...', hintStyle: TextStyle(color: AsfarPalette.muted)),
-              ),
-            ),
+            child: recording
+                ? Container(
+                    height: 48,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(22), border: Border.all(color: AsfarPalette.border)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Row(children: [
+                      Container(width: 10, height: 10, decoration: const BoxDecoration(color: Color(0xFFD64545), shape: BoxShape.circle)),
+                      const SizedBox(width: 8),
+                      Text('جارٍ التسجيل… ${_fmtSecs(recSecs)}', style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
+                    ]),
+                  )
+                : Container(
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(22), border: Border.all(color: AsfarPalette.border)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: AtInsertField(
+                      controller: input, minLines: 1, maxLines: 5,
+                      style: TextStyle(color: AsfarPalette.text, fontSize: 15),
+                      decoration: InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1) أو @ لإدراج شاهد، أو سؤالك البحثي...', hintStyle: TextStyle(color: AsfarPalette.muted)),
+                    ),
+                  ),
           ),
           const SizedBox(width: 8),
+          if (recording)
+            GestureDetector(
+              onTap: _cancelRecording,
+              child: Container(
+                width: 44, height: 44, margin: const EdgeInsetsDirectional.only(end: 8),
+                decoration: BoxDecoration(color: AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
+                child: Icon(Icons.delete_outline, size: 22, color: AsfarPalette.text),
+              ),
+            ),
           GestureDetector(
             onTap: _mic,
             child: Container(
               width: 44, height: 44, margin: const EdgeInsetsDirectional.only(end: 8),
-              decoration: BoxDecoration(color: listening ? AsfarPalette.accent : AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
-              child: Icon(listening ? Icons.stop_rounded : Icons.mic_none_rounded, size: 22, color: listening ? Colors.white : AsfarPalette.text),
+              decoration: BoxDecoration(color: recording ? AsfarPalette.accent : AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
+              child: Icon(recording ? Icons.send_rounded : Icons.mic_none_rounded, size: 22, color: recording ? Colors.white : AsfarPalette.text, textDirection: recording ? TextDirection.rtl : null),
             ),
           ),
           GestureDetector(
@@ -2246,3 +2312,69 @@ const String kAbdSystemPrompt = r'''# الهوية والدور الأساسي
 - اسم المساعد «العبد العبراني 2.2»، ويُستخدم اسم العرض الذي يحدده المستخدم في التفضيلات دون إضافة اسم ثابت إليه.
 - لا تذكر اسم المستخدم المخصص بدل لقب «سيدي».
 ''';
+
+/// WhatsApp-like voice note row inside a user bubble (play/pause + progress).
+class _VoicePlayer extends StatefulWidget {
+  final String path, name;
+  final bool me;
+  const _VoicePlayer({required this.path, required this.name, required this.me});
+  @override
+  State<_VoicePlayer> createState() => _VoicePlayerState();
+}
+
+class _VoicePlayerState extends State<_VoicePlayer> {
+  final player = AudioPlayer();
+  bool playing = false;
+  Duration pos = Duration.zero, dur = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    player.onPlayerStateChanged.listen((s) { if (mounted) setState(() => playing = s == PlayerState.playing); });
+    player.onPositionChanged.listen((d) { if (mounted) setState(() => pos = d); });
+    player.onDurationChanged.listen((d) { if (mounted) setState(() => dur = d); });
+    player.setSourceDeviceFile(widget.path).catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    player.dispose();
+    super.dispose();
+  }
+
+  static String _fmt(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = widget.me ? AsfarPalette.onAccent : AsfarPalette.text;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(color: widget.me ? AsfarPalette.onAccent.withValues(alpha: .12) : AsfarPalette.inset, borderRadius: BorderRadius.circular(10), border: Border.all(color: widget.me ? AsfarPalette.onAccent.withValues(alpha: .3) : AsfarPalette.border)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        GestureDetector(
+          onTap: () async {
+            if (playing) {
+              await player.pause();
+            } else {
+              try { await player.play(DeviceFileSource(widget.path)); } catch (_) {}
+            }
+          },
+          child: CircleAvatar(radius: 15, backgroundColor: widget.me ? AsfarPalette.onAccent.withValues(alpha: .2) : AsfarPalette.accent, child: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 19, color: widget.me ? AsfarPalette.onAccent : Colors.white)),
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 90,
+          child: LinearProgressIndicator(
+            value: dur.inMilliseconds > 0 ? (pos.inMilliseconds / dur.inMilliseconds).clamp(0.0, 1.0) : null,
+            backgroundColor: fg.withValues(alpha: .2),
+            valueColor: AlwaysStoppedAnimation(fg),
+            minHeight: 3,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(dur > Duration.zero ? '${_fmt(pos)} / ${_fmt(dur)}' : widget.name, style: TextStyle(fontSize: 11, color: fg), textDirection: TextDirection.ltr),
+      ]),
+    );
+  }
+}
