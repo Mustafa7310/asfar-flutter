@@ -36,13 +36,11 @@ object BubblesChannel : MethodChannel.MethodCallHandler {
         val ch = MethodChannel(engine.dartExecutor.binaryMessenger, NAME)
         ch.setMethodCallHandler(this)
         channel = ch
-        TtsChannel.register(activity, engine)
         pendingTap?.let { deliver(it); pendingTap = null }
         // A cold start from a bubble tap is handed to Dart via getInitialOpen.
     }
 
     fun unregister() {
-        TtsChannel.unregister()
         channel = null
         activity = null
     }

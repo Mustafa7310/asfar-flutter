@@ -234,7 +234,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   static final _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني', 'database': 'قاعدة البيانات',
-    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الملف الشخصي', 'tts': 'إعدادات الصوت', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
+    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الملف الشخصي', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
   };
 
   void go(String p) => setState(() { page = p; });
@@ -258,8 +258,6 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'account':
         final s = _sync;
         return s == null ? const Center(child: CircularProgressIndicator()) : AccountScreen(sync: s, onGuest: () => go('home'));
-      case 'tts':
-        return const TtsSettingsScreen();
       case 'guide':
         return const GuideScreen();
       case 'sources':
@@ -309,7 +307,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (id == 'aibubble') Bubbles.setAbd(!Bubbles.abdOn.value);
         if (id == 'ai-prefs') { NavTarget.abdSettings = true; go('ai'); }
         if (id == 'notebook') { NavTarget.notesTab = 0; go('notes'); }
-        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account', 'guide', 'sources', 'tts'}.contains(id)) go(id); }),
+        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account', 'guide', 'sources'}.contains(id)) go(id); }),
       body: Stack(children: [Column(children: [
         home
             ? AsfarHeader(onSearch: _onHeaderSearch, onOpenHit: _onOpenHit, onLogo: () => _key.currentState?.openEndDrawer())
