@@ -22,7 +22,7 @@ jobs:
           api-level: 34
           target: default
           arch: x86_64
-          script: bash tools_review/drive.sh
+          script: bash tools_review/drive2.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
