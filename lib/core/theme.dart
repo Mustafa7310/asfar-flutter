@@ -139,6 +139,12 @@ class AsfarPalette {
   static Color get diffFg => _s.diffFg;
 }
 
+/// Keeps a subtree at the platform text scale (used by readers that have
+/// their own font-size control, so the UI font size doesn't double-apply).
+Widget asfarFixedTextScale(Widget child) => Builder(
+      builder: (c) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.noScaling), child: child),
+    );
+
 ThemeData asfarTheme() {
   final s = ThemeController.instance.scheme;
   final dark = ThemeController.instance.dark;

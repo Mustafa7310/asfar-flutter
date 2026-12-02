@@ -8,6 +8,7 @@ class NavTarget {
   static int? compareBook; // 0-based index into BibleRepo books
   static int? compareChapter;
   static int? compareVerse; // 0 = all
-  static String? riwayaKey; // a downloaded riwaya the Quran reader should open
-  static void clear() { bibleBook = bibleChapter = quranSurah = downloadsTab = compareBook = compareChapter = compareVerse = null; riwayaKey = null; }
+  static String? riwayaKey;
+  static bool abdSettings = false; // open the Abd settings panel when entering the AI section // a downloaded riwaya the Quran reader should open
+  static void clear() { bibleBook = bibleChapter = quranSurah = downloadsTab = compareBook = compareChapter = compareVerse = null; riwayaKey = null; abdSettings = false; }
 }

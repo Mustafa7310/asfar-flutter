@@ -237,19 +237,26 @@ class AiMarkdown extends StatelessWidget {
             child: _rich(s, th ? cs.copyWith(fontWeight: FontWeight.w700) : cs),
           ),
         );
+    final tbl = Table(
+      defaultColumnWidth: const IntrinsicColumnWidth(),
+      border: TableBorder(top: bd, bottom: bd, left: bd, right: bd, horizontalInside: bd, verticalInside: bd),
+      defaultVerticalAlignment: TableCellVerticalAlignment.top,
+      children: [
+        TableRow(decoration: BoxDecoration(color: AsfarPalette.inset), children: [for (final h in header) cell(h, true)]),
+        for (final r in rows)
+          TableRow(children: [for (var n = 0; n < header.length; n++) cell(n < r.length ? r[n] : '', false)]),
+      ],
+    );
+    // الجدول يظهر كاملًا داخل عرض الرسالة: يُصغَّر تناسبيًا بدل القصّ أو التمرير الأفقي.
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 12),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Table(
-          defaultColumnWidth: const IntrinsicColumnWidth(),
-          border: TableBorder(top: bd, bottom: bd, left: bd, right: bd, horizontalInside: bd, verticalInside: bd),
-          defaultVerticalAlignment: TableCellVerticalAlignment.top,
-          children: [
-            TableRow(decoration: BoxDecoration(color: AsfarPalette.inset), children: [for (final h in header) cell(h, true)]),
-            for (final r in rows)
-              TableRow(children: [for (var n = 0; n < header.length; n++) cell(n < r.length ? r[n] : '', false)]),
-          ],
+      child: LayoutBuilder(
+        builder: (context, cons) => ClipRect(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1400), child: tbl),
+          ),
         ),
       ),
     );

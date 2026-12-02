@@ -67,6 +67,13 @@ class _AsfarAppState extends State<AsfarApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // حجم خط الواجهة (asfar_ui_font_size_v1): يكبّر نصوص الواجهة كلها مثل
+      // html{font-size:var(--asfar-ui-font-size)} في الموقع؛ القرّاء أصحاب
+      // أحجام الخط الخاصة معزولون عبر asfarFixedTextScale.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(ThemeController.instance.uiFontSize / 16)),
+        child: child!,
+      ),
       home:  HomePage(),
       ),
     );
@@ -231,7 +238,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'downloads':
         return DownloadsScreen(onGo: go);
       case 'quran':
-        return QuranScreen(onSourceBack: () => go('read'));
+        return asfarFixedTextScale(QuranScreen(onSourceBack: () => go('read')));
       case 'library':
         return LibraryScreen(onBack: () => go('home'));
       case 'notes':
@@ -248,15 +255,15 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'sources':
         return const SourcesScreen();
       case 'compare':
-        return CompareScreen(onSendToAbd: () => go('ai'));
+        return asfarFixedTextScale(CompareScreen(onSendToAbd: () => go('ai')));
       case 'sunna':
         return SunnaScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'jewish':
-        return JewishScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
+        return asfarFixedTextScale(JewishScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads')));
       case 'tafsir_bible':
         return BTafsirScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'church':
-        return ChurchScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
+        return asfarFixedTextScale(ChurchScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads')));
       case 'parallels':
         return ParallelsScreen(openId: subId, onOpenRef: openRef, onOpenConcept: (t) { subId = t; go('concepts'); });
       case 'concepts':
@@ -268,7 +275,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'tafsir_quran':
         return QTafsirScreen(onSourceBack: () => go('read'));
       case 'bible':
-        return BibleScreen(onSourceBack: () => go('read'), onDownloads: () { NavTarget.downloadsTab = 5; go('downloads'); });
+        return asfarFixedTextScale(BibleScreen(onSourceBack: () => go('read'), onDownloads: () { NavTarget.downloadsTab = 5; go('downloads'); }));
       default:
         return const SizedBox();
     }
@@ -290,7 +297,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       key: _key,
       endDrawer: AsfarDrawer(onSelect: (id) { Navigator.of(context).pop(); if (id == 'bubble') Bubbles.setNotebook(!Bubbles.notebookOn.value);
         if (id == 'aibubble') Bubbles.setAbd(!Bubbles.abdOn.value);
-        if (id == 'ai-prefs') go('ai');
+        if (id == 'ai-prefs') { NavTarget.abdSettings = true; go('ai'); }
         if (id == 'notebook') { NavTarget.notesTab = 0; go('notes'); }
         if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account', 'guide', 'sources', 'tts'}.contains(id)) go(id); }),
       body: Stack(children: [Column(children: [
@@ -306,7 +313,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         Expanded(child: body()),
       ]),
         // Abd bubble is off by default (the page ships it off); the bubbles piece will drive this setting.
-        Positioned.fill(child: ValueListenableBuilder<bool>(valueListenable: Bubbles.abdOn, builder: (_, on, __) => AbdInAppBubble(onOpen: () => go('ai'), hidden: !on || page == 'ai'))),
+        ValueListenableBuilder<bool>(valueListenable: Bubbles.abdOn, builder: (_, on, __) => AbdInAppBubble(onOpen: () => go('ai'), hidden: !on || page == 'ai')),
       ]),
       bottomNavigationBar: (home || page == 'ai')
           ? null

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../core/abd_inbound.dart';
 import '../core/ai_markdown.dart';
+import '../core/nav_target.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/ai_history.dart';
@@ -635,6 +636,11 @@ class _AbdScreenState extends State<AbdScreen> {
     _load();
     AbdBridge.pending.addListener(_takePending);
     AbdInbound.signal.addListener(_takeInbound);
+    // درج التطبيق: «إعدادات العبد العبراني» يفتح نافذة الإعدادات مباشرة.
+    if (NavTarget.abdSettings) {
+      NavTarget.abdSettings = false;
+      settings = true;
+    }
   }
 
   @override
