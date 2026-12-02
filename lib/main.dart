@@ -195,7 +195,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Reminders.markOpened();
-    WidgetsBinding.instance.addPostFrameCallback((_) => checkForUpdate(context));
+    scheduleBackgroundUpdateCheck();
+    WidgetsBinding.instance.addPostFrameCallback((_) => offerUpdateOnLaunch(context));
     Bubbles.init(onOpenNotebook: () => go('notes'), onOpenAbd: () => go('ai'));
     _wireAbdAttachments();
     AccountSync.open().then((s) {

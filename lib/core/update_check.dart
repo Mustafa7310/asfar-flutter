@@ -2,11 +2,24 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'theme.dart';
 
-const appVersion = '0.11.0';
+/// App version, loaded once from the platform (pubspec). Fallback only if the lookup fails.
+String appVersion = '0.12.0';
+bool _versionLoaded = false;
+Future<void> _ensureVersion() async {
+  if (_versionLoaded) return;
+  _versionLoaded = true;
+  try {
+    final v = (await PackageInfo.fromPlatform()).version;
+    if (v.isNotEmpty) appVersion = v;
+  } catch (_) {}
+}
 
 List<int> _v(String s) => RegExp(r'\d+').allMatches(s).map((m) => int.parse(m.group(0)!)).toList();
 
@@ -37,6 +50,7 @@ const updateTexts = {
 
 /// Reads the latest public release of Mustafa7310/asfar-android (no account, free GitHub API).
 Future<UpdateResult> fetchLatestRelease() async {
+  await _ensureVersion();
   try {
     final r = await http.get(Uri.parse('https://api.github.com/repos/Mustafa7310/asfar-android/releases/latest'),
         headers: {'Accept': 'application/vnd.github+json'}).timeout(const Duration(seconds: 12));
@@ -132,4 +146,33 @@ Future<String> checkForUpdate(BuildContext context, {bool manual = false}) async
     _notice(context, updateTexts[r.state]!);
   }
   return updateTexts[r.state]!;
+}
+
+
+const _shownTagKey = 'update_dialog_shown_tag';
+const _workerChannel = MethodChannel('asfar/update_worker');
+
+/// True when [tag] is a release the user was not yet shown the update window for.
+bool shouldOfferUpdate(String tag, String lastShownTag) => tag.isNotEmpty && tag != lastShownTag;
+
+/// First open after a new release exists: shows the same update window as the menu button,
+/// once per release. Silent when current, offline or already shown for this release.
+/// The lead calls this once after the first frame (main.dart).
+Future<void> offerUpdateOnLaunch(BuildContext context) async {
+  final r = await fetchLatestRelease();
+  if (r.state != UpdateState.available || r.url.isEmpty || !context.mounted) return;
+  final prefs = await SharedPreferences.getInstance();
+  if (!shouldOfferUpdate(r.tag, prefs.getString(_shownTagKey) ?? '')) return;
+  await prefs.setString(_shownTagKey, r.tag);
+  if (!context.mounted) return;
+  await _showUpdateDialog(context, r);
+}
+
+/// Registers the daily background check (UpdateCheckWorker, WorkManager) that posts a local
+/// notification when a newer release exists. Safe to call on every start; no-op off Android.
+Future<void> scheduleBackgroundUpdateCheck() async {
+  if (!Platform.isAndroid) return;
+  try {
+    await _workerChannel.invokeMethod<void>('schedule');
+  } catch (_) {}
 }
