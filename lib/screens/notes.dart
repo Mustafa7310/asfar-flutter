@@ -209,19 +209,38 @@ class _NotesScreenState extends State<NotesScreen> {
 
   String _refOf(String key) {
     final pd = ParallelsData.instance;
-    final p = key.split('|');
+    // ملاحظات التمييز: «<مفتاح الموضع>|highlight|<لون-أول كلمة>» — تُعرض بإحالة الموضع نفسه.
+    var base = key;
+    var hlSuffix = '';
+    final hi = key.lastIndexOf('|highlight|');
+    if (hi > 0) {
+      base = key.substring(0, hi);
+      hlSuffix = ' · تمييز';
+    }
+    final p = base.split('|');
     if (p.length == 4) {
       final v = p[0];
       if (v == 'quran') {
         final sn = int.tryParse(p[1]) ?? 0;
         final name = (sn >= 1 && sn <= 114) ? pd.surahs[sn - 1] : p[1];
-        return 'القرآن الكريم · $name : ${Personal.arNum(int.tryParse(p[3]) ?? 0)}';
+        return 'القرآن الكريم · $name : ${Personal.arNum(int.tryParse(p[3]) ?? 0)}$hlSuffix';
       }
-      if (v == 'jewish') return 'التقليد اليهودي · ${p[1]} · ${p[2]}';
-      if (v == 'church') return 'التقليد الكنسي · ${p[2]}';
+      if (v == 'jewish') return 'التقليد اليهودي · ${p[1]} · ${p[2]}$hlSuffix';
+      if (v == 'church') return 'التقليد الكنسي · ${p[2]}$hlSuffix';
+      if (v == 'qtafsir') {
+        final sn = int.tryParse(p[1]) ?? 0;
+        final name = (sn >= 1 && sn <= 114) ? pd.surahs[sn - 1] : p[1];
+        return 'تفسير القرآن · $name : ${Personal.arNum(int.tryParse(p[2]) ?? 0)}$hlSuffix';
+      }
+      if (v == 'sunna') return 'السنة النبوية · ${p[1]} · ${Personal.arNum(int.tryParse(p[2]) ?? 0)}$hlSuffix';
+      if (v == 'btafsir') {
+        final b = int.tryParse(p[1]) ?? 0;
+        final bn = (b >= 1 && b <= 66) ? pd.bookNames[b - 1] : p[1];
+        return 'تفسير الكتاب · $bn ${Personal.arNum(int.tryParse(p[2]) ?? 0)} : ${Personal.arNum(int.tryParse(p[3]) ?? 0)}$hlSuffix';
+      }
       final b = int.tryParse(p[1]) ?? 0;
       final bn = (b >= 1 && b <= 66) ? pd.bookNames[b - 1] : p[1];
-      return '$bn ${Personal.arNum(int.tryParse(p[2]) ?? 0)} : ${Personal.arNum(int.tryParse(p[3]) ?? 0)}';
+      return '$bn ${Personal.arNum(int.tryParse(p[2]) ?? 0)} : ${Personal.arNum(int.tryParse(p[3]) ?? 0)}$hlSuffix';
     }
     if (p.length == 3 && p[0] == 'AI') return 'العبد العبراني';
     return key;
@@ -229,9 +248,7 @@ class _NotesScreenState extends State<NotesScreen> {
 
   String _sourceOf(String key) {
     final v = key.split('|').first;
-    if (v == 'quran') return 'quran';
-    if (v == 'jewish') return 'jewish';
-    if (v == 'church') return 'church';
+    if (v == 'quran' || v == 'jewish' || v == 'church' || v == 'qtafsir' || v == 'btafsir' || v == 'sunna') return v;
     if (key.split('|').length == 4) return 'bible';
     return 'other';
   }
