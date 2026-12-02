@@ -14,6 +14,9 @@ import '../core/theme.dart';
 import '../data/bible_repo.dart';
 import '../data/compare_export.dart';
 import '../data/dl_service.dart';
+import '../data/downloader.dart' show dlErrorText;
+import '../data/dl_catalog.dart';
+import '../data/source_adapters.dart';
 import '../data/translation_store.dart';
 import 'lexical_card.dart';
 import '../data/original_lang.dart' show bookCodes;
@@ -43,6 +46,8 @@ class CompareScreenState extends State<CompareScreen> {
   final selected = <String>{'SVD', 'BEBLIA_LA', 'BEBLIA_GNA', 'KJV'};
   // الفهرس الحي: 151 ترجمة (ثابتة + HelloAO) مجمعة بلغاتها، يتحدث بكاش 24 ساعة.
   final _cat = <String, CmpV>{};
+  final _dlById = <String, DlVersion>{};
+  final versErrors = <String, String>{};
   List<CmpV> catalog = [];
   Future<void>? _catFuture;
   final openGroups = <String>{};
@@ -61,6 +66,7 @@ class CompareScreenState extends State<CompareScreen> {
         try {
           for (final d in await DlCatalogService.all()) {
             final id = d.id;
+            _dlById[id] = d;
             final lang = (d.lang ?? '').isEmpty ? _lang(id) : d.lang!;
             final bv = bibles[id];
             String g;
@@ -371,19 +377,9 @@ class CompareScreenState extends State<CompareScreen> {
       books = await repo.books('arb_gna');
       if (chapter > books[bookIdx].chapters) chapter = 1;
       data.clear();
+      versErrors.clear();
       for (final v in selected) {
-        try {
-          final cv = _byId(v);
-          if (cv?.bv != null) {
-            data[v] = await repo.verses(cv!.bv!, bookIdx, books[bookIdx].id, chapter);
-          } else if (cv?.helloId != null) {
-            data[v] = await _helloVerses(cv!.helloId!, books[bookIdx].id, chapter);
-          } else {
-            data[v] = {};
-          }
-        } catch (_) {
-          data[v] = {};
-        }
+        await _loadVersion(v);
       }
       if (!mounted) return;
       setState(() => loading = false);
@@ -391,6 +387,38 @@ class CompareScreenState extends State<CompareScreen> {
       if (!mounted) return;
       setState(() { loading = false; error = 'تعذر التحميل. تحقق من الاتصال.'; });
     }
+  }
+
+  /// يحمّل إصحاح ترجمة واحدة: المنزّل أولًا ثم المصدر المتصل (مثل تدفق الموقع)،
+  /// ويسجل سبب التعذر ليظهر في البطاقة مع زر إعادة.
+  Future<void> _loadVersion(String v) async {
+    try {
+      final cv = _byId(v);
+      if (cv?.bv != null) {
+        data[v] = await repo.verses(cv!.bv!, bookIdx, books[bookIdx].id, chapter);
+      } else if (cv?.helloId != null) {
+        data[v] = await _helloVerses(cv!.helloId!, books[bookIdx].id, chapter);
+      } else {
+        final dv = _dlById[v];
+        Map<int, String>? m;
+        if (dv != null) {
+          try {
+            m = await TranslationStore.chapter(v, bookIdx + 1, chapter);
+          } catch (_) {}
+          m ??= await SourceAdapters.fetch(dv, bookIdx + 1, chapter);
+        }
+        data[v] = m ?? {};
+      }
+    } catch (e) {
+      data[v] = {};
+      versErrors[v] = dlErrorText(e);
+    }
+  }
+
+  Future<void> _retryVersion(CmpV v) async {
+    setState(() => versErrors.remove(v.api));
+    await _loadVersion(v.api);
+    if (mounted) setState(() {});
   }
 
   String get _bookName => books.isEmpty ? '' : books[bookIdx].name;
@@ -773,14 +801,27 @@ class CompareScreenState extends State<CompareScreen> {
           const SizedBox(height: 6),
           Directionality(
             textDirection: v.rtl ? TextDirection.rtl : TextDirection.ltr,
-            child: SizedBox(width: double.infinity, child: _verseText(v, n)),
+            child: SizedBox(
+                width: double.infinity,
+                child: (data[v.api] ?? {})[n] != null
+                    ? _verseText(v, n)
+                    : Directionality(
+                        textDirection: TextDirection.rtl,
+                        child: Row(children: [
+                          Expanded(child: Text('تعذر التحميل (${versErrors[v.api]})', style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted))),
+                          GestureDetector(
+                            onTap: () => _retryVersion(v),
+                            child: Text('إعادة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent, decoration: TextDecoration.underline)),
+                          ),
+                        ]),
+                      )),
           ),
         ]),
       );
 
   /// بطاقات الترجمات للفقرة؛ في وضع الترتيب تُسحب بقبضة السحب (ReorderableListView).
   List<Widget> _versionRows(int n) {
-    final vs = [for (final v in _ordered) if ((data[v.api] ?? {})[n] != null) v];
+    final vs = [for (final v in _ordered) if ((data[v.api] ?? {})[n] != null || versErrors.containsKey(v.api)) v];
     if (!reorderMode) return [for (final v in vs) _versionCard(v, n)];
     final ids = [for (final v in vs) v.api];
     return [

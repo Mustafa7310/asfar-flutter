@@ -201,7 +201,7 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                   onTap: widget.onLogo,
                   behavior: HitTestBehavior.opaque,
                   child: Row(children: [
-                    svgIcon('logo', AsfarPalette.accent, 26),
+                    svgIcon('logo', AsfarPalette.text, 26),
                     const SizedBox(width: 10),
                      Text('أسفار',
                         style: TextStyle(
