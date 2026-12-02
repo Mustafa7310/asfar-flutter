@@ -13,7 +13,10 @@ import '../core/theme.dart';
 class ExportBlock {
   final String title, text;
   final bool rtl;
-  const ExportBlock(this.title, this.text, this.rtl);
+
+  /// تمييز الكلمات في التصدير: فهرس الكلمة إلى لون الخلفية الجاهز.
+  final Map<int, Color>? hlBg;
+  const ExportBlock(this.title, this.text, this.rtl, {this.hlBg});
 }
 
 /// One exported verse card: heading + one block per translation.
@@ -60,6 +63,42 @@ class CompareExport {
     return p;
   }
 
+  /// نص الفقرة في التصدير مع تمييز الكلمات؛ الكلمات المتجاورة بنفس اللون تندمج في مدى واحد.
+  static TextPainter _bodyPainter(ExportBlock blk, double w, AsfarScheme scheme) {
+    if (blk.hlBg == null || blk.hlBg!.isEmpty) return _tp(blk.text, 30, scheme.text, blk.rtl, w);
+    final style = TextStyle(fontFamily: 'AsfarMessiri', fontSize: 30, height: 1.7, color: scheme.text);
+    final ws = blk.text.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
+    final pieces = <(String, TextStyle)>[];
+    var k = 0;
+    while (k < ws.length) {
+      final c = blk.hlBg![k];
+      if (c != null) {
+        var t = ws[k];
+        var j = k + 1;
+        while (j < ws.length && blk.hlBg![j] == c) {
+          t += ' ${ws[j]}';
+          j++;
+        }
+        pieces.add((t, style.copyWith(backgroundColor: c)));
+        k = j;
+      } else {
+        pieces.add((ws[k], style));
+        k++;
+      }
+    }
+    final p = TextPainter(
+      text: TextSpan(children: [
+        for (var i = 0; i < pieces.length; i++) ...[
+          if (i > 0) TextSpan(text: ' ', style: style),
+          TextSpan(text: pieces[i].$1, style: pieces[i].$2),
+        ],
+      ]),
+      textDirection: blk.rtl ? TextDirection.rtl : TextDirection.ltr,
+    );
+    p.layout(minWidth: w, maxWidth: w);
+    return p;
+  }
+
   static List<_Row> _rows(List<ExportSection> secs, bool twoCols, AsfarScheme scheme) {
     final rows = <_Row>[];
     final full = _w - _margin * 2;
@@ -73,7 +112,7 @@ class CompareExport {
         for (var k = i; k < math.min(s.blocks.length, i + (twoCols ? 2 : 1)); k++) {
           final blk = s.blocks[k];
           final t = _tp(blk.title, 24, scheme.accent, blk.rtl, colW - _pad * 2, bold: true, height: 1.4);
-          final body = _tp(blk.text, 30, scheme.text, blk.rtl, colW - _pad * 2);
+          final body = _bodyPainter(blk, colW - _pad * 2, scheme);
           ps..add(t)..add(body);
           final h = _pad + t.height + 8 + body.height + _pad;
           hs.add(h);
@@ -100,9 +139,10 @@ class CompareExport {
     return pages;
   }
 
-  static Future<ui.Image> _draw(List<_Row> rows, bool twoCols, double height, AsfarScheme scheme) async {
+  static Future<ui.Image> _draw(List<_Row> rows, bool twoCols, double height, AsfarScheme scheme, {double scale = 1}) async {
     final rec = ui.PictureRecorder();
-    final c = Canvas(rec, Rect.fromLTWH(0, 0, _w, height));
+    final c = Canvas(rec, Rect.fromLTWH(0, 0, _w * scale, height * scale));
+    if (scale != 1) c.scale(scale);
     c.drawRect(Rect.fromLTWH(0, 0, _w, height), Paint()..color = scheme.card);
     final full = _w - _margin * 2;
     final colW = twoCols ? (full - _gap) / 2 : full;
@@ -123,14 +163,16 @@ class CompareExport {
       }
       y += r.height;
     }
-    return rec.endRecording().toImage(_w.toInt(), height.ceil());
+    return rec.endRecording().toImage((_w * scale).toInt(), (height * scale).ceil());
   }
 
   static Future<List<Uint8List>> png(List<ExportSection> secs, {required bool twoCols, AsfarScheme? scheme}) async {
     final sc = scheme ?? ThemeController.instance.scheme;
     final rows = _rows(secs, twoCols, sc);
     final total = rows.fold<double>(_margin * 2, (a, r) => a + r.height);
-    const maxH = 12000.0;
+    // أعلى جودة: الرسم بمقياس ×2 (٢٤٠٠px عرضًا)؛ الحد الأقصى للقطعة يبقى تحت سقف الـ GPU.
+    const scale = 2.0;
+    const maxH = 7000.0;
     final out = <Uint8List>[];
     // One tall image; split into chunks only if it would be too large for the GPU.
     final parts = <List<_Row>>[[]];
@@ -149,7 +191,7 @@ class CompareExport {
     }
     for (final p in parts) {
       final h = p.fold<double>(_margin * 2, (a, r) => a + r.height);
-      final img = await _draw(p, twoCols, h, sc);
+      final img = await _draw(p, twoCols, h, sc, scale: scale);
       final bd = await img.toByteData(format: ui.ImageByteFormat.png);
       if (bd != null) out.add(bd.buffer.asUint8List());
     }
@@ -170,7 +212,7 @@ class CompareExport {
     objs.add([]);
     objs.add([]);
     for (final p in pages) {
-      final img = await _draw(p, twoCols, _pageH, sc);
+      final img = await _draw(p, twoCols, _pageH, sc, scale: 1.6);
       final bd = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
       final rgba = bd!.buffer.asUint8List();
       final rgb = Uint8List(rgba.length ~/ 4 * 3);

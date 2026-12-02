@@ -634,7 +634,17 @@ class CompareScreenState extends State<CompareScreen> {
     final ref = '$_bookName ${arabicDigits(chapter)} : ${arabicDigits(n)}';
     final sec = ExportSection(ref, [
       for (final v in _ordered)
-        if (data[v.api]?[n] != null) ExportBlock(v.name, hideTashkeel ? stripTashkeel(data[v.api]![n]!) : data[v.api]![n]!, v.rtl),
+        if (data[v.api]?[n] != null)
+          ExportBlock(
+            v.name,
+            hideTashkeel ? stripTashkeel(data[v.api]![n]!) : data[v.api]![n]!,
+            v.rtl,
+            hlBg: () {
+              final hl = highlights['${v.api}|$bookIdx|$chapter|$n'];
+              if (hl == null || hl.isEmpty) return null;
+              return {for (final e in hl.entries) e.key: hlColors[e.value]!.withValues(alpha: .45)};
+            }(),
+          ),
     ]);
     try {
       final two = layout == 'double';

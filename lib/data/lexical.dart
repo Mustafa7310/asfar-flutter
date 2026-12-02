@@ -610,10 +610,10 @@ class LexicalService {
       } else if (RegExp(r'^en(g)?$', caseSensitive: false).hasMatch(lang)) {
         await _english(e);
       } else {
-        throw Exception('لا يوجد معجم آلي موثّق متصل لهذه اللغة في هذه النسخة. استخدم الإحالة المعجمية أو جهّز طلب تحليل للمساعد.');
+        throw Exception('لا يوجد معجم آلي موثّق متصل لهذه اللغة في هذه النسخة. الفحص يجلب مواد المعجم عبر الإنترنت كما في الموقع؛ تأكد من اتصال الشبكة ثم أعد المحاولة، أو جهّز طلب تحليل للمساعد.');
       }
     } on TimeoutException {
-      e.meaning = 'انتهت مهلة المعجم.';
+      e.meaning = 'انتهت مهلة المعجم. تأكد من اتصال الإنترنت ثم أعد المحاولة.';
       e.source = 'غير متاح الآن';
     } catch (err) {
       e.meaning = err.toString().replaceFirst('Exception: ', '');
