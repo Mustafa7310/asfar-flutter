@@ -745,13 +745,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
       Row(children: [Expanded(child: _field(vurl, 'الصق رابط الفيديو هنا', ltr: true)), const SizedBox(width: 8), _btn(busy ? 'جارٍ الجلب…' : 'إضافة', busy ? null : _addVideo, accent: true)]),
       if (msg.isNotEmpty) _muted(msg),
       const SizedBox(height: 8),
-      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        DropdownButton<String>(
-          dropdownColor: AsfarPalette.card,
-          value: folders.any((f) => f['id'] == vf) ? vf : '',
-          items: [DropdownMenuItem(value: '', child: Text('كل المجلدات', style: TextStyle(color: AsfarPalette.text))), for (final f in folders) DropdownMenuItem(value: f['id'] as String, child: Text(f['name'], style: TextStyle(color: AsfarPalette.text)))],
-          onChanged: (v) => setState(() { vf = v ?? ''; confirm = ''; }),
+      Row(children: [
+        Expanded(
+          child: DropdownButton<String>(
+            isExpanded: true,
+            dropdownColor: AsfarPalette.card,
+            value: folders.any((f) => f['id'] == vf) ? vf : '',
+            items: [DropdownMenuItem(value: '', child: Text('كل المجلدات', style: TextStyle(color: AsfarPalette.text))), for (final f in folders) DropdownMenuItem(value: f['id'] as String, child: Text(f['name'], style: TextStyle(color: AsfarPalette.text)))],
+            onChanged: (v) => setState(() { vf = v ?? ''; confirm = ''; }),
+          ),
         ),
+        const SizedBox(width: 8),
         _btn('+ مجلد', () async {
           final n = await _ask('اسم المجلد');
           if (n == null) return;
@@ -761,28 +765,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
           vf = f['id']!;
           await _load();
         }),
-        if (vf.isNotEmpty) ...[
-          _btn('إعادة تسمية', () async {
-            final f = folders.firstWhere((x) => x['id'] == vf);
-            final n = await _ask('اسم المجلد', initial: f['name']);
-            if (n == null) return;
-            f['name'] = n;
-            await LibraryStore.writeVideos(vd);
-            await _load();
-          }),
-          _btn(confirm == 'vf' ? 'تأكيد حذف المجلد' : 'حذف المجلد', () async {
-            if (confirm != 'vf') return setState(() => confirm = 'vf');
-            vd['folders'] = folders.where((f) => f['id'] != vf).toList();
-            for (final i in _l(vd['items'])) {
-              if (i['folder'] == vf) i['folder'] = '';
-            }
-            await LibraryStore.writeVideos(vd);
-            vf = '';
-            confirm = '';
-            await _load();
-          }),
-        ],
       ]),
+      if (vf.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            _btn('إعادة تسمية', () async {
+              final f = folders.firstWhere((x) => x['id'] == vf);
+              final n = await _ask('اسم المجلد', initial: f['name']);
+              if (n == null) return;
+              f['name'] = n;
+              await LibraryStore.writeVideos(vd);
+              await _load();
+            }),
+            _btn(confirm == 'vf' ? 'تأكيد حذف المجلد' : 'حذف المجلد', () async {
+              if (confirm != 'vf') return setState(() => confirm = 'vf');
+              vd['folders'] = folders.where((f) => f['id'] != vf).toList();
+              for (final i in _l(vd['items'])) {
+                if (i['folder'] == vf) i['folder'] = '';
+              }
+              await LibraryStore.writeVideos(vd);
+              vf = '';
+              confirm = '';
+              await _load();
+            }),
+          ]),
+        ),
       if (cats.isNotEmpty) ...[const SizedBox(height: 8), _chips(cats, vcat, (c) => setState(() => vcat = c), all: 'كل التصنيفات')],
       const SizedBox(height: 8),
       if (list.isEmpty) _muted('لا توجد فيديوهات هنا بعد. الصق رابط فيديو من يوتيوب أو غيره لتظهر صورته وعنوانه.'),
@@ -891,7 +899,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _pickZip() async {
-    final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['zip', 'tar', 'tgz', 'gz']);
+    final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['zip', 'cbz', 'tar', 'tgz', 'gz', '7z', 'rar']);
     final f = r?.files.single;
     if (f == null || f.path == null) return;
     setState(() { busy = true; msg = 'جارٍ فك الأرشيف وحفظ الصور…'; });
@@ -1015,12 +1023,71 @@ class _LibraryScreenState extends State<LibraryScreen> {
     await _load();
   }
 
+  Future<void> _moveQFolder(Map<String, dynamic> f) async {
+    final blocked = _qtree(f['id']);
+    final to = await showDialog<String>(
+      context: context,
+      builder: (d) => SimpleDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('نقل «${f['name']}» إلى:', style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+        children: [
+          SimpleDialogOption(onPressed: () => Navigator.pop(d, ''), child: Text('المجلدات (الرئيسية)', style: TextStyle(color: AsfarPalette.text))),
+          for (final x in _l(qd['folders']))
+            if (!blocked.contains(x['id']))
+              SimpleDialogOption(onPressed: () => Navigator.pop(d, x['id'] as String), child: Text(_qpath(x['id']).map((e) => e['name']).join(' ‹ '), style: TextStyle(color: AsfarPalette.text))),
+        ],
+      ),
+    );
+    if (to == null) return;
+    f['parent'] = to;
+    await LibraryStore.writeQuotes(qd);
+    await _load();
+  }
+
+  Future<void> _confirmDeleteQFolder(Map<String, dynamic> f) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('حذف المجلد', style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+        content: Text('سيُحذف «${f['name']}» وكل ما بداخله نهائيًا.', style: TextStyle(color: AsfarPalette.muted)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('حذف', style: TextStyle(color: Color(0xFFEF4444)))),
+        ],
+      ),
+    );
+    if (ok == true) await _deleteQFolder(f['id']);
+  }
+
   Widget _qcard(Map<String, dynamic> f) {
     final kids = _qk(f['id']).length, n = _l(qd['images']).where((i) => i['folder'] == f['id']).length;
     final cover = _l(qd['images']).where((i) => i['folder'] == f['id'] && qimg[i['id']] != null).firstOrNull;
     return _card(
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(child: cover != null ? Image.file(qimg[cover['id']]!, fit: BoxFit.cover, cacheWidth: 400) : Container(color: AsfarPalette.inset, child: Icon(Icons.folder_outlined, size: 40, color: AsfarPalette.muted))),
+        Expanded(
+          child: Stack(children: [
+            Positioned.fill(child: cover != null ? Image.file(qimg[cover['id']]!, fit: BoxFit.cover, cacheWidth: 400) : Container(color: AsfarPalette.inset, child: Icon(Icons.folder_outlined, size: 40, color: AsfarPalette.muted))),
+            PositionedDirectional(
+              top: 2,
+              end: 2,
+              child: PopupMenuButton<String>(
+                icon: Icon(Icons.more_vert, size: 20, color: Colors.white, shadows: const [Shadow(blurRadius: 6, color: Colors.black87)]),
+                color: AsfarPalette.card,
+                onSelected: (v) {
+                  if (v == 'edit') _editQFolder(f);
+                  if (v == 'move') _moveQFolder(f);
+                  if (v == 'del') _confirmDeleteQFolder(f);
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'edit', child: Text('تعديل', style: TextStyle(color: AsfarPalette.text, fontSize: 13))),
+                  PopupMenuItem(value: 'move', child: Text('نقل', style: TextStyle(color: AsfarPalette.text, fontSize: 13))),
+                  PopupMenuItem(value: 'del', child: Text('حذف', style: TextStyle(color: Color(0xFFEF4444), fontSize: 13))),
+                ],
+              ),
+            ),
+          ]),
+        ),
         Padding(
           padding: const EdgeInsets.all(8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1041,9 +1108,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
       final cats = <String>{for (final f in top) if ((f['cat'] ?? '').toString().isNotEmpty) f['cat'].toString()}.toList();
       final shown = top.where((f) => qcat.isEmpty || f['cat'] == qcat).toList();
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Wrap(spacing: 8, runSpacing: 8, children: [_btn('+ مجلد جديد', () => _newQFolder(''), accent: true), _btn('رفع ملف zip', busy ? null : _pickZip)]),
-        const SizedBox(height: 10),
-        Row(children: [_btn('إضافة من رابط', busy ? null : _quoteLink), const SizedBox(width: 8), Expanded(child: _field(qurl, 'رابط صورة أو ملف zip (Dropbox أو رابط مباشر)', ltr: true))]),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            _btn('+ مجلد جديد', () => _newQFolder(''), accent: true),
+            const SizedBox(width: 8),
+            _btn('رفع ملف مضغوط', busy ? null : _pickZip),
+            const SizedBox(width: 8),
+            _btn('إضافة من رابط', busy ? null : _quoteLink),
+            const SizedBox(width: 8),
+            SizedBox(width: 200, child: _field(qurl, 'رابط صورة أو ملف مضغوط (Dropbox أو رابط مباشر)', ltr: true)),
+          ]),
+        ),
         _muted('رابط ملف zip ينشئ مجلدًا جديدًا باسم الملف، ورابط صورة مفردة يُحفظ في مجلد «من الروابط».'),
         if (msg.isNotEmpty) _muted(msg),
         if (cats.isNotEmpty) _chips(cats, qcat, (c) => setState(() => qcat = c)),
@@ -1063,19 +1139,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
         Text(_qpath(qf).map((x) => x['name']).join(' ‹ '), style: TextStyle(fontWeight: FontWeight.w800, color: AsfarPalette.text)),
       ]),
       const SizedBox(height: 10),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        _btn('+ إضافة صور', busy ? null : _pickImages, accent: true),
-        _btn('+ مجلد فرعي', () => _newQFolder(qf)),
-        _btn('رفع ملف zip', busy ? null : _pickZip),
-        _btn('تعديل', () => _editQFolder(f)),
-        _btn(confirm == 'qf' ? 'تأكيد حذف المجلد وما بداخله' : 'حذف المجلد', () {
-          if (confirm != 'qf') return setState(() => confirm = 'qf');
-          _deleteQFolder(qf);
-        }),
-      ]),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          _btn('+ إضافة صور', busy ? null : _pickImages, accent: true),
+          const SizedBox(width: 8),
+          _btn('رفع ملف مضغوط', busy ? null : _pickZip),
+          const SizedBox(width: 8),
+          _btn('+ مجلد فرعي', () => _newQFolder(qf)),
+        ]),
+      ),
       if (msg.isNotEmpty) _muted(msg),
       const SizedBox(height: 8),
-      Row(children: [_btn('إضافة من رابط', busy ? null : _quoteLink), const SizedBox(width: 8), Expanded(child: _field(qurl, 'رابط صورة أو ملف zip (Dropbox أو رابط مباشر)', ltr: true))]),
+      Row(children: [_btn('إضافة من رابط', busy ? null : _quoteLink), const SizedBox(width: 8), Expanded(child: _field(qurl, 'رابط صورة أو ملف مضغوط (Dropbox أو رابط مباشر)', ltr: true))]),
       const SizedBox(height: 10),
       if (kids.isNotEmpty) ...[_grid([for (final k in kids) _qcard(k)], ratio: .9), const SizedBox(height: 10)],
       if (imgs.isNotEmpty)
