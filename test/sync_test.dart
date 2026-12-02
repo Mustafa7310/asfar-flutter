@@ -160,6 +160,28 @@ void main() {
       expect(w.requests, lessThan(40));
     }, timeout: const Timeout(Duration(minutes: 3)));
 
+    test('session persists: a fresh client restores sign-in without the password', () async {
+      final s1 = MemorySyncStorage();
+      final a = AsfarSync(s1, baseUrl: url);
+      await a.register(name: 'م', username: 'restorer_1', password: 'correct horse battery');
+      expect(a.signedIn, isTrue);
+      expect(s1.data[kSessionKey], isNotNull);
+
+      // App restart: a brand-new client over the same storage signs in silently.
+      final b = AsfarSync(s1, baseUrl: url);
+      expect(b.signedIn, isFalse);
+      await b.restore();
+      expect(b.signedIn, isTrue);
+      expect(b.account!.username, 'restorer_1');
+
+      // After logout the session is gone: restore does nothing.
+      await b.logout();
+      expect(s1.data[kSessionKey], isNull);
+      final c = AsfarSync(s1, baseUrl: url);
+      await c.restore();
+      expect(c.signedIn, isFalse);
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
     test('wrong password fails, taken username is rejected', () async {
       final a = AsfarSync(MemorySyncStorage(), baseUrl: url);
       await a.register(name: 'x', username: 'dup_user', password: 'correct horse battery');

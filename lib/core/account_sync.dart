@@ -9,7 +9,15 @@ class AccountSync {
 
   static AsfarSync? instance;
 
-  static Future<AsfarSync> open() async => instance ??= AsfarSync(await PrefsSyncStorage.open());
+  static Future<AsfarSync> open() async {
+    final i = instance;
+    if (i != null) return i;
+    final s = AsfarSync(await PrefsSyncStorage.open());
+    instance = s;
+    // استعادة الجلسة المحفوظة (تسجيل دخول صامت) دون حجب الإقلاع.
+    s.restore();
+    return s;
+  }
 
   /// Call after any local write to a synced key (debounced 1.8s like the page).
   static void poke() => instance?.scheduleSync();

@@ -10,7 +10,18 @@ import '../core/theme.dart';
 import '../core/update_check.dart';
 import 'home.dart' show svgIcon;
 import 'pc_widgets.dart' show PcField, pcSheet;
+import '../data/analysis_store.dart';
+import '../data/btafsir.g.dart';
+import '../data/btafsir_repo.dart';
+import '../data/church_store.dart';
+import '../data/downloader.dart';
+import '../data/hadith_store.dart';
+import '../data/jewish_repo.dart';
+import '../data/qtafsir.g.dart';
+import '../data/qtafsir_repo.dart';
 import '../data/quran_repo.dart' show arabicDigits;
+import '../data/riwayat.g.dart';
+import '../data/translation_store.dart';
 
 class _Item {
   final String id, icon, label;
@@ -18,26 +29,47 @@ class _Item {
   const _Item(this.id, this.icon, this.label, [this.badge]);
 }
 
-/// Live count for the downloads badge. The downloads screen (or any code that knows the
-/// real number of downloaded items) calls [DrawerCounts.setDownloads]. Until then the drawer
-/// reads the page's manifest key asfar_downloads_manifest_v1 ({"items":{...}}).
+/// Live count for the downloads badge. [DrawerCounts.refresh] computes the grand total
+/// across ALL download categories (user edit, Part 3 item 6: the badge counted only
+/// translations). The drawer recomputes every time it opens.
 class DrawerCounts {
   DrawerCounts._();
   static final downloads = ValueNotifier<int?>(null);
   static void setDownloads(int n) => downloads.value = n;
+  static bool _busy = false;
 
-  static Future<int> manifestCount() async {
+  /// Recompute the total in the background and push it to the badge.
+  static Future<void> refresh() async {
+    if (_busy) return;
+    _busy = true;
     try {
-      final p = await SharedPreferences.getInstance();
-      final raw = p.getString('asfar_downloads_manifest_v1');
-      if (raw == null || raw.isEmpty) return 0;
-      final j = jsonDecode(raw);
-      final items = j is Map ? j['items'] : null;
-      return items is Map ? items.length : 0;
-    } catch (_) {
-      return 0;
-    }
+      downloads.value = await totalCount();
+    } catch (_) {}
+    _busy = false;
   }
+
+  /// عدد كل التنزيلات عبر الأقسام الثمانية: القراءات، السنة، تفاسير القرآن، الترجمات،
+  /// التقليد الكنسي، تفاسير الكتاب، التقليد اليهودي، التحليل اللغوي.
+  static Future<int> totalCount() async {
+    var n = 0;
+    try { n += (await TranslationStore.downloadedIds()).length; } catch (_) {}
+    try {
+      final dl = Downloader();
+      for (final r in riwayat) { if (await dl.exists('riwaya_${r.key}.nested.json.gz')) n++; }
+    } catch (_) {}
+    try { for (final b in hadithBooks) { if (await HadithStore.has(b)) n++; } } catch (_) {}
+    try {
+      final q = QTafsirRepo();
+      for (final t in qTafsirBooks) { if (await q.cachedSurahCount(t.$1) >= 114) n++; }
+    } catch (_) {}
+    try { n += (await ChurchStore.saved()).length; } catch (_) {}
+    try { for (final b in btafsirBooks) { if (await BTafsirRepo.has(b.id)) n++; } } catch (_) {}
+    try { n += (await JewishRepo.saved()).length; } catch (_) {}
+    try { if (await AnalysisStore.hasFiles(originalPackFiles())) n++; } catch (_) {}
+    return n;
+  }
+
+  static Future<int> manifestCount() => totalCount();
 }
 
 class AsfarDrawer extends StatefulWidget {
@@ -77,6 +109,7 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
     final name = await Personal.accountName();
     final notes = await Personal.notesCount();
     final saved = await Personal.savedCount();
+    DrawerCounts.refresh(); // recompute the all-categories total on every drawer open
     final dl = DrawerCounts.downloads.value ?? await DrawerCounts.manifestCount();
     Uint8List? photo;
     try {
@@ -244,7 +277,8 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
           const SizedBox(height: 12),
           _Group([
             _Row(const _Item('ai-prefs', 'dr_ai_prefs', 'إعدادات العبد العبراني'), () => widget.onSelect('ai-prefs')),
-            _Row(const _Item('tts', 'dr_tts', 'إعدادات الصوت'), () => widget.onSelect('tts')),
+            // إعدادات الصوت أُزيلت من القائمة الجانبية (طلب المستخدم، الجزء 3 بند 10)؛
+            // تبقى متاحة من داخل شاشات القراءة.
             ValueListenableBuilder<bool>(
               valueListenable: Bubbles.notebookOn,
               builder: (_, on, __) => _Row(_Item('bubble', 'dr_bubble', 'فقاعة النوتة العائمة', on ? 'تشغيل' : 'إيقاف'), () => widget.onSelect('bubble'), accent: on),

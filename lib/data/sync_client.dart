@@ -32,6 +32,9 @@ const Set<String> _plainKeys = {'asfar_notebook_bubble41', 'asfar_assistant_bubb
 const String kSyncMetaKey = 'asfar_sync_meta_v1';
 const String kAccountKey = 'asfar_cloud_account_v1';
 const String kOwnerKey = 'asfar_personal_owner_v1';
+/// Stored silent-relogin material (id + derived auth key + encryption key) so the app
+/// stays signed in across restarts (user edit, Part 3 item 7). Cleared on logout.
+const String kSessionKey = 'asfar_cloud_session_v2';
 String _stashKey(String id) => 'asfar_android_stash_v1:$id';
 
 /// Key/value store holding values as strings, in the web's formats. The app supplies
@@ -208,8 +211,59 @@ class AsfarSync {
     _expiresAt = (res['expiresAt'] is num) ? (res['expiresAt'] as num).toInt() : DateTime.now().millisecondsSinceEpoch + 14400000;
     account = AccountInfo(id, (info['name'] ?? '').toString(), (info['username'] ?? '').toString());
     await storage.write(kAccountKey, jsonEncode({'id': id, 'name': account!.name, 'username': account!.username}));
+    await storage.write(kSessionKey, jsonEncode({'id': id, 'auth': keys.auth, 'enc': b64uEnc(keys.encKey)}));
     await syncNow();
     return account;
+  }
+
+  /// Restores the saved session at startup: silent re-login with the stored derived
+  /// auth key, so the app does not ask for the password on every open. A 401/404
+  /// (password changed, account gone) drops the session; a network failure keeps it
+  /// for the next launch.
+  Future<void> restore() async {
+    if (signedIn) return;
+    String id, auth, enc;
+    Map<String, dynamic> savedAccount;
+    try {
+      final raw = await storage.read(kSessionKey);
+      final accRaw = await storage.read(kAccountKey);
+      if (raw == null || accRaw == null) return;
+      final s = jsonDecode(raw);
+      savedAccount = jsonDecode(accRaw) as Map<String, dynamic>;
+      id = '${s['id']}';
+      auth = '${s['auth']}';
+      enc = '${s['enc']}';
+      if (id.isEmpty || auth.isEmpty || enc.isEmpty) return;
+    } catch (_) {
+      return;
+    }
+    try {
+      _emit(SyncPhase.running, 'استعادة جلسة الحساب…');
+      final res = await _api('POST', '/v1/login', {'id': id, 'auth': auth});
+      _token = res['token'] as String;
+      Map<String, dynamic> info;
+      try {
+        info = await _api('GET', '/v1/profile');
+      } catch (_) {
+        _token = null;
+        rethrow;
+      }
+      _encKey = b64uDec(enc);
+      _expiresAt = (res['expiresAt'] is num) ? (res['expiresAt'] as num).toInt() : DateTime.now().millisecondsSinceEpoch + 14400000;
+      account = AccountInfo(id, (info['name'] ?? savedAccount['name'] ?? '').toString(), (info['username'] ?? savedAccount['username'] ?? '').toString());
+      await storage.write(kAccountKey, jsonEncode({'id': id, 'name': account!.name, 'username': account!.username}));
+      _emit(SyncPhase.done, 'تم تسجيل الدخول تلقائيًا.');
+      await syncNow();
+    } on SyncException catch (e) {
+      if (e.status == 401 || e.status == 403 || e.status == 404) {
+        await storage.write(kSessionKey, null);
+        await storage.write(kAccountKey, null);
+        account = null;
+        _emit(SyncPhase.idle, 'انتهت صلاحية الحساب. سجّل الدخول من جديد.');
+      } else {
+        _emit(SyncPhase.idle, 'ستُستعاد جلسة حسابك عند توفر الاتصال.');
+      }
+    } catch (_) {}
   }
 
   Future<void> logout() async {
@@ -224,6 +278,8 @@ class AsfarSync {
       await _clearLive();
       await storage.write(kOwnerKey, 'guest');
     }
+    await storage.write(kSessionKey, null);
+    await storage.write(kAccountKey, null);
     _token = null;
     _encKey = null;
     account = null;

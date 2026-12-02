@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import '../core/theme.dart';
+import '../data/library_store.dart' show LibraryStore, ArchiveResult;
 import '../data/sync_client.dart';
 import '../data/web_backup.dart';
 import 'pc_widgets.dart' show PcField, pcSheet;
@@ -237,10 +238,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       snap['prefs'] = all;
       snap['partial'] = true;
       final f = await _writeBackup(snap, 'asfar_backup_');
-      await Clipboard.setData(ClipboardData(text: jsonEncode(snap)));
-      // الموقع ينزّل الملف؛ على أندرويد تُفتح ورقة المشاركة ليحفظه المستخدم حيث يشاء.
+      // لا نسخ إلى الحافظة: نسخة بحجم ميجابايتات تسقط ClipboardManager بنظام أندرويد
+      // (TransactionTooLargeException). الملف + ورقة المشاركة يكفيان.
       await Share.shareXFiles([XFile(f.path)], subject: 'نسخة أسفار الاحتياطية');
-      _say('تم إنشاء النسخة وفتح مشاركتها لحفظها، ونُسخ محتواها إلى الحافظة. مفاتيح API غير مضمّنة.');
+      _say('تم إنشاء النسخة وفتح مشاركتها لحفظها حيث تشاء. مفاتيح API غير مضمّنة.');
     } catch (e) {
       _say('تعذر إنشاء النسخة: $e');
     }
@@ -338,7 +339,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
       if (res.bodyBytes.length > _maxImportBytes) throw Exception('big');
       if (mounted) setState(() => busy = false);
-      await _import(utf8.decode(res.bodyBytes));
+      await _importBytes(res.bodyBytes, 'asfar_backup.json');
     } catch (e) {
       _say('تعذر تنزيل الملف من الرابط ($e). إذا منع Dropbox الاتصال، انسخ محتوى الملف والصقه هنا.');
       if (mounted) setState(() => busy = false);
@@ -349,19 +350,20 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   /// إن ألغى المستخدم الاختيار وكان حقل اللصق ممتلئًا، يُستورد منه.
   Future<void> _importPasted() async {
     try {
-      final r = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['json', 'txt'], withData: true);
+      // أي امتداد: الاستيراد يعتمد كل صيغ الضغط وليس JSON فقط.
+      final r = await FilePicker.platform.pickFiles(type: FileType.any, withData: true);
       final f = (r != null && r.files.isNotEmpty) ? r.files.first : null;
       final bytes = f?.bytes;
       if (bytes != null && bytes.isNotEmpty) {
         if (bytes.length > _maxImportBytes) { _say('الملف أكبر من ١٠٠ ميجابايت.'); return; }
-        await _import(utf8.decode(bytes));
+        await _importBytes(bytes, f!.name);
         return;
       }
       if (f != null && f.path != null) {
         final file = File(f.path!);
         final len = await file.length();
         if (len > _maxImportBytes) { _say('الملف أكبر من ١٠٠ ميجابايت.'); return; }
-        await _import(await file.readAsString());
+        await _importBytes(await file.readAsBytes(), f.name);
         return;
       }
     } catch (e) {
@@ -371,11 +373,60 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     // أُلغي الاختيار: استخدم الحقل أو الحافظة.
     final t = pasted.text.trim();
     if (t.isEmpty) {
-      final c = await Clipboard.getData('text/plain');
-      pasted.text = c?.text ?? '';
+      try {
+        final c = await Clipboard.getData('text/plain');
+        pasted.text = c?.text ?? '';
+      } catch (_) {}
     }
     if (pasted.text.trim().isEmpty) { _say('اختر ملف نسخة أو الصق محتواه.'); return; }
     await _import(pasted.text.trim());
+  }
+
+  /// هل يبدو المحتوى نسخة أسفار (تطبيق أو ويب)؟
+  static bool _looksLikeBackup(String raw) {
+    if (WebBackup.parse(raw) != null) return true;
+    try {
+      final j = jsonDecode(raw);
+      return j is Map && j['app'] == 'asfar-android' && j['prefs'] is Map;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// استيراد من بايتات ملف بأي صيغة: JSON صرف أو مضغوط (zip/tar/tgz/gz/7z/rar/cbz).
+  /// يفك الضغط ويأخذ أول ملف داخله يبدو نسخة أسفار صالحة.
+  Future<void> _importBytes(Uint8List bytes, String name) async {
+    // JSON صرف؟
+    try {
+      final t = utf8.decode(bytes);
+      if (_looksLikeBackup(t)) {
+        await _import(t);
+        return;
+      }
+    } catch (_) {}
+    // أرشيف مضغوط؟ (كل الصيغ التي يدعمها قارئ المكتبة)
+    try {
+      final ArchiveResult a = await LibraryStore.readArchive(bytes, name, RegExp(r'.*'));
+      final files = a.files.isNotEmpty
+          ? a.files
+          : [/* gz صرف لملف بلا امتداد */];
+      final cands = [...files]..sort((x, y) {
+          final xj = x.path.toLowerCase().endsWith('.json') ? 0 : 1;
+          final yj = y.path.toLowerCase().endsWith('.json') ? 0 : 1;
+          return xj - yj;
+        });
+      for (final f in cands) {
+        final t = utf8.decode(f.bytes, allowMalformed: true);
+        if (_looksLikeBackup(t)) {
+          await _import(t);
+          return;
+        }
+      }
+      // gz صرف: جرّب الاسم بلا امتداد (readArchive يعيد الملف نفسه عندما لا يطابق accept)
+      _say('الأرشيف لا يحتوي نسخة أسفار صالحة (ملف JSON بالصيغة المعروفة).');
+    } catch (e) {
+      _say('الملف ليس نسخة أسفار صالحة ولا أرشيفًا مدعومًا. المدعوم: JSON صرف أو zip أو tar أو tar.gz أو gz أو 7z أو rar.');
+    }
   }
 
   Future<bool> _confirmImport(int n) async {
