@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/gestures.dart';
-import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +12,8 @@ import '../data/quran_repo.dart';
 import '../data/riwaya_store.dart';
 import '../data/riwayat.g.dart';
 import '../data/lexical.dart';
+import '../data/qtafsir.g.dart';
+import '../data/qtafsir_repo.dart';
 import 'home.dart' show svgIcon;
 import 'lexical_card.dart';
 
@@ -509,36 +510,8 @@ const _templates = <List<String>>[
   ['ملخص فكرة', '\nالفكرة:\nالأدلة:\nالخلاصة:\n'],
 ];
 
-/// Quran tafsir catalog of the page (asfar-090): source spa5k/tafsir_api pinned commit (via jsDelivr) and quranenc.com.
-const _tafsirCommit = '311a038bf532fa84566ca1bb2cdbeb210da3d5ed';
-const _tafsirBase = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@$_tafsirCommit/tafsir/';
-const _tafsirCatalog = <List<String>>[
-  ['qe:arabic_moyassar', 'التفسير الميسّر', 'نخبة من العلماء (مجمع الملك فهد لطباعة المصحف)'],
-  ['qe:arabic_mokhtasar', 'المختصر في تفسير القرآن الكريم', 'مركز تفسير للدراسات القرآنية'],
-  ['ar-tafsir-al-jalalayn', 'تفسير الجلالين', 'جلال الدين المحلي وجلال الدين السيوطي'],
-  ['ar-tafsir-al-tabari', 'تفسير الطبري (جامع البيان)', 'الطبري'],
-  ['ar-tafsir-as-saadi', 'تيسير الكريم الرحمن (السعدي)', 'السعدي'],
-  ['ar-tafsir-al-baghawi', 'تفسير البغوي (معالم التنزيل)', 'البغوي'],
-  ['ar-tafsir-ibn-kathir', 'تفسير ابن كثير', 'ابن كثير'],
-  ['al-muharrar-al-wajiz-ibn-atiyyah', 'المحرر الوجيز', 'ابن عطية'],
-  ['tafsir-ibn-al-jawzi', 'زاد المسير', 'ابن الجوزي'],
-  ['tafsir-al-mawardi', 'النكت والعيون', 'الماوردي'],
-  ['tafsir-al-razi', 'مفاتيح الغيب (التفسير الكبير)', 'الرازي'],
-  ['tafsir-al-samarqandi', 'بحر العلوم', 'السمرقندي'],
-  ['tafsir-ibn-abi-zamanin', 'تفسير ابن أبي زمنين', 'ابن أبي زمنين'],
-  ['tafsir-al-sam-ani', 'تفسير السمعاني', 'السمعاني'],
-  ['tafsir-makhi', 'الهداية إلى بلوغ النهاية', 'مكي بن أبي طالب'],
-  ['tafsir-al-nasafi', 'مدارك التنزيل', 'النسفي'],
-  ['tafsir-al-baydawi', 'أنوار التنزيل (البيضاوي)', 'البيضاوي'],
-  ['tafsir-abi-al-su-ood', 'إرشاد العقل السليم', 'أبو السعود'],
-  ['tafsir-al-alusi', 'روح المعاني', 'الألوسي'],
-  ['al-durr-al-manthur', 'الدر المنثور', 'السيوطي'],
-  ['tafsir-ibn-abi-hatim', 'تفسير ابن أبي حاتم', 'ابن أبي حاتم'],
-  ['mahasin-al-ta-wil-al-qasimi', 'محاسن التأويل', 'القاسمي'],
-  ['nazam-al-durar-al-biqa-i', 'نظم الدرر في تناسب الآيات والسور', 'البقاعي'],
-  ['ar-tafseer-al-qurtubi', 'الجامع لأحكام القرآن (القرطبي)', 'القرطبي'],
-  ['al-dur-al-masun-lil-samin-al-halabi', 'الدر المصون', 'السمين الحلبي'],
-];
+/// كتالوج التفاسير الثمانية والعشرون كما في الموقع (qtafsir.g.dart) ومنها أسباب النزول OpenITI.
+final _tafsirCatalog = [for (final b in qTafsirBooks) [b.$1, b.$2, b.$3]];
 final Map<String, List<List<String>>> _tafsirMem = {};
 
 String _normAr(String s) => stripTashkeel(s)
@@ -994,19 +967,8 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
     final key = '$slug|$n';
     final hit = _tafsirMem[key];
     if (hit != null) return hit;
-    List<List<String>> rows;
-    if (slug.startsWith('qe:')) {
-      final r = await http.get(Uri.parse('https://quranenc.com/api/v1/translation/sura/${slug.substring(3)}/$n')).timeout(const Duration(seconds: 25));
-      if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
-      final j = jsonDecode(utf8.decode(r.bodyBytes))['result'] as List;
-      rows = [for (final x in j) ['${x['aya']}', '${x['translation'] ?? ''}']];
-    } else {
-      final r = await http.get(Uri.parse('$_tafsirBase$slug/$n.json')).timeout(const Duration(seconds: 25));
-      if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
-      final j = jsonDecode(utf8.decode(r.bodyBytes));
-      final list = (j is Map ? j['ayahs'] ?? j['data'] ?? [] : j) as List;
-      rows = [for (final x in list) ['${x['ayah']}', '${x['text'] ?? ''}']];
-    }
+    final m = await QTafsirRepo().surah(slug, n);
+    final rows = [for (final e in m.entries) ['${e.key}', e.value]];
     return _tafsirMem[key] = rows;
   }
 
