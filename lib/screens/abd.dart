@@ -32,10 +32,38 @@ const _kOldChats = 'asfar_abd_chats_v1'; // legacy app key, migrated once
 
 const kAbdDefaultName = 'العبد العبراني';
 
+/// A named connection profile (endpoint + model + key), like the web's model profiles.
+class AbdProfile {
+  String id, name, endpoint, provider, model, key;
+  bool remember;
+  AbdProfile({required this.id, this.name = '', this.endpoint = '', this.provider = 'auto', this.model = '', this.key = '', this.remember = false});
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'endpoint': endpoint, 'provider37': provider, 'model': model, 'remember': remember, 'key': remember ? key : ''};
+  static AbdProfile fromJson(Map j) => AbdProfile(
+        id: '${j['id'] ?? ''}',
+        name: '${j['name'] ?? ''}',
+        endpoint: '${j['endpoint'] ?? ''}',
+        provider: '${j['provider37'] ?? 'auto'}',
+        model: '${j['model'] ?? ''}',
+        key: '${j['key'] ?? ''}',
+        remember: j['remember'] == true,
+      );
+}
+
 class AbdConfig {
   String endpoint, provider, model, key;
   bool remember;
+  List<AbdProfile> profiles = [];
+  String activeProfileId = '';
   AbdConfig({this.endpoint = '', this.provider = 'auto', this.model = '', this.key = '', this.remember = false});
+
+  void activate(AbdProfile p) {
+    endpoint = p.endpoint;
+    provider = p.provider;
+    model = p.model;
+    key = p.key;
+    remember = p.remember;
+    activeProfileId = p.id;
+  }
 
   /// Back-compat alias used by older callers.
   String get baseUrl => endpoint;
@@ -53,6 +81,16 @@ class AbdConfig {
         c.model = '${j['model'] ?? ''}';
         c.remember = j['remember'] == true;
         c.provider = '${j['provider37'] ?? 'auto'}';
+        if (j['profiles'] is List) {
+          c.profiles = [for (final e in j['profiles'] as List) if (e is Map && '${e['id'] ?? ''}'.isNotEmpty) AbdProfile.fromJson(e)];
+          c.activeProfileId = '${j['activeProfileId'] ?? ''}';
+        }
+        // Migrate a single saved connection into one profile, like the web does.
+        if (c.profiles.isEmpty && c.model.isNotEmpty) {
+          final pr = AbdProfile(id: 'p${DateTime.now().microsecondsSinceEpoch}', name: c.model, endpoint: c.endpoint, provider: c.provider, model: c.model, remember: c.remember);
+          c.profiles = [pr];
+          c.activeProfileId = pr.id;
+        }
       } else if (p.getString(_kOldCfg) != null) {
         final j = jsonDecode(p.getString(_kOldCfg)!) as Map;
         final u = '${j['u'] ?? ''}'.replaceAll(RegExp(r'/+$'), '');
@@ -62,6 +100,11 @@ class AbdConfig {
         c.remember = c.key.isNotEmpty;
         await c.save();
       }
+      final active = c.profiles.where((x) => x.id == c.activeProfileId);
+      if (active.isNotEmpty) {
+        c.activate(active.first);
+        if (c.remember && c.key.isEmpty) c.key = active.first.key;
+      }
       if (c.remember && c.key.isEmpty) c.key = p.getString(_kKey) ?? '';
     } catch (_) {}
     return c;
@@ -69,7 +112,7 @@ class AbdConfig {
 
   Future<void> save() async {
     final p = await SharedPreferences.getInstance();
-    await p.setString(_kCfg, jsonEncode({'endpoint': endpoint, 'model': model, 'remember': remember, 'provider37': provider}));
+    await p.setString(_kCfg, jsonEncode({'endpoint': endpoint, 'model': model, 'remember': remember, 'provider37': provider, 'activeProfileId': activeProfileId, 'profiles': [for (final pr in profiles) pr.toJson()]}));
     if (remember) {
       await p.setString(_kKey, key);
     } else {
@@ -1671,6 +1714,7 @@ class _SettingsState extends State<_Settings> {
   late final endpoint = TextEditingController(text: widget.cfg.endpoint);
   late final model = TextEditingController(text: widget.cfg.model);
   late final key = TextEditingController(text: widget.cfg.key);
+  late final profileName = TextEditingController(text: widget.cfg.profiles.where((x) => x.id == widget.cfg.activeProfileId).map((x) => x.name).firstOrNull ?? widget.cfg.model);
   late final userName = TextEditingController(text: widget.prefs.userName);
   late final assistantName = TextEditingController(text: widget.prefs.assistantName.isEmpty ? 'العبد العبراني 2.2' : widget.prefs.assistantName);
   late final chans = TextEditingController(text: widget.prefs.channels.join('\n'));
@@ -1698,11 +1742,97 @@ class _SettingsState extends State<_Settings> {
 
   Future<void> _save() async {
     _apply();
+    // Upsert the current connection as a named profile (web parity) and make it active.
+    if (widget.cfg.model.isNotEmpty) {
+      final n = profileName.text.trim().isEmpty ? widget.cfg.model : profileName.text.trim();
+      final i = widget.cfg.profiles.indexWhere((x) => x.name == n);
+      final pr = i >= 0 ? widget.cfg.profiles[i] : (widget.cfg.profiles..add(AbdProfile(id: 'p${DateTime.now().microsecondsSinceEpoch}'))).last;
+      pr
+        ..name = n
+        ..endpoint = widget.cfg.endpoint
+        ..provider = widget.cfg.provider
+        ..model = widget.cfg.model
+        ..remember = widget.cfg.remember
+        ..key = widget.cfg.key;
+      widget.cfg.activeProfileId = pr.id;
+    }
     widget.onCfg();
     setState(() => saved = true);
     t?.cancel();
     t = Timer(const Duration(seconds: 2), () { if (mounted) setState(() => saved = false); });
   }
+
+  void _activateProfile(AbdProfile pr) {
+    widget.cfg.activate(pr);
+    endpoint.text = pr.endpoint;
+    model.text = pr.model;
+    key.text = pr.key;
+    profileName.text = pr.name;
+    widget.onCfg();
+    setState(() {});
+  }
+
+  Future<void> _profileActions(AbdProfile pr) async {
+    final v = await _pick<String>(context, pr.name, const [MapEntry('edit', 'تعديل'), MapEntry('del', 'حذف')], '');
+    if (v == 'edit') {
+      profileName.text = pr.name;
+      endpoint.text = pr.endpoint;
+      model.text = pr.model;
+      key.text = pr.key;
+      widget.cfg
+        ..provider = pr.provider
+        ..remember = pr.remember;
+      setState(() {});
+    } else if (v == 'del') {
+      if (!await _confirm(context, 'حذف النموذج؟', 'سيُحذف ملف الاتصال فقط، دون حذف المحادثات.', 'حذف')) return;
+      widget.cfg.profiles.removeWhere((x) => x.id == pr.id);
+      if (widget.cfg.activeProfileId == pr.id) {
+        widget.cfg.activeProfileId = widget.cfg.profiles.isEmpty ? '' : widget.cfg.profiles.first.id;
+        if (widget.cfg.profiles.isNotEmpty) {
+          _activateProfile(widget.cfg.profiles.first);
+          return;
+        }
+        widget.cfg
+          ..endpoint = ''
+          ..model = ''
+          ..key = '';
+        endpoint.text = '';
+        model.text = '';
+        key.text = '';
+        profileName.text = '';
+      }
+      widget.onCfg();
+      setState(() {});
+    }
+  }
+
+  Widget _profilesRow() => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: SizedBox(
+          height: 46,
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final pr in widget.cfg.profiles)
+              GestureDetector(
+                onTap: () => _activateProfile(pr),
+                onLongPress: () => _profileActions(pr),
+                child: Container(
+                  margin: const EdgeInsetsDirectional.only(end: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent.withValues(alpha: 0.12) : AsfarPalette.inset,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent : AsfarPalette.border),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    CircleAvatar(radius: 13, backgroundColor: AsfarPalette.accent, child: Text(pr.name.isEmpty ? '؟' : pr.name.substring(0, 1), style: TextStyle(fontSize: 12, color: AsfarPalette.onAccent))),
+                    const SizedBox(width: 6),
+                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 110), child: Text(pr.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: AsfarPalette.text))),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      );
 
   Future<void> _test() async {
     _apply();
@@ -1801,6 +1931,10 @@ class _SettingsState extends State<_Settings> {
       _hint('يدعم OpenAI والمتوافق معه وGemini وAnthropic وOpenAI Responses وOllama. اختر صيغة الاتصال واكتب رابط API واسم النموذج المتاح في حسابك. أي مزود آخر يحتاج إحدى هذه الصيغ أو بوابة خاصة بك تحوّله لها. بعض الخدمات تمنع الاتصال المباشر. المفتاح يُرسل إلى الرابط الذي تكتبه فقط، وقد تُحاسب الخدمة على الاستخدام.'),
       const SizedBox(height: 8),
       _box('الاتصال بمزود النموذج', [
+        if (widget.cfg.profiles.isNotEmpty) _profilesRow(),
+        if (widget.cfg.profiles.isNotEmpty) _hint('اضغط على نموذج لتفعيله، واضغط مطولًا لتعديله أو حذفه. احفظ الإعدادات باسم جديد لإضافة نموذج آخر.'),
+        _label('اسم العرض'),
+        _field(profileName, hint: 'اسم يميّز هذا النموذج في قائمتك'),
         _label('صيغة API'),
         _selectBox(providers.firstWhere((e) => e.key == widget.cfg.provider, orElse: () => providers.first).value, () async {
           final v = await _pick<String>(context, 'صيغة API', providers, widget.cfg.provider);
