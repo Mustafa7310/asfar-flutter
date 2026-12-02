@@ -10,6 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 /// - review notes
 /// - "we miss you" in Abd after 3 days away
 /// Each one only when its condition holds, at most one per day, never between 22:00 and 08:00.
+/// الشكل موحد مع باقي إشعارات التطبيق عبر Notify.reminderDetails.
 class Reminders {
   static final _p = FlutterLocalNotificationsPlugin();
 
@@ -52,7 +53,7 @@ class Reminders {
         day = local.difference(DateTime(now.year, now.month, now.day)).inDays + 1;
         await _p.zonedSchedule(
           id++, c.$1, c.$2, at,
-          const NotificationDetails(android: AndroidNotificationDetails('reminders', 'تذكيرات', importance: Importance.defaultImportance)),
+          Notify.reminderDetails(c.$2),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         );
