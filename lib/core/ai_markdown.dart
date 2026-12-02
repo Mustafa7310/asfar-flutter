@@ -229,16 +229,19 @@ class AiMarkdown extends StatelessWidget {
 
   Widget _table(List<String> header, List<List<String>> rows) {
     final bd = BorderSide(color: AsfarPalette.border.withValues(alpha: .6));
-    final cs = TextStyle(fontSize: fontSize, height: 1.6, color: AsfarPalette.text);
-    Widget cell(String s, bool th) => ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 100, maxWidth: 260),
-          child: Padding(
-            padding: const EdgeInsets.all(9),
-            child: _rich(s, th ? cs.copyWith(fontWeight: FontWeight.w700) : cs),
-          ),
+    // نص الخلايا أكبر قليلًا من نص الرسالة (طلب المستخدم) مع بقاء عرض الجدول كعرض الرسالة:
+    // الأعمدة بعرض نسبي حسب أطول محتوى فيلتفّ النص بدل التصغير التناسبي.
+    final cs = TextStyle(fontSize: fontSize * 1.1, height: 1.6, color: AsfarPalette.text);
+    Widget cell(String s, bool th) => Padding(
+          padding: const EdgeInsets.all(9),
+          child: _rich(s, th ? cs.copyWith(fontWeight: FontWeight.w700) : cs),
         );
+    final weights = <int, TableColumnWidth>{
+      for (var n = 0; n < header.length; n++)
+        n: FlexColumnWidth(([header[n].length, ...rows.map((r) => n < r.length ? r[n].length : 0)].reduce((a, b) => a > b ? a : b)).clamp(6, 40).toDouble())
+    };
     final tbl = Table(
-      defaultColumnWidth: const IntrinsicColumnWidth(),
+      columnWidths: weights,
       border: TableBorder(top: bd, bottom: bd, left: bd, right: bd, horizontalInside: bd, verticalInside: bd),
       defaultVerticalAlignment: TableCellVerticalAlignment.top,
       children: [
@@ -247,17 +250,11 @@ class AiMarkdown extends StatelessWidget {
           TableRow(children: [for (var n = 0; n < header.length; n++) cell(n < r.length ? r[n] : '', false)]),
       ],
     );
-    // الجدول يظهر كاملًا داخل عرض الرسالة: يُصغَّر تناسبيًا بدل القصّ أو التمرير الأفقي.
+    // الجدول يملأ عرض الرسالة بالضبط؛ النص يلتف داخل الخلايا بدل قصّ أو تمرير أفقي.
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 12),
       child: LayoutBuilder(
-        builder: (context, cons) => ClipRect(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1400), child: tbl),
-          ),
-        ),
+        builder: (context, cons) => SizedBox(width: cons.maxWidth, child: tbl),
       ),
     );
   }
