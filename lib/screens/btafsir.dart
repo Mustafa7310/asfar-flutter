@@ -36,6 +36,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
   bool loading = true, offline = false;
   String? error;
   double fs = 16;
+  bool focusMode = false;
 
   @override
   void initState() {
@@ -165,12 +166,12 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
         ),
       );
 
-  Widget _sizeBtn(String t, VoidCallback f) => GestureDetector(
+  Widget _round(String t, VoidCallback? f) => GestureDetector(
         onTap: f,
         child: Container(
-          width: 36, height: 30, alignment: Alignment.center,
-          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          width: 32, height: 32, alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
+          child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: f == null ? AsfarPalette.muted : AsfarPalette.text)),
         ),
       );
 
@@ -181,6 +182,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
     final first = books.isNotEmpty && books.first.code == book && ch == books.first.first;
     final last = books.isNotEmpty && books.last.code == book && ch == books.last.last;
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+      if (!focusMode) ...[
       SizedBox(
         height: 36,
         child: Row(children: [
@@ -225,27 +227,49 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
           ]),
         ]),
       ),
+      ],
       const SizedBox(height: 10),
-      Row(children: [
-        Text(isBundled(com.id) ? 'مضمّن في التطبيق' : offline ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من المصدر', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-        const Spacer(),
-        _sizeBtn('أ−', () => _setFs(fs - 1)),
-        const SizedBox(width: 6),
-        _sizeBtn('أ+', () => _setFs(fs + 1)),
-        const SizedBox(width: 6),
-        GestureDetector(
-          onTap: widget.onDownloads,
-          child: Container(
-            height: 30, padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-            child: Row(children: [
-              svgIcon('dr_downloads', AsfarPalette.accent, 14),
-              const SizedBox(width: 6),
-              Text('التنزيلات', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            ]),
+      if (!focusMode) ...[
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(isBundled(com.id) ? 'مضمّن في التطبيق' : offline ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من المصدر', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        ),
+        Row(children: [
+          Expanded(
+            child: Container(
+              height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Row(children: [
+                Text('حجم نص القراءة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                const Spacer(),
+                _round('−', fs <= 13 ? null : () => _setFs(fs - 1)),
+                SizedBox(width: 28, child: Center(child: Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
+                _round('＋', fs >= 26 ? null : () => _setFs(fs + 1)),
+              ]),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: () => setState(() => focusMode = true),
+            child: Container(
+              width: 40, height: 40, alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Icon(Icons.center_focus_strong, size: 20, color: AsfarPalette.text),
+            ),
+          ),
+        ]),
+      ] else
+        Align(
+          alignment: Alignment.centerLeft,
+          child: GestureDetector(
+            onTap: () => setState(() => focusMode = false),
+            child: Container(
+              width: 40, height: 40, alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Icon(Icons.close_fullscreen, size: 20, color: AsfarPalette.text),
+            ),
           ),
         ),
-      ]),
       const SizedBox(height: 10),
       Container(
         padding: const EdgeInsets.all(16),

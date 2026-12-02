@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/qtafsir.g.dart';
@@ -21,10 +22,34 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
   String text = '';
   String? note, error;
   bool loading = true;
+  double fs = 16;
+  bool focusMode = false;
+
+  Future<void> _setFs(double v) async {
+    setState(() => fs = v.clamp(13, 26));
+    final p = await SharedPreferences.getInstance();
+    await p.setDouble('asfar_qtafsir_fs', fs);
+  }
+
+  Future<void> _loadFs() async {
+    final p = await SharedPreferences.getInstance();
+    final v = p.getDouble('asfar_qtafsir_fs');
+    if (v != null && mounted) setState(() => fs = v);
+  }
+
+  Widget _round(String t, VoidCallback? f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          width: 32, height: 32, alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.card, shape: BoxShape.circle),
+          child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: f == null ? AsfarPalette.muted : AsfarPalette.text)),
+        ),
+      );
 
   @override
   void initState() {
     super.initState();
+    _loadFs();
     _load();
   }
 
@@ -95,6 +120,7 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
     final book = qTafsirBooks.firstWhere((b) => b.$1 == slug);
     final cur = surahs.isEmpty ? null : surahs[s - 1];
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+      if (!focusMode) ...[
       SizedBox(
         height: 36,
         child: Row(children: [
@@ -138,6 +164,45 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
           ]),
         ]),
       ),
+      ],
+      const SizedBox(height: 10),
+      if (!focusMode)
+        Row(children: [
+          Expanded(
+            child: Container(
+              height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Row(children: [
+                Text('حجم نص القراءة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                const Spacer(),
+                _round('−', fs <= 13 ? null : () => _setFs(fs - 1)),
+                SizedBox(width: 28, child: Center(child: Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
+                _round('＋', fs >= 26 ? null : () => _setFs(fs + 1)),
+              ]),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: () => setState(() => focusMode = true),
+            child: Container(
+              width: 40, height: 40, alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Icon(Icons.center_focus_strong, size: 20, color: AsfarPalette.text),
+            ),
+          ),
+        ])
+      else
+        Align(
+          alignment: Alignment.centerLeft,
+          child: GestureDetector(
+            onTap: () => setState(() => focusMode = false),
+            child: Container(
+              width: 40, height: 40, alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Icon(Icons.close_fullscreen, size: 20, color: AsfarPalette.text),
+            ),
+          ),
+        ),
       const SizedBox(height: 16),
       Container(
         padding: const EdgeInsets.all(18),
@@ -145,7 +210,7 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (loading) Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
           if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
-          if (!loading && error == null) Text(text, style: TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text)),
+          if (!loading && error == null) Text(text, style: TextStyle(fontSize: fs, height: 1.9, color: AsfarPalette.text)),
           if (note != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(note!, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
         ]),
       ),
