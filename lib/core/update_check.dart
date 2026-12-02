@@ -10,7 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'theme.dart';
 
 /// App version, loaded once from the platform (pubspec). Fallback only if the lookup fails.
-String appVersion = '0.12.0';
+String appVersion = '0.13.0';
 bool _versionLoaded = false;
 Future<void> _ensureVersion() async {
   if (_versionLoaded) return;
