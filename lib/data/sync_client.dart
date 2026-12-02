@@ -22,6 +22,10 @@ const List<String> kSyncKeys = [
   kNotebookKey,
   'asfar_notebook_bubble41',
   'asfar_assistant_bubble39',
+  'asfar_ai_history_v1',
+  'asfar_ai_preferences',
+  'asfar_ai_tools_v1',
+  'asfar_ai_yt_channels_v1',
 ];
 const Set<String> _plainKeys = {'asfar_notebook_bubble41', 'asfar_assistant_bubble39'};
 

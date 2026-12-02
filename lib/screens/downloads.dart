@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'drawer.dart';
 import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
@@ -12,6 +13,7 @@ import '../core/theme.dart';
 import '../data/downloader.dart';
 import '../data/hadith_store.dart';
 import '../data/riwayat.g.dart';
+import '../data/translation_store.dart';
 import 'analysis.dart';
 import 'church.dart';
 import 'dl_qtafsir.dart';
@@ -69,9 +71,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   void initState() {
     super.initState();
     NavTarget.downloadsTab = null; // one-shot
+    TranslationStore.downloadedIds().then((ids) { if (mounted) DrawerCounts.setDownloads(qDone.length + ids.length); }).catchError((_) {});
     for (final r in riwayat) {
       dl.exists('riwaya_${r.key}.nested.json.gz').then((e) {
-        if (e && mounted) setState(() => qDone.add(r.key));
+        if (e && mounted) setState(() { qDone.add(r.key); TranslationStore.downloadedIds().then((ids) => DrawerCounts.setDownloads(qDone.length + ids.length)).catchError((_) {}); });
       }).catchError((_) {}); // no path_provider in widget tests
     }
   }

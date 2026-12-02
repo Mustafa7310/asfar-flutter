@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../data/downloader.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/notify.dart';
@@ -469,6 +470,7 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
   final saved = <String, JSaved>{}; // title|lang|version -> record
   final progress = <String, double?>{};
   final failed = <String>{};
+  final failMsg = <String, String>{};
   final queue = <String>[];
   bool pumping = false;
   String search = '';
@@ -521,9 +523,9 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
       });
       Notify.downloadDone(nid, nameAr);
       if (mounted) setState(() { progress.remove(key); saved[key] = rec; });
-    } catch (_) {
+    } catch (e) {
       Notify.downloadFailed(nid, nameAr);
-      if (mounted) setState(() { progress.remove(key); failed.add(key); });
+      if (mounted) setState(() { progress.remove(key); failed.add(key); failMsg[key] = dlErrorText(e); });
     }
   }
 
@@ -691,7 +693,7 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
         Text('${_lang(v.lang)} · ${v.title}', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
         if (v.license.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text('الترخيص: ${v.license}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
         if (s != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text('الحجم ${_bytesLabel(s.bytes)}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-        if (failed.contains(key)) const Padding(padding: EdgeInsets.only(top: 4), child: Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
+        if (failed.contains(key)) Padding(padding: const EdgeInsets.only(top: 4), child: Text('تعذر التنزيل: ${failMsg[key] ?? 'تحقق من الاتصال وأعد المحاولة.'}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
         const SizedBox(height: 8),
         if (busy)
           Row(children: [

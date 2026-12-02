@@ -1,3 +1,4 @@
+import '../data/downloader.dart';
 import 'package:flutter/material.dart';
 import '../core/notify.dart';
 import '../core/theme.dart';
@@ -51,10 +52,12 @@ class _AnalysisTabState extends State<AnalysisTab> {
   final have = <String>{};
   final prog = <String, double>{};
   final fail = <String>{};
+  final failMsg = <String, String>{};
   final cancelReq = <String>{};
   bool originalHave = false;
   double? originalProg;
   bool originalFail = false;
+  String originalFailMsg = '';
   String q = '';
 
   // Held packs (TBESH) stay listed, shown disabled with their reason like the web.
@@ -90,14 +93,14 @@ class _AnalysisTabState extends State<AnalysisTab> {
         if (pct != last && pct % 5 == 0) { last = pct; Notify.downloadProgress(nid, p.title, f); }
       });
       Notify.downloadDone(nid, p.title);
-    } catch (_) {
+    } catch (e) {
       cancelled = cancelReq.contains(p.id);
       if (cancelled) {
         // Web parity: cancel removes the partially downloaded pack.
         await AnalysisStore.delete(p.files);
       } else {
         Notify.downloadFailed(nid, p.title);
-        if (mounted) setState(() => fail.add(p.id));
+        if (mounted) setState(() { fail.add(p.id); failMsg[p.id] = dlErrorText(e); });
       }
     }
     if (mounted) setState(() { prog.remove(p.id); cancelReq.remove(p.id); });
@@ -117,9 +120,9 @@ class _AnalysisTabState extends State<AnalysisTab> {
         if (pct != last && pct % 5 == 0) { last = pct; Notify.downloadProgress(nid, title, f); }
       });
       Notify.downloadDone(nid, title);
-    } catch (_) {
+    } catch (e) {
       Notify.downloadFailed(nid, title);
-      if (mounted) setState(() => originalFail = true);
+      if (mounted) setState(() { originalFail = true; originalFailMsg = dlErrorText(e); });
     }
     if (mounted) setState(() => originalProg = null);
     _refresh();
@@ -211,7 +214,7 @@ class _AnalysisTabState extends State<AnalysisTab> {
       ],
       if (fail.contains(p.id)) ...[
         const SizedBox(height: 6),
-        const Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444))),
+        Text('تعذر التنزيل: ${failMsg[p.id] ?? 'تحقق من الاتصال وأعد المحاولة.'}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFEF4444))),
       ],
       if (busy) ...[
         const SizedBox(height: 6),
@@ -262,7 +265,7 @@ class _AnalysisTabState extends State<AnalysisTab> {
         ),
         if (originalFail) ...[
           const SizedBox(height: 6),
-          const Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444))),
+          Text('تعذر التنزيل: ${originalFailMsg.isEmpty ? 'تحقق من الاتصال وأعد المحاولة.' : originalFailMsg}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFEF4444))),
         ],
         if (busy) ...[
           const SizedBox(height: 6),

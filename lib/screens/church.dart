@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/downloader.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/notify.dart';
@@ -504,6 +505,7 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
   Set<String> saved = {};
   final prog = <String, double>{};
   final failed = <String>{};
+  final failMsg = <String, String>{};
   String q = '', lang = '';
   bool onlySaved = false, showHeld = false;
   int shown = 30;
@@ -539,9 +541,9 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
       });
       Notify.downloadDone(nid, e.title);
       if (mounted) setState(() { prog.remove(e.id); saved.add(e.id); });
-    } catch (_) {
+    } catch (err) {
       Notify.downloadFailed(nid, e.title);
-      if (mounted) setState(() { prog.remove(e.id); failed.add(e.id); });
+      if (mounted) setState(() { prog.remove(e.id); failed.add(e.id); failMsg[e.id] = dlErrorText(err); });
     }
   }
 
@@ -566,7 +568,7 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
           if (sz.isNotEmpty) _tag(sz),
         ]),
         const SizedBox(height: 12),
-        if (failed.contains(e.id)) const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('تعذر التنزيل. تحقق من الاتصال وأعد المحاولة.', style: TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
+        if (failed.contains(e.id)) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('تعذر التنزيل: ${failMsg[e.id] ?? 'تحقق من الاتصال وأعد المحاولة.'}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
         if (p != null)
           Row(children: [
             Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: p, minHeight: 8, color: AsfarPalette.accent, backgroundColor: AsfarPalette.inset))),

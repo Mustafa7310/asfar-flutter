@@ -12,6 +12,10 @@ import 'screens/library.dart';
 import 'screens/notes.dart';
 import 'screens/sunna.dart';
 import 'screens/abd.dart';
+import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
+import 'data/search_engine.dart';
 import 'core/nav_target.dart';
 import 'core/update_check.dart';
 import 'data/refs.dart';
@@ -107,6 +111,59 @@ class HomePage extends StatefulWidget {
 const readPages = {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'};
 
 class HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  void _onOpenHit(SearchHit hit) {
+    final t = hit.target;
+    if (t == null) return;
+    switch (t.kind) {
+      case 'bible':
+        NavTarget.compareBook = t.a - 1;
+        NavTarget.compareChapter = t.b;
+        NavTarget.compareVerse = t.c;
+        go('compare');
+        break;
+      case 'quran':
+        NavTarget.quranSurah = t.a;
+        go('quran');
+        break;
+      case 'hadith':
+        go('sunna');
+        break;
+      case 'note':
+        go('notes');
+        break;
+      case 'concept':
+        go('concepts');
+        break;
+    }
+  }
+
+  void _wireAbdAttachments() {
+    AbdAttachments.picker = (kind) async {
+      final out = <AbdAttachment>[];
+      if (kind == 'image' || kind == 'camera') {
+        final picker = ImagePicker();
+        final files = kind == 'camera'
+            ? [await picker.pickImage(source: ImageSource.camera, maxWidth: 1600)]
+            : await picker.pickMultiImage(maxWidth: 1600);
+        for (final f in files) {
+          if (f == null) continue;
+          final bytes = await f.readAsBytes();
+          if (bytes.length > 5 * 1024 * 1024) throw 'الصورة أكبر من 5 ميغابايت.';
+          final mime = f.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+          out.add(AbdAttachment(name: f.name, type: 'image', dataUrl: 'data:$mime;base64,${base64Encode(bytes)}'));
+        }
+      } else {
+        final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['txt', 'md'], withData: true);
+        for (final f in res?.files ?? const <PlatformFile>[]) {
+          final bytes = f.bytes;
+          if (bytes == null) continue;
+          out.add(AbdAttachment(name: f.name, type: 'text', text: utf8.decode(bytes, allowMalformed: true)));
+        }
+      }
+      return out;
+    };
+  }
+
   void _onHeaderSearch(String text, String scope, bool topic) => _headerSearchImpl(context, text, scope, topic, go);
 
   AsfarSync? _sync;
@@ -118,6 +175,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     Reminders.markOpened();
     WidgetsBinding.instance.addPostFrameCallback((_) => checkForUpdate(context));
     Bubbles.init(onOpenNotebook: () => go('notes'), onOpenAbd: () => go('ai'));
+    _wireAbdAttachments();
     AccountSync.open().then((s) {
       if (mounted) setState(() => _sync = s);
       s.dataChanged.listen((_) {
@@ -221,12 +279,12 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account', 'guide', 'sources', 'tts'}.contains(id)) go(id); }),
       body: Stack(children: [Column(children: [
         home
-            ? AsfarHeader(onSearch: _onHeaderSearch, onLogo: () => _key.currentState?.openEndDrawer())
+            ? AsfarHeader(onSearch: _onHeaderSearch, onOpenHit: _onOpenHit, onLogo: () => _key.currentState?.openEndDrawer())
             : page == 'ai'
             ? const SizedBox.shrink()
-            : ValueListenableBuilder<bool>(
-                valueListenable: CompareScreenState.focusMode,
-                builder: (_, f, __) => (f && page == 'compare')
+            : AnimatedBuilder(
+                animation: Listenable.merge([CompareScreenState.focusMode, asfarFocusMode]),
+                builder: (_, __) => ((CompareScreenState.focusMode.value && page == 'compare') || (asfarFocusMode.value && (page == 'church' || page == 'jewish')))
                     ? const SizedBox.shrink()
                     : ScreenHeader(title: readPages.contains(page) ? 'القراءة' : (_titles[page] ?? ''), onBack: () => go(const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : 'home'), onMenu: () => _key.currentState?.openEndDrawer())),
         Expanded(child: body()),
@@ -236,9 +294,9 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ]),
       bottomNavigationBar: (home || page == 'ai')
           ? null
-          : ValueListenableBuilder<bool>(
-              valueListenable: CompareScreenState.focusMode,
-              builder: (_, f, __) => (f && page == 'compare') ? const SizedBox.shrink() : AsfarBottomBar(current: const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : page, onTap: go)),
+          : AnimatedBuilder(
+              animation: Listenable.merge([CompareScreenState.focusMode, asfarFocusMode]),
+              builder: (_, __) => ((CompareScreenState.focusMode.value && page == 'compare') || (asfarFocusMode.value && (page == 'church' || page == 'jewish'))) ? const SizedBox.shrink() : AsfarBottomBar(current: const {'quran', 'bible', 'sunna', 'tafsir_quran', 'church', 'jewish', 'tafsir_bible'}.contains(page) ? 'read' : page, onTap: go)),
     );
   }
 }
