@@ -125,7 +125,7 @@ Widget _pill(String t, {bool on = false, VoidCallback? tap, double w = 0}) => Ge
       child: Container(
         height: 40, width: w == 0 ? null : w, padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-        child: Center(widthFactor: 1, child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: on ? AsfarPalette.accent : AsfarPalette.text))),
+        child: Center(widthFactor: 1, child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? AsfarPalette.accent : AsfarPalette.text))),
       ),
     );
 
@@ -164,6 +164,7 @@ class ChurchScreen extends StatefulWidget {
 }
 
 class _ChurchScreenState extends State<ChurchScreen> {
+  final _srcStripCtl = ScrollController();
   ChCatalog? cat;
   Set<String> saved = {};
   String q = '', lang = '';
@@ -254,7 +255,7 @@ class _ChurchScreenState extends State<ChurchScreen> {
       final top = <Widget>[
         SizedBox(
           height: 32,
-          child: ListView(scrollDirection: Axis.horizontal, children: [
+          child: ListView(controller: _srcStripCtl, scrollDirection: Axis.horizontal, children: [
             for (final sc in sources) ...[
               _chip(chSourceNames[sc] ?? sc, on: sc == src, tap: () => _select(savedItems.firstWhere((e) => e.source == sc))),
               const SizedBox(width: 8),
@@ -270,9 +271,23 @@ class _ChurchScreenState extends State<ChurchScreen> {
         }),
       ];
       final langChips = <Widget>[
-        // The page hides the English button (CSS rule on #church-read-languages).
-        for (final l in langs.where((l) => l != 'en'))
-          _chip(chLangNames[l] ?? l, on: l == open!.lang, tap: () => _select(savedItems.firstWhere((e) => e.card == open!.card && e.lang == l))),
+        // Segmented language toggle matching the jewish page (the page hides English).
+        Container(
+          height: 40,
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            for (final l in langs.where((l) => l != 'en'))
+              GestureDetector(
+                onTap: () => _select(savedItems.firstWhere((e) => e.card == open!.card && e.lang == l)),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: l == open!.lang ? AsfarPalette.text : null, borderRadius: BorderRadius.circular(999)),
+                  child: Text(chLangNames[l] ?? l, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: l == open!.lang ? AsfarPalette.bg : AsfarPalette.muted)),
+                ),
+              ),
+          ]),
+        ),
       ];
       return ChurchReader(key: ValueKey(open!.id), edition: open!, hooks: widget.hooks, header: _header(), pickerTop: top, langChips: langChips);
     }

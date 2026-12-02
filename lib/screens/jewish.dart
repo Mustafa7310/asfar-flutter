@@ -377,22 +377,7 @@ class _JewishScreenState extends State<JewishScreen> {
         ]),
       ),
       const SizedBox(height: 10),
-      Row(children: [
-        Text(saved != null ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من Sefaria', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-        const Spacer(),
-        GestureDetector(
-          onTap: widget.onDownloads,
-          child: Container(
-            height: 30, padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-            child: Row(children: [
-              svgIcon('dr_downloads', AsfarPalette.accent, 14),
-              const SizedBox(width: 6),
-              Text('التنزيلات', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            ]),
-          ),
-        ),
-      ]),
+      Text(saved != null ? 'محفوظ على الجهاز' : 'يُقرأ مباشرة من Sefaria', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
       const SizedBox(height: 10),
       Container(
         padding: const EdgeInsets.all(16),
