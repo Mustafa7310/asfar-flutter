@@ -31,7 +31,8 @@ class _AsfarHeaderState extends State<AsfarHeader> {
   final _ctl = TextEditingController();
   final _link = LayerLink();
   OverlayEntry? _pop;
-  bool _topic = false; // بحث نصي (default) / بحث موضوعي
+  int _mode = 0; // 0 بحث نصي (default)، 1 بحث موضوعي، 2 بحث بالمعنى
+  String get _modeTitle => _mode == 2 ? 'نتائج البحث · بحث بالمعنى' : _mode == 1 ? 'نتائج البحث · بحث موضوعي' : 'نتائج البحث · بحث نصي';
   String _scope = 'bible';
   List<({String id, String name})> _svers = [];
   Set<String> _ssel = {};
@@ -65,7 +66,7 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                 textDirection: TextDirection.rtl,
                 child: AlertDialog(
                   backgroundColor: AsfarPalette.card,
-                  title: Text(_topic ? 'نتائج البحث · بحث موضوعي' : 'نتائج البحث · بحث نصي',
+                  title: Text(_modeTitle,
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                   content:  Text('اكتب كلمتين أو حرفين على الأقل في شريط البحث.',
                       style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
@@ -74,12 +75,12 @@ class _AsfarHeaderState extends State<AsfarHeader> {
       return;
     }
     if (_scope == 'all' || _scope == 'bible' || _scope == 'quran') {
-      showSearchResults(context, query: t, scope: _scope, topical: _topic, onOpenHit: widget.onOpenHit);
+      showSearchResults(context, query: t, scope: _scope, topical: _mode == 1, meaning: _mode == 2, onOpenHit: widget.onOpenHit);
       return;
     }
     // نطاقا التقليد اليهودي والكنسي: لمخازنهما الخاصة (يوصّلها المنسّق عبر onSearch).
     if (widget.onSearch != null) {
-      widget.onSearch!.call(t, _scope, _topic);
+      widget.onSearch!.call(t, _scope, _mode == 1);
       return;
     }
     showDialog(
@@ -97,7 +98,7 @@ class _AsfarHeaderState extends State<AsfarHeader> {
   }
 
   void _openAll() {
-    showSearchResults(context, query: _ctl.text.trim(), scope: 'all', topical: _topic, onOpenHit: widget.onOpenHit);
+    showSearchResults(context, query: _ctl.text.trim(), scope: 'all', topical: _mode == 1, meaning: _mode == 2, onOpenHit: widget.onOpenHit);
   }
 
   Future<void> _loadSearchVersions() async {
@@ -163,9 +164,11 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                       padding: const EdgeInsets.all(8),
                       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      tab('بحث نصي', !_topic, () => _topic = false),
+                      tab('بحث نصي', _mode == 0, () => _mode = 0),
                       const SizedBox(width: 8),
-                      tab('بحث موضوعي', _topic, () => _topic = true),
+                      tab('بحث موضوعي', _mode == 1, () => _mode = 1),
+                      const SizedBox(width: 8),
+                      tab('بحث بالمعنى', _mode == 2, () => _mode = 2),
                     ]),
                     Divider(height: 24, color: AsfarPalette.border),
                      Padding(
@@ -528,6 +531,7 @@ void showSearchResults(BuildContext context,
     {required String query,
     required String scope,
     required bool topical,
+    bool meaning = false,
     void Function(SearchHit hit)? onOpenHit}) {
   showModalBottomSheet(
     context: context,
@@ -538,7 +542,7 @@ void showSearchResults(BuildContext context,
       textDirection: TextDirection.rtl,
       child: FractionallySizedBox(
         heightFactor: 0.92,
-        child: _SearchSheet(query: query, scope: scope, topical: topical, onOpenHit: onOpenHit),
+        child: _SearchSheet(query: query, scope: scope, topical: topical, meaning: meaning, onOpenHit: onOpenHit),
       ),
     ),
   );
@@ -547,8 +551,9 @@ void showSearchResults(BuildContext context,
 class _SearchSheet extends StatefulWidget {
   final String query, scope; // all | bible | quran
   final bool topical;
+  final bool meaning;
   final void Function(SearchHit hit)? onOpenHit;
-  const _SearchSheet({required this.query, required this.scope, required this.topical, this.onOpenHit});
+  const _SearchSheet({required this.query, required this.scope, required this.topical, this.meaning = false, this.onOpenHit});
   @override
   State<_SearchSheet> createState() => _SearchSheetState();
 }
@@ -592,11 +597,13 @@ class _SearchSheetState extends State<_SearchSheet> {
       _res = null;
       _filter = 'all';
     });
-    final r = widget.scope == 'bible'
-        ? await SearchEngine.searchBible(t, topical: widget.topical)
-        : widget.scope == 'quran'
-            ? await SearchEngine.searchQuran(t, topical: widget.topical)
-            : await SearchEngine.searchAll(t, topical: widget.topical);
+    final r = widget.meaning
+        ? await SearchEngine.searchMeaning(t)
+        : widget.scope == 'bible'
+            ? await SearchEngine.searchBible(t, topical: widget.topical)
+            : widget.scope == 'quran'
+                ? await SearchEngine.searchQuran(t, topical: widget.topical)
+                : await SearchEngine.searchAll(t, topical: widget.topical);
     final n = await SearchEngine.searchedTranslationCount();
     if (!mounted) return;
     setState(() {
@@ -631,14 +638,16 @@ class _SearchSheetState extends State<_SearchSheet> {
     if (_all) return 'البحث الشامل';
     final r = _res;
     if (widget.scope == 'bible' && r != null) return 'نتائج البحث (${arNum(r.total)})';
-    return widget.topical ? 'نتائج البحث · بحث موضوعي' : 'نتائج البحث · بحث نصي';
+    return widget.meaning ? 'نتائج البحث · بحث بالمعنى' : (widget.topical ? 'نتائج البحث · بحث موضوعي' : 'نتائج البحث · بحث نصي');
   }
 
   String get _loadingText => widget.scope == 'bible'
       ? 'جاري البحث في الترجمات المحددة...'
       : widget.scope == 'quran'
           ? 'جاري البحث في القرآن الكريم...'
-          : 'جارٍ البحث في النصوص المحفوظة والمحمّلة…';
+          : widget.meaning
+              ? 'جارٍ البحث بالمعنى في فاندايك الموسومة والنصوص الأصلية (أول مرة تستغرق وقتًا أطول)…'
+              : 'جارٍ البحث في النصوص المحفوظة والمحمّلة…';
 
   /// يبرز لفظ البحث بلون الثيم المميز داخل النص.
   Widget _rich(String text, {double size = 14, double height = 1.7}) {

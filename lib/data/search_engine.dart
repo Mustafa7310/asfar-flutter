@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
@@ -9,6 +10,8 @@ import 'bible_repo.dart';
 import 'bolls_repo.dart';
 import 'dl_catalog.dart';
 import 'hadith_store.dart';
+import 'ling_online.dart';
+import 'original_lang.dart';
 import 'refs.dart';
 import 'translation_store.dart';
 
@@ -583,6 +586,83 @@ class SearchEngine {
     }
   }
 
+  /// البحث بالمعنى (بند «البحث بالمعنى»): الكلمة العربية تُبحث في فاندايك الموسومة Strong (أونلاين، شظايا SVD)،
+  /// فتجمع أرقام Strong المقابلة لها والمواضع، ثم تُعرض نفس المواضع بالعبرية (WLC) أو اليونانية (TCG).
+  /// الحد الأقصى 40 موضعًا مرتبة بترتيب الأسفار. النتائج تُخزن للجلسة.
+  static final _meaningCache = <String, SearchOutcome>{};
+
+  static String meaningNorm(String v) {
+    var t = v.replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '');
+    t = t.replaceAll(RegExp(r'[\u0623\u0625\u0622\u0627]'), '\u0627').replaceAll('\u0649', '\u064A');
+    return t.trim();
+  }
+
+  static Future<SearchOutcome> searchMeaning(String query) async {
+    final q = meaningNorm(query);
+    final cached = _meaningCache[q];
+    if (cached != null) return cached;
+    final out = SearchOutcome();
+    if (q.length < 2) return out;
+    // 1) مسح شظايا SVD: الكلمة -> مواضع + أرقام Strong.
+    final found = <String, Set<String>>{}; // ref (Gen.1.1) -> strong ids
+    final arabic = <String, String>{}; // ref -> نص العدد العربي
+    var next = 0;
+    Future<void> worker() async {
+      while (next < bookCodes.length) {
+        final code = bookCodes[next++];
+        final body = await LingOnline.fetchShardRaw('svd', code);
+        if (body == null) continue;
+        final part = await Isolate.run(() => scanSvdMeaning(body, q));
+        for (final e in part.entries) {
+          found.putIfAbsent(e.key, () => {}).addAll(e.value.$2);
+          arabic[e.key] = e.value.$1;
+        }
+      }
+    }
+    await Future.wait([for (var i = 0; i < 4; i++) worker()]);
+    if (found.isEmpty) return _meaningCache[q] = out;
+    final refs = found.keys.toList()
+      ..sort((a, b) {
+        final pa = a.split('.'), pb = b.split('.');
+        final ca = bookCodes.indexOf(pa[0]), cb = bookCodes.indexOf(pb[0]);
+        if (ca != cb) return ca.compareTo(cb);
+        final x = int.parse(pa[1]).compareTo(int.parse(pb[1]));
+        return x != 0 ? x : int.parse(pa[2]).compareTo(int.parse(pb[2]));
+      });
+    refs.removeRange(refs.length > 40 ? 40 : refs.length, refs.length);
+    // 2) النص الأصلي لكل موضع: WLC للعهد القديم، TCG للجديد.
+    final wlc = bibleVersions.firstWhere((v) => v.api == 'hbo_wlc');
+    final tcg = bibleVersions.firstWhere((v) => v.api == 'grc_tcg');
+    final repo = BibleRepo();
+    final seen = <String>{};
+    final always = _Always();
+    for (final ref in refs) {
+      final m = RegExp(r'^([0-9A-Za-z]{3})\.(\d+)\.(\d+)$').firstMatch(ref);
+      if (m == null) continue;
+      final code = m[1]!, ch = int.parse(m[2]!), vn = int.parse(m[3]!);
+      final bi = bookCodes.indexOf(code);
+      if (bi < 0) continue;
+      final strongs = found[ref]!.toList()..sort();
+      final tag = strongs.take(4).join(' ');
+      _add(out, seen, always, 'فاندايك الموسومة (عربي)', arabic[ref] ?? '', '$code $ch:$vn · $tag',
+          SearchTarget.bible('SVD', bi + 1, ch, vn));
+      final hebrew = bi < 39;
+      final v = hebrew ? wlc : tcg;
+      try {
+        final verses = await repo.verses(v, bi, code.toUpperCase(), ch);
+        final text = verses[vn];
+        if (text != null && text.isNotEmpty) {
+          _add(out, seen, always, hebrew ? 'العبرية (WLC)' : 'اليونانية (TCG)', text, '$code $ch:$vn · $tag',
+              SearchTarget.bible(v.api, bi + 1, ch, vn));
+        }
+      } catch (_) {
+        // موضع تعذّر جلبه أونلاين لا يُسقط باقي النتائج.
+      }
+    }
+    if (_meaningCache.length > 12) _meaningCache.remove(_meaningCache.keys.first);
+    return _meaningCache[q] = out;
+  }
+
   /// البحث الشامل — searchAll في الموقع: نتائج مجمعة لكل قسم بعدّاد وأفضل 100.
   static Future<SearchOutcome> searchAll(String query, {bool topical = false}) async {
     final out = SearchOutcome();
@@ -741,4 +821,32 @@ class _Always extends _Matcher {
   _Always() : super('__', false);
   @override
   bool hit(String text) => true;
+}
+
+/// Scans one SVD verse shard for spans whose normalized Arabic word contains [q].
+/// Returns ref -> (Arabic verse text, strong ids). Top-level for Isolate.run.
+Map<String, (String, List<String>)> scanSvdMeaning(String body, String q) {
+  String nz(String v) {
+    var t = v.replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '');
+    t = t.replaceAll(RegExp(r'[\u0623\u0625\u0622\u0627]'), '\u0627').replaceAll('\u0649', '\u064A');
+    return t.trim();
+  }
+
+  final j = jsonDecode(body);
+  final verses = (j is Map ? j['verses'] : null) as Map?;
+  if (verses == null) return {};
+  final strongRe = RegExp(r'[HG]\d{4}[A-Z]?');
+  final out = <String, (String, List<String>)>{};
+  verses.forEach((k, v) {
+    if (k is! String || v is! List || v.length < 2 || v[1] is! List) return;
+    final strongs = <String>{};
+    for (final span in (v[1] as List)) {
+      if (span is! List || span.length < 4) continue;
+      final w = nz('${span[2]}');
+      if (w.isEmpty || !w.contains(q)) continue;
+      strongs.addAll(strongRe.allMatches('${span[3]}').map((m) => m[0]!));
+    }
+    if (strongs.isNotEmpty) out[k] = ('${v[0]}', strongs.toList());
+  });
+  return out;
 }
