@@ -1,19 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../screens/abd.dart';
+import '../screens/notes.dart';
 import 'account_sync.dart';
 import 'theme.dart';
 
 /// Floating bubbles (notebook + Abd) shown over other apps through the native
-/// foreground service in android/.../BubbleOverlayService.kt.
+/// foreground service in android/.../BubbleOverlayService.kt. A tap opens a
+/// floating, draggable, resizable window that runs [bubbleMainAi] /
+/// [bubbleMainNotes] in a cached secondary engine.
 ///
-/// Parity with the 0.11.0 page:
-/// - the toggles live in the page's synced keys asfar_notebook_bubble41 and
-///   asfar_assistant_bubble39 as the plain strings 'on'/'off', both default OFF
-///   (the 0.11.0 drawer reads exactly these keys);
-/// - both bubbles use the theme accent (user edit, Dec 1);
-/// - the notebook toggle is one synced setting between the side menu and the
-///   Notebook settings, applied to the overlay immediately (user edit, Dec 1).
+/// - the toggles live in the synced keys asfar_notebook_bubble41 and
+///   asfar_assistant_bubble39 as the plain strings 'on'/'off', both default OFF;
+/// - both bubbles use the theme accent;
+/// - the toggles work from anywhere (side menu, section settings): nothing here
+///   depends on a section having been opened first.
+
+/// Why a bubble could not be shown. [message] is the UI text.
+enum BubbleProblem {
+  noOverlay('لازم تسمح لأسفار تظهر فوق التطبيقات التانية عشان الفقاعة تشتغل.'),
+  addFailed('النظام رفض يعرض الفقاعة. اتأكد إن إذن الظهور فوق التطبيقات التانية متفعّل.'),
+  startFailed('الفقاعة ماقدرتش تشتغل دلوقتي. افتح أسفار وجرّب تشغّلها تاني.'),
+  miuiBackground(
+    'تليفونك بيخبّي الفقاعة أول ما تخرج من أسفار. فعّل «عرض النوافذ المنبثقة أثناء التشغيل في الخلفية» '
+    'من إعدادات أسفار، وفعّل كمان «التشغيل التلقائي» وخلّي توفير الطاقة «بدون قيود».',
+  );
+
+  final String message;
+  const BubbleProblem(this.message);
+
+  /// True when the fix is in an OEM/system settings page (the snackbar offers a button).
+  bool get hasSettingsAction => this == miuiBackground || this == addFailed;
+}
+
 class Bubbles {
   Bubbles._();
 
@@ -22,6 +43,8 @@ class Bubbles {
   static const abdKey = 'asfar_assistant_bubble39';
   static const _legacyNotebookKey = 'asfar_nb_bubble_v1';
   static const _legacyAbdKey = 'asfar_ab_bubble_v1';
+  static const _pendingNotebookKey = 'asfar_bubble_pending_nb';
+  static const _pendingAbdKey = 'asfar_bubble_pending_abd';
 
   /// Synced toggle state. The side menu and the Notebook settings both bind to
   /// these, so a change in one is visible in the other and reaches the native
@@ -29,15 +52,27 @@ class Bubbles {
   static final notebookOn = ValueNotifier<bool>(false);
   static final abdOn = ValueNotifier<bool>(false);
 
-  static bool _ready = false;
+  /// The last problem that stops a bubble from showing (null when fine).
+  static final problem = ValueNotifier<BubbleProblem?>(null);
+
+  /// True when the native overlay accepted the bubbles: the system bubble floats
+  /// over every app including ours, so the in-app Abd bubble must stay hidden.
+  static final nativeActive = ValueNotifier<bool>(false);
+
+  /// Optional: pass to MaterialApp.scaffoldMessengerKey so problems raised from
+  /// the side menu (which has no BubbleSwitch) are shown as an in-app snackbar.
+  static final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  static bool _loaded = false;
+  static bool _observing = false;
   static VoidCallback? _onOpenNotebook;
   static VoidCallback? _onOpenAbd;
   static bool _pendingNotebook = false, _pendingAbd = false;
+  static final _lifecycle = _ResumeObserver();
 
-  /// Call once at startup with the routing for bubble taps (open the notebook
-  /// quick-notes and the Abd screen). Re-applies the saved toggles and the
-  /// accent to the native overlay service, and honours a cold start launched
-  /// by a bubble tap while the process was dead.
+  /// Call once at startup with the routing for bubble taps. Safe to call
+  /// again. Also hooks the app lifecycle itself, so finishing "allow display
+  /// over other apps" works even when the host page forgets onAppResumed.
   static Future<void> init({VoidCallback? onOpenNotebook, VoidCallback? onOpenAbd}) async {
     _onOpenNotebook = onOpenNotebook;
     _onOpenAbd = onOpenAbd;
@@ -47,8 +82,29 @@ class Bubbles {
           _onOpenNotebook?.call();
         case 'openAbd':
           _onOpenAbd?.call();
+        case 'windowClosed':
+          // The floating window ran in another isolate: re-read what it saved.
+          await (await SharedPreferences.getInstance()).reload();
+          await reloadFlags();
       }
     });
+    if (!_observing) {
+      _observing = true;
+      WidgetsBinding.instance.addObserver(_lifecycle);
+    }
+    await _ensureLoaded();
+    await _push();
+    try {
+      final open = await _ch.invokeMethod<String>('getInitialOpen');
+      if (open == 'notebook') _onOpenNotebook?.call();
+      if (open == 'ai') _onOpenAbd?.call();
+    } catch (_) {}
+  }
+
+  /// Loads the saved toggles once, so every entry point (side menu, section
+  /// settings, startup) behaves the same whether or not [init] ran yet.
+  static Future<void> _ensureLoaded() async {
+    if (_loaded) return;
     final p = await SharedPreferences.getInstance();
     // One-time migration from the pre-sync bool keys.
     if (p.getString(notebookKey) == null && p.getBool(_legacyNotebookKey) != null) {
@@ -61,35 +117,41 @@ class Bubbles {
     }
     notebookOn.value = p.getString(notebookKey) == 'on';
     abdOn.value = p.getString(abdKey) == 'on';
-    _ready = true;
-    await _push();
-    try {
-      final open = await _ch.invokeMethod<String>('getInitialOpen');
-      if (open == 'notebook') _onOpenNotebook?.call();
-      if (open == 'ai') _onOpenAbd?.call();
-    } catch (_) {}
+    _pendingNotebook = p.getBool(_pendingNotebookKey) ?? false;
+    _pendingAbd = p.getBool(_pendingAbdKey) ?? false;
+    _loaded = true;
   }
 
   static Future<void> setNotebook(bool v) => _set(notebook: true, value: v);
   static Future<void> setAbd(bool v) => _set(notebook: false, value: v);
 
   static Future<void> _set({required bool notebook, required bool value}) async {
+    await _ensureLoaded();
     if (value && !await hasOverlayPermission()) {
       // The system only grants "display over other apps" from its own settings
-      // screen. Remember the intent; onAppResumed finishes it on return.
-      if (notebook) {
-        _pendingNotebook = true;
-      } else {
-        _pendingAbd = true;
-      }
+      // screen. Remember the intent (persisted, so it survives the app being
+      // killed while the settings screen is open); onAppResumed finishes it.
+      await _setPending(notebook, true);
+      _report(BubbleProblem.noOverlay, userInitiated: true);
       await requestOverlayPermission();
       return;
     }
+    await _setPending(notebook, false);
     (notebook ? notebookOn : abdOn).value = value;
     final p = await SharedPreferences.getInstance();
     await p.setString(notebook ? notebookKey : abdKey, value ? 'on' : 'off');
     AccountSync.poke();
-    await _push();
+    await _push(userInitiated: value);
+  }
+
+  static Future<void> _setPending(bool notebook, bool v) async {
+    if (notebook) {
+      _pendingNotebook = v;
+    } else {
+      _pendingAbd = v;
+    }
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(notebook ? _pendingNotebookKey : _pendingAbdKey, v);
   }
 
   /// Re-reads the synced toggle keys (after account sync wrote new values) and
@@ -98,22 +160,23 @@ class Bubbles {
     final p = await SharedPreferences.getInstance();
     notebookOn.value = p.getString(notebookKey) == 'on';
     abdOn.value = p.getString(abdKey) == 'on';
+    _loaded = true;
     await _push();
   }
 
   /// Call from the app lifecycle observer on resume: finishes enabling a
-  /// bubble whose trip to the system overlay-permission screen just returned.
+  /// bubble whose trip to the system overlay-permission screen just returned,
+  /// and re-checks that enabled bubbles can still be drawn (the permission can
+  /// be revoked from system settings at any time). Idempotent.
   static Future<void> onAppResumed() async {
-    if (!_pendingNotebook && !_pendingAbd) return;
-    if (!await hasOverlayPermission()) return;
-    if (_pendingNotebook) {
-      _pendingNotebook = false;
-      await setNotebook(true);
+    await _ensureLoaded();
+    if (_pendingNotebook || _pendingAbd) {
+      if (!await hasOverlayPermission()) return;
+      if (_pendingNotebook) await setNotebook(true);
+      if (_pendingAbd) await setAbd(true);
+      return;
     }
-    if (_pendingAbd) {
-      _pendingAbd = false;
-      await setAbd(true);
-    }
+    if (notebookOn.value || abdOn.value) await _push();
   }
 
   static Future<bool> hasOverlayPermission() async {
@@ -131,25 +194,92 @@ class Bubbles {
     } catch (_) {}
   }
 
+  /// Opens the app's permission page: MIUI's own permission editor on Xiaomi /
+  /// Redmi / POCO, the standard app-info page elsewhere.
+  static Future<void> openOemSettings() async {
+    try {
+      await _ch.invokeMethod('openOemSettings');
+    } catch (_) {}
+  }
+
   /// Pushes the current toggle state and theme accent to the native bubbles.
   /// Call again whenever the theme accent changes.
   static Future<void> sync() => _push();
 
-  static Future<void> _push() async {
-    if (!_ready) return;
+  static Future<void> _push({bool userInitiated = false}) async {
+    if (!_loaded) return;
+    final any = notebookOn.value || abdOn.value;
+    String? status;
     try {
-      await _ch.invokeMethod('sync', {
+      status = await _ch.invokeMethod<String>('sync', {
         'notebook': notebookOn.value,
         'abd': abdOn.value,
         'accent': AsfarPalette.accent.toARGB32(),
         'onAccent': AsfarPalette.onAccent.toARGB32(),
       });
-    } catch (_) {}
+    } catch (_) {
+      status = 'start_failed';
+    }
+    if (!any) {
+      problem.value = null;
+      return;
+    }
+    if (status == 'started') {
+      // The service reports whether the system accepted the bubbles.
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      try {
+        status = await _ch.invokeMethod<String>('status');
+      } catch (_) {}
+    }
+    BubbleProblem? found = switch (status) {
+      'no_overlay' => BubbleProblem.noOverlay,
+      'add_failed' => BubbleProblem.addFailed,
+      'start_failed' => BubbleProblem.startFailed,
+      _ => null,
+    };
+    if (found == null) {
+      // Drawing is allowed, but MIUI can still hide bubbles outside the app.
+      try {
+        if (await _ch.invokeMethod<String>('miuiBackgroundPopup') == 'denied') {
+          found = BubbleProblem.miuiBackground;
+        }
+      } catch (_) {}
+    }
+    nativeActive.value = any && found == null;
+    _report(found, userInitiated: userInitiated);
+  }
+
+  static void _report(BubbleProblem? p, {required bool userInitiated}) {
+    final changed = problem.value != p;
+    problem.value = p;
+    if (p != null && (changed || userInitiated)) _showSnack(p);
+  }
+
+  static void _showSnack(BubbleProblem p) {
+    final m = messengerKey.currentState;
+    if (m == null) return;
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+      duration: const Duration(seconds: 10),
+      backgroundColor: AsfarPalette.card,
+      content: Text(p.message, style: TextStyle(color: AsfarPalette.text, height: 1.6)),
+      action: p.hasSettingsAction
+          ? SnackBarAction(label: 'فتح الإعدادات', textColor: AsfarPalette.accent, onPressed: openOemSettings)
+          : null,
+    ));
+  }
+}
+
+class _ResumeObserver with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) Bubbles.onAppResumed();
   }
 }
 
 /// A switch bound to the synced bubble toggles. One for the notebook bubble
-/// (side menu and Notebook settings), one for the Abd bubble.
+/// (side menu and Notebook settings), one for the Abd bubble. Shows the reason
+/// when a bubble cannot be displayed.
 class BubbleSwitch extends StatelessWidget {
   final bool notebook;
   const BubbleSwitch({super.key, this.notebook = true});
@@ -163,6 +293,57 @@ class BubbleSwitch extends StatelessWidget {
         value: on,
         activeTrackColor: AsfarPalette.accent,
         onChanged: (v) => notebook ? Bubbles.setNotebook(v) : Bubbles.setAbd(v),
+      ),
+    );
+  }
+}
+
+// ---- Floating window entry points (secondary engine) -----------------------
+
+const _windowCh = MethodChannel('asfar/bubble_window');
+
+@pragma('vm:entry-point')
+void bubbleMainAi() => _runWindow(ai: true);
+
+@pragma('vm:entry-point')
+void bubbleMainNotes() => _runWindow(ai: false);
+
+void _runWindow({required bool ai}) {
+  WidgetsFlutterBinding.ensureInitialized();
+  ThemeController.instance.load();
+  runApp(_BubbleWindowApp(ai: ai));
+}
+
+Future<void> _closeWindow() async {
+  try {
+    await _windowCh.invokeMethod('close');
+  } catch (_) {}
+}
+
+/// The content of the floating window: the real Abd or Notebook screen with the
+/// app theme, in its own engine (cached natively, so reopening is instant).
+class _BubbleWindowApp extends StatelessWidget {
+  final bool ai;
+  const _BubbleWindowApp({required this.ai});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: ThemeController.instance,
+      builder: (_, __) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: asfarTheme(),
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Scaffold(
+          backgroundColor: AsfarPalette.bg,
+          body: ai ? AbdScreen(onBack: _closeWindow) : const NotesScreen(),
+        ),
       ),
     );
   }

@@ -12,7 +12,11 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val p = context.getSharedPreferences(BubbleOverlayService.PREFS, Context.MODE_PRIVATE)
         if (!p.getBoolean("notebook", false) && !p.getBoolean("abd", false)) return
-        if (!Settings.canDrawOverlays(context)) return
+        if (!Settings.canDrawOverlays(context)) {
+            // Permission was revoked: say so; the app shows guidance when opened.
+            p.edit().putString("status", "no_overlay").apply()
+            return
+        }
         val i = Intent(context, BubbleOverlayService::class.java)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -22,6 +26,7 @@ class BootReceiver : BroadcastReceiver() {
             }
         } catch (_: Exception) {
             // Background-start restriction: bubbles return on the next app open.
+            p.edit().putString("status", "start_failed").apply()
         }
     }
 }

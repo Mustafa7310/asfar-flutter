@@ -8,27 +8,45 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ServiceInfo
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
+import android.provider.Settings
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
+import io.flutter.FlutterInjector
+import io.flutter.embedding.android.FlutterTextureView
+import io.flutter.embedding.android.FlutterView
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
+import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugin.common.MethodChannel
 import kotlin.math.abs
 
 /**
  * Foreground service that draws the floating notebook and Abd bubbles over
- * other apps (TYPE_APPLICATION_OVERLAY). Look matches the 0.10.8 page:
- * notebook 48dp circle, draggable with edge docking; Abd 46dp circle with a
- * white Hebrew aleph at 24sp; both use the theme accent pushed from Flutter.
+ * other apps (TYPE_APPLICATION_OVERLAY) and, on a tap, a floating, draggable
+ * and resizable window that hosts the real Flutter screen (Abd chat or the
+ * notebook) in a cached secondary FlutterEngine, so the full app is never
+ * pulled to the foreground.
+ *
  * The last synced state is kept in this service's own SharedPreferences so
- * the bubbles survive process death and can be restored after boot.
+ * the bubbles survive process death and can be restored after boot. The
+ * outcome of the last attempt is written to the "status" key
+ * (ok / no_overlay / add_failed) and read by BubblesChannel.
  */
 class BubbleOverlayService : Service() {
 
@@ -36,6 +54,8 @@ class BubbleOverlayService : Service() {
         const val PREFS = "asfar_bubbles"
         private const val CHANNEL_ID = "asfar_bubbles"
         private const val NOTIF_ID = 4201
+        private const val WINDOW_CHANNEL = "asfar/bubble_window"
+        private const val DART_LIBRARY = "package:asfar/core/bubbles.dart"
     }
 
     private lateinit var wm: WindowManager
@@ -44,6 +64,12 @@ class BubbleOverlayService : Service() {
     private var abdView: View? = null
     private var accent: Int = 0xFFFF5100.toInt()
     private var onAccent: Int = 0xFFFFFFFF.toInt()
+
+    // Floating window state.
+    private var panel: FrameLayout? = null
+    private var panelParams: WindowManager.LayoutParams? = null
+    private var panelKind: String? = null
+    private var panelFlutterView: FlutterView? = null
 
     /** dp -> px with the real display density (the page's CSS px are dp). */
     private fun dp(v: Float): Int =
@@ -72,34 +98,57 @@ class BubbleOverlayService : Service() {
             }
             else -> {
                 // Restart (process death, boot): replay the last synced state.
-                val nb = prefs.getBoolean("notebook", false)
-                val abd = prefs.getBoolean("abd", false)
-                applyState(nb, abd)
+                applyState(prefs.getBoolean("notebook", false), prefs.getBoolean("abd", false))
             }
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        closePanel(notify = false)
         removeBubble(nbView); nbView = null
         removeBubble(abdView); abdView = null
+        for (key in listOf("ai", "notes")) {
+            val e = FlutterEngineCache.getInstance().get(engineKey(key))
+            if (e != null) {
+                FlutterEngineCache.getInstance().remove(engineKey(key))
+                e.destroy()
+            }
+        }
         super.onDestroy()
+    }
+
+    private fun setStatus(s: String) {
+        prefs.edit().putString("status", s).apply()
     }
 
     private fun applyState(nb: Boolean, abd: Boolean) {
         if (!nb && !abd) {
+            setStatus("ok")
             stopSelf()
             return
         }
-        if (nb && nbView == null) nbView = addNotebookBubble()
-        if (!nb && nbView != null) { removeBubble(nbView); nbView = null }
-        if (abd && abdView == null) abdView = addAbdBubble()
-        if (!abd && abdView != null) { removeBubble(abdView); abdView = null }
+        // Permission can be revoked at any time from the system settings;
+        // addView would throw, so check first and say why nothing shows.
+        if (!Settings.canDrawOverlays(this)) {
+            setStatus("no_overlay")
+            removeBubble(nbView); nbView = null
+            removeBubble(abdView); abdView = null
+            closePanel()
+            stopSelf()
+            return
+        }
+        var failed = false
+        if (nb && nbView == null) { nbView = addNotebookBubble(); if (nbView == null) failed = true }
+        if (!nb && nbView != null) { removeBubble(nbView); nbView = null; if (panelKind == "notes") closePanel() }
+        if (abd && abdView == null) { abdView = addAbdBubble(); if (abdView == null) failed = true }
+        if (!abd && abdView != null) { removeBubble(abdView); abdView = null; if (panelKind == "ai") closePanel() }
         // A new accent repaints existing bubbles.
         nbView?.background?.let { (it as? GradientDrawable)?.setColor(accent) }
         abdView?.background?.let { (it as? GradientDrawable)?.setColor(accent) }
         (abdView as? FrameLayout)?.getChildAt(0)?.let { (it as? TextView)?.setTextColor(onAccent) }
         (nbView as? FrameLayout)?.getChildAt(0)?.let { (it as? ImageView)?.setColorFilter(onAccent) }
+        setStatus(if (failed) "add_failed" else "ok")
     }
 
     private fun removeBubble(v: View?) {
@@ -109,15 +158,19 @@ class BubbleOverlayService : Service() {
     private fun ovalAccent(): GradientDrawable =
         GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
 
-    private fun overlayParams(size: Int, right: Boolean): WindowManager.LayoutParams =
+    private fun bubbleParams(size: Int): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
             size, size,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.TOP or (if (right) Gravity.RIGHT else Gravity.LEFT) }
+        ).apply { gravity = Gravity.TOP or Gravity.LEFT }
 
-    private fun addNotebookBubble(): View {
+    /** Adds a bubble view; null when the system refuses (permission, MIUI). */
+    private fun addOverlay(v: View, p: WindowManager.LayoutParams): View? =
+        try { wm.addView(v, p); v } catch (_: Exception) { null }
+
+    private fun addNotebookBubble(): View? {
         val d = resources.displayMetrics.density
         val size = dp(48f)
         val icon = dp(24f)
@@ -131,37 +184,36 @@ class BubbleOverlayService : Service() {
                 setColorFilter(onAccent)
             }, FrameLayout.LayoutParams(icon, icon, Gravity.CENTER))
         }
-        val p = overlayParams(size, right = false).apply {
+        val p = bubbleParams(size).apply {
             x = prefs.getInt("nb_x", dp(20f))
             y = prefs.getInt("nb_y", defaultY(size, bottomDp = 110))
         }
-        attachDrag(fl, p, size, "nb") { openApp("notebook") }
-        wm.addView(fl, p)
-        return fl
+        attachDrag(fl, p, size, "nb") { showPanel("notes") }
+        return addOverlay(fl, p)
     }
 
-    private fun addAbdBubble(): View {
+    private fun addAbdBubble(): View? {
         val d = resources.displayMetrics.density
-        val size = dp(46f)
+        val size = dp(36f) // smaller than the first version (46dp)
         val fl = FrameLayout(this).apply {
             background = ovalAccent()
             elevation = 6 * d
             addView(TextView(context).apply {
                 text = "א"
-                // dp, not sp: the system font scale must not enlarge the glyph (page: 24px).
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 24f)
+                // dp, not sp: the system font scale must not enlarge the glyph.
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19f)
                 setTextColor(onAccent)
                 includeFontPadding = false
                 gravity = Gravity.CENTER
             }, FrameLayout.LayoutParams(size, size))
         }
-        val p = overlayParams(size, right = true).apply {
-            x = dp(16f)
-            y = defaultY(size, bottomDp = 90)
+        val width = resources.displayMetrics.widthPixels
+        val p = bubbleParams(size).apply {
+            x = prefs.getInt("abd_x", width - size - dp(16f))
+            y = prefs.getInt("abd_y", defaultY(size, bottomDp = 90))
         }
-        fl.setOnClickListener { openApp("ai") }
-        wm.addView(fl, p)
-        return fl
+        attachDrag(fl, p, size, "abd") { showPanel("ai") }
+        return addOverlay(fl, p)
     }
 
     /** y so the bubble's bottom edge sits bottomDp above the screen bottom. */
@@ -172,10 +224,8 @@ class BubbleOverlayService : Service() {
     }
 
     /** Immediate drag with no animation; on release, dock to the nearest
-     *  horizontal edge (the page's nb41-docked state). A touch that never
-     *  passed the slop is a tap. */
+     *  horizontal edge. A touch that never passed the slop is a tap. */
     private fun attachDrag(target: View, p: WindowManager.LayoutParams, size: Int, key: String, onTap: () -> Unit) {
-        val d = resources.displayMetrics.density
         val slop = dp(8f)
         var downX = 0f
         var downY = 0f
@@ -193,8 +243,9 @@ class BubbleOverlayService : Service() {
                     val dy = (e.rawY - downY).toInt()
                     if (!moved && (abs(dx) > slop || abs(dy) > slop)) moved = true
                     if (moved) {
-                        p.x = startX + dx
-                        p.y = startY + dy
+                        val m = resources.displayMetrics
+                        p.x = (startX + dx).coerceIn(0, (m.widthPixels - size).coerceAtLeast(0))
+                        p.y = (startY + dy).coerceIn(0, (m.heightPixels - size).coerceAtLeast(0))
                         try { wm.updateViewLayout(target, p) } catch (_: Exception) {}
                     }
                     true
@@ -202,7 +253,7 @@ class BubbleOverlayService : Service() {
                 MotionEvent.ACTION_UP -> {
                     if (moved) {
                         val width = resources.displayMetrics.widthPixels
-                        val edge = dp(20f)
+                        val edge = dp(16f)
                         p.x = if (p.x + size / 2 < width / 2) edge else width - size - edge
                         try { wm.updateViewLayout(target, p) } catch (_: Exception) {}
                         prefs.edit().putInt(key + "_x", p.x).putInt(key + "_y", p.y).apply()
@@ -213,6 +264,186 @@ class BubbleOverlayService : Service() {
                 }
                 else -> false
             }
+        }
+    }
+
+    // ---- Floating window (draggable + resizable) ---------------------------
+
+    private fun engineKey(kind: String) = "asfar_bubble_$kind"
+
+    /** The cached secondary engine for a window kind ("ai" or "notes"). */
+    private fun engineFor(kind: String): FlutterEngine? {
+        FlutterEngineCache.getInstance().get(engineKey(kind))?.let { return it }
+        return try {
+            val loader = FlutterInjector.instance().flutterLoader()
+            loader.startInitialization(applicationContext)
+            loader.ensureInitializationComplete(applicationContext, null)
+            val e = FlutterEngine(applicationContext)
+            MethodChannel(e.dartExecutor.binaryMessenger, WINDOW_CHANNEL).setMethodCallHandler { call, res ->
+                when (call.method) {
+                    "close" -> { closePanel(); res.success(null) }
+                    "openApp" -> { openApp(if (kind == "ai") "ai" else "notebook"); closePanel(); res.success(null) }
+                    else -> res.notImplemented()
+                }
+            }
+            val fn = if (kind == "ai") "bubbleMainAi" else "bubbleMainNotes"
+            e.dartExecutor.executeDartEntrypoint(
+                DartExecutor.DartEntrypoint(loader.findAppBundlePath(), DART_LIBRARY, fn)
+            )
+            FlutterEngineCache.getInstance().put(engineKey(kind), e)
+            e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun showPanel(kind: String) {
+        if (panelKind == kind && panel != null) { closePanel(); return } // tap again hides
+        closePanel()
+        if (!Settings.canDrawOverlays(this)) { setStatus("no_overlay"); return }
+        val engine = engineFor(kind) ?: run { openApp(if (kind == "ai") "ai" else "notebook"); return }
+        val m = resources.displayMetrics
+        val minW = dp(240f)
+        val minH = dp(280f)
+        val maxW = m.widthPixels
+        val maxH = m.heightPixels
+        val w = prefs.getInt("win_w", minOf(maxW - dp(24f), dp(360f))).coerceIn(minW, maxW)
+        val h = prefs.getInt("win_h", minOf(maxH - dp(160f), dp(520f))).coerceIn(minH, maxH)
+
+        val bg = GradientDrawable().apply {
+            cornerRadius = dp(16f).toFloat()
+            setColor(0xFF000000.toInt())
+            setStroke(dp(2f), accent)
+        }
+        val root = FrameLayout(this).apply {
+            background = bg
+            clipToOutline = true
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            elevation = 12 * m.density
+        }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        val p = WindowManager.LayoutParams(
+            w, h,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.LEFT
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+            x = prefs.getInt("win_x", ((maxW - w) / 2).coerceAtLeast(0))
+            y = prefs.getInt("win_y", dp(72f))
+        }
+
+        // Header: drag handle, title, open-app, close.
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(accent)
+            setPadding(dp(12f), 0, dp(4f), 0)
+        }
+        fun glyph(t: String, onClick: () -> Unit) = TextView(this).apply {
+            text = t
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18f)
+            setTextColor(onAccent)
+            gravity = Gravity.CENTER
+            setOnClickListener { onClick() }
+        }
+        header.addView(TextView(this).apply {
+            text = if (kind == "ai") "العبد العبراني" else "النوتة"
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
+            setTextColor(onAccent)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(glyph("⤢") { openApp(if (kind == "ai") "ai" else "notebook"); closePanel() }, LinearLayout.LayoutParams(dp(40f), dp(40f)))
+        header.addView(glyph("✕") { closePanel() }, LinearLayout.LayoutParams(dp(40f), dp(40f)))
+        attachWindowDrag(header, p, root)
+        col.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40f)))
+
+        val fv = FlutterView(ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault), FlutterTextureView(this))
+        fv.attachToFlutterEngine(engine)
+        engine.lifecycleChannel.appIsResumed()
+        col.addView(fv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(col, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        val grip = ResizeGrip(this, onAccentColor = accent).also { attachResize(it, p, root, minW, minH) }
+        root.addView(grip, FrameLayout.LayoutParams(dp(32f), dp(32f), Gravity.BOTTOM or Gravity.RIGHT))
+
+        if (addOverlay(root, p) == null) {
+            fv.detachFromFlutterEngine()
+            setStatus("add_failed")
+            return
+        }
+        panel = root; panelParams = p; panelKind = kind; panelFlutterView = fv
+    }
+
+    private fun closePanel(notify: Boolean = true) {
+        val v = panel ?: return
+        panelFlutterView?.let {
+            try { it.detachFromFlutterEngine() } catch (_: Exception) {}
+        }
+        val kind = panelKind
+        if (kind != null) {
+            FlutterEngineCache.getInstance().get(engineKey(kind))?.lifecycleChannel?.appIsPaused()
+        }
+        removeBubble(v)
+        panel = null; panelParams = null; panelKind = null; panelFlutterView = null
+        if (notify) BubblesChannel.onWindowClosed()
+    }
+
+    private fun attachWindowDrag(handle: View, p: WindowManager.LayoutParams, target: View) {
+        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0
+        handle.setOnTouchListener { _, e ->
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; startX = p.x; startY = p.y; true }
+                MotionEvent.ACTION_MOVE -> {
+                    val m = resources.displayMetrics
+                    p.x = (startX + (e.rawX - downX).toInt()).coerceIn(0, (m.widthPixels - p.width).coerceAtLeast(0))
+                    p.y = (startY + (e.rawY - downY).toInt()).coerceIn(0, (m.heightPixels - dp(40f)).coerceAtLeast(0))
+                    try { wm.updateViewLayout(target, p) } catch (_: Exception) {}
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    prefs.edit().putInt("win_x", p.x).putInt("win_y", p.y).apply()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    private fun attachResize(grip: View, p: WindowManager.LayoutParams, target: View, minW: Int, minH: Int) {
+        var downX = 0f; var downY = 0f; var startW = 0; var startH = 0
+        grip.setOnTouchListener { _, e ->
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; startW = p.width; startH = p.height; true }
+                MotionEvent.ACTION_MOVE -> {
+                    val m = resources.displayMetrics
+                    p.width = (startW + (e.rawX - downX).toInt()).coerceIn(minW, (m.widthPixels - p.x).coerceAtLeast(minW))
+                    p.height = (startH + (e.rawY - downY).toInt()).coerceIn(minH, (m.heightPixels - p.y).coerceAtLeast(minH))
+                    try { wm.updateViewLayout(target, p) } catch (_: Exception) {}
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    prefs.edit().putInt("win_w", p.width).putInt("win_h", p.height).apply()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    /** Small diagonal-lines grip drawn in the window's bottom-right corner. */
+    private class ResizeGrip(ctx: Context, onAccentColor: Int) : View(ctx) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = onAccentColor
+            strokeWidth = 2f * ctx.resources.displayMetrics.density
+            strokeCap = Paint.Cap.ROUND
+        }
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat(); val h = height.toFloat(); val pad = 8f * resources.displayMetrics.density
+            c.drawLine(w - pad, h - pad * 2.2f, w - pad * 2.2f, h - pad, paint)
+            c.drawLine(w - pad, h - pad * 1.2f, w - pad * 1.2f, h - pad, paint)
         }
     }
 
@@ -249,6 +480,10 @@ class BubbleOverlayService : Service() {
             .setContentIntent(pi)
             .setOngoing(true)
             .build()
-        startForeground(NOTIF_ID, n)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIF_ID, n)
+        }
     }
 }
