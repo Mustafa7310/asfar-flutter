@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../core/theme.dart';
 import '../data/refs.dart';
 import '../data/search_engine.dart';
+import '../data/translation_store.dart';
 import 'home_tiles.g.dart';
 
 Widget svgIcon(String name, Color color, double size) => SvgPicture.asset(
@@ -32,6 +33,9 @@ class _AsfarHeaderState extends State<AsfarHeader> {
   OverlayEntry? _pop;
   bool _topic = false; // بحث نصي (default) / بحث موضوعي
   String _scope = 'bible';
+  List<({String id, String name})> _svers = [];
+  Set<String> _ssel = {};
+  bool _sAll = true;
   static const _scopes = {
     'bible': 'الكتاب المقدس',
     'quran': 'القرآن الكريم',
@@ -96,11 +100,28 @@ class _AsfarHeaderState extends State<AsfarHeader> {
     showSearchResults(context, query: _ctl.text.trim(), scope: 'all', topical: _topic, onOpenHit: widget.onOpenHit);
   }
 
-  void _openMode() {
+  Future<void> _loadSearchVersions() async {
+    final ids = (await TranslationStore.downloadedIds()).toList();
+    final sel = await SearchEngine.selectedTranslationIds();
+    final vers = <({String id, String name})>[];
+    for (final id in ids) {
+      final r = await TranslationStore.record(id);
+      vers.add((id: id, name: (r?['name'] ?? id).toString()));
+    }
+    vers.sort((a, b) => a.name.compareTo(b.name));
+    if (!mounted) return;
+    _svers = vers;
+    _sAll = sel == null;
+    _ssel = sel ?? ids.toSet();
+  }
+
+  Future<void> _openMode() async {
     if (_pop != null) {
       _closePop();
       return;
     }
+    await _loadSearchVersions();
+    if (!mounted) return;
     _pop = OverlayEntry(builder: (ctx) {
       return StatefulBuilder(builder: (ctx, set) {
         Widget tab(String t, bool on, VoidCallback f) => Expanded(
@@ -135,9 +156,12 @@ class _AsfarHeaderState extends State<AsfarHeader> {
               child: Material(
                 color: AsfarPalette.card,
                 borderRadius: BorderRadius.circular(18),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height - MediaQuery.of(ctx).padding.top - 56 - 58 - 24),
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       tab('بحث نصي', !_topic, () => _topic = false),
                       const SizedBox(width: 8),
@@ -169,9 +193,78 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                     Text('الترجمات التي يشملها البحث',
-                        style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                    Row(children: [
+                      Text('الترجمات التي يشملها البحث', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                        child: Text(arNum(_sAll ? _svers.length : _ssel.length), style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                      ),
+                    ]),
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            _sAll = true;
+                            _ssel = {for (final v in _svers) v.id};
+                            SearchEngine.setSelectedTranslationIds(null);
+                            set(() {});
+                            setState(() {});
+                          },
+                          child: Container(height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Text('تحديد الكل', style: TextStyle(fontSize: 12, color: AsfarPalette.text))),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            _sAll = false;
+                            _ssel = {};
+                            SearchEngine.setSelectedTranslationIds({});
+                            set(() {});
+                            setState(() {});
+                          },
+                          child: Container(height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Text('إلغاء الكل', style: TextStyle(fontSize: 12, color: AsfarPalette.text))),
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: 6),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 240),
+                      child: SingleChildScrollView(
+                        child: Column(children: [
+                          if (_svers.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text('لا توجد ترجمات محمّلة بعد. نزّل ترجمة من «التنزيلات».', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+                          for (final v in _svers)
+                            GestureDetector(
+                              onTap: () {
+                                _sAll = false;
+                                if (_ssel.contains(v.id)) {
+                                  _ssel.remove(v.id);
+                                } else {
+                                  _ssel.add(v.id);
+                                }
+                                if (_ssel.length == _svers.length) _sAll = true;
+                                SearchEngine.setSelectedTranslationIds(_sAll ? null : _ssel);
+                                set(() {});
+                                setState(() {});
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                                child: Row(children: [
+                                  Icon((_sAll || _ssel.contains(v.id)) ? Icons.check_box : Icons.check_box_outline_blank, size: 18, color: AsfarPalette.accent),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: Text(v.name, style: TextStyle(fontSize: 13, color: AsfarPalette.text))),
+                                ]),
+                              ),
+                            ),
+                        ]),
+                      ),
+                    ),
                   ]),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -466,6 +559,7 @@ class _SearchSheetState extends State<_SearchSheet> {
   bool _loading = false;
   bool _tooShort = false;
   String _filter = 'all';
+  int _transCount = -1;
 
   bool get _all => widget.scope == 'all';
 
@@ -503,10 +597,12 @@ class _SearchSheetState extends State<_SearchSheet> {
         : widget.scope == 'quran'
             ? await SearchEngine.searchQuran(t, topical: widget.topical)
             : await SearchEngine.searchAll(t, topical: widget.topical);
+    final n = await SearchEngine.searchedTranslationCount();
     if (!mounted) return;
     setState(() {
       _loading = false;
       _res = r;
+      _transCount = n;
     });
   }
 
@@ -525,7 +621,7 @@ class _SearchSheetState extends State<_SearchSheet> {
         child: AlertDialog(
           backgroundColor: AsfarPalette.card,
           title: Text(h.where, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
-          content: SingleChildScrollView(child: Text(h.text, style: TextStyle(fontSize: 15, height: 1.8, color: AsfarPalette.text))),
+          content: SingleChildScrollView(child: _rich(h.text, size: 15, height: 1.8)),
         ),
       ),
     );
@@ -544,6 +640,24 @@ class _SearchSheetState extends State<_SearchSheet> {
           ? 'جاري البحث في القرآن الكريم...'
           : 'جارٍ البحث في النصوص المحفوظة والمحمّلة…';
 
+  /// يبرز لفظ البحث بلون الثيم المميز داخل النص.
+  Widget _rich(String text, {double size = 14, double height = 1.7}) {
+    final base = TextStyle(fontSize: size, height: height, color: AsfarPalette.text);
+    final q = _input.text.trim();
+    if (q.length < 2) return Text(text, style: base);
+    final re = RegExp(RegExp.escape(q), caseSensitive: false);
+    final spans = <TextSpan>[];
+    var i = 0;
+    for (final m in re.allMatches(text)) {
+      if (m.start > i) spans.add(TextSpan(text: text.substring(i, m.start)));
+      spans.add(TextSpan(text: text.substring(m.start, m.end), style: TextStyle(color: AsfarPalette.accent, fontWeight: FontWeight.w800)));
+      i = m.end;
+    }
+    if (i == 0) return Text(text, style: base);
+    if (i < text.length) spans.add(TextSpan(text: text.substring(i)));
+    return Text.rich(TextSpan(children: spans), style: base);
+  }
+
   Widget _hitTile(SearchHit h) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -558,8 +672,7 @@ class _SearchSheetState extends State<_SearchSheet> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(h.where, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
               const SizedBox(height: 4),
-              Text(h.text.length > 900 ? h.text.substring(0, 900) : h.text,
-                  style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text)),
+              _rich(h.text.length > 900 ? h.text.substring(0, 900) : h.text),
             ]),
           ),
         ),
@@ -591,6 +704,7 @@ class _SearchSheetState extends State<_SearchSheet> {
     if (_all) {
       final children = <Widget>[
         _muted((r.quranWarning.isNotEmpty ? '${r.quranWarning}. ' : '') + SearchEngine.scopeNote, pad: 4),
+        if (_transCount >= 0) _muted('المصادر التي شملها البحث: ${arNum(_transCount)} ترجمة محمّلة على الجهاز + القرآن الكريم والبيانات المحفوظة.', pad: 0),
         Container(
           height: 40,
           margin: const EdgeInsets.only(bottom: 10),
@@ -638,6 +752,7 @@ class _SearchSheetState extends State<_SearchSheet> {
     final hits = r.groups.values.expand((x) => x).toList();
     final children = <Widget>[];
     if (widget.scope == 'quran' && r.quranWarning.isNotEmpty) children.add(_muted(r.quranWarning, pad: 4));
+    if (widget.scope == 'bible' && _transCount >= 0) children.add(_muted('المصادر التي شملها البحث: ${arNum(_transCount)} ترجمة محمّلة على الجهاز.', pad: 4));
     if (widget.scope == 'bible' && widget.topical && hits.isNotEmpty) {
       final words = r.topicRawTerms.take(8).join('، ');
       children.add(_muted(

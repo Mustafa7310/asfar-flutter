@@ -245,6 +245,33 @@ class SearchEngine {
   static const scopeNote =
       'النطاق: البيانات المحفوظة والنصوص المحمّلة فقط. لا يعني صفر نتائج أن النص غير موجود في مصدر لم يُنزّل. تُعرض أول100 نتيجة في كل قسم مع العدد الكامل.';
 
+  static const _selKey = 'asfar_search_trans';
+
+  /// الترجمات المختارة للبحث؛ null تعني كل المحمّل (الوضع الافتراضي).
+  static Future<Set<String>?> selectedTranslationIds() async {
+    final p = await SharedPreferences.getInstance();
+    final l = p.getStringList(_selKey);
+    return l == null ? null : l.toSet();
+  }
+
+  static Future<void> setSelectedTranslationIds(Set<String>? ids) async {
+    final p = await SharedPreferences.getInstance();
+    if (ids == null) {
+      await p.remove(_selKey);
+    } else {
+      await p.setStringList(_selKey, ids.toList());
+    }
+  }
+
+  static Future<Set<String>> _effectiveIds() async {
+    final dl = await TranslationStore.downloadedIds();
+    final sel = await selectedTranslationIds();
+    if (sel == null) return dl;
+    return dl.where(sel.contains).toSet();
+  }
+
+  static Future<int> searchedTranslationCount() async => (await _effectiveIds()).length;
+
   static const _corpusKey = 'quran-search-corpus:v1';
 
   static String versionLabel(String id) {
@@ -333,7 +360,7 @@ class SearchEngine {
   }
 
   static Future<void> _searchDownloadedBibles(SearchOutcome out, Set<String> seen, _Matcher m) async {
-    for (final id in await TranslationStore.downloadedIds()) {
+    for (final id in await _effectiveIds()) {
       final rec = await TranslationStore.record(id);
       final chapters = rec?['chapters'];
       if (chapters is! Map) continue;
@@ -509,7 +536,7 @@ class SearchEngine {
       return '$name ${arNum(ch)} : ${arNum(v)} · ${versionLabel(id)}';
     }
 
-    for (final id in await TranslationStore.downloadedIds()) {
+    for (final id in await _effectiveIds()) {
       final rec = await TranslationStore.record(id);
       final chapters = rec?['chapters'];
       if (chapters is! Map) continue;

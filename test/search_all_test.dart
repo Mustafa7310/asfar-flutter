@@ -38,4 +38,28 @@ void main() {
     expect(out.counts['الكتاب المقدس'] ?? 0, greaterThan(0),
         reason: 'downloaded translation must appear in the global search');
   });
+
+  Future<void> seed(String id) async {
+    final dir = Directory('${tmp.path}/asfar_tr')..createSync(recursive: true);
+    File('${dir.path}/$id.json').writeAsStringSync(jsonEncode({
+      'id': id,
+      'name': id,
+      'complete': true,
+      'chapters': {'1': {'1': {'1': 'في البدء خلق الله السماوات'}}}
+    }));
+  }
+
+  test('deselected translations are excluded from search', () async {
+    await seed('a1');
+    await seed('b2');
+    await SearchEngine.setSelectedTranslationIds({'a1'});
+    expect(await SearchEngine.searchedTranslationCount(), 1);
+    final out = await SearchEngine.searchBible('الله');
+    final where = out.groups.values.expand((x) => x).map((h) => h.where).join('\n');
+    expect(where, contains('a1'));
+    expect(where, isNot(contains('b2')));
+    // null selection = all downloaded again
+    await SearchEngine.setSelectedTranslationIds(null);
+    expect(await SearchEngine.searchedTranslationCount(), 2);
+  });
 }
