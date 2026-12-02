@@ -188,6 +188,15 @@ class _ParallelsScreenState extends State<ParallelsScreen> {
   Future<void> newWithRef(String ref) => _editor(null, prefill: ref);
 }
 
+/// Shows the "new parallel set" editor prefilled with one reference
+/// (the verse action menu's «＋ مجموعة توازٍ» button, as on the page).
+Future<void> showParallelSetEditor(BuildContext context, String prefillRef) async {
+  final topics = await ParallelsStore.topics();
+  if (!context.mounted) return;
+  final res = await showDialog<ParallelSet>(context: context, builder: (c) => _SetEditor(existing: null, topics: topics, prefill: prefillRef));
+  if (res != null) await ParallelsStore.save(res);
+}
+
 class _SetEditor extends StatefulWidget {
   final ParallelSet? existing;
   final List<String> topics;

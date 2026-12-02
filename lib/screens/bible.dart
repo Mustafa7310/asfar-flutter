@@ -10,6 +10,8 @@ import '../data/btafsir_parse.dart' show canonBooks;
 import 'commentary_panel.dart';
 import 'interlinear.dart';
 import 'witnesses.dart';
+import 'parallels.dart';
+import '../data/refs.dart';
 import '../data/related_refs.g.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
@@ -424,6 +426,7 @@ class _BibleScreenState extends State<BibleScreen> {
                             onWitnesses: () => Navigator.of(context).push(MaterialPageRoute(
                                 builder: (_) => WitnessesScreen(bookIdx: bookIdx, osis: books[bookIdx].id, bookName: books[bookIdx].name, chapter: chapter, verse: e.key))),
                             onRelatedRefs: () => _showRelatedRefs(bookIdx + 1, chapter, e.key),
+                            onParallelSet: () => showParallelSetEditor(context, refEditorText(Ref('bible', b: bookIdx + 1, ch: chapter, v1: e.key))),
                           ),
                           child: Container(
                             decoration: BoxDecoration(
