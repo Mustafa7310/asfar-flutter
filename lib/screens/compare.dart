@@ -122,12 +122,13 @@ class CompareScreenState extends State<CompareScreen> {
   }
   List<BibleBook> books = [];
   int bookIdx = 0, chapter = 1;
-  int verse = 0; // 0 = all
+  int verse = 1; // 0 = all, -1 = multi-selection
+  Set<int> multiVerses = {};
   bool hideTashkeel = false, loading = true;
   Set<String> downloaded = {}; // منزّلة count in the الترجمات button, like the page
-  bool showDifferences = true; // the page's default (state.showDifferences)
-  // The page's المرجع per language (referenceByLang). ar: SVD; other languages have no reference.
-  final refByLang = const {'ar': 'SVD'};
+  bool showDifferences = false; // الافتراضي: الفروق مخفية (طلب المستخدم)
+  // المرجع لكل لغة (referenceByLang). ar: SVD افتراضيًا، ويمكن تغييره من واجهة الفروق.
+  final refByLang = <String, String>{'ar': 'SVD'};
   static String _lang(String api) => api.startsWith('grc')
       ? 'el'
       : api.startsWith('hbo')
@@ -216,12 +217,7 @@ class CompareScreenState extends State<CompareScreen> {
         ]);
       }
       if (hl.isEmpty) return Text(shown, style: style);
-      return Text.rich(TextSpan(children: [
-        for (var k = 0; k < ws.length; k++) ...[
-          if (k > 0) TextSpan(text: ' ', style: style),
-          TextSpan(text: ws[k], style: hlColors[hl[k]] != null ? style.copyWith(backgroundColor: hlColors[hl[k]]!.withValues(alpha: .45)) : style),
-        ],
-      ]));
+      return Text.rich(TextSpan(children: _hlSpans([for (var k = 0; k < ws.length; k++) (ws[k], false)], hl, style, false)));
     }
     final words = diffWords(hideTashkeel ? stripTashkeel(refText) : refText, shown, v.lang == 'ar');
     const diffBg = Color(0x2EFF6B00), diffFg = Color(0xFFFFB380);
@@ -242,16 +238,38 @@ class CompareScreenState extends State<CompareScreen> {
           ),
       ]);
     }
-    return Text.rich(TextSpan(children: [
-      for (var k = 0; k < words.length; k++) ...[
-        if (k > 0) TextSpan(text: ' ', style: style),
-        bg(k) != null
-            ? TextSpan(text: words[k].$1, style: style.copyWith(backgroundColor: bg(k)))
-            : words[k].$2
-                ? TextSpan(text: words[k].$1, style: style.copyWith(backgroundColor: diffBg, color: diffFg))
-                : TextSpan(text: words[k].$1, style: style),
+    return Text.rich(TextSpan(children: _hlSpans(words, hl, style, true)));
+  }
+
+  /// يبني مدى النص مع دمج الكلمات المتجاورة المميزة بنفس اللون في مربع واحد
+  /// (المسافة بين الكلمتين داخل التمييز)، ويبقى اللونان المختلفان منفصلين.
+  List<InlineSpan> _hlSpans(List<(String, bool)> words, Map<int, String> hl, TextStyle style, bool diff) {
+    const diffBg = Color(0x2EFF6B00), diffFg = Color(0xFFFFB380);
+    final pieces = <(String, TextStyle)>[];
+    var k = 0;
+    while (k < words.length) {
+      final c = hl[k];
+      final col = hlColors[c];
+      if (col != null) {
+        var t = words[k].$1;
+        var j = k + 1;
+        while (j < words.length && hl[j] == c) {
+          t += ' ${words[j].$1}';
+          j++;
+        }
+        pieces.add((t, style.copyWith(backgroundColor: col.withValues(alpha: .45))));
+        k = j;
+      } else {
+        pieces.add((words[k].$1, diff && words[k].$2 ? style.copyWith(backgroundColor: diffBg, color: diffFg) : style));
+        k++;
+      }
+    }
+    return [
+      for (var i = 0; i < pieces.length; i++) ...[
+        if (i > 0) TextSpan(text: ' ', style: style),
+        TextSpan(text: pieces[i].$1, style: pieces[i].$2),
       ],
-    ]));
+    ];
   }
   double fontSize = 19;
   String? error;
@@ -269,6 +287,30 @@ class CompareScreenState extends State<CompareScreen> {
   // focus-shortcut39: hide chrome and keep only the comparison
   static final focusMode = ValueNotifier<bool>(false);
   bool focus = false;
+  final _bookKey = GlobalKey(), _chKey = GlobalKey(), _verseKey = GlobalKey();
+
+  /// قائمة تخرج من الزر نفسه (مثل الموقع) بعرض ضيق، والعنصر المحدد باللون المميز.
+  Future<T?> _menu<T>(GlobalKey key, List<(String, T)> items, T? sel, {double maxWidth = 220}) async {
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return null;
+    final overlay = Navigator.of(context).overlay!.context.findRenderObject() as RenderBox;
+    final pos = RelativeRect.fromRect(box.localToGlobal(Offset.zero, ancestor: overlay) & box.size, Offset.zero & overlay.size);
+    return showMenu<T>(
+      context: context,
+      position: pos,
+      color: AsfarPalette.card,
+      constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: MediaQuery.of(context).size.height * .6),
+      items: [
+        for (final i in items)
+          PopupMenuItem<T>(
+            value: i.$2,
+            height: 40,
+            child: Text(i.$1,
+                style: TextStyle(fontSize: 14, fontWeight: i.$2 == sel ? FontWeight.w800 : FontWeight.w400, color: i.$2 == sel ? AsfarPalette.accent : AsfarPalette.text)),
+          ),
+      ],
+    );
+  }
 
   List<CmpV> get _selVers => [for (final id in selected) if (_byId(id) != null) _byId(id)!];
 
@@ -345,7 +387,7 @@ class CompareScreenState extends State<CompareScreen> {
     if (cb != null) {
       bookIdx = cb;
       chapter = NavTarget.compareChapter ?? 1;
-      verse = NavTarget.compareVerse ?? 0;
+      verse = NavTarget.compareVerse ?? 1;
       NavTarget.compareBook = NavTarget.compareChapter = NavTarget.compareVerse = null;
     }
     _load();
@@ -362,6 +404,12 @@ class CompareScreenState extends State<CompareScreen> {
         if (!mounted) return;
         setState(() {
           if (o is List) order = [for (final x in o) '$x'];
+          try {
+            final rbl = jsonDecode(p.getString('asfar_compare_ref_by_lang_v1') ?? '{}') as Map;
+            refByLang
+              ..clear()
+              ..addEntries([for (final e in rbl.entries) MapEntry('${e.key}', '${e.value}')]);
+          } catch (_) {}
           highlightColor = hlColors.containsKey(c) ? c : 'yellow';
           fontSize = (p.getDouble('asfar_compare_font_size_v1') ?? 19).clamp(12, 32);
           highlights = {for (final e in h.entries) e.key as String: {for (final x in (e.value as Map).entries) int.tryParse(x.key as String) ?? -1: x.value as String}..remove(-1)};
@@ -378,10 +426,14 @@ class CompareScreenState extends State<CompareScreen> {
       if (chapter > books[bookIdx].chapters) chapter = 1;
       data.clear();
       versErrors.clear();
-      for (final v in selected) {
-        await _loadVersion(v);
+      // تحميل متوازٍ على دفعات (تحديد الكل كان تسلسليًا فيبطئ كثيرًا مع ١٥١ ترجمة).
+      final ids = selected.toList();
+      const pool = 8;
+      for (var i = 0; i < ids.length; i += pool) {
+        await Future.wait([for (final v in ids.sublist(i, i + pool > ids.length ? ids.length : i + pool)) _loadVersion(v)]);
+        if (!mounted) return;
+        setState(() {});
       }
-      if (!mounted) return;
       setState(() => loading = false);
     } catch (_) {
       if (!mounted) return;
@@ -647,6 +699,51 @@ class CompareScreenState extends State<CompareScreen> {
     super.dispose();
   }
 
+  /// اختيار «متعدد»: تحديد أكثر من عدد لعرضها في جدول المقارنة.
+  Future<void> _pickMultiVerses(int maxVerse) async {
+    final tmp = {...multiVerses};
+    final r = await showModalBottomSheet<Set<int>>(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      isScrollControlled: true,
+      builder: (c) => StatefulBuilder(builder: (c, set) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+              child: Row(children: [
+                Expanded(child: Text('تحديد أعداد متعددة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                Text('${arabicDigits(tmp.length)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+              ]),
+            ),
+            Flexible(
+              child: ListView(shrinkWrap: true, children: [
+                for (var k = 1; k <= maxVerse; k++)
+                  CheckboxListTile(
+                    dense: true,
+                    value: tmp.contains(k),
+                    activeColor: AsfarPalette.accent,
+                    title: Text('عدد ${arabicDigits(k)}', style: TextStyle(color: AsfarPalette.text, fontSize: 14)),
+                    onChanged: (x) => set(() { x == true ? tmp.add(k) : tmp.remove(k); }),
+                  ),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: GestureDetector(
+                onTap: () => Navigator.pop(c, tmp),
+                child: Container(height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
+                    child: const Text('تم', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+              ),
+            ),
+          ]),
+        ),
+      )),
+    );
+    if (r != null) setState(() { multiVerses = r; verse = -1; });
+  }
+
   Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
         context: context,
         backgroundColor: AsfarPalette.card,
@@ -661,7 +758,8 @@ class CompareScreenState extends State<CompareScreen> {
         ),
       );
 
-  Widget _sel(String t, VoidCallback f, {double? w}) => GestureDetector(
+  Widget _sel(String t, VoidCallback f, {double? w, GlobalKey? key}) => GestureDetector(
+        key: key,
         onTap: f,
         child: Container(
           width: w, height: 38, padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -673,12 +771,12 @@ class CompareScreenState extends State<CompareScreen> {
         ),
       );
 
-  Widget _pill(String t, VoidCallback f) => GestureDetector(
+  Widget _pill(String t, VoidCallback f, {bool on = false}) => GestureDetector(
         onTap: f,
         child: Container(
           height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? AsfarPalette.accent : AsfarPalette.text)),
         ),
       );
 
@@ -846,7 +944,9 @@ class CompareScreenState extends State<CompareScreen> {
   Widget build(BuildContext context) {
     final book = books.isEmpty ? null : books[bookIdx];
     final maxVerse = data.values.fold<int>(0, (m, e) => e.keys.fold(m, (a, b) => b > a ? b : a));
-    final nums = [for (var i = 1; i <= maxVerse; i++) if (verse == 0 || verse == i) i];
+    final nums = verse == -1
+        ? (multiVerses.toList()..sort())
+        : [for (var i = 1; i <= maxVerse; i++) if (verse == 0 || verse == i) i];
     return Stack(children: [
       ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       if (!focus) Container(
@@ -860,40 +960,33 @@ class CompareScreenState extends State<CompareScreen> {
           ),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: _sel(book?.name ?? '', () async {
+            Expanded(child: _sel(book?.name ?? '', key: _bookKey, () async {
               if (books.isEmpty) return;
-              final i = await _sheet<int>([for (var k = 0; k < books.length; k++) (books[k].name, k)]);
-              if (i != null) { bookIdx = i; chapter = 1; verse = 0; _load(); }
+              final i = await _menu<int>(_bookKey, [for (var k = 0; k < books.length; k++) (books[k].name, k)], bookIdx, maxWidth: 260);
+              if (i != null) { bookIdx = i; chapter = 1; verse = 1; _load(); }
             })),
             const SizedBox(width: 6),
-            _sel('إصحاح ${arabicDigits(chapter)}', () async {
+            _sel('إصحاح ${arabicDigits(chapter)}', key: _chKey, () async {
               if (book == null) return;
-              final c = await _sheet<int>([for (var k = 1; k <= book.chapters; k++) ('إصحاح ${arabicDigits(k)}', k)]);
-              if (c != null) { chapter = c; verse = 0; _load(); }
+              final c = await _menu<int>(_chKey, [for (var k = 1; k <= book.chapters; k++) ('إصحاح ${arabicDigits(k)}', k)], chapter, maxWidth: 120);
+              if (c != null) { chapter = c; verse = 1; _load(); }
             }, w: 94),
             const SizedBox(width: 6),
-            _sel(verse == 0 ? 'كل الأعداد (${arabicDigits(maxVerse)})' : 'عدد ${arabicDigits(verse)}', () async {
-              final v = await _sheet<int>([('كل الأعداد', 0), for (var k = 1; k <= maxVerse; k++) ('عدد ${arabicDigits(k)}', k)]);
-              if (v != null) setState(() => verse = v);
+            _sel(verse == -1 ? 'متعدد (${arabicDigits(multiVerses.length)})' : verse == 0 ? 'كل الأعداد (${arabicDigits(maxVerse)})' : 'عدد ${arabicDigits(verse)}', key: _verseKey, () async {
+              final v = await _menu<int>(_verseKey, [('كل الأعداد', 0), ('متعدد', -1), for (var k = 1; k <= maxVerse; k++) ('عدد ${arabicDigits(k)}', k)], verse, maxWidth: 140);
+              if (v == null) return;
+              if (v == -1) {
+                await _pickMultiVerses(maxVerse);
+              } else {
+                setState(() => verse = v);
+              }
             }, w: 130),
           ]),
           const SizedBox(height: 12),
-          Wrap(spacing: 10, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', () => setState(() => hideTashkeel = !hideTashkeel)),
-            _pill(showDifferences ? 'إخفاء الفروق' : 'إظهار الفروق', () => setState(() => showDifferences = !showDifferences)),
-            _round('−', () => _setFont(-1)),
-            Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-            _round('＋', () => _setFont(1)),
-            _pill('☷ ترتيب', () => setState(() => reorderMode = !reorderMode)),
-            _pill('تمييز', () => setState(() => highlightMode = !highlightMode)),
-            _pill(inspectorMode ? 'إيقاف الفحص' : 'فحص لغوي', () {
-              setState(() => inspectorMode = !inspectorMode);
-              if (inspectorMode) _toast('انقر كلمة لفحصها. التمييز وتحديد الفقرات يتوقفان مؤقتًا حتى إيقاف الفحص.');
-            }),
-          ]),
+          // ألوان التمييز تظهر فوق زر التمييز (زي الموقع).
           if (highlightMode)
             Padding(
-              padding: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.only(bottom: 10),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 for (final c in hlColors.entries)
                   GestureDetector(
@@ -910,6 +1003,90 @@ class CompareScreenState extends State<CompareScreen> {
                       ),
                     ),
                   ),
+              ]),
+            ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', () => setState(() => hideTashkeel = !hideTashkeel), on: hideTashkeel),
+              const SizedBox(width: 8),
+              _pill(showDifferences ? 'إخفاء الفروق' : 'إظهار الفروق', () => setState(() => showDifferences = !showDifferences), on: showDifferences),
+              const SizedBox(width: 8),
+              _pill('☷ ترتيب', () => setState(() => reorderMode = !reorderMode), on: reorderMode),
+              const SizedBox(width: 8),
+              _pill('تمييز', () => setState(() => highlightMode = !highlightMode), on: highlightMode),
+              const SizedBox(width: 8),
+              _pill(inspectorMode ? 'إيقاف الفحص' : 'فحص لغوي', () {
+                setState(() => inspectorMode = !inspectorMode);
+                if (inspectorMode) _toast('انقر كلمة لفحصها. التمييز وتحديد الفقرات يتوقفان مؤقتًا حتى إيقاف الفحص.');
+              }, on: inspectorMode),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: Container(
+                height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                child: Row(children: [
+                  Text('حجم النص', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                  const Spacer(),
+                  _round('−', () => _setFont(-1)),
+                  SizedBox(width: 28, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
+                  _round('＋', () => _setFont(1)),
+                ]),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () => _setFocus(true),
+              child: Container(
+                width: 40, height: 40, alignment: Alignment.center,
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                child: Icon(Icons.center_focus_strong, size: 20, color: AsfarPalette.text),
+              ),
+            ),
+          ]),
+          // مرجع الاختلافات لكل لغة (يُحسب عليه فرق الكلمات).
+          if (showDifferences)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final lang in {for (final v in _ordered) v.lang})
+                  Builder(builder: (ctx) {
+                    final opts = [for (final v in _ordered.where((x) => x.lang == lang)) (v.name, v.api)];
+                    if (opts.length < 2) return const SizedBox.shrink();
+                    final group = _ordered.firstWhere((x) => x.lang == lang).group;
+                    final cur = refByLang[lang];
+                    final curName = cur == null ? 'بدون مرجع' : (_byId(cur)?.name ?? cur);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: GestureDetector(
+                        onTap: () async {
+                          final v = await _sheet<String>([('بدون مرجع', 'NONE'), ...opts]);
+                          if (v != null) {
+                            setState(() {
+                              if (v == 'NONE') {
+                                refByLang.remove(lang);
+                              } else {
+                                refByLang[lang] = v;
+                              }
+                            });
+                            SharedPreferences.getInstance().then((p) => p.setString('asfar_compare_ref_by_lang_v1', jsonEncode(refByLang)));
+                          }
+                        },
+                        child: Container(
+                          height: 34, padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Text('مرجع $group: ', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                            Flexible(child: Text(curName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
+                            Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
+                          ]),
+                        ),
+                      ),
+                    );
+                  }),
               ]),
             ),
         ]),
@@ -960,18 +1137,19 @@ class CompareScreenState extends State<CompareScreen> {
             ]),
           ),
     ]),
-      // focus-shortcut39: ثابت أسفل اليسار، يخفي كل شيء عدا المقارنة
-      Positioned(
-        left: 14, bottom: 34,
-        child: GestureDetector(
-          onTap: () => _setFocus(!focus),
-          child: Container(
-            width: 38, height: 38, alignment: Alignment.center,
-            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
-            child: Icon(focus ? Icons.fullscreen_exit : Icons.fullscreen, size: 18, color: AsfarPalette.text),
+      // زر الخروج من وضع التركيز فقط (الدخول صار مع باقي الأزرار).
+      if (focus)
+        Positioned(
+          left: 14, bottom: 34,
+          child: GestureDetector(
+            onTap: () => _setFocus(false),
+            child: Container(
+              width: 38, height: 38, alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
+              child: Icon(Icons.close_fullscreen, size: 18, color: AsfarPalette.text),
+            ),
           ),
         ),
-      ),
     ]);
   }
 }
