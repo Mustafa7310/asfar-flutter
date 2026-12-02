@@ -35,7 +35,8 @@ const dlVersions = <DlVersion>[
   DlVersion('BEBLIA_SAB', 'الترجمة العربية SAB (Beblia)', 'العربية', 'beblia', 'dynamic', shortName: null, lang: 'ar', dir: 'rtl', file: 'ArabicSABBible.xml', apiId: null, note: null, ntOnly: false, bundle: null),
   DlVersion('BEBLIA_2016', 'الترجمة العربية ٢٠١٦ (Beblia)', 'العربية', 'beblia', 'simplified', shortName: null, lang: 'ar', dir: 'rtl', file: 'Arabic2016Bible.xml', apiId: null, note: null, ntOnly: false, bundle: null),
   DlVersion('KJV', 'King James Version (KJV)', 'الإنجليزية', 'bolls', 'literal', shortName: null, lang: 'en', dir: 'ltr', file: null, apiId: null, note: null, ntOnly: false, bundle: null),
-  DlVersion('NIV', 'New International Version (NIV)', 'الإنجليزية', 'bolls', 'dynamic', shortName: null, lang: 'en', dir: 'ltr', file: null, apiId: null, note: null, ntOnly: false, bundle: null),
+  // NIV أُزيلت من bolls بإشعار Biblica؛ استُبدلت بـ BSB المجانية (قرار المستخدم).
+  DlVersion('BSB', 'Berean Standard Bible (BSB)', 'الإنجليزية', 'bolls', 'literal', shortName: null, lang: 'en', dir: 'ltr', file: null, apiId: null, note: null, ntOnly: false, bundle: null),
   DlVersion('NLT', 'New Living Translation (NLT)', 'الإنجليزية', 'bolls', 'dynamic', shortName: null, lang: 'en', dir: 'ltr', file: null, apiId: null, note: null, ntOnly: false, bundle: null),
   DlVersion('RSV', 'Revised Standard Version (RSV)', 'الإنجليزية', 'bolls', 'literal', shortName: null, lang: 'en', dir: 'ltr', file: null, apiId: null, note: null, ntOnly: false, bundle: null),
   DlVersion('BEBLIA_NRSV', 'New Revised Standard (Beblia NRSV)', 'الإنجليزية', 'beblia', 'literal', shortName: null, lang: 'en', dir: 'ltr', file: 'EnglishNRSVBible.xml', apiId: null, note: null, ntOnly: false, bundle: null),
