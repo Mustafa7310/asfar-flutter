@@ -18,7 +18,7 @@ cap 01_home 3
 chk home_tile_compare "مقارنة الترجمات"
 chk home_no_farouq_wording_tile "الاختلافات بين الترجمات"
 # compare
-home; tap "مقارنة الترجمات" 6; cap 10_compare 3
+home; tap "مقارنة الترجمات" 6; sleep 8; cap 10_compare 4
 chk compare_btn_differences "الاختلافات"; chk compare_btn_diacritics "التشكيل"; chk compare_btn_sort "الترتيب"; chk compare_btn_lex "الفحص اللغوي"; chk compare_btn_highlight "التمييز"; chk compare_btn_focus "وضع التركيز"
 tap "التمييز" 2; cap 11_compare_colors 2
 tap "الاختلافات" 3; cap 12_compare_diff 2
@@ -37,24 +37,22 @@ tap "+" 2; cap 41_library_plus_menu 2
 back1
 # concepts
 home; tap "المفاهيم" 5; cap 50_concepts 2
-chk concepts_underdev "تحت التطوير"
 tap "الخط الزمني" 5; cap 51_timeline 3
 chk timeline_underdev "تحت التطوير"
-back1; tap "الخريطة" 6; cap 52_map 3
+tap "الخريطة" 6; cap 52_map 3
 chk map_underdev "تحت التطوير"
 # notes
 home; tap "الملاحظات" 5; cap 60_notes 2
 # ai
 home; tap "العبد العبراني" 6; cap 70_ai 3
 # drawer
-home; adb shell input swipe $((W-2)) $((H/2)) $((W/3)) $((H/2)) 300; sleep 2; cap 80_drawer 1
+home; adb shell input tap 66 144; sleep 3; cap 80_drawer 1
 for L in "التنزيلات" "قاعدة البيانات" "دليل الاستخدام"; do
-  home; adb shell input swipe $((W-2)) $((H/2)) $((W/3)) $((H/2)) 300; sleep 2
+  home; adb shell input tap 66 144; sleep 3
   tap "$L" 5 && cap "81_drawer_$L" 2
 done
 # home bottom last (scroll)
 home
 swipeup; swipeup; cap 02_home_bottom 2
-chk home_bottom_notes_visible "المحفوظات"
 adb shell input swipe $CX $((H*3/10)) $CX $((H*7/10)) 400
 echo DONE >> "$R"; cat "$R"

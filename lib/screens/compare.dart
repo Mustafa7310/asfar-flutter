@@ -1099,13 +1099,13 @@ class CompareScreenState extends State<CompareScreen> {
           const SizedBox(height: 12),
           // صفّا أزرار يلائما العرض بلا تمرير أفقي (قراره، دفعة ١ بند ٥):
           // (الاختلافات، التشكيل، الترتيب) / (الفحص اللغوي، التمييز، −/+ بلا «حجم النص»، وضع التركيز).
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(fit: BoxFit.scaleDown, child: Wrap(spacing: 8, runSpacing: 8, children: [
             _pill('الاختلافات', () => setState(() => showDifferences = !showDifferences), on: showDifferences),
             _pill('التشكيل', () => setState(() => hideTashkeel = !hideTashkeel), on: hideTashkeel),
             _pill('الترتيب', () => setState(() => reorderMode = !reorderMode), on: reorderMode),
-          ]),
+          ]))),
           const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(fit: BoxFit.scaleDown, child: Wrap(spacing: 8, runSpacing: 8, children: [
             _pill('الفحص اللغوي', () {
               setState(() => inspectorMode = !inspectorMode);
               if (inspectorMode) _toast('انقر كلمة لفحصها. التمييز وتحديد الفقرات يتوقفان مؤقتًا حتى إيقاف الفحص.');
@@ -1125,7 +1125,7 @@ class CompareScreenState extends State<CompareScreen> {
               ]),
             ),
             _pill('وضع التركيز', () => _setFocus(true)),
-          ]),
+          ]))),
           // مرجع الاختلافات لكل لغة (يُحسب عليه فرق الكلمات).
           if (showDifferences)
             Padding(

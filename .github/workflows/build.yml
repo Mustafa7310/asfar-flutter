@@ -44,7 +44,7 @@ jobs:
         run: |
           AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
           $AAPT dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "versionName|versionCode" | tee out/apk_version.txt
-          grep -q "versionName='0.15.1'" out/apk_version.txt && grep -q "versionCode='7'" out/apk_version.txt
+          grep -q "versionName='0.15.2'" out/apk_version.txt && grep -q "versionCode='8'" out/apk_version.txt
       - run: flutter build appbundle --release
       - uses: actions/upload-artifact@v4
         with:
