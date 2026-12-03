@@ -64,9 +64,17 @@ class NotebookStore {
 
   static String textToHtml(String t) {
     String esc(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    String fmt(String s) => esc(s)
+        .replaceAllMapped(RegExp(r'\*\*(.+?)\*\*'), (m) => '<b>${m[1]}</b>')
+        .replaceAllMapped(RegExp(r'__(.+?)__'), (m) => '<i>${m[1]}</i>');
     final lines = t.split('\n');
-    return lines.map((l) => l.trim().isEmpty ? '<p><br></p>' : '<p>${esc(l)}</p>').join();
+    return lines.map((l) => l.trim().isEmpty ? '<p><br></p>' : '<p>${fmt(l)}</p>').join();
   }
+
+  /// Editor view: like [htmlToText] but keeps bold and italic as ** and __ markers.
+  static String htmlToEditText(String h) => htmlToText(h
+      .replaceAllMapped(RegExp(r'<(b|strong)>(.*?)</\1>', caseSensitive: false), (m) => '**${m[2]}**')
+      .replaceAllMapped(RegExp(r'<(i|em)>(.*?)</\1>', caseSensitive: false), (m) => '__${m[2]}__'));
 
   /// Plain-text view of a note, used for search and previews.
   static String bodyText(Map<String, dynamic> n) {
@@ -613,6 +621,17 @@ class NotebookEditor extends StatefulWidget {
 class _NotebookEditorState extends State<NotebookEditor> {
   late final TextEditingController title, tags, author;
   late final List<TextEditingController> pages;
+  TextEditingController? _active;
+
+  void _wrap(String m) {
+    final c = _active ?? pages.first;
+    final sel = c.selection;
+    if (!sel.isValid || sel.isCollapsed) return;
+    final t = c.text;
+    final inner = t.substring(sel.start, sel.end);
+    final wrapped = inner.startsWith(m) && inner.endsWith(m) && inner.length >= m.length * 2 ? inner.substring(m.length, inner.length - m.length) : '$m$inner$m';
+    c.value = TextEditingValue(text: t.replaceRange(sel.start, sel.end, wrapped), selection: TextSelection(baseOffset: sel.start, extentOffset: sel.start + wrapped.length));
+  }
   late final List<String> origHtml;
   late String mode, color;
 
@@ -629,7 +648,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
     author = TextEditingController(text: '${n['author'] ?? ''}');
     final ps = n['pages'] is List && (n['pages'] as List).isNotEmpty ? [for (final p in n['pages'] as List) '$p'] : ['<p><br></p>'];
     origHtml = ps;
-    pages = [for (final p in ps) TextEditingController(text: NotebookStore.htmlToText(p))];
+    pages = [for (final p in ps) TextEditingController(text: NotebookStore.htmlToEditText(p))];
   }
 
   Future<void> _save() async {
@@ -647,7 +666,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
     n['tags'] = tags.text.split(RegExp(r'[,،]')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
     n['pages'] = [
       for (var i = 0; i < pages.length; i++)
-        (i < origHtml.length && pages[i].text.trim() == NotebookStore.htmlToText(origHtml[i])) ? origHtml[i] : NotebookStore.textToHtml(pages[i].text.trim()),
+        (i < origHtml.length && pages[i].text.trim() == NotebookStore.htmlToEditText(origHtml[i])) ? origHtml[i] : NotebookStore.textToHtml(pages[i].text.trim()),
     ];
     n['updated'] = now;
     all[id] = n;
@@ -733,8 +752,26 @@ class _NotebookEditorState extends State<NotebookEditor> {
         ],
         TextField(controller: tags, style: TextStyle(color: AsfarPalette.text), decoration: _dec('التصنيف — مثال: أفكار، دراسة')),
         const SizedBox(height: 10),
+        Row(children: [
+          for (final e in [('B', '**', 'عريض'), ('I', '__', 'مائل')])
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Tooltip(
+                message: e.$3,
+                child: GestureDetector(
+                  onTap: () => _wrap(e.$2),
+                  child: Container(
+                    width: 36, height: 36, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+                    child: Text(e.$1, style: TextStyle(fontSize: 15, fontWeight: e.$1 == 'B' ? FontWeight.w900 : FontWeight.w500, fontStyle: e.$1 == 'I' ? FontStyle.italic : FontStyle.normal, color: AsfarPalette.text)),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+        const SizedBox(height: 8),
         for (final c in pages) ...[
-          AtInsertField(controller: c, maxLines: null, minLines: 6, style: TextStyle(color: AsfarPalette.text, height: 1.7), decoration: _dec('اكتب هنا — اكتب @ لإدراج شاهد أو مصدر')),
+          Focus(onFocusChange: (f) { if (f) _active = c; }, child: AtInsertField(controller: c, maxLines: null, minLines: 6, style: TextStyle(color: AsfarPalette.text, height: 1.7), decoration: _dec('اكتب هنا — اكتب @ لإدراج شاهد أو مصدر'))),
           const SizedBox(height: 10),
         ],
         TextButton(

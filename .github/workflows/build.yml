@@ -21,7 +21,15 @@ jobs:
           echo "$KS_B64" | base64 -d > android/app/release.jks
           printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KS_ALIAS" "$KS_PASS" > android/key.properties
       - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Full test suite (exit code and log saved)
+        run: |
+          mkdir -p out
+          set +e
+          flutter test --no-pub > out/test_log.txt 2>&1
+          echo "flutter test exit code: $?" | tee out/test_exit.txt
+          tail -5 out/test_log.txt
+          exit 0
       - name: Render parity screenshots
         run: flutter test test/golden_home_test.dart || true
       - uses: actions/upload-artifact@v4
@@ -30,6 +38,11 @@ jobs:
           path: out/*.png
           if-no-files-found: ignore
       - run: flutter build apk --release
+      - name: Verify APK version
+        run: |
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          $AAPT dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "versionName|versionCode" | tee out/apk_version.txt
+          grep -q "versionName='0.14.0'" out/apk_version.txt && grep -q "versionCode='5'" out/apk_version.txt
       - run: flutter build appbundle --release
       - uses: actions/upload-artifact@v4
         with:
