@@ -11,14 +11,12 @@ back1() { adb shell input keyevent 4; sleep 2; }
 home() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 9; }
 swipeup() { adb shell input swipe $CX $((H*7/10)) $CX $((H*3/10)) 400; sleep 1; }
 adb install -r app-release.apk
+(adb logcat -v time '*:W' > "$ART/logcat.txt" 2>&1 &)
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 home
 cap 01_home 3
 chk home_tile_compare "مقارنة الترجمات"
 chk home_no_farouq_wording_tile "الاختلافات بين الترجمات"
-swipeup; swipeup; cap 02_home_bottom 2
-chk home_bottom_notes_visible "المحفوظات"
-adb shell input swipe $CX $((H*3/10)) $CX $((H*7/10)) 400
 # compare
 home; tap "مقارنة الترجمات" 6; cap 10_compare 3
 chk compare_btn_differences "الاختلافات"; chk compare_btn_diacritics "التشكيل"; chk compare_btn_sort "الترتيب"; chk compare_btn_lex "الفحص اللغوي"; chk compare_btn_highlight "التمييز"; chk compare_btn_focus "وضع التركيز"
@@ -54,4 +52,9 @@ for L in "التنزيلات" "قاعدة البيانات" "دليل الاست
   home; adb shell input swipe $((W-2)) $((H/2)) $((W/3)) $((H/2)) 300; sleep 2
   tap "$L" 5 && cap "81_drawer_$L" 2
 done
+# home bottom last (scroll)
+home
+swipeup; swipeup; cap 02_home_bottom 2
+chk home_bottom_notes_visible "المحفوظات"
+adb shell input swipe $CX $((H*3/10)) $CX $((H*7/10)) 400
 echo DONE >> "$R"; cat "$R"
