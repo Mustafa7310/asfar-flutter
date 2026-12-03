@@ -302,27 +302,6 @@ class _JewishScreenState extends State<JewishScreen> {
 
   String _verLabel(JVersion v) => '${_lang(v.lang)} · ${v.title}';
 
-  /// The page's header language toggle: عبري / إنجليزي / الاثنين.
-  Widget _langToggle() {
-    const modes = [('he', 'عبري'), ('en', 'إنجليزي'), ('both', 'الاثنين')];
-    return Container(
-      height: 40,
-      decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        for (final m in modes)
-          GestureDetector(
-            onTap: () => _setLangMode(m.$1),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: langMode == m.$1 ? AsfarPalette.text : null, borderRadius: BorderRadius.circular(999)),
-              child: Text(m.$2, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: langMode == m.$1 ? AsfarPalette.bg : AsfarPalette.muted)),
-            ),
-          ),
-      ]),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = leaf, v = ver;
@@ -352,10 +331,10 @@ class _JewishScreenState extends State<JewishScreen> {
       ),
       if (!focus) const SizedBox(height: 14),
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        // بند ١٠: أزرار اللغة أُزيلت من شريط الأدوات؛ اللغة تتبع النسخة المختارة.
         _pill('−', () => _setFs(fs - 1)),
         Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         _pill('+', () => _setFs(fs + 1)),
-        _langToggle(),
         if (!focus) focusButton(),
         _hlPill(),
         if (hlMode)

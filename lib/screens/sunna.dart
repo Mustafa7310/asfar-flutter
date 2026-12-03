@@ -222,28 +222,49 @@ class _SunnaScreenState extends State<SunnaScreen> {
           ]),
         ),
         const SizedBox(height: 12),
+        // بند ١١: كل الكتب والبحث في سطر واحد.
         if (!loading && d != null && secs.isNotEmpty) ...[
-          _dd(sec.isEmpty ? 'كل الكتب' : '$sec. ${_label(sec)}', _pickSec),
+          Row(children: [
+            Expanded(child: _dd(sec.isEmpty ? 'كل الكتب' : '$sec. ${_label(sec)}', _pickSec)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: SizedBox(
+                height: 44,
+                child: TextField(
+                  onChanged: (v) => setState(() { q = v; page = 0; }),
+                  style: TextStyle(fontSize: 14, color: AsfarPalette.text),
+                  decoration: InputDecoration(
+                    hintText: 'ابحث في النص أو برقم الحديث', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
+                    filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+        ] else if (!loading) ...[
+          SizedBox(
+            height: 44,
+            child: TextField(
+              onChanged: (v) => setState(() { q = v; page = 0; }),
+              style: TextStyle(fontSize: 14, color: AsfarPalette.text),
+              decoration: InputDecoration(
+                hintText: 'ابحث في النص أو برقم الحديث', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
+                filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+              ),
+            ),
+          ),
           const SizedBox(height: 8),
         ],
         if (!loading && chs.isNotEmpty) ...[
           _dd(chap.isEmpty ? 'كل الأبواب' : (chs.firstWhere((x) => x.$1 == chap, orElse: () => ('', 'كل الأبواب')).$2), _pickChap),
           const SizedBox(height: 8),
         ],
-        SizedBox(
-          height: 44,
-          child: TextField(
-            onChanged: (v) => setState(() { q = v; page = 0; }),
-            style: TextStyle(fontSize: 14, color: AsfarPalette.text),
-            decoration: InputDecoration(
-              hintText: 'ابحث في النص أو برقم الحديث', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
-              filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
         if (loading) Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
         Row(children: [
           GestureDetector(
