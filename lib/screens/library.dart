@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'dart:ui' as ui;
 import 'package:url_launcher/url_launcher.dart';
+import '../core/light_menu.dart';
 import '../core/theme.dart';
 import '../data/library_store.dart';
 
@@ -552,12 +553,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 Text(_counts(lf), style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
               ])),
               _icon(Icons.more_horiz, () => _bookOptions(lf), tip: 'خيارات'),
-              _icon(Icons.add, () => setState(() => menu = !menu), color: AsfarPalette.accent, tip: 'إضافة'),
+              Builder(builder: (bctx) => _icon(Icons.add, () async {
+                final a = await showLightMenu<String>(bctx, const [('إضافة كتاب', 'book'), ('إضافة مجلد', 'folder'), ('رفع ملف مضغوط', 'zip')]);
+                if (a == 'book') { _pickBooks(); } else if (a == 'folder') { newFolder(); } else if (a == 'zip') { _pickArchive(); }
+              }, color: AsfarPalette.accent, tip: 'إضافة')),
             ]),
           ),
           color: curF?['color']?.toString(),
         ),
-        if (menu) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, runSpacing: 8, children: [_btn('إضافة كتاب', _pickBooks), _btn('إضافة مجلد', newFolder), _btn('رفع ملف مضغوط', _pickArchive)])),
       ],
       if (msg.isNotEmpty) _muted(msg),
       const SizedBox(height: 10),
@@ -1083,32 +1086,51 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (ok == true) await _deleteQFolder(f['id']);
   }
 
+  Widget _qMore(Map<String, dynamic> f, {Color? color, List<Shadow>? shadows}) => Builder(
+        builder: (bctx) => GestureDetector(
+          onTap: () async {
+            final v = await showLightMenu<String>(bctx, const [('تعديل', 'edit'), ('نقل', 'move'), ('حذف', 'del')]);
+            if (v == 'edit') _editQFolder(f);
+            if (v == 'move') _moveQFolder(f);
+            if (v == 'del') _confirmDeleteQFolder(f);
+          },
+          child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.more_vert, size: 20, color: color ?? AsfarPalette.muted, shadows: shadows)),
+        ),
+      );
+
   Widget _qcard(Map<String, dynamic> f) {
     final kids = _qk(f['id']).length, n = _l(qd['images']).where((i) => i['folder'] == f['id']).length;
     final cover = _l(qd['images']).where((i) => i['folder'] == f['id'] && qimg[i['id']] != null).firstOrNull;
+    final tap = () => setState(() { qf = f['id']; msg = ''; confirm = ''; });
+    final sub = '$n صورة${kids > 0 ? ' · $kids مجلد فرعي' : ''}';
+    // بند ١٤: مجلد بلا صور مباشرة يأخذ شكل الموقع (بطاقة مدمجة بحد ملوّن)،
+    // ومجلد فيه صور يبقى بطاقة كبيرة بصورة. أيقونة ⋮ تحت على الجانب الأيسر في الشكلين.
+    if (n == 0) {
+      return _card(
+        Stack(children: [
+          Positioned.fill(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(f['name'], maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                if ((f['cat'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: _tag(f['cat'])),
+                const SizedBox(height: 4),
+                Text(sub, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+              ]),
+            ),
+          ),
+          PositionedDirectional(bottom: 0, end: 0, child: _qMore(f)),
+        ]),
+        color: f['color']?.toString(),
+        onTap: tap,
+      );
+    }
     return _card(
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(
           child: Stack(children: [
             Positioned.fill(child: cover != null ? Image.file(qimg[cover['id']]!, fit: BoxFit.cover, cacheWidth: 400) : Container(color: AsfarPalette.inset, child: Icon(Icons.folder_outlined, size: 40, color: AsfarPalette.muted))),
-            PositionedDirectional(
-              top: 2,
-              end: 2,
-              child: PopupMenuButton<String>(
-                icon: Icon(Icons.more_vert, size: 20, color: Colors.white, shadows: const [Shadow(blurRadius: 6, color: Colors.black87)]),
-                color: AsfarPalette.card,
-                onSelected: (v) {
-                  if (v == 'edit') _editQFolder(f);
-                  if (v == 'move') _moveQFolder(f);
-                  if (v == 'del') _confirmDeleteQFolder(f);
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'edit', child: Text('تعديل', style: TextStyle(color: AsfarPalette.text, fontSize: 13))),
-                  PopupMenuItem(value: 'move', child: Text('نقل', style: TextStyle(color: AsfarPalette.text, fontSize: 13))),
-                  PopupMenuItem(value: 'del', child: Text('حذف', style: TextStyle(color: Color(0xFFEF4444), fontSize: 13))),
-                ],
-              ),
-            ),
+            PositionedDirectional(bottom: 2, end: 2, child: _qMore(f, color: Colors.white, shadows: const [Shadow(blurRadius: 6, color: Colors.black87)])),
           ]),
         ),
         Padding(
@@ -1116,12 +1138,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(f['name'], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
             if ((f['cat'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: _tag(f['cat'])),
-            Text('$n صورة${kids > 0 ? ' · $kids مجلد فرعي' : ''}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+            Text(sub, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
           ]),
         ),
       ]),
       color: f['color']?.toString(),
-      onTap: () => setState(() { qf = f['id']; msg = ''; confirm = ''; }),
+      onTap: tap,
     );
   }
 
