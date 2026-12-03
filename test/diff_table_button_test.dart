@@ -6,7 +6,7 @@ import 'package:asfar/core/verse_marks.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('نافذة الملاحظة تُظهر زر جدول الفروق عند تمريره', (tester) async {
+  testWidgets('نافذة الملاحظة تُظهر زر جدول الاختلافات عند تمريره', (tester) async {
     SharedPreferences.setMockInitialValues({});
     var tapped = false;
     await tester.pumpWidget(MaterialApp(
@@ -21,13 +21,13 @@ void main() {
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('جدول الفروق'), findsOneWidget);
-    await tester.tap(find.text('جدول الفروق'));
+    expect(find.text('جدول الاختلافات'), findsOneWidget);
+    await tester.tap(find.text('جدول الاختلافات'));
     await tester.pumpAndSettle();
     expect(tapped, isTrue);
   });
 
-  testWidgets('زر جدول الفروق يختفي بدون callback', (tester) async {
+  testWidgets('زر جدول الاختلافات يختفي بدون callback', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(MaterialApp(
       home: Builder(builder: (ctx) => ElevatedButton(
@@ -37,6 +37,6 @@ void main() {
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('جدول الفروق'), findsNothing);
+    expect(find.text('جدول الاختلافات'), findsNothing);
   });
 }
