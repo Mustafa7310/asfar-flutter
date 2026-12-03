@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/theme.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import '../data/refs.dart';
@@ -267,44 +268,45 @@ class _TimelineViewState extends State<TimelineView> {
   }
 
   /// الخط الزمني المدمج: محور واحد يتحرك يمينًا وشمالًا بنقاط ملوّنة حسب المصدر.
+  double axisZoom = 1;
+
+  Widget _zoomBtn(Widget child, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          width: 34, height: 32, alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+          child: child,
+        ),
+      );
+
   Widget _mergedAxis(List<TlItem> events) {
     final sorted = [...events]..sort((a, b) => a.y1.compareTo(b.y1));
     if (sorted.isEmpty) return const SizedBox.shrink();
-    const axisW = 2600.0, axisH = 170.0;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 8),
+      // بند ١٦: الأحجام ثابتة والتكبير يوسّع المسافات بين الأحداث فقط؛ أيقونة الشاشة الكاملة فوق الشمال.
+      Row(children: [
+        _zoomBtn(Text('−', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)), () => setState(() => axisZoom = (axisZoom / 1.5).clamp(1.0, 12.0))),
+        const SizedBox(width: 6),
+        _zoomBtn(Text('+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)), () => setState(() => axisZoom = (axisZoom * 1.5).clamp(1.0, 12.0))),
+        const Spacer(),
+        _zoomBtn(Icon(Icons.fullscreen, size: 20, color: AsfarPalette.text), () async {
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FullAxis(items: sorted, zoom: axisZoom, event: (e) => _event(e))));
+          if (mounted) setState(() {});
+        }),
+      ]),
+      const SizedBox(height: 6),
       Container(
         decoration: pcCardDeco(),
         clipBehavior: Clip.hardEdge,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          reverse: true,
-          child: GestureDetector(
-            onTapUp: (t) {
-              var best = -1;
-              var bd = 24.0;
-              for (var i = 0; i < sorted.length; i++) {
-                final o = _axisXy(sorted[i], axisW, axisH, i);
-                final dist = (o - t.localPosition).distance;
-                if (dist < bd) { bd = dist; best = i; }
-              }
-              if (best >= 0) setState(() => selMerged = best);
-            },
-            child: SizedBox(width: axisW, height: axisH, child: CustomPaint(painter: _AxisPainter(sorted, selMerged))),
-          ),
-        ),
+        child: _AxisScroller(items: sorted, width: 2600.0 * axisZoom, height: 170, sel: selMerged, onSel: (i) => setState(() => selMerged = i)),
       ),
       const SizedBox(height: 6),
-      Text('اسحب الخط يمينًا وشمالًا واضغط على نقطة لعرضها. لون النقطة يدل على المصدر.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
+      Text('اسحب الخط يمينًا وشمالًا، كبّر بزر + لتتباعد الأحداث، واضغط على نقطة لعرضها. لون النقطة يدل على المصدر.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
       if (selMerged >= 0 && selMerged < sorted.length) Padding(padding: const EdgeInsets.only(top: 8), child: _event(sorted[selMerged])),
     ]);
   }
 
-  static Offset _axisXy(TlItem e, double w, double h, int i) {
-    final x = ((e.y1 - _min) / (_max - _min)) * (w - 80) + 40;
-    final y = h / 2 + (i.isEven ? -34 : 34);
-    return Offset(x, y);
-  }
 
   Widget _map(List<TlItem> pts) {
     return Container(
@@ -413,4 +415,111 @@ class _AxisPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AxisPainter old) => old.sel != sel || old.items != items;
+}
+
+Offset _axisXy(TlItem e, double w, double h, int i) {
+  final x = ((e.y1 - _min) / (_max - _min)) * (w - 80) + 40;
+  final y = h / 2 + (i.isEven ? -34 : 34);
+  return Offset(x, y);
+}
+
+/// شريط الخط الزمني المدمج القابل للسحب أفقيًا (يبدأ من اليمين: الأقدم).
+class _AxisScroller extends StatelessWidget {
+  final List<TlItem> items;
+  final double width, height;
+  final int sel;
+  final void Function(int) onSel;
+  const _AxisScroller({required this.items, required this.width, required this.height, required this.sel, required this.onSel});
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        reverse: true,
+        child: GestureDetector(
+          onTapUp: (t) {
+            var best = -1;
+            var bd = 24.0;
+            for (var i = 0; i < items.length; i++) {
+              final o = _axisXy(items[i], width, height, i);
+              final dist = (o - t.localPosition).distance;
+              if (dist < bd) { bd = dist; best = i; }
+            }
+            if (best >= 0) onSel(best);
+          },
+          child: SizedBox(width: width, height: height, child: CustomPaint(painter: _AxisPainter(items, sel))),
+        ),
+      );
+}
+
+/// الشاشة الكاملة بالعرض: تدوّر الشاشة وتعرض الخط الزمني ملء الشاشة؛ الخروج يعيد الوضع الرأسي.
+class _FullAxis extends StatefulWidget {
+  final List<TlItem> items;
+  final double zoom;
+  final Widget Function(TlItem) event;
+  const _FullAxis({required this.items, required this.zoom, required this.event});
+  @override
+  State<_FullAxis> createState() => _FullAxisState();
+}
+
+class _FullAxisState extends State<_FullAxis> {
+  late double zoom = widget.zoom;
+  int sel = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
+  @override
+  void dispose() {
+    SystemChrome.setPreferredOrientations(const []);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = MediaQuery.of(context).size.height;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AsfarPalette.bg,
+        body: SafeArea(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              child: Row(children: [
+                GestureDetector(
+                  onTap: () => setState(() => zoom = (zoom / 1.5).clamp(1.0, 12.0)),
+                  child: Container(width: 36, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Text('−', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () => setState(() => zoom = (zoom * 1.5).clamp(1.0, 12.0)),
+                  child: Container(width: 36, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Text('+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(width: 36, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Icon(Icons.fullscreen_exit, size: 20, color: AsfarPalette.text)),
+                ),
+              ]),
+            ),
+            Expanded(
+              child: Center(
+                child: _AxisScroller(items: widget.items, width: 2600.0 * zoom, height: (h * .55).clamp(170.0, 400.0), sel: sel, onSel: (i) => setState(() => sel = i)),
+              ),
+            ),
+            if (sel >= 0 && sel < widget.items.length)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text('${widget.items[sel].name} · ${_yr(widget.items[sel].y1)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
 }
