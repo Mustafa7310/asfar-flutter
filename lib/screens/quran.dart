@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import '../core/nav_target.dart';
 import '../core/at_insert.dart';
 import '../core/reading_positions.dart';
@@ -93,24 +94,7 @@ class _QuranScreenState extends State<QuranScreen> {
 
   Future<void> _pickSurah() async {
     if (surahs.isEmpty) return;
-    final n = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .7),
-          child: ListView(shrinkWrap: true, children: [
-            for (final x in surahs)
-              ListTile(
-                selected: x.number == surah,
-                title: Text('${arabicDigits(x.number)}. ${x.name} (${arabicDigits(x.ayahCount)})', style: TextStyle(color: x.number == surah ? AsfarPalette.accent : AsfarPalette.text, fontSize: 14, fontWeight: FontWeight.w600)),
-                onTap: () => Navigator.pop(c, x.number),
-              ),
-          ]),
-        ),
-      ),
-    );
+    final n = await showLightMenuAtTap<int>(context, [for (final x in surahs) ('${arabicDigits(x.number)}. ${x.name} (${arabicDigits(x.ayahCount)})', x.number)], selected: surah, search: true);
     if (n != null && n != surah) _load(n);
   }
 

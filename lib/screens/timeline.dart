@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:flutter/services.dart';
 import '../core/theme.dart';
 import '../data/quran_repo.dart' show arabicDigits;
@@ -127,26 +128,7 @@ class _TimelineViewState extends State<TimelineView> {
 
   /// منتقي مخصص (لا قوائم نظام): قائمة خيارات في نافذة سفلية.
   Future<void> _choose(String title, List<MapEntry<String, String>> options, String current, void Function(String) onPick) async {
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (c) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(padding: const EdgeInsets.all(14), child: Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
-            for (final o in options)
-              ListTile(
-                dense: true,
-                title: Text(o.value, style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: o.key == current ? FontWeight.w800 : FontWeight.w400)),
-                trailing: o.key == current ? Icon(Icons.check, size: 18, color: pcAccent) : null,
-                onTap: () => Navigator.pop(c, o.key),
-              ),
-          ]),
-        ),
-      ),
-    );
+    final v = await showLightMenuAtTap<String>(context, [for (final o in options) (o.value, o.key)], selected: current);
     if (v != null) setState(() => onPick(v));
   }
 

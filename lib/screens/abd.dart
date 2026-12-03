@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -635,32 +636,7 @@ Future<bool> _confirm(BuildContext context, String title, String body, String ok
 
 /// Same-design option list (no OS pickers).
 Future<T?> _pick<T>(BuildContext context, String title, List<MapEntry<T, String>> items, T current) {
-  return showModalBottomSheet<T>(
-    context: context,
-    backgroundColor: AsfarPalette.card,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-    builder: (ctx) => Directionality(
-      textDirection: TextDirection.rtl,
-      child: SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
-          for (final e in items)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.pop(ctx, e.key),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                child: Row(children: [
-                  Expanded(child: Text(e.value, style: TextStyle(fontSize: 14.5, color: e.key == current ? AsfarPalette.accent : AsfarPalette.text, fontWeight: e.key == current ? FontWeight.w700 : FontWeight.w500))),
-                  if (e.key == current) Icon(Icons.check, size: 18, color: AsfarPalette.accent),
-                ]),
-              ),
-            ),
-          const SizedBox(height: 8),
-        ]),
-      ),
-    ),
-  );
+  return showLightMenuAtTap<T>(context, [for (final e in items) (e.value, e.key)], selected: current);
 }
 
 // ---------------------------------------------------------------- screen
@@ -1750,29 +1726,7 @@ class _AbdScreenState extends State<AbdScreen> {
 
   /// قائمة إجراءات المحادثة المحفوظة — بطاقة داخلية مخصصة (لا قوائم نظام).
   Future<void> _histMenu(AiChat h) async {
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(height: 8),
-          for (final (id, label) in [('pin', h.pinned ? 'إلغاء التثبيت' : 'تثبيت'), ('rename', 'إعادة التسمية'), ('del', 'حذف')])
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.pop(c, id),
-              child: Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-                child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-              ),
-            ),
-          const SizedBox(height: 10),
-        ]),
-      ),
-    );
+    final v = await showLightMenuAtTap<String>(context, [('pin', h.pinned ? 'إلغاء التثبيت' : 'تثبيت'), ('rename', 'إعادة التسمية'), ('del', 'حذف')].map((e) => (e.$2, e.$1)).toList());
     if (v != null) await _histAction(h, v);
   }
 

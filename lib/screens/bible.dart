@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/nav_target.dart';
 import '../core/reading_positions.dart';
@@ -202,64 +203,8 @@ class _BibleScreenState extends State<BibleScreen> {
   /// The page's asfar-option-sheet: anchored popover with a title bar (×), a
   /// "تصفية سريعة..." filter field and a list of rows (label + optional sub +
   /// ✓ on the selected one). Rendered as a bottom sheet in the app.
-  Future<T?> _choiceSheet<T>(String title, List<(String, String, T)> items, T? selected) => showModalBottomSheet<T>(
-        context: context,
-        backgroundColor: AsfarPalette.card,
-        isScrollControlled: true,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-        builder: (c) {
-          var filter = '';
-          return StatefulBuilder(builder: (c, setS) {
-            final shown = [for (final i in items) if (filter.isEmpty || i.$1.contains(filter)) i];
-            return SafeArea(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .6),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 10, 16, 6),
-                    child: Row(children: [
-                      Expanded(child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
-                      GestureDetector(
-                        onTap: () => Navigator.pop(c),
-                        child: Padding(padding: EdgeInsets.all(6), child: Icon(Icons.close, size: 18, color: AsfarPalette.muted)),
-                      ),
-                    ]),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                    child: TextField(
-                      onChanged: (v) => setS(() => filter = v),
-                      style: TextStyle(fontSize: 13, color: AsfarPalette.text),
-                      decoration: const InputDecoration(hintText: 'تصفية سريعة...', isDense: true),
-                    ),
-                  ),
-                  Flexible(
-                    child: ListView(shrinkWrap: true, children: [
-                      for (final i in shown)
-                        InkWell(
-                          onTap: () => Navigator.pop(c, i.$3),
-                          child: Container(
-                            color: i.$3 == selected ? AsfarPalette.accent.withValues(alpha: .18) : null,
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            child: Row(children: [
-                              SizedBox(width: 20, child: i.$3 == selected ? Icon(Icons.check, size: 16, color: AsfarPalette.accent) : null),
-                              Expanded(
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(i.$1, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                                  if (i.$2.isNotEmpty) Text(i.$2, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
-                                ]),
-                              ),
-                            ]),
-                          ),
-                        ),
-                    ]),
-                  ),
-                ]),
-              ),
-            );
-          });
-        },
-      );
+  Future<T?> _choiceSheet<T>(String title, List<(String, String, T)> items, T? selected) =>
+      showLightMenuAtTap<T>(context, [for (final i in items) (i.$2.isEmpty ? i.$1 : '${i.$1} · ${i.$2}', i.$3)], selected: selected, search: items.length > 12);
 
   /// A brick-layout dropdown field (neu-select ds-dd): rounded-14 inset box
   /// with a chevron, 38px tall like the page's pick buttons.
