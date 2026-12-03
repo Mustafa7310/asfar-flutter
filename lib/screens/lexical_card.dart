@@ -87,7 +87,7 @@ Future<void> showLexicalInspect(
     context: context,
     backgroundColor: AsfarPalette.card,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
     builder: (c) => StatefulBuilder(
       builder: (c, setS) {
         sheetSet = setS;

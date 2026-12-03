@@ -205,7 +205,6 @@ Future<void> showReaderMarkNote(BuildContext context, {required String noteKey, 
     context: context,
     builder: (d) => AlertDialog(
       backgroundColor: AsfarPalette.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('ملاحظة على التمييز', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(refLabel, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),

@@ -167,6 +167,10 @@ ThemeData asfarTheme() {
     scaffoldBackgroundColor: s.bg,
     colorScheme: (dark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(primary: s.accent, onPrimary: s.onAccent, surface: s.card),
     useMaterial3: true,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: s.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    ),
     dialogTheme: DialogThemeData(
       backgroundColor: s.card,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: s.border)),

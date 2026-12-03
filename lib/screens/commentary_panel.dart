@@ -60,7 +60,7 @@ class CommentaryPanel extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: AsfarPalette.card,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
       builder: (_) => SizedBox(
         height: MediaQuery.of(context).size.height * .85,
         child: CommentaryPanel(bookNo: bookNo, chapter: chapter, verse: verse, refLabel: refLabel, onGoDownloads: onGoDownloads, jewishLoader: jewishLoader),

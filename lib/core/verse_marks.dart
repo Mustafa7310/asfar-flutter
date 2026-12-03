@@ -9,6 +9,7 @@ import '../data/note_topics.dart';
 import 'account_sync.dart';
 import 'personal.dart';
 import 'theme.dart';
+import 'light_menu.dart';
 
 /// Verse highlights and notes in the web's 0.11.0 formats so account sync carries them:
 /// asfar_verse_highlights_v1 {noteKey: color}, asfar_verse_notes_v1 {noteKey: text},
@@ -421,19 +422,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
   }
 
   Future<void> _templates() async {
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (c) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: ListView(shrinkWrap: true, children: [
-            for (final t in VerseMarks.noteTemplates) ListTile(dense: true, title: Text(t[0], style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, t[1])),
-          ]),
-        ),
-      ),
-    );
+    final v = await showLightMenuAtTap<String>(context, [for (final t in VerseMarks.noteTemplates) (t[0], t[1])]);
     if (v != null) _insert(v);
   }
 
