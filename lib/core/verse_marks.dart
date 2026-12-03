@@ -555,6 +555,32 @@ class _VerseActionCardState extends State<_VerseActionCard> {
         ),
       );
 
+  /// زر أيقونة مربع صغير في صف الإجراءات (شكل الموقع).
+  Widget _sqIcon(IconData icon, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          width: 34,
+          height: 34,
+          margin: const EdgeInsetsDirectional.only(end: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+          child: Icon(icon, size: 17, color: AsfarPalette.text),
+        ),
+      );
+
+  /// زر الحفظ البرتقالي المدور في صف الإجراءات (شكل الموقع).
+  Widget _saveBtn() => GestureDetector(
+        onTap: _save,
+        child: Container(
+          width: 38,
+          height: 38,
+          margin: const EdgeInsetsDirectional.only(end: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(12)),
+          child: const Icon(Icons.save_outlined, size: 19, color: Colors.white),
+        ),
+      );
+
   @override
   void dispose() {
     note.dispose();
@@ -613,71 +639,8 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                   Flexible(
                     child: SingleChildScrollView(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(children: [
-                            Text('تمييز:', style: TextStyle(fontSize: 10, color: AsfarPalette.muted)),
-                            const SizedBox(width: 6),
-                            for (final name in VerseMarks.swatchOrder)
-                              GestureDetector(
-                                onTap: () => _color(name),
-                                child: Container(
-                                  width: 32,
-                                  height: 32,
-                                  margin: const EdgeInsetsDirectional.only(end: 4),
-                                  decoration: BoxDecoration(
-                                    color: VerseMarks.swatchColors[name],
-                                    borderRadius: BorderRadius.circular(9),
-                                    border: highlight == name ? Border.all(color: AsfarPalette.text, width: 2) : null,
-                                  ),
-                                ),
-                              ),
-                            GestureDetector(
-                              onTap: () => _color('none'),
-                              child: Container(
-                                height: 32,
-                                constraints: const BoxConstraints(minWidth: 44),
-                                padding: const EdgeInsets.symmetric(horizontal: 7),
-                                alignment: Alignment.center,
-                                margin: const EdgeInsetsDirectional.only(end: 4),
-                                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(9)),
-                                child: Text('إزالة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                              ),
-                            ),
-                            _btn(tags.isEmpty ? 'التصنيف ▾' : 'التصنيف (${tags.length}) ▾', _topics),
-                            if (widget.savedNote.isNotEmpty && !editing) ...[
-                              const SizedBox(width: 4),
-                              GestureDetector(
-                                onTap: () => setState(() => editing = true),
-                                child: Container(
-                                  width: 32,
-                                  height: 32,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-                                  child: Text('✎', style: TextStyle(fontSize: 15, color: AsfarPalette.text)),
-                                ),
-                              ),
-                            ],
-                          ]),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(spacing: 6, runSpacing: 6, children: [
-                          if (widget.onDiffTable != null) _btn('جدول الفروق', () => _closeThen(widget.onDiffTable), icon: Icons.table_chart_outlined),
-                          if (widget.onCommentary != null) _btn('تفسير', () => _closeThen(widget.onCommentary), icon: Icons.menu_book_outlined),
-                          if (widget.onQuranTafsir != null) _btn('تفسير القرآن', () => _closeThen(widget.onQuranTafsir), icon: Icons.nightlight_outlined),
-                          if (widget.onRelatedRefs != null) _btn('مراجع مرتبطة', () => _closeThen(widget.onRelatedRefs), icon: Icons.link),
-                          if (widget.onInterlinear != null) _btn('اللغة الأصلية', () => _closeThen(widget.onInterlinear), icon: Icons.translate),
-                          if (widget.onWitnesses != null) _btn('الشواهد النصية', () => _closeThen(widget.onWitnesses), icon: Icons.layers_outlined),
-                          if (widget.onParallelSet != null) _btn('＋ مجموعة توازٍ', () => _closeThen(widget.onParallelSet), icon: Icons.add),
-                          _btn('قالب جاهز ▾', _templates, icon: Icons.view_agenda_outlined),
-                          _btn('سجل التعديلات', _history, icon: Icons.history),
-                          _btn('ربط مواضع', _link, icon: Icons.link_outlined),
-                          _btn('نسخ', () {
-                            Clipboard.setData(ClipboardData(text: '${widget.refLabel}\n${note.text}'.trim()));
-                            setState(() => status = 'تم النسخ');
-                          }, icon: Icons.copy_outlined),
-                        ]),
-                        const SizedBox(height: 8),
+                        // ترتيب الموقع (بند ٣): المحرر أولًا، ثم سطر الحالة، ثم صف الإجراءات
+                        // (حذف + حفظ برتقالي + ربط مواضع + ألوان التمييز الكامل للعدد)، ثم صفوف الأيقونات.
                         if (editing)
                           ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: 170),
@@ -697,19 +660,50 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                         if (status != null)
                           Padding(padding: const EdgeInsets.only(top: 4), child: Text(status!, style: TextStyle(fontSize: 11, color: AsfarPalette.muted))),
                         const SizedBox(height: 8),
-                        GestureDetector(
-                          onTap: _save,
-                          child: Container(
-                            height: 42,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-                            child: const Text('حفظ الملاحظة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-                          ),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(children: [
+                            if (widget.savedNote.isNotEmpty)
+                              _sqIcon(Icons.delete_outline, _delete),
+                            _saveBtn(),
+                            _sqIcon(Icons.link_outlined, _link),
+                            const SizedBox(width: 4),
+                            for (final name in VerseMarks.swatchOrder)
+                              GestureDetector(
+                                // ضغطة ثانية على اللون النشط تزيل التمييز (بدل رقاقة «إزالة»).
+                                onTap: () => _color(highlight == name ? 'none' : name),
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  margin: const EdgeInsetsDirectional.only(end: 4),
+                                  decoration: BoxDecoration(
+                                    color: VerseMarks.swatchColors[name],
+                                    borderRadius: BorderRadius.circular(9),
+                                    border: highlight == name ? Border.all(color: AsfarPalette.text, width: 2) : null,
+                                  ),
+                                ),
+                              ),
+                            if (widget.savedNote.isNotEmpty && !editing)
+                              _sqIcon(Icons.edit_outlined, () => setState(() => editing = true)),
+                          ]),
                         ),
-                        if (widget.savedNote.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Align(alignment: AlignmentDirectional.centerStart, child: _btn('حذف الملاحظة', _delete, icon: Icons.delete_outline)),
-                        ],
+                        const SizedBox(height: 8),
+                        Wrap(spacing: 6, runSpacing: 6, children: [
+                          _btn(tags.isEmpty ? 'التصنيف ▾' : 'التصنيف (${tags.length}) ▾', _topics),
+                          if (widget.onDiffTable != null) _btn('جدول الاختلافات', () => _closeThen(widget.onDiffTable), icon: Icons.table_chart_outlined),
+                          if (widget.onCommentary != null) _btn('تفسير', () => _closeThen(widget.onCommentary), icon: Icons.menu_book_outlined),
+                          if (widget.onQuranTafsir != null) _btn('تفسير القرآن', () => _closeThen(widget.onQuranTafsir), icon: Icons.nightlight_outlined),
+                          if (widget.onRelatedRefs != null) _btn('مراجع مرتبطة', () => _closeThen(widget.onRelatedRefs), icon: Icons.link),
+                          if (widget.onInterlinear != null) _btn('اللغة الأصلية', () => _closeThen(widget.onInterlinear), icon: Icons.translate),
+                          if (widget.onWitnesses != null) _btn('الشواهد النصية', () => _closeThen(widget.onWitnesses), icon: Icons.layers_outlined),
+                          if (widget.onParallelSet != null) _btn('＋ مجموعة توازٍ', () => _closeThen(widget.onParallelSet), icon: Icons.add),
+                          _btn('قالب جاهز ▾', _templates, icon: Icons.view_agenda_outlined),
+                          _btn('سجل التعديلات', _history, icon: Icons.history),
+                          _btn('نسخ', () {
+                            Clipboard.setData(ClipboardData(text: '${widget.refLabel}\n${note.text}'.trim()));
+                            setState(() => status = 'تم النسخ');
+                          }, icon: Icons.copy_outlined),
+                        ]),
                       ]),
                     ),
                   ),

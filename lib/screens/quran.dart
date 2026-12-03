@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import '../core/nav_target.dart';
+import '../core/at_insert.dart';
 import '../core/reading_positions.dart';
 import '../core/reminders.dart';
 import '../core/verse_marks.dart';
@@ -1096,36 +1097,73 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               Row(children: [
                 Text('الآية ${arabicDigits(widget.ayah)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                 const Spacer(),
-                _btn('إغلاق', () => Navigator.pop(context)),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    width: 32, height: 32, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+                    child: Text('✕', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  ),
+                ),
               ]),
               Text(_refLine(), style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
               const SizedBox(height: 8),
-              // تمييز
-              Row(children: [
-                for (final name in VerseMarks.swatchOrder)
-                  Tooltip(
-                    message: const {'yellow': 'تمييز بالأصفر', 'green': 'تمييز بالأخضر', 'blue': 'تمييز بالأزرق', 'red': 'تمييز بالأحمر'}[name]!,
-                    child: GestureDetector(
-                      onTap: () => _setColor(name),
-                      child: Container(
-                        width: 32, height: 32, margin: const EdgeInsetsDirectional.only(end: 8),
-                        decoration: BoxDecoration(color: VerseMarks.swatchColors[name], borderRadius: BorderRadius.circular(8), border: Border.all(color: highlights[k] == name ? AsfarPalette.text : AsfarPalette.border, width: highlights[k] == name ? 2 : 1)),
-                      ),
+              // ترتيب الموقع (بند ٣): المحرر أولًا ثم الحالة ثم صف الإجراءات ثم صفوف الأيقونات.
+              if (hasNote && !editing)
+                Container(
+                  width: double.infinity, margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+                  // الرموز تظهر كهايبر لينك ملوّن والضغط يفتح المعاينة (بند ٤ و٨).
+                  child: Text.rich(
+                    AtInsert.noteSpans(ctl.text, onTokenTap: (t) => AtInsert.preview(context, t)),
+                    style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.text),
+                  ),
+                )
+              else
+                AtInsertField(
+                  controller: ctl, minLines: 7, maxLines: 12, onChanged: _onInput,
+                  style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7),
+                  decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع... اكتب @ لإدراج شاهد'),
+                ),
+              if (status.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(status, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+              const SizedBox(height: 8),
+              // صف الإجراءات: حذف + حفظ برتقالي + ربط مواضع + ألوان التمييز (ضغطة ثانية تزيل).
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  if (hasNote) _ic(Icons.delete_outline, 'حذف الملاحظة', _delete),
+                  GestureDetector(
+                    onTap: _commit,
+                    child: Container(
+                      width: 38, height: 38, margin: const EdgeInsetsDirectional.only(end: 6), alignment: Alignment.center,
+                      decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Icons.save_outlined, size: 19, color: Colors.white),
                     ),
                   ),
-                if (highlights[k] != null) _btn('إزالة', () async { await VerseMarks.setHighlight(k, null); if (mounted) Navigator.pop(context, true); }),
-              ]),
+                  _ic(Icons.link, 'ربط مواضع', _link),
+                  const SizedBox(width: 4),
+                  for (final name in VerseMarks.swatchOrder)
+                    Tooltip(
+                      message: const {'yellow': 'تمييز بالأصفر', 'green': 'تمييز بالأخضر', 'blue': 'تمييز بالأزرق', 'red': 'تمييز بالأحمر'}[name]!,
+                      child: GestureDetector(
+                        onTap: () => _setColor(name),
+                        child: Container(
+                          width: 32, height: 32, margin: const EdgeInsetsDirectional.only(end: 6),
+                          decoration: BoxDecoration(color: VerseMarks.swatchColors[name], borderRadius: BorderRadius.circular(8), border: Border.all(color: highlights[k] == name ? AsfarPalette.text : Colors.transparent, width: 2)),
+                        ),
+                      ),
+                    ),
+                  if (hasNote && !editing) _ic(Icons.edit_outlined, 'تعديل الملاحظة', () => setState(() => editing = true)),
+                ]),
+              ),
               const SizedBox(height: 8),
               // صف الأيقونات
               Wrap(children: [
                 _ic(Icons.nightlight_outlined, 'تفسير القرآن', _tafsir),
                 _ic(Icons.article_outlined, 'قالب جاهز', () => setState(() => templatesOpen = !templatesOpen), on: templatesOpen),
                 _ic(Icons.sell_outlined, 'التصنيف', () => setState(() => topicOpen = !topicOpen), on: topicOpen),
-                if (hasNote) _ic(Icons.edit_outlined, 'تعديل الملاحظة', () => setState(() => editing = true)),
                 _ic(Icons.history, 'سجل التعديلات', _history),
-                _ic(Icons.link, 'ربط مواضع', _link),
                 _ic(Icons.copy, 'نسخ', _copy),
-                _ic(Icons.delete_outline, 'حذف الملاحظة', _delete),
                 _ic(Icons.insert_link, 'ربط شواهد وآيات', _witnesses),
               ]),
               if (templatesOpen)
@@ -1137,28 +1175,6 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               if (topicOpen) _topicMenu(),
               if (_tags.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('التصنيف: ${_tags.join('، ')}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-              if (hasNote)
-                Container(
-                  width: double.infinity, margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
-                  child: Text(_renderNote(ctl.text), style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.text)),
-                )
-              else
-                TextField(
-                  controller: ctl, minLines: 7, maxLines: 12, onChanged: _onInput,
-                  style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7),
-                  decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع...'),
-                ),
-              if (status.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(status, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-              const SizedBox(height: 8),
-              GestureDetector(
-                onTap: _commit,
-                child: Container(
-                  width: double.infinity, height: 42, alignment: Alignment.center,
-                  decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-                  child: const Text('حفظ الملاحظة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-                ),
-              ),
             ]),
           ),
         ),
