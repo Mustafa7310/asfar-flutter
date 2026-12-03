@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -813,19 +814,7 @@ class CompareScreenState extends State<CompareScreen> {
     if (r != null) setState(() { multiVerses = r; verse = -1; if (r.isNotEmpty) activeVerse = (r.toList()..sort()).first; });
   }
 
-  Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
-        context: context,
-        backgroundColor: AsfarPalette.card,
-        isScrollControlled: true,
-        builder: (c) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-            child: ListView(shrinkWrap: true, children: [
-              for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text)), onTap: () => Navigator.pop(c, i.$2)),
-            ]),
-          ),
-        ),
-      );
+  Future<T?> _sheet<T>(List<(String, T)> items) => showLightMenuAtTap<T>(context, items);
 
   Widget _sel(String t, VoidCallback f, {double? w, GlobalKey? key}) => GestureDetector(
         key: key,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
@@ -92,19 +93,7 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
     }
   }
 
-  Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
-        context: context,
-        backgroundColor: AsfarPalette.card,
-        isScrollControlled: true,
-        builder: (c) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-            child: ListView(shrinkWrap: true, children: [
-              for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
-            ]),
-          ),
-        ),
-      );
+  Future<T?> _sheet<T>(List<(String, T)> items) => showLightMenuAtTap<T>(context, items);
 
   Widget _field(String t, VoidCallback f, {double? w}) => GestureDetector(
         onTap: f,

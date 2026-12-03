@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import '../data/downloader.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -104,24 +105,7 @@ Widget _dd(String t, VoidCallback tap) => GestureDetector(
       ),
     );
 
-Future<T?> _sheet<T>(BuildContext context, List<(String, T)> items, T? current) => showModalBottomSheet<T>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: items.length,
-            itemBuilder: (_, i) => ListTile(
-              title: Text(items[i].$1, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 14, color: items[i].$2 == current ? AsfarPalette.accent : AsfarPalette.text)),
-              onTap: () => Navigator.pop(c, items[i].$2),
-            ),
-          ),
-        ),
-      ),
-    );
+Future<T?> _sheet<T>(BuildContext context, List<(String, T)> items, T? current) => showLightMenuAtTap<T>(context, items, selected: current);
 
 Widget _pill(String t, {bool on = false, VoidCallback? tap, double w = 0}) => GestureDetector(
       onTap: tap,

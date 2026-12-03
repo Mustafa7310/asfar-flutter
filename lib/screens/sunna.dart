@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/account_sync.dart';
@@ -105,24 +106,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
     if (v != null) setState(() { chap = v; page = 0; });
   }
 
-  Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
-        context: context,
-        backgroundColor: AsfarPalette.card,
-        isScrollControlled: true,
-        builder: (c) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: items.length,
-              itemBuilder: (_, i) => ListTile(
-                title: Text(items[i].$1, style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
-                onTap: () => Navigator.pop(c, items[i].$2),
-              ),
-            ),
-          ),
-        ),
-      );
+  Future<T?> _sheet<T>(List<(String, T)> items) => showLightMenuAtTap<T>(context, items);
 
   Widget _dd(String label, VoidCallback f) => GestureDetector(
         onTap: f,

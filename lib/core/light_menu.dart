@@ -62,3 +62,98 @@ Future<T?> showLightMenu<T>(
     ),
   );
 }
+
+/// آخر نقطة لمس في التطبيق؛ تُستعمل لفتح القائمة الخفيفة بجانب الزر الذي ضُغط.
+class LastTap {
+  static Offset pos = const Offset(200, 300);
+}
+
+/// يلف التطبيق ليسجّل آخر لمسة.
+Widget lastTapRecorder(Widget child) => Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) => LastTap.pos = e.position,
+      child: child,
+    );
+
+/// القائمة الخفيفة الموحدة للقوائم الطويلة: تخرج بجانب آخر لمسة، قابلة للتمرير، ومعها بحث اختياري.
+/// تحل محل كل أوراق الاختيار السفلية (_sheet).
+Future<T?> showLightMenuAtTap<T>(
+  BuildContext context,
+  List<(String, T)> items, {
+  T? selected,
+  bool search = false,
+  double width = 260,
+}) {
+  final screen = MediaQuery.of(context).size;
+  final pad = MediaQuery.of(context).padding;
+  final tap = LastTap.pos;
+  final maxH = screen.height * .6;
+  var left = (tap.dx - width / 2).clamp(8.0, screen.width - width - 8);
+  final below = tap.dy + 18;
+  final fitsBelow = below + maxH < screen.height - pad.bottom - 8;
+  final top = fitsBelow ? below : (tap.dy - 18 - maxH).clamp(pad.top + 8, screen.height);
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'إغلاق',
+    barrierColor: Colors.transparent,
+    transitionDuration: const Duration(milliseconds: 120),
+    pageBuilder: (ctx, _, __) {
+      var q = '';
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(builder: (ctx, set) {
+          final list = q.isEmpty ? items : [for (final i in items) if (i.$1.toLowerCase().contains(q.toLowerCase())) i];
+          return Stack(children: [
+            Positioned(
+              top: top,
+              left: left,
+              width: width,
+              child: Material(
+                color: AsfarPalette.card,
+                elevation: 8,
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  constraints: BoxConstraints(maxHeight: maxH),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    if (search)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                        child: TextField(
+                          onChanged: (v) => set(() => q = v),
+                          style: TextStyle(color: AsfarPalette.text, fontSize: 14),
+                          decoration: InputDecoration(
+                            hintText: 'بحث', hintStyle: TextStyle(color: AsfarPalette.muted),
+                            filled: true, fillColor: AsfarPalette.inset, isDense: true,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
+                        ),
+                      ),
+                    Flexible(
+                      child: ListView(shrinkWrap: true, padding: const EdgeInsets.symmetric(vertical: 6), children: [
+                        for (final it in list)
+                          InkWell(
+                            onTap: () => Navigator.pop(ctx, it.$2),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              alignment: AlignmentDirectional.centerStart,
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              child: Text(
+                                it.$1,
+                                style: TextStyle(fontSize: 14, fontWeight: it.$2 == selected ? FontWeight.w800 : FontWeight.w600, color: it.$2 == selected ? AsfarPalette.accent : AsfarPalette.text),
+                              ),
+                            ),
+                          ),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ]);
+        }),
+      );
+    },
+  );
+}

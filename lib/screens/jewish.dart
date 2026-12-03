@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import '../data/downloader.dart';
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/notify.dart';
 import '../core/reader_marks.dart';
@@ -229,45 +230,7 @@ class _JewishScreenState extends State<JewishScreen> {
     await p.setDouble('asfar_jewish_fs', fs);
   }
 
-  Future<T?> _sheet<T>(List<(String, T)> items, {bool search = false}) => showModalBottomSheet<T>(
-        context: context,
-        backgroundColor: AsfarPalette.card,
-        isScrollControlled: true,
-        builder: (c) {
-          var q = '';
-          return StatefulBuilder(builder: (c, set) {
-            final list = q.isEmpty ? items : [for (final i in items) if (i.$1.toLowerCase().contains(q.toLowerCase())) i];
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    if (search)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                        child: TextField(
-                          onChanged: (v) => set(() => q = v),
-                          style: TextStyle(color: AsfarPalette.text, fontSize: 14),
-                          decoration: InputDecoration(
-                            hintText: 'بحث', hintStyle: TextStyle(color: AsfarPalette.muted),
-                            filled: true, fillColor: AsfarPalette.inset, isDense: true,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                          ),
-                        ),
-                      ),
-                    Flexible(
-                      child: ListView(shrinkWrap: true, children: [
-                        for (final i in list) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
-                      ]),
-                    ),
-                  ]),
-                ),
-              ),
-            );
-          });
-        },
-      );
+  Future<T?> _sheet<T>(List<(String, T)> items, {bool search = false}) => showLightMenuAtTap<T>(context, items, search: search);
 
   Widget _field(String t, VoidCallback f, {double? w}) => GestureDetector(
         onTap: f,
