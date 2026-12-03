@@ -126,9 +126,12 @@ class CompareScreenState extends State<CompareScreen> {
   Set<int> multiVerses = {};
   bool hideTashkeel = false, loading = true;
   Set<String> downloaded = {}; // منزّلة count in the الترجمات button, like the page
-  bool showDifferences = NavTarget.compareShowDiff ?? false; // الافتراضي: الفروق مخفية (طلب المستخدم) - إلا لو جاء الطلب من نافذة الملاحظة
-  // المرجع لكل لغة (referenceByLang). ar: SVD افتراضيًا، ويمكن تغييره من واجهة الفروق.
-  final refByLang = <String, String>{'ar': 'SVD'};
+  bool showDifferences = NavTarget.compareShowDiff ?? false; // الافتراضي: الاختلافات مخفية (طلب المستخدم) - إلا لو جاء الطلب من نافذة الملاحظة
+  // المرجع لكل لغة (referenceByLang): بلا مرجع افتراضي — «مرجع» في المنتقي يعيّنه لكل لغة مستقلة (قراره، دفعة ١).
+  final refByLang = <String, String>{};
+  // العدد النشط: بطاقته تأخذ إطارًا بلون التمييز (قراره، دفعة ١ بند ٩).
+  int activeVerse = 1;
+  final _hlLink = LayerLink();
   static String _lang(String api) => api.startsWith('grc')
       ? 'el'
       : api.startsWith('hbo')
@@ -202,8 +205,10 @@ class CompareScreenState extends State<CompareScreen> {
     final raw = data[v.api]![n]!;
     final shown = hideTashkeel ? stripTashkeel(raw) : raw;
     final style = TextStyle(fontSize: fontSize, height: 1.75, color: AsfarPalette.text);
-    final refId = refByLang[v.lang];
-    final refText = (showDifferences && refId != null && refId != v.api && selected.contains(refId)) ? (data[refId] ?? const {})[n] : null;
+    var refId = refByLang[v.lang];
+    // التحقق مثل الموقع: المرجع لازم يكون مختارًا وبنفس اللغة.
+    if (refId != null && (!selected.contains(refId) || (_cat[refId]?.lang ?? _lang(refId)) != v.lang)) refId = null;
+    final refText = (showDifferences && refId != null && refId != v.api) ? (data[refId] ?? const {})[n] : null;
     if (refText == null) {
       final hl = highlights['${v.api}|$bookIdx|$chapter|$n'] ?? const <int, String>{};
       final ws = shown.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
@@ -212,7 +217,10 @@ class CompareScreenState extends State<CompareScreen> {
           for (var k = 0; k < ws.length; k++)
             GestureDetector(
               onTap: () => inspectorMode ? _inspect(v, n, ws, k) : _toggleHl(v, n, k),
-              child: Container(color: hlColors[hl[k]]?.withValues(alpha: .45), child: Text(ws[k], style: style)),
+              child: Container(
+                decoration: BoxDecoration(color: hlColors[hl[k]]?.withValues(alpha: .45), borderRadius: BorderRadius.circular(5)),
+                child: Text(ws[k], style: style),
+              ),
             ),
         ]);
       }
@@ -232,7 +240,7 @@ class CompareScreenState extends State<CompareScreen> {
           GestureDetector(
             onTap: () => inspectorMode ? _inspect(v, n, [for (final w in words) w.$1], k) : _toggleHl(v, n, k),
             child: Container(
-              color: bg(k) ?? (words[k].$2 ? diffBg : null),
+              decoration: BoxDecoration(color: bg(k) ?? (words[k].$2 ? diffBg : null), borderRadius: BorderRadius.circular(5)),
               child: Text(words[k].$1, style: style.copyWith(color: bg(k) == null && words[k].$2 ? diffFg : style.color)),
             ),
           ),
@@ -757,7 +765,7 @@ class CompareScreenState extends State<CompareScreen> {
         ),
       )),
     );
-    if (r != null) setState(() { multiVerses = r; verse = -1; });
+    if (r != null) setState(() { multiVerses = r; verse = -1; if (r.isNotEmpty) activeVerse = (r.toList()..sort()).first; });
   }
 
   Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
@@ -846,7 +854,11 @@ class CompareScreenState extends State<CompareScreen> {
               const SizedBox(height: 8),
               TextField(
                 style: TextStyle(color: AsfarPalette.text, fontSize: 14),
-                decoration: const InputDecoration(hintText: 'تصفية سريعة', isDense: true, prefixIcon: Icon(Icons.search, size: 18)),
+                decoration: InputDecoration(
+                  hintText: 'ابحث عن ترجمة أو لغة…', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 13), isDense: true, prefixIcon: const Icon(Icons.search, size: 18),
+                  filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+                ),
                 onChanged: (t) => set(() => versionFilter = t),
               ),
               const SizedBox(height: 8),
@@ -860,7 +872,23 @@ class CompareScreenState extends State<CompareScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Row(children: [
-                          Expanded(child: Text('$g (${arabicDigits(groups[g]!.where((v) => tmp.contains(v.api)).length)}/${arabicDigits(groups[g]!.length)})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
+                          Text(g, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                            child: Text(arabicDigits(groups[g]!.length), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+                          ),
+                          // كبسولة «N مختارة» جنب اسم اللغة (قراره، دفعة ١ بند ٨).
+                          if (groups[g]!.where((v) => tmp.contains(v.api)).isNotEmpty) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .15), borderRadius: BorderRadius.circular(999)),
+                              child: Text('${arabicDigits(groups[g]!.where((v) => tmp.contains(v.api)).length)} مختارة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                            ),
+                          ],
+                          const Spacer(),
                           Icon(q.isNotEmpty || openGroups.contains(g) ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down, color: AsfarPalette.muted),
                         ]),
                       ),
@@ -888,6 +916,26 @@ class CompareScreenState extends State<CompareScreen> {
                                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                                 child: Text(v.shortName, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
                               ),
+                              // «مرجع»: الضغط يعيّن الترجمة مرجع اختلافات للغتها (قراره، دفعة ١ بند ١).
+                              if (tmp.contains(v.api)) ...[
+                                const SizedBox(width: 6),
+                                GestureDetector(
+                                  onTap: () {
+                                    setState(() => refByLang[v.lang] = v.api);
+                                    set(() {});
+                                    SharedPreferences.getInstance().then((p) => p.setString('asfar_compare_ref_by_lang_v1', jsonEncode(refByLang)));
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: refByLang[v.lang] == v.api ? AsfarPalette.accent.withValues(alpha: .15) : AsfarPalette.inset,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: refByLang[v.lang] == v.api ? Border.all(color: AsfarPalette.accent) : null,
+                                    ),
+                                    child: Text('مرجع', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: refByLang[v.lang] == v.api ? AsfarPalette.accent : AsfarPalette.muted)),
+                                  ),
+                                ),
+                              ],
                             ]),
                           ),
                         ),
@@ -995,13 +1043,13 @@ class CompareScreenState extends State<CompareScreen> {
             Expanded(child: _sel(book?.name ?? '', key: _bookKey, () async {
               if (books.isEmpty) return;
               final i = await _menu<int>(_bookKey, [for (var k = 0; k < books.length; k++) (books[k].name, k)], bookIdx, maxWidth: 260);
-              if (i != null) { bookIdx = i; chapter = 1; verse = 1; _load(); }
+              if (i != null) { bookIdx = i; chapter = 1; verse = 1; activeVerse = 1; _load(); }
             })),
             const SizedBox(width: 6),
             _sel('إصحاح ${arabicDigits(chapter)}', key: _chKey, () async {
               if (book == null) return;
               final c = await _menu<int>(_chKey, [for (var k = 1; k <= book.chapters; k++) ('إصحاح ${arabicDigits(k)}', k)], chapter, maxWidth: 120);
-              if (c != null) { chapter = c; verse = 1; _load(); }
+              if (c != null) { chapter = c; verse = 1; activeVerse = 1; _load(); }
             }, w: 94),
             const SizedBox(width: 6),
             _sel(verse == -1 ? 'متعدد (${arabicDigits(multiVerses.length)})' : verse == 0 ? 'كل الأعداد (${arabicDigits(maxVerse)})' : 'عدد ${arabicDigits(verse)}', key: _verseKey, () async {
@@ -1010,74 +1058,39 @@ class CompareScreenState extends State<CompareScreen> {
               if (v == -1) {
                 await _pickMultiVerses(maxVerse);
               } else {
-                setState(() => verse = v);
+                setState(() { verse = v; if (v > 0) activeVerse = v; });
               }
             }, w: 130),
           ]),
           const SizedBox(height: 12),
-          // ألوان التمييز تظهر فوق زر التمييز (زي الموقع).
-          if (highlightMode)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (final c in hlColors.entries)
-                  GestureDetector(
-                    onTap: () {
-                      setState(() => highlightColor = c.key);
-                      SharedPreferences.getInstance().then((p) => p.setString('asfar_highlight_color', c.key));
-                    },
-                    child: Container(
-                      width: 26, height: 26, margin: const EdgeInsets.symmetric(horizontal: 5),
-                      decoration: BoxDecoration(
-                        color: c.value,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: highlightColor == c.key ? AsfarPalette.text : Colors.transparent, width: 2),
-                      ),
-                    ),
-                  ),
+          // صفّا أزرار يلائما العرض بلا تمرير أفقي (قراره، دفعة ١ بند ٥):
+          // (الاختلافات، التشكيل، الترتيب) / (الفحص اللغوي، التمييز، −/+ بلا «حجم النص»، وضع التركيز).
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            _pill('الاختلافات', () => setState(() => showDifferences = !showDifferences), on: showDifferences),
+            _pill('التشكيل', () => setState(() => hideTashkeel = !hideTashkeel), on: hideTashkeel),
+            _pill('الترتيب', () => setState(() => reorderMode = !reorderMode), on: reorderMode),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            _pill('الفحص اللغوي', () {
+              setState(() => inspectorMode = !inspectorMode);
+              if (inspectorMode) _toast('انقر كلمة لفحصها. التمييز وتحديد الفقرات يتوقفان مؤقتًا حتى إيقاف الفحص.');
+            }, on: inspectorMode),
+            CompositedTransformTarget(
+              link: _hlLink,
+              // ألوان التمييز: نافذة منبثقة خفيفة من الزر لفوق، تقفل بضغطة ثانية (قراره، دفعة ١ بند ٢).
+              child: _pill('التمييز', () => setState(() => highlightMode = !highlightMode), on: highlightMode),
+            ),
+            Container(
+              height: 36, padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                _round('−', () => _setFont(-1)),
+                SizedBox(width: 26, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
+                _round('＋', () => _setFont(1)),
               ]),
             ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', () => setState(() => hideTashkeel = !hideTashkeel), on: hideTashkeel),
-              const SizedBox(width: 8),
-              _pill(showDifferences ? 'إخفاء الفروق' : 'إظهار الفروق', () => setState(() => showDifferences = !showDifferences), on: showDifferences),
-              const SizedBox(width: 8),
-              _pill('☷ ترتيب', () => setState(() => reorderMode = !reorderMode), on: reorderMode),
-              const SizedBox(width: 8),
-              _pill('تمييز', () => setState(() => highlightMode = !highlightMode), on: highlightMode),
-              const SizedBox(width: 8),
-              _pill(inspectorMode ? 'إيقاف الفحص' : 'فحص لغوي', () {
-                setState(() => inspectorMode = !inspectorMode);
-                if (inspectorMode) _toast('انقر كلمة لفحصها. التمييز وتحديد الفقرات يتوقفان مؤقتًا حتى إيقاف الفحص.');
-              }, on: inspectorMode),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          Row(children: [
-            Expanded(
-              child: Container(
-                height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                child: Row(children: [
-                  Text('حجم النص', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                  const Spacer(),
-                  _round('−', () => _setFont(-1)),
-                  SizedBox(width: 28, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
-                  _round('＋', () => _setFont(1)),
-                ]),
-              ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () => _setFocus(true),
-              child: Container(
-                width: 40, height: 40, alignment: Alignment.center,
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                child: Icon(Icons.center_focus_strong, size: 20, color: AsfarPalette.text),
-              ),
-            ),
+            _pill('وضع التركيز', () => _setFocus(true)),
           ]),
           // مرجع الاختلافات لكل لغة (يُحسب عليه فرق الكلمات).
           if (showDifferences)
@@ -1133,16 +1146,20 @@ class CompareScreenState extends State<CompareScreen> {
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+            // إطار برتقالي حوالين بطاقة العدد النشط (قراره، دفعة ١ بند ٩).
+            decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: n == activeVerse ? AsfarPalette.accent : AsfarPalette.border, width: n == activeVerse ? 1.5 : 1)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(50)),
-                      child: Text('${book?.name ?? ''} ${arabicDigits(chapter)} : ${arabicDigits(n)}', style: TextStyle(fontSize: 11.52, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                    GestureDetector(
+                      onTap: () => setState(() => activeVerse = n),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(50)),
+                        child: Text('${book?.name ?? ''} ${arabicDigits(chapter)} : ${arabicDigits(n)}', style: TextStyle(fontSize: 11.52, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text('المراجع حسب اللغة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
@@ -1169,10 +1186,47 @@ class CompareScreenState extends State<CompareScreen> {
             ]),
           ),
     ]),
+      // نافذة ألوان التمييز المنبثقة فوق زر «التمييز» (قراره: خفيفة من الزر لفوق).
+      if (highlightMode)
+        Positioned(
+          left: 0, top: 0,
+          child: CompositedTransformFollower(
+            link: _hlLink,
+            showWhenUnlinked: false,
+            targetAnchor: Alignment.topRight,
+            followerAnchor: Alignment.bottomRight,
+            offset: const Offset(0, -8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: AsfarPalette.inset,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AsfarPalette.border),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (final c in hlColors.entries)
+                  GestureDetector(
+                    onTap: () {
+                      setState(() => highlightColor = c.key);
+                      SharedPreferences.getInstance().then((p) => p.setString('asfar_highlight_color', c.key));
+                    },
+                    child: Container(
+                      width: 26, height: 26, margin: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: c.value,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: highlightColor == c.key ? AsfarPalette.accent : Colors.transparent, width: 2),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ),
       // زر الخروج من وضع التركيز فقط (الدخول صار مع باقي الأزرار).
       if (focus)
         Positioned(
-          left: 14, bottom: 34,
+          left: 14, top: 14,
           child: GestureDetector(
             onTap: () => _setFocus(false),
             child: Container(
