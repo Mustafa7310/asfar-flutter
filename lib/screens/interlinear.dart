@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import '../core/theme.dart';
 import '../data/original_bridge.g.dart';
 import '../data/original_lang.dart';
@@ -46,60 +47,13 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
   }
 
   Future<void> _pickBook() async {
-    final picked = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (c) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.of(c).size.height * .7,
-          child: ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: bookCodes.length,
-            itemBuilder: (_, i) => InkWell(
-              onTap: () => Navigator.pop(c, i),
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                height: 46,
-                alignment: AlignmentDirectional.centerStart,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Text(bookNamesAr[i], style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: i == _bi ? Theme.of(context).colorScheme.primary : AsfarPalette.text)),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    final picked = await showLightMenuAtTap<int>(context, [for (var i = 0; i < bookCodes.length; i++) (bookNamesAr[i], i)], selected: _bi, search: true);
     if (picked != null) _go(bookCodes[picked], 1);
   }
 
   Future<void> _pickChapter() async {
     final n = bookChapters[_bi];
-    final acc = Theme.of(context).colorScheme.primary;
-    final picked = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (c) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.of(c).size.height * .5,
-          child: GridView.builder(
-            padding: const EdgeInsets.all(14),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, mainAxisSpacing: 8, crossAxisSpacing: 8),
-            itemCount: n,
-            itemBuilder: (_, i) => GestureDetector(
-              onTap: () => Navigator.pop(c, i + 1),
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: i + 1 == chapter ? acc : AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-                child: Text(arabicDigits(i + 1), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: i + 1 == chapter ? Colors.white : AsfarPalette.text)),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    final picked = await showLightMenuAtTap<int>(context, [for (var i = 1; i <= n; i++) (arabicDigits(i), i)], selected: chapter, width: 120);
     if (picked != null) _go(code, picked);
   }
 
@@ -119,7 +73,7 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
       context: context,
       backgroundColor: AsfarPalette.card,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
       builder: (c) => _WordSheet(w: w, onGo: (code, ch, v) { Navigator.pop(c); _go(code, ch); }),
     );
   }

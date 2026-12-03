@@ -238,10 +238,30 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       snap['prefs'] = all;
       snap['partial'] = true;
       final f = await _writeBackup(snap, 'asfar_backup_');
-      // لا نسخ إلى الحافظة: نسخة بحجم ميجابايتات تسقط ClipboardManager بنظام أندرويد
-      // (TransactionTooLargeException). الملف + ورقة المشاركة يكفيان.
-      await Share.shareXFiles([XFile(f.path)], subject: 'نسخة أسفار الاحتياطية');
-      _say('تم إنشاء النسخة وفتح مشاركتها لحفظها حيث تشاء. مفاتيح API غير مضمّنة.');
+      // أولًا نافذة «حفظ باسم» النظامية (SAF) لتنزيل النسخة مباشرة حيث يشاء؛ إن لم تُدعم
+      // على الجهاز نرجع إلى ورقة المشاركة. لا نسخ إلى الحافظة: نسخة بحجم ميجابايتات تسقط
+      // ClipboardManager بنظام أندرويد (TransactionTooLargeException).
+      String? target;
+      var saveSupported = true;
+      try {
+        target = await FilePicker.platform.saveFile(
+          dialogTitle: 'حفظ نسخة أسفار الاحتياطية',
+          fileName: f.uri.pathSegments.last,
+          bytes: await f.readAsBytes(),
+        );
+      } on PlatformException {
+        saveSupported = false;
+      } on UnimplementedError {
+        saveSupported = false;
+      }
+      if (target != null) {
+        _say('تم حفظ النسخة حيث اخترت. مفاتيح API غير مضمّنة.');
+      } else if (saveSupported) {
+        _say('أُلغي الحفظ؛ لم تُنشأ نسخة خارج التطبيق.');
+      } else {
+        await Share.shareXFiles([XFile(f.path)], subject: 'نسخة أسفار الاحتياطية');
+        _say('تم إنشاء النسخة وفتح مشاركتها لحفظها حيث تشاء. مفاتيح API غير مضمّنة.');
+      }
     } catch (e) {
       _say('تعذر إنشاء النسخة: $e');
     }
@@ -351,14 +371,10 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
   Future<void> _importPasted() async {
     try {
       // أي امتداد: الاستيراد يعتمد كل صيغ الضغط وليس JSON فقط.
-      final r = await FilePicker.platform.pickFiles(type: FileType.any, withData: true);
+      // withData: false — تحميل الملف كاملًا في ذاكرة الإضافة كان يسقط التطبيق على بعض
+      // الأجهزة؛ file_picker يخزن الملف مؤقتًا ونقرأه نحن من المسار بشكل غير متزامن.
+      final r = await FilePicker.platform.pickFiles(type: FileType.any, withData: false);
       final f = (r != null && r.files.isNotEmpty) ? r.files.first : null;
-      final bytes = f?.bytes;
-      if (bytes != null && bytes.isNotEmpty) {
-        if (bytes.length > _maxImportBytes) { _say('الملف أكبر من ١٠٠ ميجابايت.'); return; }
-        await _importBytes(bytes, f!.name);
-        return;
-      }
       if (f != null && f.path != null) {
         final file = File(f.path!);
         final len = await file.length();
@@ -366,6 +382,15 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         await _importBytes(await file.readAsBytes(), f.name);
         return;
       }
+      final bytes = f?.bytes;
+      if (bytes != null && bytes.isNotEmpty) {
+        if (bytes.length > _maxImportBytes) { _say('الملف أكبر من ١٠٠ ميجابايت.'); return; }
+        await _importBytes(bytes, f!.name);
+        return;
+      }
+    } on PlatformException catch (e) {
+      _say('تعذر فتح منتقي الملفات (${e.code}). الصق محتوى الملف في الحقل بدلًا منه.');
+      return;
     } catch (e) {
       _say('تعذر فتح الملف: $e');
       return;

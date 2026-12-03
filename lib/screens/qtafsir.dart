@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../core/reader_marks.dart';
+import '../core/reading_positions.dart';
+import 'dart:async';
 import '../data/qtafsir.g.dart';
 import '../data/qtafsir_repo.dart';
 import '../data/quran_repo.dart';
@@ -32,6 +35,45 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
 
   String get _passage => 'qtafsir|$s|$a|$slug';
 
+  // حفظ آخر موضع قراءة: التفسير والسورة والآية وموضع التمرير.
+  final _scroll = ScrollController();
+  Timer? _posDebounce;
+  double _pendingOffset = 0;
+
+  Future<void> _savePos() async {
+    if (!_scroll.hasClients || surahs.isEmpty) return;
+    await ReadingPositions.save('qtafsir', label: 'تفسير ${surahs[(s - 1).clamp(0, surahs.length - 1)].name} ${arabicDigits(a)}', offset: _scroll.offset, state: {'slug': slug, 's': s, 'a': a});
+  }
+
+  Future<void> _loadPos() async {
+    final r = await ReadingPositions.load('qtafsir');
+    final st = r?['state'];
+    if (st is Map) {
+      slug = (st['slug'] ?? slug).toString();
+      s = (st['s'] as num?)?.toInt() ?? 1;
+      a = (st['a'] as num?)?.toInt() ?? 1;
+      _pendingOffset = (r!['offset'] as num?)?.toDouble() ?? 0;
+    }
+  }
+
+  void _applyPendingOffset() {
+    final off = _pendingOffset;
+    _pendingOffset = 0;
+    if (off <= 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      try { _scroll.jumpTo(off.clamp(0, _scroll.position.maxScrollExtent)); } catch (_) {}
+    });
+  }
+
+  @override
+  void dispose() {
+    _posDebounce?.cancel();
+    _savePos();
+    _scroll.dispose();
+    super.dispose();
+  }
+
   Future<void> _setFs(double v) async {
     setState(() => fs = v.clamp(13, 26));
     final p = await SharedPreferences.getInstance();
@@ -56,9 +98,13 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _savePos);
+    });
     rmarks.load().then((_) { if (mounted) setState(() {}); });
     _loadFs();
-    _load();
+    _loadPos().then((_) { if (mounted) _load(); });
   }
 
   Widget _swatch(String c) => GestureDetector(
@@ -86,25 +132,14 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
         note = r.$3 ? 'هذا التعليق مشترك مع الآية ${arabicDigits(r.$2)} (المصدر يجمع عدة آيات في تعليق واحد).' : null;
       });
       Reminders.setLastReading('تفسير ${surahs[s - 1].name} ${arabicDigits(a)}');
+      _applyPendingOffset();
     } catch (_) {
       if (!mounted) return;
       setState(() { loading = false; error = 'تعذر تحميل التفسير. تحقق من الاتصال ثم أعد المحاولة.'; });
     }
   }
 
-  Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
-        context: context,
-        backgroundColor: AsfarPalette.card,
-        isScrollControlled: true,
-        builder: (c) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-            child: ListView(shrinkWrap: true, children: [
-              for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
-            ]),
-          ),
-        ),
-      );
+  Future<T?> _sheet<T>(List<(String, T)> items) => showLightMenuAtTap<T>(context, items);
 
   Widget _field(String t, VoidCallback f, {double? w}) => GestureDetector(
         onTap: f,
@@ -139,7 +174,7 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
   Widget build(BuildContext context) {
     final book = qTafsirBooks.firstWhere((b) => b.$1 == slug);
     final cur = surahs.isEmpty ? null : surahs[s - 1];
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+    return ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       if (!focusMode) ...[
       SizedBox(
         height: 36,
@@ -196,7 +231,7 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
                 Text('حجم نص القراءة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                 const Spacer(),
                 _round('−', fs <= 13 ? null : () => _setFs(fs - 1)),
-                SizedBox(width: 28, child: Center(child: Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
+                SizedBox(width: 28, child: Center(child: Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)))),
                 _round('＋', fs >= 26 ? null : () => _setFs(fs + 1)),
               ]),
             ),

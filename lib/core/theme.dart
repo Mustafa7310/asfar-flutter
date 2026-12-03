@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -134,6 +135,19 @@ class AsfarPalette {
   static Color get muted => _s.muted;
   static Color get border => _s.border;
   static Color get accent => _s.accent;
+
+  /// لون التمييز عند استعماله كلون نص أو أيقونة: إن كان تباينه مع الخلفية أقل من ٣ (كالذهبي في الوضع الفاتح)
+  /// يُستعمل لون النص العادي بدلًا منه حتى لا يضيع النص.
+  static Color get accentText => _contrast(_s.accent, _s.bg) >= 3.0 ? _s.accent : _s.text;
+  static double _lum(Color c) {
+    double f(double v) => v <= .03928 ? v / 12.92 : math.pow((v + .055) / 1.055, 2.4).toDouble();
+    return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b);
+  }
+
+  static double _contrast(Color a, Color b) {
+    final x = _lum(a), y = _lum(b);
+    return (math.max(x, y) + .05) / (math.min(x, y) + .05);
+  }
   static Color get onAccent => _s.onAccent;
   static Color get diffBg => _s.diffBg;
   static Color get diffFg => _s.diffFg;
@@ -153,5 +167,15 @@ ThemeData asfarTheme() {
     scaffoldBackgroundColor: s.bg,
     colorScheme: (dark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(primary: s.accent, onPrimary: s.onAccent, surface: s.card),
     useMaterial3: true,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: s.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: s.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: s.border)),
+      titleTextStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: s.text),
+      contentTextStyle: TextStyle(fontSize: 13.5, height: 1.7, color: s.muted),
+    ),
   );
 }

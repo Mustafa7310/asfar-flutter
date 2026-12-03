@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import '../data/downloader.dart';
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/notify.dart';
 import '../core/reader_marks.dart';
+import '../core/reading_positions.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/jewish.g.dart';
@@ -55,15 +58,32 @@ class _JewishScreenState extends State<JewishScreen> {
 
   String get _title => work.collection ? (member?.$1 ?? '') : work.title;
 
+  // موضع القراءة (تمرير) لهذا القسم، مع حالة العمل/الطبعة/الفصل.
+  final _scroll = ScrollController();
+  Timer? _posDebounce;
+  bool _posRestored = false;
+  late final ReadingPositionSaver _pos = ReadingPositionSaver(
+    section: 'jewish',
+    controller: _scroll,
+    label: () => '${work.collection ? _title : work.nameAr} ${leaf != null && leaf!.depth > 1 ? leaf!.sectionLabel(sec) : ''}'.trim(),
+    state: () => {'w': work.id, 'm': member?.$1, 'l': leaf?.ref, 'v': ver?.key, 's': sec},
+  );
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _pos.saveNow);
+    });
     rmarks.load().then((_) { if (mounted) setState(() {}); });
     _restore();
   }
 
   @override
   void dispose() {
+    _posDebounce?.cancel();
+    _pos.dispose();
     asfarFocusMode.value = false;
     super.dispose();
   }
@@ -185,6 +205,7 @@ class _JewishScreenState extends State<JewishScreen> {
       if (!mounted) return;
       setState(() { segs = s; segs2 = s2; loading = false; });
       _savePos();
+      if (!_posRestored) { _posRestored = true; _pos.restore(); }
       Reminders.setLastReading('${work.collection ? _title : work.nameAr} ${l.depth > 1 ? l.sectionLabel(sec) : ''}'.trim());
     } catch (_) {
       if (!mounted) return;
@@ -209,45 +230,7 @@ class _JewishScreenState extends State<JewishScreen> {
     await p.setDouble('asfar_jewish_fs', fs);
   }
 
-  Future<T?> _sheet<T>(List<(String, T)> items, {bool search = false}) => showModalBottomSheet<T>(
-        context: context,
-        backgroundColor: AsfarPalette.card,
-        isScrollControlled: true,
-        builder: (c) {
-          var q = '';
-          return StatefulBuilder(builder: (c, set) {
-            final list = q.isEmpty ? items : [for (final i in items) if (i.$1.toLowerCase().contains(q.toLowerCase())) i];
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: MediaQuery.of(c).viewInsets.bottom),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    if (search)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                        child: TextField(
-                          onChanged: (v) => set(() => q = v),
-                          style: TextStyle(color: AsfarPalette.text, fontSize: 14),
-                          decoration: InputDecoration(
-                            hintText: 'بحث', hintStyle: TextStyle(color: AsfarPalette.muted),
-                            filled: true, fillColor: AsfarPalette.inset, isDense: true,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                          ),
-                        ),
-                      ),
-                    Flexible(
-                      child: ListView(shrinkWrap: true, children: [
-                        for (final i in list) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
-                      ]),
-                    ),
-                  ]),
-                ),
-              ),
-            );
-          });
-        },
-      );
+  Future<T?> _sheet<T>(List<(String, T)> items, {bool search = false}) => showLightMenuAtTap<T>(context, items, search: search);
 
   Widget _field(String t, VoidCallback f, {double? w}) => GestureDetector(
         onTap: f,
@@ -302,27 +285,6 @@ class _JewishScreenState extends State<JewishScreen> {
 
   String _verLabel(JVersion v) => '${_lang(v.lang)} · ${v.title}';
 
-  /// The page's header language toggle: عبري / إنجليزي / الاثنين.
-  Widget _langToggle() {
-    const modes = [('he', 'عبري'), ('en', 'إنجليزي'), ('both', 'الاثنين')];
-    return Container(
-      height: 40,
-      decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        for (final m in modes)
-          GestureDetector(
-            onTap: () => _setLangMode(m.$1),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: langMode == m.$1 ? AsfarPalette.text : null, borderRadius: BorderRadius.circular(999)),
-              child: Text(m.$2, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: langMode == m.$1 ? AsfarPalette.bg : AsfarPalette.muted)),
-            ),
-          ),
-      ]),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = leaf, v = ver;
@@ -331,7 +293,7 @@ class _JewishScreenState extends State<JewishScreen> {
     final canNext = l != null && (last == null || sec < last) && segs.isNotEmpty;
     final rtl = v == null ? true : v.direction == 'rtl';
     final hebrew = v != null && (v.lang == 'he' || v.lang == 'arc');
-    return focusScope(ValueListenableBuilder<bool>(valueListenable: asfarFocusMode, builder: (ctx, focus, _) => ListView(padding: EdgeInsets.fromLTRB(16, focus ? 56 : 23, 16, 20), children: [
+    return focusScope(ValueListenableBuilder<bool>(valueListenable: asfarFocusMode, builder: (ctx, focus, _) => ListView(controller: _scroll, padding: EdgeInsets.fromLTRB(16, focus ? 56 : 23, 16, 20), children: [
       if (!focus) SizedBox(
         height: 36,
         child: Row(children: [
@@ -352,10 +314,10 @@ class _JewishScreenState extends State<JewishScreen> {
       ),
       if (!focus) const SizedBox(height: 14),
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        // بند ١٠: أزرار اللغة أُزيلت من شريط الأدوات؛ اللغة تتبع النسخة المختارة.
         _pill('−', () => _setFs(fs - 1)),
         Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
         _pill('+', () => _setFs(fs + 1)),
-        _langToggle(),
         if (!focus) focusButton(),
         _hlPill(),
         if (hlMode)
@@ -446,7 +408,7 @@ class _JewishScreenState extends State<JewishScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(i < segs.length && segs[i].n.isNotEmpty ? _num(segs[i].n) : (i < segs2.length ? _num(segs2[i].n) : ''), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accent)))),
+                    SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(i < segs.length && segs[i].n.isNotEmpty ? _num(segs[i].n) : (i < segs2.length ? _num(segs2[i].n) : ''), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)))),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (i < segs.length)
                         Directionality(
@@ -471,7 +433,7 @@ class _JewishScreenState extends State<JewishScreen> {
                   child: Directionality(
                     textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      if (s.n.isNotEmpty) SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(_num(s.n), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accent)))),
+                      if (s.n.isNotEmpty) SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(_num(s.n), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)))),
                       Expanded(child: _markedText(s, hebrew: hebrew, rtl: rtl)),
                     ]),
                   ),
@@ -581,7 +543,7 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
   Widget _plus(bool isOpen) => Container(
         width: 30, height: 30, alignment: Alignment.center,
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-        child: Text(isOpen ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+        child: Text(isOpen ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
       );
 
   @override
@@ -739,7 +701,7 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
           ])
         else if (s != null)
           Row(children: [
-            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
             const Spacer(),
             GestureDetector(onTap: () => _del(key), child: const Text('حذف', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFEF4444)))),
           ])
@@ -750,9 +712,9 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
               width: 90, height: 33, alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('تنزيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                Text('تنزيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
                 const SizedBox(width: 8),
-                svgIcon('dr_downloads', Colors.white, 16),
+                svgIcon('dr_downloads', AsfarPalette.onAccent, 16),
               ]),
             ),
           ),

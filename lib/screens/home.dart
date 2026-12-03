@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../core/theme.dart';
+import '../data/dl_catalog.dart';
+import '../data/dl_service.dart';
 import '../data/refs.dart';
 import '../data/search_engine.dart';
 import '../data/translation_store.dart';
@@ -12,6 +15,11 @@ Widget svgIcon(String name, Color color, double size) => SvgPicture.asset(
       height: size,
       colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
     );
+
+/// يحدد إن كان فتح النتيجة التالية في قسم القراءة (true) أم المقارنة.
+class HitOpen {
+  static bool read = false;
+}
 
 class AsfarHeader extends StatefulWidget {
   /// Called with the typed text for scopes the local engine does not cover
@@ -34,7 +42,9 @@ class _AsfarHeaderState extends State<AsfarHeader> {
   int _mode = 0; // 0 بحث نصي (default)، 1 بحث موضوعي، 2 بحث بالمعنى
   String get _modeTitle => _mode == 2 ? 'نتائج البحث · بحث بالمعنى' : _mode == 1 ? 'نتائج البحث · بحث موضوعي' : 'نتائج البحث · بحث نصي';
   String _scope = 'bible';
-  List<({String id, String name})> _svers = [];
+  List<({String id, String name, String group, bool dl})> _svers = [];
+  final _openG = <String>{};
+  bool _scopeOpen = false;
   Set<String> _ssel = {};
   bool _sAll = true;
   static const _scopes = {
@@ -102,18 +112,27 @@ class _AsfarHeaderState extends State<AsfarHeader> {
   }
 
   Future<void> _loadSearchVersions() async {
-    final ids = (await TranslationStore.downloadedIds()).toList();
+    final dlIds = (await TranslationStore.downloadedIds()).toSet();
     final sel = await SearchEngine.selectedTranslationIds();
-    final vers = <({String id, String name})>[];
-    for (final id in ids) {
-      final r = await TranslationStore.record(id);
-      vers.add((id: id, name: (r?['name'] ?? id).toString()));
+    final vers = <({String id, String name, String group, bool dl})>[];
+    final seenIds = <String>{};
+    try {
+      for (final d in await DlCatalogService.all()) {
+        if (!seenIds.add(d.id)) continue;
+        vers.add((id: d.id, name: d.name, group: d.group, dl: dlIds.contains(d.id)));
+      }
+    } catch (_) {}
+    for (final id in dlIds) {
+      if (seenIds.add(id)) {
+        final r = await TranslationStore.record(id);
+        vers.add((id: id, name: (r?['name'] ?? id).toString(), group: 'أخرى', dl: true));
+      }
     }
     vers.sort((a, b) => a.name.compareTo(b.name));
     if (!mounted) return;
     _svers = vers;
     _sAll = sel == null;
-    _ssel = sel ?? ids.toSet();
+    _ssel = sel ?? dlIds;
   }
 
   Future<void> _openMode() async {
@@ -174,27 +193,28 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                      Padding(
                         padding: EdgeInsets.only(bottom: 8, right: 4),
                         child: Text('نطاق البحث', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
-                    Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          isExpanded: true,
-                          value: _scope,
-                          dropdownColor: AsfarPalette.card,
-                          items: [
-                            for (final e in _scopes.entries)
-                              DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(fontSize: 14)))
-                          ],
-                          onChanged: (v) {
-                            _scope = v ?? _scope;
-                            set(() {});
-                            setState(() {});
-                          },
-                        ),
+                    GestureDetector(
+                      onTap: () { _scopeOpen = !_scopeOpen; set(() {}); },
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+                        child: Row(children: [
+                          Expanded(child: Text(_scopes[_scope] ?? '', style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
+                          Icon(_scopeOpen ? Icons.expand_less : Icons.expand_more, color: AsfarPalette.muted),
+                        ]),
                       ),
                     ),
+                    if (_scopeOpen)
+                      for (final e in _scopes.entries)
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () { _scope = e.key; _scopeOpen = false; set(() {}); setState(() {}); },
+                          child: Container(
+                            height: 40, alignment: AlignmentDirectional.centerStart, padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(e.value, style: TextStyle(fontSize: 14, fontWeight: e.key == _scope ? FontWeight.w800 : FontWeight.w600, color: e.key == _scope ? AsfarPalette.accentText : AsfarPalette.text)),
+                          ),
+                        ),
                     const SizedBox(height: 8),
                     Row(children: [
                       Text('الترجمات التي يشملها البحث', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
@@ -202,7 +222,7 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                        child: Text(arNum(_sAll ? _svers.length : _ssel.length), style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                        child: Text(arNum(_sAll ? _svers.where((e) => e.dl).length : _ssel.length), style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
                       ),
                     ]),
                     const SizedBox(height: 6),
@@ -211,12 +231,12 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                         child: GestureDetector(
                           onTap: () {
                             _sAll = true;
-                            _ssel = {for (final v in _svers) v.id};
+                            _ssel = {for (final v in _svers) if (v.dl) v.id};
                             SearchEngine.setSelectedTranslationIds(null);
                             set(() {});
                             setState(() {});
                           },
-                          child: Container(height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Text('تحديد الكل', style: TextStyle(fontSize: 12, color: AsfarPalette.text))),
+                          child: Container(height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Text('المنزّلة فقط', style: TextStyle(fontSize: 12, color: AsfarPalette.text))),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -238,30 +258,45 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                       constraints: const BoxConstraints(maxHeight: 240),
                       child: SingleChildScrollView(
                         child: Column(children: [
-                          if (_svers.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text('لا توجد ترجمات محمّلة بعد. نزّل ترجمة من «التنزيلات».', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-                          for (final v in _svers)
-                            GestureDetector(
-                              onTap: () {
-                                _sAll = false;
-                                if (_ssel.contains(v.id)) {
-                                  _ssel.remove(v.id);
-                                } else {
-                                  _ssel.add(v.id);
-                                }
-                                if (_ssel.length == _svers.length) _sAll = true;
-                                SearchEngine.setSelectedTranslationIds(_sAll ? null : _ssel);
-                                set(() {});
-                                setState(() {});
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                                child: Row(children: [
-                                  Icon((_sAll || _ssel.contains(v.id)) ? Icons.check_box : Icons.check_box_outline_blank, size: 18, color: AsfarPalette.accent),
-                                  const SizedBox(width: 8),
-                                  Expanded(child: Text(v.name, style: TextStyle(fontSize: 13, color: AsfarPalette.text))),
-                                ]),
+                          if (_svers.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text('جارٍ تحميل قائمة الترجمات…', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+                          for (final g in [for (final x in _svers.map((e) => e.group).toSet()) x])
+                            ...[
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () { _openG.contains(g) ? _openG.remove(g) : _openG.add(g); set(() {}); },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                                  child: Row(children: [
+                                    Expanded(child: Text('$g (${arNum(_svers.where((e) => e.group == g).length)})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+                                    Icon(_openG.contains(g) ? Icons.expand_less : Icons.expand_more, size: 18, color: AsfarPalette.muted),
+                                  ]),
+                                ),
                               ),
-                            ),
+                              if (_openG.contains(g))
+                                for (final v in _svers.where((e) => e.group == g))
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      if (_sAll) {
+                                        _ssel = {for (final x in _svers) if (x.dl) x.id};
+                                        _sAll = false;
+                                      }
+                                      _ssel.contains(v.id) ? _ssel.remove(v.id) : _ssel.add(v.id);
+                                      SearchEngine.setSelectedTranslationIds(_ssel);
+                                      set(() {});
+                                      setState(() {});
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                                      child: Row(children: [
+                                        Icon((_sAll ? v.dl : _ssel.contains(v.id)) ? Icons.check_box : Icons.check_box_outline_blank, size: 18, color: AsfarPalette.accent),
+                                        const SizedBox(width: 8),
+                                        Expanded(child: Text(v.name, style: TextStyle(fontSize: 13, color: AsfarPalette.text))),
+                                        if (!v.dl) Text('أونلاين', style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
+                                      ]),
+                                    ),
+                                  ),
+                            ],
                         ]),
                       ),
                     ),
@@ -401,11 +436,11 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                     decoration: BoxDecoration(
                         color: AsfarPalette.accent,
                         borderRadius: BorderRadius.circular(999)),
-                    child: const Text('بحث',
+                    child: Text('بحث',
                         style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white)),
+                            color: AsfarPalette.onAccent)),
                   ),
                 ),
               ]),
@@ -424,7 +459,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 20 + MediaQuery.of(context).padding.bottom),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SizedBox(height: 17),
          Text('مرحباً بك في أسفار',
@@ -613,7 +648,8 @@ class _SearchSheetState extends State<_SearchSheet> {
     });
   }
 
-  void _openHit(SearchHit h) {
+  void _openHit(SearchHit h, {bool read = false}) {
+    HitOpen.read = read;
     final navContext = Navigator.of(context).context;
     Navigator.pop(context);
     final f = widget.onOpenHit;
@@ -627,7 +663,7 @@ class _SearchSheetState extends State<_SearchSheet> {
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           backgroundColor: AsfarPalette.card,
-          title: Text(h.where, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+          title: Text(h.where, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
           content: SingleChildScrollView(child: _rich(h.text, size: 15, height: 1.8)),
         ),
       ),
@@ -659,7 +695,7 @@ class _SearchSheetState extends State<_SearchSheet> {
     var i = 0;
     for (final m in re.allMatches(text)) {
       if (m.start > i) spans.add(TextSpan(text: text.substring(i, m.start)));
-      spans.add(TextSpan(text: text.substring(m.start, m.end), style: TextStyle(color: AsfarPalette.accent, fontWeight: FontWeight.w800)));
+      spans.add(TextSpan(text: text.substring(m.start, m.end), style: TextStyle(color: AsfarPalette.accentText, fontWeight: FontWeight.w800)));
       i = m.end;
     }
     if (i == 0) return Text(text, style: base);
@@ -678,10 +714,29 @@ class _SearchSheetState extends State<_SearchSheet> {
           onTap: () => _openHit(h),
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(h.where, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
-              const SizedBox(height: 4),
-              _rich(h.text.length > 900 ? h.text.substring(0, 900) : h.text),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(h.where, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+                  const SizedBox(height: 4),
+                  _rich(h.text.length > 900 ? h.text.substring(0, 900) : h.text),
+                ]),
+              ),
+              if (h.target != null && const {'bible', 'quran', 'hadith'}.contains(h.target!.kind)) ...[
+                const SizedBox(width: 8),
+                Column(children: [
+                  GestureDetector(
+                    onTap: () => _openHit(h),
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(padding: const EdgeInsets.all(6), child: svgIcon('home_compare', AsfarPalette.accent, 22)),
+                  ),
+                  GestureDetector(
+                    onTap: () => _openHit(h, read: true),
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(padding: const EdgeInsets.all(6), child: svgIcon('home_read', AsfarPalette.accent, 22)),
+                  ),
+                ]),
+              ],
             ]),
           ),
         ),
@@ -720,7 +775,7 @@ class _SearchSheetState extends State<_SearchSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
+            child: LightDropdown<String>(
               isExpanded: true,
               value: _filter,
               dropdownColor: AsfarPalette.card,

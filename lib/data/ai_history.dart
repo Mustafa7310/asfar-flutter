@@ -45,7 +45,7 @@ class AiChat {
   static String textOf(dynamic content) {
     if (content is String) return content;
     if (content is List) {
-      return content.whereType<Map>().where((p) => p['type'] == 'text').map((p) => '${p['text'] ?? ''}').join(' ');
+      return content.whereType<Map>().where((p) => p['type'] == 'text' && p['hidden'] != true).map((p) => '${p['text'] ?? ''}').join(' ');
     }
     return '';
   }

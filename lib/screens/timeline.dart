@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
+import 'package:flutter/services.dart';
 import '../core/theme.dart';
+import '../data/quran_repo.dart' show arabicDigits;
 import '../data/refs.dart';
 import '../data/timeline_data.dart';
 import 'pc_widgets.dart';
+import 'timeline_map.dart';
 
 const _min = -4100, _max = 2000;
+
+/// وسم «تحت التطوير» للخط الزمني والخريطة.
+class DevBadge extends StatelessWidget {
+  const DevBadge({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(20), border: Border.all(color: AsfarPalette.accentText)),
+        child: Text('تحت التطوير', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+      );
+}
 String _yr(int y) => y < 0 ? '${-y} ق.م.' : '$y م';
 
 /// الخط الزمني والخريطة: فلترة بالمصدر والنوع، لون ثابت لكل مصدر، خط زمني مدمج يتحرك يمينًا وشمالًا، وخريطة نقاط قابلة للسحب والتكبير.
@@ -22,7 +37,8 @@ class _TimelineViewState extends State<TimelineView> {
   late bool map = widget.initialMap;
   int sel = -1, selMerged = -1;
   String query = '';
-  String srcFilter = '', typeFilter = '';
+  Set<String> srcSet = {};
+  String typeFilter = '';
   bool merged = false;
 
   @override
@@ -40,14 +56,81 @@ class _TimelineViewState extends State<TimelineView> {
         ),
       );
 
-  Widget _segBtn(String t, bool on, VoidCallback f) => GestureDetector(
-        onTap: f,
-        child: Container(
-          height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
-          decoration: BoxDecoration(color: on ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-          child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? Colors.white : AsfarPalette.text)),
+  Widget _rowBtn(String t, bool on, VoidCallback f) => Expanded(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 4),
+          child: GestureDetector(
+            onTap: f,
+            child: Container(
+              height: 34, padding: const EdgeInsets.symmetric(horizontal: 4), alignment: Alignment.center,
+              decoration: BoxDecoration(color: on ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? AsfarPalette.onAccent : AsfarPalette.text))),
+            ),
+          ),
         ),
       );
+
+  /// تصنيف المصدر (بند ١٥-٢): «كل المصادر» وبجانبه زر اختيار متعدد لعرض أكثر من مصدر معًا.
+  Future<void> _chooseSources() async {
+    var multi = srcSet.length > 1;
+    final cur = {...srcSet};
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(builder: (c, set) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(children: [
+                Expanded(child: Text('تصنيف المصدر', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+                GestureDetector(
+                  onTap: () => set(() => multi = !multi),
+                  child: Container(
+                    height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
+                    decoration: BoxDecoration(color: multi ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+                    child: Text('اختيار متعدد', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: multi ? AsfarPalette.onAccent : AsfarPalette.text)),
+                  ),
+                ),
+              ]),
+            ),
+            ListTile(
+              dense: true,
+              title: Text('كل المصادر', style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: cur.isEmpty ? FontWeight.w800 : FontWeight.w400)),
+              trailing: cur.isEmpty ? Icon(Icons.check, size: 18, color: pcAccent) : null,
+              onTap: () { cur.clear(); Navigator.pop(c, true); },
+            ),
+            for (final o in tlSources)
+              ListTile(
+                dense: true,
+                title: Text(o.label, style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: cur.contains(o.id) ? FontWeight.w800 : FontWeight.w400)),
+                trailing: cur.contains(o.id) ? Icon(Icons.check, size: 18, color: pcAccent) : null,
+                onTap: () {
+                  if (!multi) { cur..clear()..add(o.id); Navigator.pop(c, true); return; }
+                  set(() { if (!cur.remove(o.id)) cur.add(o.id); });
+                },
+              ),
+            if (multi)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(c, true),
+                  child: Container(
+                    height: 42, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: pcAccent, borderRadius: BorderRadius.circular(14)),
+                    child: Text('تم', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
+                  ),
+                ),
+              ),
+          ]),
+        )),
+      ),
+    );
+    if (done == true) setState(() { srcSet = cur; sel = -1; selMerged = -1; });
+  }
 
   void _ref(String r) {
     final it = parseRef(r);
@@ -56,31 +139,12 @@ class _TimelineViewState extends State<TimelineView> {
 
   /// منتقي مخصص (لا قوائم نظام): قائمة خيارات في نافذة سفلية.
   Future<void> _choose(String title, List<MapEntry<String, String>> options, String current, void Function(String) onPick) async {
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (c) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(padding: const EdgeInsets.all(14), child: Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
-            for (final o in options)
-              ListTile(
-                dense: true,
-                title: Text(o.value, style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: o.key == current ? FontWeight.w800 : FontWeight.w400)),
-                trailing: o.key == current ? Icon(Icons.check, size: 18, color: pcAccent) : null,
-                onTap: () => Navigator.pop(c, o.key),
-              ),
-          ]),
-        ),
-      ),
-    );
+    final v = await showLightMenuAtTap<String>(context, [for (final o in options) (o.value, o.key)], selected: current);
     if (v != null) setState(() => onPick(v));
   }
 
-  List<TlItem> get _events => TimelineStore.filtered(src: srcFilter, type: typeFilter, query: query).where((x) => x.type != 'place').toList();
-  List<TlItem> get _places => TimelineStore.filtered(src: srcFilter, query: query).where((x) => x.type == 'place').toList();
+  List<TlItem> get _events => TimelineStore.filtered(src: '', type: typeFilter, query: query).where((x) => x.type != 'place' && (srcSet.isEmpty || srcSet.contains(x.src))).toList();
+  List<TlItem> get _places => TimelineStore.filtered(src: '', query: query).where((x) => x.type == 'place' && (srcSet.isEmpty || srcSet.contains(x.src))).toList();
 
   @override
   Widget build(BuildContext context) {
@@ -89,9 +153,7 @@ class _TimelineViewState extends State<TimelineView> {
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _hdrBtn('رجوع', widget.onClose),
         Text('الخط الزمني والخريطة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-        _segBtn('الخط الزمني', !map, () => setState(() => map = false)),
-        _segBtn('الخريطة', map, () => setState(() => map = true)),
-        _hdrBtn('المفاهيم', widget.onConcepts),
+        const DevBadge(),
       ]),
       const SizedBox(height: 12),
       Container(
@@ -115,17 +177,20 @@ class _TimelineViewState extends State<TimelineView> {
         ),
       ),
       const SizedBox(height: 8),
-      // زرا التصنيف: المصدر (لون ثابت لكل مصدر) والنوع (حدث/شخصية).
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        _segBtn('المصدر: ${srcFilter.isEmpty ? 'الكل' : tlSourceOf(srcFilter).label}', srcFilter.isNotEmpty, () => _choose('تصنيف المصدر', [const MapEntry('', 'كل المصادر'), for (final s in tlSources) MapEntry(s.id, s.label)], srcFilter, (v) => srcFilter = v)),
-        if (!map) _segBtn('النوع: ${typeFilter.isEmpty ? 'الكل' : (typeFilter == 'event' ? 'حدث تاريخي' : 'شخصية')}', typeFilter.isNotEmpty, () => _choose('تصنيف النوع', const [MapEntry('', 'الكل'), MapEntry('event', 'حدث تاريخي'), MapEntry('person', 'شخصية تاريخية')], typeFilter, (v) => typeFilter = v)),
-        if (!map) _segBtn('مدمج', merged, () => setState(() { merged = !merged; selMerged = -1; })),
+      // بند ١٥ (١): أزرار العرض الثلاثة والفلاتر في سطر واحد داخل حدود الصفحة.
+      Row(children: [
+        _rowBtn('الخط الزمني', !map, () => setState(() => map = false)),
+        _rowBtn('الخريطة', map, () => setState(() => map = true)),
+        _rowBtn('المفاهيم', false, widget.onConcepts),
+        _rowBtn(srcSet.isEmpty ? 'المصدر' : 'المصدر (${arabicDigits(srcSet.length)})', srcSet.isNotEmpty, _chooseSources),
+        if (!map) _rowBtn(typeFilter.isEmpty ? 'النوع' : (typeFilter == 'event' ? 'حدث' : 'شخصية'), typeFilter.isNotEmpty, () => _choose('تصنيف النوع', const [MapEntry('', 'الكل'), MapEntry('event', 'حدث تاريخي'), MapEntry('person', 'شخصية تاريخية')], typeFilter, (v) => typeFilter = v)),
+        if (!map) _rowBtn('مدمج', merged, () => setState(() { merged = !merged; selMerged = -1; })),
       ]),
       const SizedBox(height: 6),
       // وسيلة إيضاح الألوان.
       Wrap(spacing: 10, runSpacing: 6, children: [
         for (final s in tlSources)
-          if (srcFilter.isEmpty || srcFilter == s.id)
+          if (srcSet.isEmpty || srcSet.contains(s.id))
             Row(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 9, height: 9, decoration: BoxDecoration(color: Color(s.color), shape: BoxShape.circle)),
               const SizedBox(width: 4),
@@ -198,117 +263,70 @@ class _TimelineViewState extends State<TimelineView> {
   }
 
   /// الخط الزمني المدمج: محور واحد يتحرك يمينًا وشمالًا بنقاط ملوّنة حسب المصدر.
+  double axisZoom = 1;
+
+  Widget _zoomBtn(Widget child, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          width: 34, height: 32, alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+          child: child,
+        ),
+      );
+
   Widget _mergedAxis(List<TlItem> events) {
     final sorted = [...events]..sort((a, b) => a.y1.compareTo(b.y1));
     if (sorted.isEmpty) return const SizedBox.shrink();
-    const axisW = 2600.0, axisH = 170.0;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const SizedBox(height: 8),
+      // بند ١٦: الأحجام ثابتة والتكبير يوسّع المسافات بين الأحداث فقط؛ أيقونة الشاشة الكاملة فوق الشمال.
+      Row(children: [
+        _zoomBtn(Text('−', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)), () => setState(() => axisZoom = (axisZoom / 1.5).clamp(1.0, 12.0))),
+        const SizedBox(width: 6),
+        _zoomBtn(Text('+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)), () => setState(() => axisZoom = (axisZoom * 1.5).clamp(1.0, 12.0))),
+        const Spacer(),
+        _zoomBtn(Icon(Icons.fullscreen, size: 20, color: AsfarPalette.text), () async {
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FullAxis(items: sorted, zoom: axisZoom, event: (e) => _event(e))));
+          if (mounted) setState(() {});
+        }),
+      ]),
+      const SizedBox(height: 6),
       Container(
         decoration: pcCardDeco(),
         clipBehavior: Clip.hardEdge,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          reverse: true,
-          child: GestureDetector(
-            onTapUp: (t) {
-              var best = -1;
-              var bd = 24.0;
-              for (var i = 0; i < sorted.length; i++) {
-                final o = _axisXy(sorted[i], axisW, axisH, i);
-                final dist = (o - t.localPosition).distance;
-                if (dist < bd) { bd = dist; best = i; }
-              }
-              if (best >= 0) setState(() => selMerged = best);
-            },
-            child: SizedBox(width: axisW, height: axisH, child: CustomPaint(painter: _AxisPainter(sorted, selMerged))),
-          ),
-        ),
+        child: _AxisScroller(items: sorted, width: 2600.0 * axisZoom, height: 170, sel: selMerged, onSel: (i) => setState(() => selMerged = i)),
       ),
       const SizedBox(height: 6),
-      Text('اسحب الخط يمينًا وشمالًا واضغط على نقطة لعرضها. لون النقطة يدل على المصدر.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
+      Text('اسحب الخط يمينًا وشمالًا، كبّر بزر + لتتباعد الأحداث، واضغط على نقطة لعرضها. لون النقطة يدل على المصدر.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
       if (selMerged >= 0 && selMerged < sorted.length) Padding(padding: const EdgeInsets.only(top: 8), child: _event(sorted[selMerged])),
     ]);
   }
 
-  static Offset _axisXy(TlItem e, double w, double h, int i) {
-    final x = ((e.y1 - _min) / (_max - _min)) * (w - 80) + 40;
-    final y = h / 2 + (i.isEven ? -34 : 34);
-    return Offset(x, y);
-  }
 
   Widget _map(List<TlItem> pts) {
     return Container(
       padding: const EdgeInsets.all(14), decoration: pcCardDeco(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        LayoutBuilder(builder: (c, k) {
-          final w = k.maxWidth, h = w * 330 / 600;
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-              width: w, height: h,
-              child: InteractiveViewer(
-                minScale: 1, maxScale: 10, panEnabled: true, scaleEnabled: true,
-                child: GestureDetector(
-                  onTapUp: (t) {
-                    var best = -1;
-                    var bd = 30.0;
-                    for (var i = 0; i < pts.length; i++) {
-                      final p = _xy(pts[i], w * 2.2, h * 2.2);
-                      final dist = (p - t.localPosition).distance;
-                      if (dist < bd) { bd = dist; best = i; }
-                    }
-                    if (best >= 0) setState(() => sel = best);
-                  },
-                  child: SizedBox(width: w * 2.2, height: h * 2.2, child: CustomPaint(painter: _MapPainter(pts, sel))),
-                ),
-              ),
-            ),
-          );
-        }),
+        TlMapView(
+          pts: pts, sel: sel, onSel: (i) => setState(() => sel = i),
+          corner: GestureDetector(
+            onTap: () async {
+              final r = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => TlFullMap(pts: pts, sel: sel)));
+              if (mounted && r != null) setState(() => sel = r);
+            },
+            child: Container(width: 36, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(10), border: Border.all(color: AsfarPalette.border)), child: Icon(Icons.fullscreen, size: 20, color: AsfarPalette.text)),
+          ),
+        ),
         const SizedBox(height: 10),
         Text(
-          sel >= 0 && sel < pts.length ? '${pts[sel].name}: خط العرض ${pts[sel].lat}، خط الطول ${pts[sel].lon} (تقريبي).' : (pts.isEmpty ? 'لا نتائج مطابقة.' : 'اسحب بإصبع للتحريك وضمّ/باعد إصبعين للتكبير، واضغط على نقطة. الخريطة نقاط فقط بدون خرائط خلفية وتعمل بدون إنترنت. المواقع القديمة المختلف عليها تقريبية أو تقليدية.'),
+          sel >= 0 && sel < pts.length ? '${pts[sel].name}: خط العرض ${pts[sel].lat}، خط الطول ${pts[sel].lon} (تقريبي).' : (pts.isEmpty ? 'لا نتائج مطابقة.' : 'اسحب بإصبع للتحريك وضمّ/باعد إصبعين للتكبير، واضغط على نقطة (عند تداخل نقاط تظهر قائمة للاختيار). الخلفية تُجلب من الإنترنت وتُخزَّن مؤقتًا، وبدونه تبقى النقاط على خلفية سادة. المواقع القديمة المختلف عليها تقريبية أو تقليدية.'),
           style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8),
         ),
+        const SizedBox(height: 4),
+        Text('© مساهمو OpenStreetMap (ODbL) · OpenTopoMap (CC-BY-SA)', style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
       ]),
     );
   }
-}
-
-Offset _xy(TlItem p, double w, double h) => Offset(((p.lon ?? 0) - 5) / 61 * w, (46 - (p.lat ?? 0)) / 34 * h);
-
-class _MapPainter extends CustomPainter {
-  final List<TlItem> pts;
-  final int sel;
-  _MapPainter(this.pts, this.sel);
-  @override
-  void paint(Canvas canvas, Size s) {
-    final grid = Paint()..color = const Color(0x40808080)..strokeWidth = 1;
-    for (final lo in [10, 20, 30, 40, 50, 60]) {
-      final x = (lo - 5) / 61 * s.width;
-      canvas.drawLine(Offset(x, 0), Offset(x, s.height), grid);
-    }
-    for (final la in [15, 25, 35, 45]) {
-      final y = (46 - la) / 34 * s.height;
-      canvas.drawLine(Offset(0, y), Offset(s.width, y), grid);
-    }
-    for (var i = 0; i < pts.length; i++) {
-      final o = _xy(pts[i], s.width, s.height);
-      final c = tlColorOf(pts[i].src);
-      canvas.drawCircle(o, i == sel ? 6.5 : 4.5, Paint()..color = i == sel ? AsfarPalette.accent : c);
-      if (i == sel || pts.length <= 60) {
-        final tp = TextPainter(
-          text: TextSpan(text: pts[i].name, style: TextStyle(fontSize: 9.5, color: i == sel ? AsfarPalette.accent : AsfarPalette.muted, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w500)),
-          textDirection: TextDirection.rtl,
-        )..layout();
-        tp.paint(canvas, Offset(o.dx + 7, o.dy - tp.height / 2));
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_MapPainter old) => old.sel != sel || old.pts != pts;
 }
 
 class _AxisPainter extends CustomPainter {
@@ -335,7 +353,7 @@ class _AxisPainter extends CustomPainter {
       canvas.drawLine(Offset(x, mid), Offset(x, y + (up ? 5 : -5)), Paint()..color = c..strokeWidth = 1);
       canvas.drawCircle(Offset(x, y), i == sel ? 6.5 : 4.5, Paint()..color = i == sel ? AsfarPalette.accent : c);
       final tp = TextPainter(
-        text: TextSpan(text: e.name, style: TextStyle(fontSize: 9, color: i == sel ? AsfarPalette.accent : AsfarPalette.text, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w400)),
+        text: TextSpan(text: e.name, style: TextStyle(fontSize: 9, color: i == sel ? AsfarPalette.accentText : AsfarPalette.text, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w400)),
         textDirection: TextDirection.rtl, maxLines: 1, ellipsis: '…',
       )..layout(maxWidth: 110);
       tp.paint(canvas, Offset((x - tp.width / 2).clamp(0.0, s.width - tp.width), y + (up ? -tp.height - 6 : 8)));
@@ -344,4 +362,111 @@ class _AxisPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AxisPainter old) => old.sel != sel || old.items != items;
+}
+
+Offset _axisXy(TlItem e, double w, double h, int i) {
+  final x = ((e.y1 - _min) / (_max - _min)) * (w - 80) + 40;
+  final y = h / 2 + (i.isEven ? -34 : 34);
+  return Offset(x, y);
+}
+
+/// شريط الخط الزمني المدمج القابل للسحب أفقيًا (يبدأ من اليمين: الأقدم).
+class _AxisScroller extends StatelessWidget {
+  final List<TlItem> items;
+  final double width, height;
+  final int sel;
+  final void Function(int) onSel;
+  const _AxisScroller({required this.items, required this.width, required this.height, required this.sel, required this.onSel});
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        reverse: true,
+        child: GestureDetector(
+          onTapUp: (t) {
+            var best = -1;
+            var bd = 24.0;
+            for (var i = 0; i < items.length; i++) {
+              final o = _axisXy(items[i], width, height, i);
+              final dist = (o - t.localPosition).distance;
+              if (dist < bd) { bd = dist; best = i; }
+            }
+            if (best >= 0) onSel(best);
+          },
+          child: SizedBox(width: width, height: height, child: CustomPaint(painter: _AxisPainter(items, sel))),
+        ),
+      );
+}
+
+/// الشاشة الكاملة بالعرض: تدوّر الشاشة وتعرض الخط الزمني ملء الشاشة؛ الخروج يعيد الوضع الرأسي.
+class _FullAxis extends StatefulWidget {
+  final List<TlItem> items;
+  final double zoom;
+  final Widget Function(TlItem) event;
+  const _FullAxis({required this.items, required this.zoom, required this.event});
+  @override
+  State<_FullAxis> createState() => _FullAxisState();
+}
+
+class _FullAxisState extends State<_FullAxis> {
+  late double zoom = widget.zoom;
+  int sel = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations([DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
+  @override
+  void dispose() {
+    SystemChrome.setPreferredOrientations(const []);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final h = MediaQuery.of(context).size.height;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AsfarPalette.bg,
+        body: SafeArea(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              child: Row(children: [
+                GestureDetector(
+                  onTap: () => setState(() => zoom = (zoom / 1.5).clamp(1.0, 12.0)),
+                  child: Container(width: 36, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Text('−', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () => setState(() => zoom = (zoom * 1.5).clamp(1.0, 12.0)),
+                  child: Container(width: 36, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Text('+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(width: 36, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Icon(Icons.fullscreen_exit, size: 20, color: AsfarPalette.text)),
+                ),
+              ]),
+            ),
+            Expanded(
+              child: Center(
+                child: _AxisScroller(items: widget.items, width: 2600.0 * zoom, height: (h * .55).clamp(170.0, 400.0), sel: sel, onSel: (i) => setState(() => sel = i)),
+              ),
+            ),
+            if (sel >= 0 && sel < widget.items.length)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text('${widget.items[sel].name} · ${_yr(widget.items[sel].y1)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
 }

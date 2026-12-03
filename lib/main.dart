@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/at_insert.dart';
 import 'core/theme.dart';
 import 'screens/home.dart';
+import 'core/light_menu.dart';
 import 'screens/drawer.dart';
 import 'screens/read_hub.dart';
 import 'screens/nav.dart';
@@ -81,7 +82,7 @@ class _AsfarAppState extends State<AsfarApp> {
       // أحجام الخط الخاصة معزولون عبر asfarFixedTextScale.
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(ThemeController.instance.uiFontSize / 16)),
-        child: child!,
+        child: lastTapRecorder(child!),
       ),
       home:  HomePage(),
       ),
@@ -133,6 +134,13 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (t == null) return;
     switch (t.kind) {
       case 'bible':
+        if (HitOpen.read) {
+          HitOpen.read = false;
+          NavTarget.bibleBook = t.a;
+          NavTarget.bibleChapter = t.b;
+          go('bible');
+          break;
+        }
         NavTarget.compareBook = t.a - 1;
         NavTarget.compareChapter = t.b;
         NavTarget.compareVerse = t.c;

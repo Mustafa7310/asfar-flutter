@@ -141,7 +141,7 @@ class _QiraatTableScreenState extends State<QiraatTableScreen> {
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: '$i' == who ? Colors.transparent : AsfarPalette.border),
                         ),
-                        child: Text(d.rawis['$i'] ?? '', style: TextStyle(fontSize: 11.5, color: '$i' == who ? Colors.white : AsfarPalette.muted)),
+                        child: Text(d.rawis['$i'] ?? '', style: TextStyle(fontSize: 11.5, color: '$i' == who ? AsfarPalette.onAccent : AsfarPalette.muted)),
                       ),
                   ]),
                 ]),

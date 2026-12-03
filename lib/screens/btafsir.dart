@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/notify.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../core/reader_marks.dart';
+import '../core/reading_positions.dart';
+import 'dart:async';
 import '../data/original_lang.dart' show bookCodes;
 import '../data/bible_repo.dart';
 import '../data/btafsir.g.dart';
@@ -46,9 +49,32 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
 
   String _passage(int verse) => 'btafsir|${bookCodes.indexOf(book) + 1}|$ch|$verse';
 
+  // حفظ موضع التمرير (التفسير والسفر والإصحاح محفوظان أصلًا في asfar_btafsir_pos).
+  final _scroll = ScrollController();
+  Timer? _posDebounce;
+  bool _posRestored = false;
+  late final ReadingPositionSaver _pos = ReadingPositionSaver(
+    section: 'btafsir',
+    controller: _scroll,
+    label: () => 'تفسير ${com.id} $book ${arabicDigits(ch)}',
+    state: () => {'c': com.id, 'b': book, 'ch': ch},
+  );
+
+  @override
+  void dispose() {
+    _posDebounce?.cancel();
+    _pos.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _pos.saveNow);
+    });
     rmarks.load().then((_) { if (mounted) setState(() {}); });
     _restore();
   }
@@ -122,6 +148,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
         final d = await repo.chapter(com.id, book, ch);
         if (!mounted) return;
         setState(() { data = d; loading = false; });
+        if (!_posRestored) { _posRestored = true; _pos.restore(); }
       }
       final p = await SharedPreferences.getInstance();
       await p.setString('asfar_btafsir_pos', '${com.id}|$book|$ch');
@@ -152,19 +179,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
     await p.setDouble('asfar_btafsir_fs', fs);
   }
 
-  Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
-        context: context,
-        backgroundColor: AsfarPalette.card,
-        isScrollControlled: true,
-        builder: (c) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-            child: ListView(shrinkWrap: true, children: [
-              for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
-            ]),
-          ),
-        ),
-      );
+  Future<T?> _sheet<T>(List<(String, T)> items) => showLightMenuAtTap<T>(context, items);
 
   Widget _field(String t, VoidCallback f, {double? w}) => GestureDetector(
         onTap: f,
@@ -202,7 +217,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
     final d = data;
     final first = books.isNotEmpty && books.first.code == book && ch == books.first.first;
     final last = books.isNotEmpty && books.last.code == book && ch == books.last.last;
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+    return ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       if (!focusMode) ...[
       SizedBox(
         height: 36,
@@ -264,7 +279,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
                 Text('حجم نص القراءة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                 const Spacer(),
                 _round('−', fs <= 13 ? null : () => _setFs(fs - 1)),
-                SizedBox(width: 28, child: Center(child: Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
+                SizedBox(width: 28, child: Center(child: Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)))),
                 _round('＋', fs >= 26 ? null : () => _setFs(fs + 1)),
               ]),
             ),
@@ -318,7 +333,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(it.fromV == it.toV && it.fromCh == it.toCh ? 'آية ${arabicDigits(it.fromV)}' : 'الآيات ${arabicDigits(it.fromV)}–${arabicDigits(it.toV)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
+                  Text(it.fromV == it.toV && it.fromCh == it.toCh ? 'آية ${arabicDigits(it.fromV)}' : 'الآيات ${arabicDigits(it.fromV)}–${arabicDigits(it.toV)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
                   if (it.title.isNotEmpty) Padding(padding: EdgeInsets.only(top: 2), child: Text(it.title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
                   const SizedBox(height: 4),
                   ..._html(it.html, ltr),
@@ -331,7 +346,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('آية ${arabicDigits(e.key)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
+                  Text('آية ${arabicDigits(e.key)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
                   const SizedBox(height: 4),
                   _text(e.value, ltr, passage: _passage(e.key), label: '${names[book] ?? book} ${arabicDigits(ch)} : ${arabicDigits(e.key)}'),
                 ]),
@@ -565,7 +580,7 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
         Text.rich(
           TextSpan(children: [
             TextSpan(text: btafsirMetaLine(b)),
-            if (btafsirHasLicenseLink(b)) TextSpan(text: ' صفحة الترخيص', style: TextStyle(color: AsfarPalette.accent)),
+            if (btafsirHasLicenseLink(b)) TextSpan(text: ' صفحة الترخيص', style: TextStyle(color: AsfarPalette.accentText)),
           ]),
           style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.muted),
         ),
@@ -578,7 +593,7 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
           dlLine('${arabicDigits(pcounts[b.id]?.$1 ?? 0)} / ${arabicDigits(pcounts[b.id]?.$2 ?? 0)} جارٍ التنزيل'),
           dlLine(size),
         ] else if (saved)
-          Text('✓ محفوظة على هذا الجهاز · الحجم ${_fmt(have[b.id]!)}', style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.accent))
+          Text('✓ محفوظة على هذا الجهاز · الحجم ${_fmt(have[b.id]!)}', style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.accentText))
         else
           dlLine(size),
       ],

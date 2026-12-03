@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -234,7 +235,7 @@ class AbdAttachments {
 /// Entry point for other screens: AbdBridge.ask(text) queues a message for Abd.
 class AbdBridge {
   static final pending = ValueNotifier<String?>(null);
-  static void sendTable(String markdown, {String lead = 'قارن بين هذه النصوص وبيّن الفروق:'}) => pending.value = '$lead\n\n$markdown';
+  static void sendTable(String markdown, {String lead = 'قارن بين هذه النصوص وبيّن الاختلافات:'}) => pending.value = '$lead\n\n$markdown';
   static void ask(String text) => pending.value = text;
 
   /// In-app draggable bubble setting (enabled from Abd settings and the side menu).
@@ -281,7 +282,7 @@ class _AbdInAppBubbleState extends State<AbdInAppBubble> {
             child: Container(
               width: 56, height: 56,
               decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle, boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))]),
-              child: const Icon(Icons.auto_awesome, color: Colors.white, size: 26),
+              child: Icon(Icons.auto_awesome, color: AsfarPalette.onAccent, size: 26),
             ),
           ),
         );
@@ -409,6 +410,10 @@ class AbdClient {
           out.add({'text': p['text']});
         } else if (p['type'] == 'image_url') {
           final m = _dataUrl.firstMatch('${p['image_url']?['url']}');
+          if (m != null) out.add({'inlineData': {'mimeType': m.group(1), 'data': m.group(2)}});
+        } else if (p['type'] == 'audio') {
+          // رسالة صوتية: يفهمها Gemini مباشرة كمدخل صوتي (inline audio).
+          final m = _dataUrl.firstMatch('${p['audio']?['url']}');
           if (m != null) out.add({'inlineData': {'mimeType': m.group(1), 'data': m.group(2)}});
         }
       }
@@ -555,7 +560,7 @@ Widget _btn(String t, VoidCallback? f, {bool accent = false, double h = 40, Colo
       child: Container(
         height: h, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
         decoration: BoxDecoration(color: color ?? (accent ? AsfarPalette.accent : AsfarPalette.inset), borderRadius: BorderRadius.circular(14), border: accent || color != null ? null : Border.all(color: AsfarPalette.border)),
-        child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: accent || color != null ? Colors.white : AsfarPalette.text)),
+        child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color != null ? Colors.white : accent ? AsfarPalette.onAccent : AsfarPalette.text)),
       ),
     );
 
@@ -631,32 +636,7 @@ Future<bool> _confirm(BuildContext context, String title, String body, String ok
 
 /// Same-design option list (no OS pickers).
 Future<T?> _pick<T>(BuildContext context, String title, List<MapEntry<T, String>> items, T current) {
-  return showModalBottomSheet<T>(
-    context: context,
-    backgroundColor: AsfarPalette.card,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-    builder: (ctx) => Directionality(
-      textDirection: TextDirection.rtl,
-      child: SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
-          for (final e in items)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.pop(ctx, e.key),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                child: Row(children: [
-                  Expanded(child: Text(e.value, style: TextStyle(fontSize: 14.5, color: e.key == current ? AsfarPalette.accent : AsfarPalette.text, fontWeight: e.key == current ? FontWeight.w700 : FontWeight.w500))),
-                  if (e.key == current) Icon(Icons.check, size: 18, color: AsfarPalette.accent),
-                ]),
-              ),
-            ),
-          const SizedBox(height: 8),
-        ]),
-      ),
-    ),
-  );
+  return showLightMenuAtTap<T>(context, [for (final e in items) (e.value, e.key)], selected: current);
 }
 
 // ---------------------------------------------------------------- screen
@@ -687,7 +667,7 @@ class _AbdScreenState extends State<AbdScreen> {
   int _gen = 0;
   String histQ = '';
   final stt = AudioRecorder();
-  bool recording = false;
+  bool recording = false, recPaused = false;
   Timer? recTimer;
   int recSecs = 0;
   String? recPath;
@@ -781,7 +761,7 @@ class _AbdScreenState extends State<AbdScreen> {
     if (c is List) {
       return [
         for (final p in c)
-          if (p is Map && p['type'] == 'image_url') {'type': 'text', 'text': '[صورة مرفقة]'} else if (p is Map && p['text'] is String) {...p, 'text': s(p['text'])} else p
+          if (p is Map && p['type'] == 'image_url') {'type': 'text', 'text': '[صورة مرفقة]'} else if (p is Map && p['type'] == 'audio') {'type': 'text', 'text': '[رسالة صوتية]', 'hidden': true} else if (p is Map && p['text'] is String) {...p, 'text': s(p['text'])} else p
       ];
     }
     return c;
@@ -818,9 +798,20 @@ class _AbdScreenState extends State<AbdScreen> {
   // ---- voice recording (WhatsApp-like: records and sends a voice message, no speech-to-text)
   static String _fmtSecs(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 
+  /// أثناء التسجيل: الميكروفون إيقاف مؤقت/استئناف، وزر الإرسال هو من يرسل التسجيل.
   Future<void> _mic() async {
     if (recording) {
-      await _finishRecording();
+      try {
+        if (recPaused) {
+          await stt.resume();
+          recTimer?.cancel();
+          recTimer = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() => recSecs++); });
+        } else {
+          await stt.pause();
+          recTimer?.cancel();
+        }
+        if (mounted) setState(() => recPaused = !recPaused);
+      } catch (_) {}
       return;
     }
     try {
@@ -829,12 +820,13 @@ class _AbdScreenState extends State<AbdScreen> {
         return;
       }
       final dir = await getApplicationDocumentsDirectory();
-      recPath = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
-      await stt.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: recPath!);
+      recPath = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.wav';
+      // WAV أحادي 16 كيلوهرتز: صيغة يقبلها Gemini مباشرة كصوت.
+      await stt.start(const RecordConfig(encoder: AudioEncoder.wav, sampleRate: 16000, numChannels: 1), path: recPath!);
       recTimer?.cancel();
       recSecs = 0;
       recTimer = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() => recSecs++); });
-      setState(() { recording = true; error = null; });
+      setState(() { recording = true; recPaused = false; error = null; });
     } catch (_) {
       setState(() => error = 'تعذر بدء التسجيل. تحقق من إذن الميكروفون.');
     }
@@ -846,7 +838,7 @@ class _AbdScreenState extends State<AbdScreen> {
     final p = recPath;
     if (p != null) { try { await File(p).delete(); } catch (_) {} }
     recPath = null;
-    if (mounted) setState(() { recording = false; recSecs = 0; });
+    if (mounted) setState(() { recording = false; recPaused = false; recSecs = 0; });
   }
 
   Future<void> _finishRecording() async {
@@ -855,7 +847,7 @@ class _AbdScreenState extends State<AbdScreen> {
     try { path = await stt.stop(); } catch (_) {}
     path ??= recPath;
     recPath = null;
-    if (mounted) setState(() { recording = false; });
+    if (mounted) setState(() { recording = false; recPaused = false; });
     if (path == null || recSecs < 1) {
       if (path != null) { try { await File(path).delete(); } catch (_) {} }
       if (mounted) setState(() => recSecs = 0);
@@ -882,11 +874,20 @@ class _AbdScreenState extends State<AbdScreen> {
       return;
     }
     final snap = [...attachments];
-    final userText = clean.isEmpty ? 'حلّل المرفقات المرفقة.' : clean;
+    final voiceOnly = clean.isEmpty && snap.isNotEmpty && snap.every((f) => f.type == 'voice');
+    final userText = clean.isEmpty ? (voiceOnly ? '' : 'حلّل المرفقات المرفقة.') : clean;
     final parts = <Map<String, dynamic>>[{'type': 'text', 'text': userText}];
     for (final f in snap) {
       if (f.type == 'voice') {
-        parts.add({'type': 'text', 'text': '[رسالة صوتية مرفقة: ${f.name}]'});
+        // رسالة صوتية حقيقية: Gemini يسمعها ويجيب كأنها نص؛ غيره لا يستقبل الصوت فنخبره صراحة.
+        String? b64;
+        try { b64 = base64Encode(await File(f.dataUrl ?? '').readAsBytes()); } catch (_) {}
+        if (b64 != null && AbdClient.providerOf(cfg) == 'gemini') {
+          parts.add({'type': 'audio', 'audio': {'url': 'data:audio/wav;base64,$b64'}});
+          parts.add({'type': 'text', 'hidden': true, 'text': 'هذه رسالة صوتية من المستخدم. استمع إليها وأجب عنها كأنها رسالة نصية عادية.'});
+        } else {
+          parts.add({'type': 'text', 'hidden': true, 'text': '[رسالة صوتية مرفقة لا يستقبل هذا النموذج الصوت؛ أخبر المستخدم بذلك بوضوح ولا تتظاهر بأنك سمعتها]'});
+        }
       } else if (f.dataUrl != null && f.type.startsWith('image/')) {
         parts.add({'type': 'text', 'text': '[صورة مرفقة: ${f.name}]'});
         parts.add({'type': 'image_url', 'image_url': {'url': f.dataUrl}});
@@ -894,9 +895,10 @@ class _AbdScreenState extends State<AbdScreen> {
         parts[0]['text'] = '${parts[0]['text']}\n\n[محتوى الملف ${f.name}]\n${f.text}';
       }
     }
+    if (userText.isEmpty) parts.removeAt(0);
     final m = <String, dynamic>{
       'role': 'user',
-      'content': parts.length > 1 || snap.any((f) => f.text != null) ? parts : userText,
+      'content': parts.length > 1 || snap.any((f) => f.text != null || f.type == 'voice') ? parts : userText,
       if (comparisonHtml != null) 'comparisonHTML': comparisonHtml,
       if (track != 'general') 'track44': track,
       if (snap.isNotEmpty)
@@ -913,6 +915,11 @@ class _AbdScreenState extends State<AbdScreen> {
     await _ask();
   }
 
+  /// يزيل علامة hidden الداخلية من أجزاء الرسالة قبل إرسالها لأي مزود.
+  static dynamic _wireContent(dynamic c) => c is List
+      ? [for (final p in c) p is Map ? {for (final e in p.entries) if (e.key != 'hidden') e.key: e.value} : p]
+      : c;
+
   Future<void> _ask() async {
     final gen = ++_gen;
     setState(() { busy = true; error = null; status = null; });
@@ -921,7 +928,7 @@ class _AbdScreenState extends State<AbdScreen> {
     final sys = abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}');
     final wire = <Map<String, dynamic>>[
       for (final m in msgs)
-        {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(AiChat.textOf(m['content']), '${m['comparisonHTML']}') : m['content']}
+        {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(AiChat.textOf(m['content']), '${m['comparisonHTML']}') : _wireContent(m['content'])}
     ];
     try {
       var a = await AbdClient.complete(cfg, sys, wire);
@@ -1096,7 +1103,7 @@ class _AbdScreenState extends State<AbdScreen> {
                   color: AsfarPalette.card, borderRadius: BorderRadius.circular(24), border: Border.all(color: AsfarPalette.border),
                   boxShadow: [BoxShadow(color: AsfarPalette.accent.withValues(alpha: .18), blurRadius: 30)],
                 ),
-                child: Text('א', style: TextStyle(fontSize: 38, color: AsfarPalette.accent)),
+                child: Text('א', style: TextStyle(fontSize: 38, color: AsfarPalette.accentText)),
               ),
               const SizedBox(height: 18),
               Text(prefs.displayName, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 24, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
@@ -1297,9 +1304,9 @@ class _AbdScreenState extends State<AbdScreen> {
             border: me ? null : Border.all(color: sel ? AsfarPalette.accent : AsfarPalette.border),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (me)
+            if (me && text.trim().isNotEmpty)
               SelectableText(text, style: TextStyle(fontSize: 14, height: 1.9, color: AsfarPalette.onAccent))
-            else
+            else if (!me)
               RepaintBoundary(
                 key: _pdfKeys.putIfAbsent(i, () => GlobalKey()),
                 child: ColoredBox(color: AsfarPalette.card, child: AiMarkdown(text, fontSize: prefs.font.toDouble())),
@@ -1316,7 +1323,6 @@ class _AbdScreenState extends State<AbdScreen> {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 _actIcon(Icons.copy_outlined, 'نسخ', () => Clipboard.setData(ClipboardData(text: text))),
                 const SizedBox(width: 4),
-                _actIcon(Icons.format_clear, 'نسخ بدون تشكيل', () => Clipboard.setData(ClipboardData(text: _noDiacritics(text)))),
                 const SizedBox(width: 4),
                 _actIcon(Icons.bookmark_add_outlined, 'حفظ', () => _saveReply(text)),
                 const SizedBox(width: 4),
@@ -1419,7 +1425,7 @@ class _AbdScreenState extends State<AbdScreen> {
                   child: Image.memory(base64Decode(AbdClient._dataUrl.firstMatch(attachments[i].dataUrl!)!.group(2)!), width: 40, height: 40, fit: BoxFit.cover),
                 )
               else
-                Text(attachments[i].witness ? '❝' : '▤', style: TextStyle(fontSize: 18, color: AsfarPalette.accent)),
+                Text(attachments[i].witness ? '❝' : '▤', style: TextStyle(fontSize: 18, color: AsfarPalette.accentText)),
               const SizedBox(width: 8),
               Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(attachments[i].witness ? (attachments[i].source ?? 'شاهد نصي') : attachments[i].dataUrl != null ? 'صورة' : attachments[i].text != null ? 'ملف نصي' : 'ملف', style: TextStyle(fontSize: 9.5, color: AsfarPalette.muted)),
@@ -1459,7 +1465,7 @@ class _AbdScreenState extends State<AbdScreen> {
                     child: Row(children: [
                       Container(width: 10, height: 10, decoration: const BoxDecoration(color: Color(0xFFD64545), shape: BoxShape.circle)),
                       const SizedBox(width: 8),
-                      Text('جارٍ التسجيل… ${_fmtSecs(recSecs)}', style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
+                      Text('${recPaused ? 'متوقف مؤقتًا' : 'جارٍ التسجيل'}… ${_fmtSecs(recSecs)}', style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
                     ]),
                   )
                 : Container(
@@ -1487,15 +1493,15 @@ class _AbdScreenState extends State<AbdScreen> {
             child: Container(
               width: 44, height: 44, margin: const EdgeInsetsDirectional.only(end: 8),
               decoration: BoxDecoration(color: recording ? AsfarPalette.accent : AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
-              child: Icon(recording ? Icons.send_rounded : Icons.mic_none_rounded, size: 22, color: recording ? Colors.white : AsfarPalette.text, textDirection: recording ? TextDirection.rtl : null),
+              child: Icon(recording ? (recPaused ? Icons.mic_rounded : Icons.pause_rounded) : Icons.mic_none_rounded, size: 22, color: recording ? AsfarPalette.onAccent : AsfarPalette.text),
             ),
           ),
           GestureDetector(
-            onTap: busy ? _stop : (canSend ? _send : null),
+            onTap: recording ? _finishRecording : (busy ? _stop : (canSend ? _send : null)),
             child: Container(
               width: 44, height: 44,
-              decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: busy || canSend ? 1 : .4), shape: BoxShape.circle),
-              child: Icon(busy ? Icons.stop_rounded : Icons.send_rounded, size: 20, color: Colors.white, textDirection: TextDirection.rtl),
+              decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: busy || canSend || recording ? 1 : .4), shape: BoxShape.circle),
+              child: Icon(busy ? Icons.stop_rounded : Icons.send_rounded, size: 20, color: AsfarPalette.onAccent, textDirection: TextDirection.rtl),
             ),
           ),
         ]),
@@ -1523,7 +1529,7 @@ class _AbdScreenState extends State<AbdScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(color: track == t.id ? AsfarPalette.accent.withValues(alpha: .12) : null, borderRadius: BorderRadius.circular(12)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(t.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: track == t.id ? AsfarPalette.accent : AsfarPalette.text)),
+                          Text(t.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: track == t.id ? AsfarPalette.accentText : AsfarPalette.text)),
                           const SizedBox(height: 2),
                           Text(t.desc, style: TextStyle(fontSize: 10.5, height: 1.5, color: AsfarPalette.muted)),
                         ]),
@@ -1544,7 +1550,7 @@ class _AbdScreenState extends State<AbdScreen> {
               height: 82, margin: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(15), border: Border.all(color: AsfarPalette.border)),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(ic, style: TextStyle(fontSize: 22, color: AsfarPalette.accent)),
+                Text(ic, style: TextStyle(fontSize: 22, color: AsfarPalette.accentText)),
                 const SizedBox(height: 8),
                 Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
               ]),
@@ -1605,7 +1611,7 @@ class _AbdScreenState extends State<AbdScreen> {
                             Text.rich(TextSpan(children: [
                               TextSpan(text: '${t.label} ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
                               if (t.id == 'sources') TextSpan(text: '(تجريبي) ', style: TextStyle(fontSize: 10, color: AsfarPalette.muted)),
-                              if (t.id != 'roots') TextSpan(text: '/${t.id}', style: TextStyle(fontSize: 10, color: AsfarPalette.accent)),
+                              if (t.id != 'roots') TextSpan(text: '/${t.id}', style: TextStyle(fontSize: 10, color: AsfarPalette.accentText)),
                             ])),
                             const SizedBox(height: 4),
                             Text(t.desc, style: TextStyle(fontSize: 10, height: 1.6, color: AsfarPalette.muted)),
@@ -1683,7 +1689,7 @@ class _AbdScreenState extends State<AbdScreen> {
                           padding: const EdgeInsetsDirectional.only(start: 12),
                           decoration: BoxDecoration(color: h.id == activeId ? AsfarPalette.accent.withValues(alpha: .1) : null, borderRadius: BorderRadius.circular(12)),
                           child: Row(children: [
-                            if (h.pinned) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.push_pin, size: 14, color: AsfarPalette.accent)),
+                            if (h.pinned) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.push_pin, size: 14, color: AsfarPalette.accentText)),
                             Expanded(child: Text(h.title.isEmpty ? 'محادثة جديدة' : h.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
                             GestureDetector(
                               onTap: () => _histMenu(h),
@@ -1720,29 +1726,7 @@ class _AbdScreenState extends State<AbdScreen> {
 
   /// قائمة إجراءات المحادثة المحفوظة — بطاقة داخلية مخصصة (لا قوائم نظام).
   Future<void> _histMenu(AiChat h) async {
-    final v = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(height: 8),
-          for (final (id, label) in [('pin', h.pinned ? 'إلغاء التثبيت' : 'تثبيت'), ('rename', 'إعادة التسمية'), ('del', 'حذف')])
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.pop(c, id),
-              child: Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-                child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-              ),
-            ),
-          const SizedBox(height: 10),
-        ]),
-      ),
-    );
+    final v = await showLightMenuAtTap<String>(context, [('pin', h.pinned ? 'إلغاء التثبيت' : 'تثبيت'), ('rename', 'إعادة التسمية'), ('del', 'حذف')].map((e) => (e.$2, e.$1)).toList());
     if (v != null) await _histAction(h, v);
   }
 
@@ -1787,6 +1771,8 @@ class _SettingsState extends State<_Settings> {
   late final custom = TextEditingController(text: widget.prefs.customInstructions);
   bool? ok;
   bool testing = false, saved = false;
+  // يُفتح نموذج التعديل بضغطة ثانية على النموذج المحدد؛ بدون نماذج محفوظة يظهر مباشرة.
+  bool editingProfile = false;
   String? detail;
   Timer? t;
 
@@ -1838,19 +1824,9 @@ class _SettingsState extends State<_Settings> {
     setState(() {});
   }
 
-  Future<void> _profileActions(AbdProfile pr) async {
-    final v = await _pick<String>(context, pr.name, const [MapEntry('edit', 'تعديل'), MapEntry('del', 'حذف')], '');
-    if (v == 'edit') {
-      profileName.text = pr.name;
-      endpoint.text = pr.endpoint;
-      model.text = pr.model;
-      key.text = pr.key;
-      widget.cfg
-        ..provider = pr.provider
-        ..remember = pr.remember;
-      setState(() {});
-    } else if (v == 'del') {
+  Future<void> _deleteProfile(AbdProfile pr) async {
       if (!await _confirm(context, 'حذف النموذج؟', 'سيُحذف ملف الاتصال فقط، دون حذف المحادثات.', 'حذف')) return;
+      editingProfile = false;
       widget.cfg.profiles.removeWhere((x) => x.id == pr.id);
       if (widget.cfg.activeProfileId == pr.id) {
         widget.cfg.activeProfileId = widget.cfg.profiles.isEmpty ? '' : widget.cfg.profiles.first.id;
@@ -1869,33 +1845,63 @@ class _SettingsState extends State<_Settings> {
       }
       widget.onCfg();
       setState(() {});
-    }
   }
 
+  /// صف دوائر النماذج (مثل الموقع): الضغط يحدد النموذج، والضغط الثاني على المحدد يفتح تعديله.
   Widget _profilesRow() => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: SizedBox(
-          height: 46,
+          height: 78,
           child: ListView(scrollDirection: Axis.horizontal, children: [
             for (final pr in widget.cfg.profiles)
               GestureDetector(
-                onTap: () => _activateProfile(pr),
-                onLongPress: () => _profileActions(pr),
+                onTap: () {
+                  if (pr.id == widget.cfg.activeProfileId) {
+                    setState(() => editingProfile = !editingProfile);
+                  } else {
+                    editingProfile = false;
+                    _activateProfile(pr);
+                  }
+                },
                 child: Container(
-                  margin: const EdgeInsetsDirectional.only(end: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent.withValues(alpha: 0.12) : AsfarPalette.inset,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent : AsfarPalette.border),
-                  ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    CircleAvatar(radius: 13, backgroundColor: AsfarPalette.accent, child: Text(pr.name.isEmpty ? '؟' : pr.name.substring(0, 1), style: TextStyle(fontSize: 12, color: AsfarPalette.onAccent))),
-                    const SizedBox(width: 6),
-                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 110), child: Text(pr.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: AsfarPalette.text))),
+                  width: 72, margin: const EdgeInsetsDirectional.only(end: 6),
+                  child: Column(children: [
+                    Container(
+                      width: 46, height: 46, alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent : AsfarPalette.inset,
+                        border: Border.all(color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent : AsfarPalette.border, width: 2),
+                      ),
+                      child: Text(pr.name.isEmpty ? '؟' : pr.name.substring(0, 1), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.onAccent : AsfarPalette.text)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(pr.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: pr.id == widget.cfg.activeProfileId ? FontWeight.w800 : FontWeight.w500, color: AsfarPalette.text)),
                   ]),
                 ),
               ),
+            GestureDetector(
+              onTap: () {
+                widget.cfg.activeProfileId = '';
+                endpoint.text = '';
+                model.text = '';
+                key.text = '';
+                profileName.text = '';
+                setState(() => editingProfile = true);
+              },
+              child: SizedBox(
+                width: 72,
+                child: Column(children: [
+                  Container(
+                    width: 46, height: 46, alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border, width: 2)),
+                    child: Icon(Icons.add, size: 22, color: AsfarPalette.text),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('نموذج جديد', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                ]),
+              ),
+            ),
           ]),
         ),
       );
@@ -1998,7 +2004,8 @@ class _SettingsState extends State<_Settings> {
       const SizedBox(height: 8),
       _box('الاتصال بمزود النموذج', [
         if (widget.cfg.profiles.isNotEmpty) _profilesRow(),
-        if (widget.cfg.profiles.isNotEmpty) _hint('اضغط على نموذج لتفعيله، واضغط مطولًا لتعديله أو حذفه. احفظ الإعدادات باسم جديد لإضافة نموذج آخر.'),
+        if (widget.cfg.profiles.isNotEmpty) _hint('اضغط على نموذج لتحديده، واضغط عليه مرة ثانية لتعديله. زر «نموذج جديد» يضيف آخر.'),
+        if (widget.cfg.profiles.isEmpty || editingProfile) ...[
         _label('اسم العرض'),
         _field(profileName, hint: 'اسم يميّز هذا النموذج في قائمتك'),
         _label('صيغة API'),
@@ -2019,14 +2026,27 @@ class _SettingsState extends State<_Settings> {
           _switch(widget.cfg.remember, () { widget.cfg.remember = !widget.cfg.remember; _apply(); widget.onCfg(); setState(() {}); }),
         ]),
         const SizedBox(height: 12),
+        // الأزرار الثلاثة أصغر لتأتي في سطر واحد، وزر الحذف أصغرها (أيقونة فقط) ويظهر لنموذج محفوظ.
         Row(children: [
-          Expanded(child: _btn(saved ? 'تم الحفظ' : 'حفظ الإعدادات', _save, accent: !saved, color: saved ? const Color(0xFF22A55B) : null)),
-          const SizedBox(width: 8),
+          if (widget.cfg.profiles.any((x) => x.id == widget.cfg.activeProfileId)) ...[
+            GestureDetector(
+              onTap: () => _deleteProfile(widget.cfg.profiles.firstWhere((x) => x.id == widget.cfg.activeProfileId)),
+              child: Container(
+                width: 40, height: 38, alignment: Alignment.center,
+                decoration: BoxDecoration(color: const Color(0xFFD64545), borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.delete_outline, size: 19, color: Colors.white),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Expanded(child: _btn(saved ? 'تم الحفظ' : 'حفظ الإعدادات', _save, accent: !saved, h: 38, color: saved ? const Color(0xFF22A55B) : null)),
+          const SizedBox(width: 6),
           Expanded(
-              child: _btn(testing ? 'جارٍ الاتصال' : ok == true ? 'نجح الاتصال' : ok == false ? 'فشل الاتصال' : 'اختبار الاتصال', testing ? null : _test,
+              child: _btn(testing ? 'جارٍ الاتصال' : ok == true ? 'نجح الاتصال' : ok == false ? 'فشل الاتصال' : 'اختبار الاتصال', testing ? null : _test, h: 38,
                   color: ok == true ? const Color(0xFF22A55B) : ok == false ? const Color(0xFFD64545) : null)),
         ]),
         if (detail != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(detail!, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+        ],
         _hint('المفتاح بيتخزن في الجهاز ده بس. ما تستخدمش التطبيق على جهاز مشترك بمفتاحك، واحذفه لما تخلص لو الجهاز مش بتاعك.'),
       ]),
       _box('التفضيلات والعرض', [
@@ -2254,7 +2274,7 @@ const String kAbdSystemPrompt = r'''# الهوية والدور الأساسي
 قراءة بعينها (مرقس 16: 9-20، يوحنا 7: 53–8: 11، يوحنا 5: 4، 1 يوحنا 5: 7-8...): الدعم من البرديات والمخطوطات والترجمات والآباء، ووضعها في ECM/CBGM إن صدر السفر، ثم الترجيح.
 
 ## المقارنة
-نص كتابي ونص قرآني في المسألة نفسها. ابدأ بالكتابي كما هو عند أهله، ثم القرآني، ثم الفروق النصية والعقدية والتاريخية، بما في ذلك مسألة التناص والمصادر المحتملة والرد العلمي عليها.
+نص كتابي ونص قرآني في المسألة نفسها. ابدأ بالكتابي كما هو عند أهله، ثم القرآني، ثم الاختلافات النصية والعقدية والتاريخية، بما في ذلك مسألة التناص والمصادر المحتملة والرد العلمي عليها.
 
 ## تاريخ العقيدة
 نشأة عقيدة أو فكرة: أقدم شاهد، تطورها عبر القرون، التيارات المتنازعة، المجامع، وما قاله أصحابها هم عنها. بيّن ما يوافقه القرآن وما يخالفه.

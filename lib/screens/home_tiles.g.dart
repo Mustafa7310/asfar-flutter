@@ -9,7 +9,7 @@ class HomeTile {
 }
 
 const homeTiles = [
-  HomeTile('compare', "مقارنة الترجمات", "اعرض الفروق بين الترجمات جنباً إلى جنب.", Color.fromARGB(255, 59, 130, 246), featured: false),
+  HomeTile('compare', "مقارنة الترجمات", "اعرض الاختلافات بين الترجمات جنباً إلى جنب.", Color.fromARGB(255, 59, 130, 246), featured: false),
   HomeTile('read', "القراءة", "اقرأ السفر والإصحاح وحدد الفقرات.", Color.fromARGB(255, 99, 102, 241), featured: false),
   HomeTile('library', "المكتبة", "كتبك وفيديوهاتك واقتباساتك في مكان واحد.", Color.fromARGB(255, 255, 81, 0), featured: false),
   HomeTile('ai', "العبد العبراني 2.2", "مساعد بحثي في مقارنة الأديان والنصوص واللغات.", Color.fromARGB(255, 255, 81, 0), featured: true),

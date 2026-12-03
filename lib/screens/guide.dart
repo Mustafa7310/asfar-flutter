@@ -26,7 +26,7 @@ class _GuideScreenState extends State<GuideScreen> {
         return Padding(
           padding:  EdgeInsets.only(bottom: 6),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: EdgeInsets.only(top: 7), child: Icon(Icons.circle, size: 5, color: AsfarPalette.accent)),
+            Padding(padding: EdgeInsets.only(top: 7), child: Icon(Icons.circle, size: 5, color: AsfarPalette.accentText)),
              SizedBox(width: 8),
             Expanded(child: Text(b.t, style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text))),
           ]),
@@ -39,7 +39,7 @@ class _GuideScreenState extends State<GuideScreen> {
   static final _h2 = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 25.2 / 18, color: AsfarPalette.text);
   static final _body = TextStyle(fontSize: 14, height: 27.3 / 14, color: AsfarPalette.text);
   static final _muted = TextStyle(fontSize: 14, height: 27.3 / 14, color: AsfarPalette.muted);
-  static final _eyebrow = TextStyle(fontSize: 12, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.accent);
+  static final _eyebrow = TextStyle(fontSize: 12, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.accentText);
 
   BoxDecoration _cardDeco({bool inset = false}) => BoxDecoration(
         color: inset ? AsfarPalette.inset : AsfarPalette.card,
@@ -57,7 +57,7 @@ class _GuideScreenState extends State<GuideScreen> {
             Container(
               width: 44, height: 40, alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
-              child: Text(t.icon, style: TextStyle(fontSize: 23, color: AsfarPalette.accent)),
+              child: Text(t.icon, style: TextStyle(fontSize: 23, color: AsfarPalette.accentText)),
             ),
             const SizedBox(height: 9),
             Text(t.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
@@ -105,7 +105,7 @@ class _GuideScreenState extends State<GuideScreen> {
               padding: const EdgeInsets.all(14),
               decoration: _cardDeco(inset: true),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(stepTitles[i], style: TextStyle(fontSize: 13, height: 20.8 / 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                Text(stepTitles[i], style: TextStyle(fontSize: 13, height: 20.8 / 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
                 const SizedBox(height: 9),
                 Text(steps[i].t, style: _body),
               ]),

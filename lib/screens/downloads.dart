@@ -248,7 +248,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             margin: const EdgeInsetsDirectional.only(start: 4),
             decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(50)),
-            child:  Text('مدمجة', style: TextStyle(fontSize: 12.5, height: 1.65, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+            child:  Text('مدمجة', style: TextStyle(fontSize: 12.5, height: 1.65, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
           ),
         ]),
       );

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 /// on open (or at once when already open, through [signal]) and starts a NEW chat whose user
 /// message is [prompt] with the comparison table attached.
 class AbdInbound {
-  static const prompt = 'حلّل المقارنة في الجدول المرفق، وميّز الفروق اللفظية والدلالية مع توثيق حدود الترجيح.';
+  static const prompt = 'حلّل المقارنة في الجدول المرفق، وميّز الاختلافات اللفظية والدلالية مع توثيق حدود الترجيح.';
   static String? _pending;
 
   /// Bumped on every enqueue so an already-open assistant screen reacts.

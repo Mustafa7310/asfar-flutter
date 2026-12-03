@@ -40,7 +40,7 @@ class DlBtn extends StatelessWidget {
   const DlBtn(this.label, {super.key, this.onTap, this.accent = false, this.icon = false, this.fontSize = 13.5, this.height = 38});
   @override
   Widget build(BuildContext context) {
-    final fg = accent ? Colors.white : AsfarPalette.text;
+    final fg = accent ? AsfarPalette.onAccent : AsfarPalette.text;
     return GestureDetector(
       onTap: onTap,
       child: Opacity(
@@ -77,7 +77,7 @@ BoxDecoration dlCardDeco() => BoxDecoration(color: AsfarPalette.card, borderRadi
 Widget dlBadge(String t, {bool accent = false}) => Container(
       padding: accent ? const EdgeInsets.symmetric(horizontal: 10, vertical: 3) : const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
       decoration: BoxDecoration(color: accent ? AsfarPalette.accent.withValues(alpha: .12) : AsfarPalette.inset, borderRadius: BorderRadius.circular(accent ? 50 : 999)),
-      child: Text(t, style: TextStyle(fontSize: 11.52, height: 20 / 11.52, fontWeight: FontWeight.w700, color: accent ? AsfarPalette.accent : AsfarPalette.muted)),
+      child: Text(t, style: TextStyle(fontSize: 11.52, height: 20 / 11.52, fontWeight: FontWeight.w700, color: accent ? AsfarPalette.accentText : AsfarPalette.muted)),
     );
 
 /// `neu-card p-4 sm:p-5 space-y-2`: padding 16 (+1 border), children 8 apart.

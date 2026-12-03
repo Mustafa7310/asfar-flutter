@@ -1,0 +1,100 @@
+import 'dart:convert';
+
+import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// حفظ موضع القراءة لكل الأقسام (قراره، دفعة ٢ بند ٧) بنفس مفاتيح الموقع
+/// (asfar_reading_positions_v1 / asfar_last_reading_section_v1) حتى تدخل في
+/// النسخة الاحتياطية المشتركة. لكل قسم: التسمية + موضع التمرير + مرساة أول
+/// آية/فقرة ظاهرة + حالة القسم (ترجمة/سفر/إصحاح أو سورة أو عمل وطبعة...).
+class ReadingPositions {
+  ReadingPositions._();
+
+  static const _key = 'asfar_reading_positions_v1';
+  static const _lastKey = 'asfar_last_reading_section_v1';
+
+  static Future<Map<String, dynamic>> _all() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      return Map<String, dynamic>.from(jsonDecode(p.getString(_key) ?? '{}') as Map);
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// يسجل موضع القسم الحالي ويحدّث «آخر قسم مفتوح».
+  static Future<void> save(String section, {required String label, required double offset, String anchor = '', Map<String, dynamic> state = const {}}) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final all = await _all();
+      all[section] = {
+        'label': label,
+        'offset': offset,
+        'anchor': anchor,
+        'state': state,
+        'at': DateTime.now().toIso8601String(),
+      };
+      await p.setString(_key, jsonEncode(all));
+      await p.setString(_lastKey, section);
+    } catch (_) {}
+  }
+
+  /// يقرأ الموضع المحفوظ لقسم، أو null.
+  static Future<Map<String, dynamic>?> load(String section) async {
+    final all = await _all();
+    final r = all[section];
+    return r is Map ? Map<String, dynamic>.from(r) : null;
+  }
+
+  static Future<String?> lastSection() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      return p.getString(_lastKey);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// يربط ScrollController بقسم: يحفظ الموضع عند توقف التمرير وعند الإغلاق،
+/// ويستعيده بعد أول تحميل إن طابقت حالة القسم المحفوظة الحالة الحالية.
+class ReadingPositionSaver {
+  ReadingPositionSaver({required this.section, required this.controller, required this.label, required this.state, this.anchor});
+
+  final String section;
+  final ScrollController controller;
+  final String Function() label;
+  final Map<String, dynamic> Function() state;
+  final String Function()? anchor;
+
+  var _restored = false;
+  var _disposed = false;
+
+  /// يستدعى بعد اكتمال أول تحميل للمحتوى: يقفز للموضع المحفوظ إن طابقت الحالة.
+  Future<void> restore() async {
+    if (_restored) return;
+    _restored = true;
+    final r = await ReadingPositions.load(section);
+    if (r == null || _disposed) return;
+    final saved = r['state'];
+    if (saved is! Map || saved.toString() != state().toString()) return;
+    final off = (r['offset'] as num?)?.toDouble() ?? 0;
+    if (off <= 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_disposed || !controller.hasClients) return;
+      try {
+        controller.jumpTo(off.clamp(0, controller.position.maxScrollExtent));
+      } catch (_) {}
+    });
+  }
+
+  Future<void> saveNow() async {
+    if (!controller.hasClients) return;
+    await ReadingPositions.save(section, label: label(), offset: controller.offset, anchor: anchor?.call() ?? '', state: state());
+  }
+
+  void dispose() {
+    _disposed = true;
+    saveNow();
+  }
+}

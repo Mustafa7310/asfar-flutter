@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/account_sync.dart';
@@ -7,6 +8,8 @@ import '../core/personal.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../core/reader_marks.dart';
+import '../core/reading_positions.dart';
+import 'dart:async';
 import '../data/hadith_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
@@ -34,9 +37,54 @@ class _SunnaScreenState extends State<SunnaScreen> {
 
   String _passage(Hadith h) => 'sunna|${cur?.name ?? ''}|${h.n}|h';
 
+  // حفظ آخر موضع قراءة: الكتاب والقسم والباب والصفحة وموضع التمرير.
+  final _scroll = ScrollController();
+  Timer? _posDebounce;
+  bool _posRestored = false;
+
+  Future<void> _savePos() async {
+    if (cur == null || !_scroll.hasClients) return;
+    await ReadingPositions.save('sunna', label: '${cur!.name}', offset: _scroll.offset, state: {'b': cur!.name, 's': sec, 'c': chap, 'p': page});
+  }
+
+  Future<void> _restorePos() async {
+    if (_posRestored) return;
+    _posRestored = true;
+    final r = await ReadingPositions.load('sunna');
+    if (r == null || !mounted) return;
+    final st = r['state'];
+    if (st is! Map) return;
+    if (st['b'] != cur?.name) {
+      HadithBook? b;
+      for (final x in hadithBooks) { if (x.name == st['b']) b = x; }
+      if (b == null) return;
+      await _open(b);
+      if (!mounted) return;
+    }
+    setState(() { sec = (st['s'] ?? '').toString(); chap = (st['c'] ?? '').toString(); page = (st['p'] as num?)?.toInt() ?? 0; });
+    final off = (r['offset'] as num?)?.toDouble() ?? 0;
+    if (off <= 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      try { _scroll.jumpTo(off.clamp(0, _scroll.position.maxScrollExtent)); } catch (_) {}
+    });
+  }
+
+  @override
+  void dispose() {
+    _posDebounce?.cancel();
+    _savePos();
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _savePos);
+    });
     rmarks.load().then((_) { if (mounted) setState(() {}); });
     _init();
   }
@@ -58,6 +106,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
     for (final b in hadithBooks) { if (await HadithStore.has(b)) h.add(b); }
     have = h;
     await _open(h.isNotEmpty ? h.first : hadithBooks.first);
+    await _restorePos();
   }
 
   Future<void> _open(HadithBook b) async {
@@ -105,24 +154,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
     if (v != null) setState(() { chap = v; page = 0; });
   }
 
-  Future<T?> _sheet<T>(List<(String, T)> items) => showModalBottomSheet<T>(
-        context: context,
-        backgroundColor: AsfarPalette.card,
-        isScrollControlled: true,
-        builder: (c) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: items.length,
-              itemBuilder: (_, i) => ListTile(
-                title: Text(items[i].$1, style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
-                onTap: () => Navigator.pop(c, items[i].$2),
-              ),
-            ),
-          ),
-        ),
-      );
+  Future<T?> _sheet<T>(List<(String, T)> items) => showLightMenuAtTap<T>(context, items);
 
   Widget _dd(String label, VoidCallback f) => GestureDetector(
         onTap: f,
@@ -186,7 +218,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
     final d = data;
     final secs = d == null ? const <String>[] : [for (final e in d.sections.entries) if (e.value.isNotEmpty) e.key];
     final chs = sec.isEmpty ? const <(String, String)>[] : (d?.chaps[sec] ?? const <(String, String)>[]);
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+    return ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       SizedBox(
         height: 36,
         child: Row(children: [
@@ -222,28 +254,49 @@ class _SunnaScreenState extends State<SunnaScreen> {
           ]),
         ),
         const SizedBox(height: 12),
+        // بند ١١: كل الكتب والبحث في سطر واحد.
         if (!loading && d != null && secs.isNotEmpty) ...[
-          _dd(sec.isEmpty ? 'كل الكتب' : '$sec. ${_label(sec)}', _pickSec),
+          Row(children: [
+            Expanded(child: _dd(sec.isEmpty ? 'كل الكتب' : '$sec. ${_label(sec)}', _pickSec)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: SizedBox(
+                height: 44,
+                child: TextField(
+                  onChanged: (v) => setState(() { q = v; page = 0; }),
+                  style: TextStyle(fontSize: 14, color: AsfarPalette.text),
+                  decoration: InputDecoration(
+                    hintText: 'ابحث في النص أو برقم الحديث', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
+                    filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+        ] else if (!loading) ...[
+          SizedBox(
+            height: 44,
+            child: TextField(
+              onChanged: (v) => setState(() { q = v; page = 0; }),
+              style: TextStyle(fontSize: 14, color: AsfarPalette.text),
+              decoration: InputDecoration(
+                hintText: 'ابحث في النص أو برقم الحديث', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
+                filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+              ),
+            ),
+          ),
           const SizedBox(height: 8),
         ],
         if (!loading && chs.isNotEmpty) ...[
           _dd(chap.isEmpty ? 'كل الأبواب' : (chs.firstWhere((x) => x.$1 == chap, orElse: () => ('', 'كل الأبواب')).$2), _pickChap),
           const SizedBox(height: 8),
         ],
-        SizedBox(
-          height: 44,
-          child: TextField(
-            onChanged: (v) => setState(() { q = v; page = 0; }),
-            style: TextStyle(fontSize: 14, color: AsfarPalette.text),
-            decoration: InputDecoration(
-              hintText: 'ابحث في النص أو برقم الحديث', hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 14),
-              filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
         if (loading) Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
         Row(children: [
           GestureDetector(

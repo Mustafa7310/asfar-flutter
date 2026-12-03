@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/theme.dart';
 import '../data/refs.dart';
@@ -54,7 +55,7 @@ class PcBtn extends StatelessWidget {
         child: Container(
           height: h, padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(color: accent ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-          child: Center(widthFactor: 1, child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent ? Colors.white : (onTap == null ? AsfarPalette.muted : AsfarPalette.text)))),
+          child: Center(widthFactor: 1, child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent ? AsfarPalette.onAccent : (onTap == null ? AsfarPalette.muted : AsfarPalette.text)))),
         ),
       );
 }
@@ -86,20 +87,7 @@ InputDecoration pcInput(String hint) => InputDecoration(
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: pcAccent)),
     );
 
-Future<T?> pcSheet<T>(BuildContext context, List<(String, T)> items) => showModalBottomSheet<T>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-          child: ListView(shrinkWrap: true, children: [
-            for (final i in items) ListTile(title: Text(i.$1, style: TextStyle(color: AsfarPalette.text, fontSize: 14)), onTap: () => Navigator.pop(c, i.$2)),
-          ]),
-        ),
-      ),
-    );
+Future<T?> pcSheet<T>(BuildContext context, List<(String, T)> items) => showLightMenuAtTap<T>(context, items);
 
 Future<bool> pcConfirm(BuildContext context, String msg, {String ok = 'تأكيد'}) async {
   final r = await showDialog<bool>(

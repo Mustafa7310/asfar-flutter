@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import '../data/downloader.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,6 +8,7 @@ import '../core/notify.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../core/reader_marks.dart';
+import '../core/reading_positions.dart';
 import '../data/church_extract.dart' show ChPara;
 import '../data/church_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
@@ -102,31 +105,14 @@ Widget _dd(String t, VoidCallback tap) => GestureDetector(
       ),
     );
 
-Future<T?> _sheet<T>(BuildContext context, List<(String, T)> items, T? current) => showModalBottomSheet<T>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .7),
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: items.length,
-            itemBuilder: (_, i) => ListTile(
-              title: Text(items[i].$1, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 14, color: items[i].$2 == current ? AsfarPalette.accent : AsfarPalette.text)),
-              onTap: () => Navigator.pop(c, items[i].$2),
-            ),
-          ),
-        ),
-      ),
-    );
+Future<T?> _sheet<T>(BuildContext context, List<(String, T)> items, T? current) => showLightMenuAtTap<T>(context, items, selected: current);
 
 Widget _pill(String t, {bool on = false, VoidCallback? tap, double w = 0}) => GestureDetector(
       onTap: tap,
       child: Container(
         height: 40, width: w == 0 ? null : w, padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-        child: Center(widthFactor: 1, child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? AsfarPalette.accent : AsfarPalette.text))),
+        child: Center(widthFactor: 1, child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? AsfarPalette.accentText : AsfarPalette.text))),
       ),
     );
 
@@ -329,16 +315,29 @@ class _ChurchReaderState extends State<ChurchReader> {
   double prog = 0;
   String? error;
   final scroll = ScrollController();
+  Timer? _posDebounce;
+  late final ReadingPositionSaver _pos = ReadingPositionSaver(
+    section: 'church',
+    controller: scroll,
+    label: () => widget.edition.title,
+    state: () => {'e': widget.edition.id, 'i': idx},
+  );
 
   @override
   void initState() {
     super.initState();
+    scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _pos.saveNow);
+    });
     rmarks.load().then((_) { if (mounted) setState(() {}); });
     _load();
   }
 
   @override
   void dispose() {
+    _posDebounce?.cancel();
+    _pos.dispose();
     scroll.dispose();
     super.dispose();
   }
@@ -373,6 +372,7 @@ class _ChurchReaderState extends State<ChurchReader> {
         fs = p.getDouble('asfar_church_fs') ?? 16;
         loading = false;
       });
+      _pos.restore();
       Reminders.setLastReading('التقليد الكنسي: ${widget.edition.title}');
     } catch (_) {
       if (mounted) setState(() {
@@ -416,7 +416,7 @@ class _ChurchReaderState extends State<ChurchReader> {
     final h = widget.hooks;
     final mark = showMarks ? h?.markColor?.call(e.id, part.id, p.id) : null;
     final style = p.type == 'heading'
-        ? TextStyle(fontSize: fs + 2, fontWeight: FontWeight.w800, height: 1.7, color: AsfarPalette.accent)
+        ? TextStyle(fontSize: fs + 2, fontWeight: FontWeight.w800, height: 1.7, color: AsfarPalette.accentText)
         : p.type == 'footnote'
             ? TextStyle(fontSize: fs - 3, height: 1.7, color: AsfarPalette.muted)
             : TextStyle(fontSize: fs, height: 1.9, color: AsfarPalette.text);
@@ -635,7 +635,7 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
           ])
         else if (saved.contains(e.id))
           Row(children: [
-            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
             const Spacer(),
             GestureDetector(
               onTap: () => _delete(e),
@@ -651,9 +651,9 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
               width: 90, height: 33, alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('تنزيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                Text('تنزيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
                 const SizedBox(width: 8),
-                svgIcon('dr_downloads', Colors.white, 16),
+                svgIcon('dr_downloads', AsfarPalette.onAccent, 16),
               ]),
             ),
           ),

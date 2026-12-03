@@ -202,7 +202,7 @@ class _TranslationsDownloadsTabState extends State<TranslationsDownloadsTab> {
           dlProgress(p.total > 0 ? p.done / p.total : null),
           dlLine(p.total > 0 ? '${arabicDigits((p.done * 100 / p.total).floor())}٪ · ${arabicDigits(p.done)} / ${arabicDigits(p.total)} إصحاح — ${p.message.isEmpty ? 'جارٍ التنزيل' : p.message}' : (p.message.isEmpty ? 'جارٍ التنزيل' : p.message)),
         ] else if (isComplete) ...[
-          Text('✓ محفوظة على هذا الجهاز', style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.accent)),
+          Text('✓ محفوظة على هذا الجهاز', style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.accentText)),
           dlLine(sizes.containsKey(v.id) ? 'الحجم الفعلي: ${fmtBytes(sizes[v.id]!)}' : 'الحجم الفعلي يُحسب…'),
         ] else if (incomplete) ...[
           dlLine('غير مكتملة — يمكن استكمال التنزيل من حيث توقف.'),

@@ -4,7 +4,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import '../core/nav_target.dart';
+import '../core/at_insert.dart';
+import '../core/reading_positions.dart';
 import '../core/reminders.dart';
 import '../core/verse_marks.dart';
 import '../core/theme.dart';
@@ -91,24 +94,7 @@ class _QuranScreenState extends State<QuranScreen> {
 
   Future<void> _pickSurah() async {
     if (surahs.isEmpty) return;
-    final n = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      builder: (c) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * .7),
-          child: ListView(shrinkWrap: true, children: [
-            for (final x in surahs)
-              ListTile(
-                selected: x.number == surah,
-                title: Text('${arabicDigits(x.number)}. ${x.name} (${arabicDigits(x.ayahCount)})', style: TextStyle(color: x.number == surah ? AsfarPalette.accent : AsfarPalette.text, fontSize: 14, fontWeight: FontWeight.w600)),
-                onTap: () => Navigator.pop(c, x.number),
-              ),
-          ]),
-        ),
-      ),
-    );
+    final n = await showLightMenuAtTap<int>(context, [for (final x in surahs) ('${arabicDigits(x.number)}. ${x.name} (${arabicDigits(x.ayahCount)})', x.number)], selected: surah, search: true);
     if (n != null && n != surah) _load(n);
   }
 
@@ -153,15 +139,67 @@ class _QuranScreenState extends State<QuranScreen> {
   }
 
   @override
+  // حفظ موضع القراءة (قراره، دفعة ٢ بند ٧).
+  final scroll = ScrollController();
+  Timer? _posDebounce;
+  late final ReadingPositionSaver _pos = ReadingPositionSaver(
+    section: 'quran',
+    controller: scroll,
+    label: () => surahs.isEmpty ? 'القرآن الكريم' : 'سورة ${riwaya != null && rSurahs.length >= surah ? rSurahs[surah - 1].name : surahs[surah - 1].name}',
+    state: () => {'s': surah, 'r': riwaya?.key ?? 'hafs'},
+    anchor: () => 'سورة $surah',
+  );
+
   void initState() {
     super.initState();
     final t = NavTarget.quranSurah;
     final rk = NavTarget.riwayaKey;
     NavTarget.clear();
-    _load(t ?? 1);
+    scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _pos.saveNow);
+    });
+    if (t == null && rk == null) {
+      _restorePos();
+    } else {
+      _load(t ?? 1);
+    }
     _loadMarks();
     _loadFont();
     if (rk != null) _openRiwaya(rk);
+  }
+
+  /// يستعيد آخر موضع قراءة (سورة + رواية + تمرير) إلا لو جاء هدف صريح.
+  Future<void> _restorePos() async {
+    final r = await ReadingPositions.load('quran');
+    var s = 1;
+    String? rk;
+    if (r != null && mounted) {
+      final st = r['state'];
+      if (st is Map) {
+        s = (st['s'] as num?)?.toInt() ?? 1;
+        rk = st['r'] == 'hafs' ? null : '${st['r'] ?? ''}';
+      }
+    }
+    if (rk != null && rk.isNotEmpty) {
+      await _openRiwaya(rk);
+      if (riwaya == null) {
+        await _load(s);
+        return;
+      }
+      await _load(s);
+    } else {
+      await _load(s);
+    }
+    _pos.restore();
+  }
+
+  @override
+  void dispose() {
+    _posDebounce?.cancel();
+    _pos.dispose();
+    scroll.dispose();
+    super.dispose();
   }
 
   /// Opens a downloaded riwaya straight from the القراءات downloads tab (the page's «قراءة» button).
@@ -197,12 +235,14 @@ class _QuranScreenState extends State<QuranScreen> {
         final a = [for (final x in rs.ayahs) if (x.$1 > 0) x.$2];
         if (!mounted) return;
         setState(() { ayahs = a; loading = false; });
+        _pos.saveNow();
         Reminders.setLastReading('سورة ${rs.name}');
         return;
       }
       final a = await repo.ayahs(n);
       if (!mounted) return;
       setState(() { ayahs = a; loading = false; });
+      _pos.saveNow();
       Reminders.setLastReading('سورة ${surahs[n - 1].name}');
     } catch (e) {
       if (!mounted) return;
@@ -238,8 +278,8 @@ class _QuranScreenState extends State<QuranScreen> {
           height: 38, margin: const EdgeInsets.only(bottom: 0), padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(color: sel ? AsfarPalette.accent.withOpacity(.14) : null, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
-            Expanded(child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? AsfarPalette.accent : AsfarPalette.text))),
-            if (sel)  Icon(Icons.check, size: 18, color: AsfarPalette.accent),
+            Expanded(child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? AsfarPalette.accentText : AsfarPalette.text))),
+            if (sel)  Icon(Icons.check, size: 18, color: AsfarPalette.accentText),
           ]),
         ),
       );
@@ -316,7 +356,7 @@ class _QuranScreenState extends State<QuranScreen> {
       spans.add(TextSpan(text: ' ', style: base));
     }
     return Stack(children: [
-    ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+    ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       SizedBox(
         height: 36,
         child: Row(children: [
@@ -336,19 +376,75 @@ class _QuranScreenState extends State<QuranScreen> {
         ]),
       ),
        SizedBox(height: 14),
-      Container(
-        height: 48,
-        padding:  EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color:  Color(0x28FAFAFA))),
-        child: GestureDetector(
-          onTap: () => setState(() => pickingRiwaya = !pickingRiwaya),
-          behavior: HitTestBehavior.opaque,
-          child: Row(children: [
-            Text('الرواية: ${riwaya?.name ?? 'حفص'}', style:  TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-             Spacer(),
-             AsfarGlyph('down', size: 14, stroke: 2.4, color: Color(0xFF8A909A)),
-          ]),
-        ),
+      if (!focus) Container(
+        padding:  EdgeInsets.all(14),
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+        child: Column(children: [
+          // الرواية والسورة جنب بعض (قراره، دفعة ٢ بند ٢) — وألوان الرواية من المظهر (بند ١).
+          SizedBox(
+            height: 44,
+            child: Row(children: [
+              Expanded(flex: 3, child: GestureDetector(
+                onTap: () => setState(() => pickingRiwaya = !pickingRiwaya),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  height: 44, padding:  const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+                  child: Row(children: [
+                    Expanded(child: Text('الرواية: ${riwaya?.name ?? 'حفص'}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style:  TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                    AsfarGlyph('down', size: 13, stroke: 2.4, color: const Color(0xFF8A909A)),
+                  ]),
+                ),
+              )),
+              const SizedBox(width: 8),
+              Expanded(flex: 2, child: GestureDetector(onTap: _pickSurah, child: Container(
+                height: 44, padding:  const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+                child: Row(children: [
+                  Expanded(child: Text(cur == null ? '' : '${arabicDigits(cur.number)}. ${cur.name} (${arabicDigits(cur.ayahCount)})', maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style:  TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
+                  AsfarGlyph('down', size: 13, stroke: 2.4, color: const Color(0xFF8A909A)),
+                ]),
+              ))),
+            ]),
+          ),
+           const SizedBox(height: 10),
+          // باقي الأزرار في سطر واحد مصغّر، وحذف جملة «حجم الخط» (قراره، دفعة ٢ بند ٢).
+          SizedBox(
+            height: 38,
+            child: Row(children: [
+              _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', w: 108, onTap: () => setState(() => hideTashkeel = !hideTashkeel)),
+               const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => setState(() => lingCheck = !lingCheck),
+                child: Container(
+                  width: 88, height: 36, alignment: Alignment.center,
+                  decoration: BoxDecoration(color: lingCheck ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                  child: Text(lingCheck ? 'إيقاف الفحص' : 'فحص لغوي', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: lingCheck ? AsfarPalette.onAccent : AsfarPalette.text)),
+                ),
+              ),
+               const Spacer(),
+              Container(
+                height: 38, padding:  const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                child: Row(children: [
+                   const SizedBox(width: 4),
+                  _round('−', () => _setFont(fontSize - 1)),
+                  SizedBox(width: 26, child: Center(child: Text(arabicDigits(fontSize.round()), style:  TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
+                  _round('＋', () => _setFont(fontSize + 1)),
+                ]),
+              ),
+               const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => setState(() => focus = true),
+                child: Container(width: 38, height: 38, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                    child: AsfarGlyph('focus', size: 20, stroke: 1.8)),
+              ),
+            ]),
+          ),
+        ]),
       ),
       if (pickingRiwaya)
         Container(
@@ -359,63 +455,6 @@ class _QuranScreenState extends State<QuranScreen> {
             for (final r in riwayat) _riwayaItem('${r.name} عن ${r.qari} (عبر الإنترنت)', riwaya?.key == r.key, () => _choose(r)),
           ]),
         ),
-      if (!focus) Container(
-        height: 140,
-        padding:  EdgeInsets.all(14),
-        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-        child: Column(children: [
-          SizedBox(
-            height: 44,
-            child: Row(children: [
-              GestureDetector(onTap: _pickSurah, child: Container(
-                width: 102, height: 44, padding:  EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-                child: Row(children: [
-                  Expanded(child: Text(cur == null ? '' : '${arabicDigits(cur.number)}. ${cur.name} (${arabicDigits(cur.ayahCount)})', maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style:  TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-                  AsfarGlyph('down', size: 14, stroke: 2.4, color: Color(0xFF8A909A)),
-                ]),
-              )),
-              const SizedBox(width: 11),
-              _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', w: 122, onTap: () => setState(() => hideTashkeel = !hideTashkeel)),
-               SizedBox(width: 11),
-              GestureDetector(
-                onTap: () => setState(() => lingCheck = !lingCheck),
-                child: Container(
-                  width: 102, height: 36, alignment: Alignment.center,
-                  decoration: BoxDecoration(color: lingCheck ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text(lingCheck ? 'إيقاف الفحص' : 'فحص لغوي', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: lingCheck ? Colors.white : AsfarPalette.text)),
-                ),
-              ),
-            ]),
-          ),
-           SizedBox(height: 19),
-          SizedBox(
-            height: 40,
-            child: Row(children: [
-              Container(
-                width: 177, height: 38, padding:  EdgeInsets.symmetric(horizontal: 6),
-                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                child: Row(children: [
-                   SizedBox(width: 6),
-                   Text('حجم الخط', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
-                   Spacer(),
-                  _round('−', () => _setFont(fontSize - 1)),
-                  SizedBox(width: 30, child: Center(child: Text(arabicDigits(fontSize.round()), style:  TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
-                  _round('＋', () => _setFont(fontSize + 1)),
-                ]),
-              ),
-               Spacer(),
-              GestureDetector(
-                onTap: () => setState(() => focus = true),
-                child: Container(width: 40, height: 40, alignment: Alignment.center,
-                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                    child: AsfarGlyph('focus', size: 21, stroke: 1.8)),
-              ),
-            ]),
-          ),
-        ]),
-      ),
       const SizedBox(height: 20),
       Container(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
@@ -670,7 +709,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               margin: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
               decoration: BoxDecoration(color: accent || on ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
-              child: Icon(i, size: 18, color: accent || on ? Colors.white : AsfarPalette.text),
+              child: Icon(i, size: 18, color: accent || on ? AsfarPalette.onAccent : AsfarPalette.text),
             ),
           ),
         ),
@@ -682,7 +721,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           margin: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
           decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
-          child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: accent ? Colors.white : AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: accent ? AsfarPalette.onAccent : AsfarPalette.text)),
         ),
       );
 
@@ -745,7 +784,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
           content: Text('حذف الملاحظة؟ آخر نسخة ستظل في سجل التعديلات.', style: TextStyle(color: AsfarPalette.text, fontSize: 13.5)),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: TextStyle(color: AsfarPalette.muted))),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: Text('متابعة', style: TextStyle(color: AsfarPalette.accent))),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text('متابعة', style: TextStyle(color: AsfarPalette.accentText))),
           ],
         ),
       ),
@@ -851,7 +890,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
           .where((e) => topic.isEmpty || e.$2 > 0).toList()
         ..sort((a, b) => b.$2.compareTo(a.$2));
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        DropdownButton<String>(
+        LightDropdown<String>(
           isExpanded: true, value: topic, dropdownColor: AsfarPalette.card,
           style: TextStyle(color: AsfarPalette.text, fontSize: 13),
           items: [
@@ -929,20 +968,20 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               child: ListView(padding: const EdgeInsets.all(12), children: [
                 Align(alignment: AlignmentDirectional.centerStart, child: _btn('← اختيار المصدر', () => Navigator.pop(c))),
                 card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  DropdownButton<String>(
+                  LightDropdown<String>(
                     isExpanded: true, value: slug, dropdownColor: AsfarPalette.card,
                     style: TextStyle(color: AsfarPalette.text, fontSize: 13.5, fontWeight: FontWeight.w700),
                     items: [for (final t in _tafsirCatalog) DropdownMenuItem(value: t[0], child: Text('${t[1]} · ${t[2]}', overflow: TextOverflow.ellipsis))],
                     onChanged: (v) { if (v != null) { slug = v; load(); } },
                   ),
                   Row(children: [
-                    Expanded(child: DropdownButton<int>(
+                    Expanded(child: LightDropdown<int>(
                       isExpanded: true, value: s, dropdownColor: AsfarPalette.card, style: TextStyle(color: AsfarPalette.text, fontSize: 13),
                       items: [for (var i = 1; i <= 114; i++) DropdownMenuItem(value: i, child: Text('$i. ${widget.surahs.isEmpty ? '' : widget.surahs[i - 1].name}'))],
                       onChanged: (v) { if (v != null) { s = v; a = 1; load(); } },
                     )),
                     const SizedBox(width: 8),
-                    Expanded(child: DropdownButton<int>(
+                    Expanded(child: LightDropdown<int>(
                       isExpanded: true, value: a > count(s) ? 1 : a, dropdownColor: AsfarPalette.card, style: TextStyle(color: AsfarPalette.text, fontSize: 13),
                       items: [for (var i = 1; i <= count(s); i++) DropdownMenuItem(value: i, child: Text('آية $i'))],
                       onChanged: (v) { if (v != null) { a = v; load(); } },
@@ -1001,8 +1040,8 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                   height: 36, padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(color: (t.isEmpty ? tags.isEmpty : tags.contains(t)) ? AsfarPalette.accent.withOpacity(.14) : null, borderRadius: BorderRadius.circular(10)),
                   child: Row(children: [
-                    Expanded(child: Text(t.isEmpty ? 'بدون تصنيف' : t, style: TextStyle(fontSize: 13, color: (t.isEmpty ? tags.isEmpty : tags.contains(t)) ? AsfarPalette.accent : AsfarPalette.text))),
-                    if (t.isEmpty ? tags.isEmpty : tags.contains(t)) Icon(Icons.check, size: 16, color: AsfarPalette.accent),
+                    Expanded(child: Text(t.isEmpty ? 'بدون تصنيف' : t, style: TextStyle(fontSize: 13, color: (t.isEmpty ? tags.isEmpty : tags.contains(t)) ? AsfarPalette.accentText : AsfarPalette.text))),
+                    if (t.isEmpty ? tags.isEmpty : tags.contains(t)) Icon(Icons.check, size: 16, color: AsfarPalette.accentText),
                   ]),
                 ),
               ),
@@ -1042,36 +1081,73 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               Row(children: [
                 Text('الآية ${arabicDigits(widget.ayah)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                 const Spacer(),
-                _btn('إغلاق', () => Navigator.pop(context)),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
+                  child: Container(
+                    width: 32, height: 32, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+                    child: Text('✕', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  ),
+                ),
               ]),
               Text(_refLine(), style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
               const SizedBox(height: 8),
-              // تمييز
-              Row(children: [
-                for (final name in VerseMarks.swatchOrder)
-                  Tooltip(
-                    message: const {'yellow': 'تمييز بالأصفر', 'green': 'تمييز بالأخضر', 'blue': 'تمييز بالأزرق', 'red': 'تمييز بالأحمر'}[name]!,
-                    child: GestureDetector(
-                      onTap: () => _setColor(name),
-                      child: Container(
-                        width: 32, height: 32, margin: const EdgeInsetsDirectional.only(end: 8),
-                        decoration: BoxDecoration(color: VerseMarks.swatchColors[name], borderRadius: BorderRadius.circular(8), border: Border.all(color: highlights[k] == name ? AsfarPalette.text : AsfarPalette.border, width: highlights[k] == name ? 2 : 1)),
-                      ),
+              // ترتيب الموقع (بند ٣): المحرر أولًا ثم الحالة ثم صف الإجراءات ثم صفوف الأيقونات.
+              if (hasNote && !editing)
+                Container(
+                  width: double.infinity, margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+                  // الرموز تظهر كهايبر لينك ملوّن والضغط يفتح المعاينة (بند ٤ و٨).
+                  child: Text.rich(
+                    AtInsert.noteSpans(ctl.text, onTokenTap: (t) => AtInsert.preview(context, t)),
+                    style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.text),
+                  ),
+                )
+              else
+                AtInsertField(
+                  controller: ctl, minLines: 7, maxLines: 12, onChanged: _onInput,
+                  style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7),
+                  decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع... اكتب @ لإدراج شاهد'),
+                ),
+              if (status.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(status, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+              const SizedBox(height: 8),
+              // صف الإجراءات: حذف + حفظ برتقالي + ربط مواضع + ألوان التمييز (ضغطة ثانية تزيل).
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  if (hasNote) _ic(Icons.delete_outline, 'حذف الملاحظة', _delete),
+                  GestureDetector(
+                    onTap: _commit,
+                    child: Container(
+                      width: 38, height: 38, margin: const EdgeInsetsDirectional.only(end: 6), alignment: Alignment.center,
+                      decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(12)),
+                      child: Icon(Icons.save_outlined, size: 19, color: AsfarPalette.onAccent),
                     ),
                   ),
-                if (highlights[k] != null) _btn('إزالة', () async { await VerseMarks.setHighlight(k, null); if (mounted) Navigator.pop(context, true); }),
-              ]),
+                  _ic(Icons.link, 'ربط مواضع', _link),
+                  const SizedBox(width: 4),
+                  for (final name in VerseMarks.swatchOrder)
+                    Tooltip(
+                      message: const {'yellow': 'تمييز بالأصفر', 'green': 'تمييز بالأخضر', 'blue': 'تمييز بالأزرق', 'red': 'تمييز بالأحمر'}[name]!,
+                      child: GestureDetector(
+                        onTap: () => _setColor(name),
+                        child: Container(
+                          width: 32, height: 32, margin: const EdgeInsetsDirectional.only(end: 6),
+                          decoration: BoxDecoration(color: VerseMarks.swatchColors[name], borderRadius: BorderRadius.circular(8), border: Border.all(color: highlights[k] == name ? AsfarPalette.text : Colors.transparent, width: 2)),
+                        ),
+                      ),
+                    ),
+                  if (hasNote && !editing) _ic(Icons.edit_outlined, 'تعديل الملاحظة', () => setState(() => editing = true)),
+                ]),
+              ),
               const SizedBox(height: 8),
               // صف الأيقونات
               Wrap(children: [
                 _ic(Icons.nightlight_outlined, 'تفسير القرآن', _tafsir),
                 _ic(Icons.article_outlined, 'قالب جاهز', () => setState(() => templatesOpen = !templatesOpen), on: templatesOpen),
                 _ic(Icons.sell_outlined, 'التصنيف', () => setState(() => topicOpen = !topicOpen), on: topicOpen),
-                if (hasNote) _ic(Icons.edit_outlined, 'تعديل الملاحظة', () => setState(() => editing = true)),
                 _ic(Icons.history, 'سجل التعديلات', _history),
-                _ic(Icons.link, 'ربط مواضع', _link),
                 _ic(Icons.copy, 'نسخ', _copy),
-                _ic(Icons.delete_outline, 'حذف الملاحظة', _delete),
                 _ic(Icons.insert_link, 'ربط شواهد وآيات', _witnesses),
               ]),
               if (templatesOpen)
@@ -1083,28 +1159,6 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               if (topicOpen) _topicMenu(),
               if (_tags.isNotEmpty)
                 Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('التصنيف: ${_tags.join('، ')}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-              if (hasNote)
-                Container(
-                  width: double.infinity, margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
-                  child: Text(_renderNote(ctl.text), style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.text)),
-                )
-              else
-                TextField(
-                  controller: ctl, minLines: 7, maxLines: 12, onChanged: _onInput,
-                  style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7),
-                  decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع...'),
-                ),
-              if (status.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(status, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-              const SizedBox(height: 8),
-              GestureDetector(
-                onTap: _commit,
-                child: Container(
-                  width: double.infinity, height: 42, alignment: Alignment.center,
-                  decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-                  child: const Text('حفظ الملاحظة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-                ),
-              ),
             ]),
           ),
         ),
