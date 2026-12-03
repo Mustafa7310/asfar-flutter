@@ -1316,7 +1316,6 @@ class _AbdScreenState extends State<AbdScreen> {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 _actIcon(Icons.copy_outlined, 'نسخ', () => Clipboard.setData(ClipboardData(text: text))),
                 const SizedBox(width: 4),
-                _actIcon(Icons.format_clear, 'نسخ بدون تشكيل', () => Clipboard.setData(ClipboardData(text: _noDiacritics(text)))),
                 const SizedBox(width: 4),
                 _actIcon(Icons.bookmark_add_outlined, 'حفظ', () => _saveReply(text)),
                 const SizedBox(width: 4),
@@ -1787,6 +1786,8 @@ class _SettingsState extends State<_Settings> {
   late final custom = TextEditingController(text: widget.prefs.customInstructions);
   bool? ok;
   bool testing = false, saved = false;
+  // يُفتح نموذج التعديل بضغطة ثانية على النموذج المحدد؛ بدون نماذج محفوظة يظهر مباشرة.
+  bool editingProfile = false;
   String? detail;
   Timer? t;
 
@@ -1838,19 +1839,9 @@ class _SettingsState extends State<_Settings> {
     setState(() {});
   }
 
-  Future<void> _profileActions(AbdProfile pr) async {
-    final v = await _pick<String>(context, pr.name, const [MapEntry('edit', 'تعديل'), MapEntry('del', 'حذف')], '');
-    if (v == 'edit') {
-      profileName.text = pr.name;
-      endpoint.text = pr.endpoint;
-      model.text = pr.model;
-      key.text = pr.key;
-      widget.cfg
-        ..provider = pr.provider
-        ..remember = pr.remember;
-      setState(() {});
-    } else if (v == 'del') {
+  Future<void> _deleteProfile(AbdProfile pr) async {
       if (!await _confirm(context, 'حذف النموذج؟', 'سيُحذف ملف الاتصال فقط، دون حذف المحادثات.', 'حذف')) return;
+      editingProfile = false;
       widget.cfg.profiles.removeWhere((x) => x.id == pr.id);
       if (widget.cfg.activeProfileId == pr.id) {
         widget.cfg.activeProfileId = widget.cfg.profiles.isEmpty ? '' : widget.cfg.profiles.first.id;
@@ -1869,33 +1860,63 @@ class _SettingsState extends State<_Settings> {
       }
       widget.onCfg();
       setState(() {});
-    }
   }
 
+  /// صف دوائر النماذج (مثل الموقع): الضغط يحدد النموذج، والضغط الثاني على المحدد يفتح تعديله.
   Widget _profilesRow() => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: SizedBox(
-          height: 46,
+          height: 78,
           child: ListView(scrollDirection: Axis.horizontal, children: [
             for (final pr in widget.cfg.profiles)
               GestureDetector(
-                onTap: () => _activateProfile(pr),
-                onLongPress: () => _profileActions(pr),
+                onTap: () {
+                  if (pr.id == widget.cfg.activeProfileId) {
+                    setState(() => editingProfile = !editingProfile);
+                  } else {
+                    editingProfile = false;
+                    _activateProfile(pr);
+                  }
+                },
                 child: Container(
-                  margin: const EdgeInsetsDirectional.only(end: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent.withValues(alpha: 0.12) : AsfarPalette.inset,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent : AsfarPalette.border),
-                  ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    CircleAvatar(radius: 13, backgroundColor: AsfarPalette.accent, child: Text(pr.name.isEmpty ? '؟' : pr.name.substring(0, 1), style: TextStyle(fontSize: 12, color: AsfarPalette.onAccent))),
-                    const SizedBox(width: 6),
-                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 110), child: Text(pr.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: AsfarPalette.text))),
+                  width: 72, margin: const EdgeInsetsDirectional.only(end: 6),
+                  child: Column(children: [
+                    Container(
+                      width: 46, height: 46, alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent : AsfarPalette.inset,
+                        border: Border.all(color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent : AsfarPalette.border, width: 2),
+                      ),
+                      child: Text(pr.name.isEmpty ? '؟' : pr.name.substring(0, 1), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: pr.id == widget.cfg.activeProfileId ? Colors.white : AsfarPalette.text)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(pr.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: pr.id == widget.cfg.activeProfileId ? FontWeight.w800 : FontWeight.w500, color: AsfarPalette.text)),
                   ]),
                 ),
               ),
+            GestureDetector(
+              onTap: () {
+                widget.cfg.activeProfileId = '';
+                endpoint.text = '';
+                model.text = '';
+                key.text = '';
+                profileName.text = '';
+                setState(() => editingProfile = true);
+              },
+              child: SizedBox(
+                width: 72,
+                child: Column(children: [
+                  Container(
+                    width: 46, height: 46, alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border, width: 2)),
+                    child: Icon(Icons.add, size: 22, color: AsfarPalette.text),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('نموذج جديد', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                ]),
+              ),
+            ),
           ]),
         ),
       );
@@ -1998,7 +2019,8 @@ class _SettingsState extends State<_Settings> {
       const SizedBox(height: 8),
       _box('الاتصال بمزود النموذج', [
         if (widget.cfg.profiles.isNotEmpty) _profilesRow(),
-        if (widget.cfg.profiles.isNotEmpty) _hint('اضغط على نموذج لتفعيله، واضغط مطولًا لتعديله أو حذفه. احفظ الإعدادات باسم جديد لإضافة نموذج آخر.'),
+        if (widget.cfg.profiles.isNotEmpty) _hint('اضغط على نموذج لتحديده، واضغط عليه مرة ثانية لتعديله. زر «نموذج جديد» يضيف آخر.'),
+        if (widget.cfg.profiles.isEmpty || editingProfile) ...[
         _label('اسم العرض'),
         _field(profileName, hint: 'اسم يميّز هذا النموذج في قائمتك'),
         _label('صيغة API'),
@@ -2019,14 +2041,27 @@ class _SettingsState extends State<_Settings> {
           _switch(widget.cfg.remember, () { widget.cfg.remember = !widget.cfg.remember; _apply(); widget.onCfg(); setState(() {}); }),
         ]),
         const SizedBox(height: 12),
+        // الأزرار الثلاثة أصغر لتأتي في سطر واحد، وزر الحذف أصغرها (أيقونة فقط) ويظهر لنموذج محفوظ.
         Row(children: [
-          Expanded(child: _btn(saved ? 'تم الحفظ' : 'حفظ الإعدادات', _save, accent: !saved, color: saved ? const Color(0xFF22A55B) : null)),
-          const SizedBox(width: 8),
+          if (widget.cfg.profiles.any((x) => x.id == widget.cfg.activeProfileId)) ...[
+            GestureDetector(
+              onTap: () => _deleteProfile(widget.cfg.profiles.firstWhere((x) => x.id == widget.cfg.activeProfileId)),
+              child: Container(
+                width: 40, height: 38, alignment: Alignment.center,
+                decoration: BoxDecoration(color: const Color(0xFFD64545), borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.delete_outline, size: 19, color: Colors.white),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Expanded(child: _btn(saved ? 'تم الحفظ' : 'حفظ الإعدادات', _save, accent: !saved, h: 38, color: saved ? const Color(0xFF22A55B) : null)),
+          const SizedBox(width: 6),
           Expanded(
-              child: _btn(testing ? 'جارٍ الاتصال' : ok == true ? 'نجح الاتصال' : ok == false ? 'فشل الاتصال' : 'اختبار الاتصال', testing ? null : _test,
+              child: _btn(testing ? 'جارٍ الاتصال' : ok == true ? 'نجح الاتصال' : ok == false ? 'فشل الاتصال' : 'اختبار الاتصال', testing ? null : _test, h: 38,
                   color: ok == true ? const Color(0xFF22A55B) : ok == false ? const Color(0xFFD64545) : null)),
         ]),
         if (detail != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(detail!, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+        ],
         _hint('المفتاح بيتخزن في الجهاز ده بس. ما تستخدمش التطبيق على جهاز مشترك بمفتاحك، واحذفه لما تخلص لو الجهاز مش بتاعك.'),
       ]),
       _box('التفضيلات والعرض', [
