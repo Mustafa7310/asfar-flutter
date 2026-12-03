@@ -9,6 +9,7 @@ import 'beblia_repo.dart';
 import 'bible_repo.dart';
 import 'bolls_repo.dart';
 import 'dl_catalog.dart';
+import 'dl_service.dart';
 import 'hadith_store.dart';
 import 'ling_online.dart';
 import 'original_lang.dart';
