@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/account_sync.dart';
 import '../core/at_insert.dart';
+import '../core/bubbles.dart';
 import '../core/light_menu.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
@@ -163,6 +165,105 @@ class _NotebookSectionState extends State<NotebookSection> {
       await _taskForm();
     } else {
       await _edit(null, v);
+    }
+  }
+
+  /// إعدادات النوتة كما في الموقع: استرداد بحث JSON + مفتاح الفقاعة العائمة الموحّد.
+  Future<void> _settings() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Dialog(
+          backgroundColor: AsfarPalette.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AsfarPalette.border)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('إعدادات النوتة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+              const SizedBox(height: 12),
+              _pillBtn('استرداد بحث JSON', () {
+                Navigator.pop(ctx);
+                _restoreJson();
+              }, accent: true),
+              const SizedBox(height: 6),
+              Text('يُضاف البحث المسترد إلى أبحاثي/مقالاتي بوسم مُشارك، للقراءة فقط.', style: TextStyle(fontSize: 12, height: 1.6, color: AsfarPalette.muted)),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: Text('فقاعة النوتة العائمة', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                const BubbleSwitch(),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// يطابق تحقق الموقع: مخطط asfar-note نسخة ١ بوضع note/research/task وصفحات
+  /// نصية غير فارغة ووسوم نصية، ثم يُفرض وضع «بحث» و«مُشارك» ومعرّف جديد.
+  Map<String, dynamic> _validateNote(Map<String, dynamic> note) {
+    final pages = note['pages'];
+    final tags = note['tags'];
+    final ok = note['schema'] == 'asfar-note' &&
+        note['version'] == 1 &&
+        ['note', 'research', 'task'].contains(note['mode']) &&
+        pages is List &&
+        pages.isNotEmpty &&
+        pages.every((p) => p is String) &&
+        note['title'] is String &&
+        tags is List &&
+        tags.every((t) => t is String);
+    if (!ok) throw const FormatException('ملف المفكرة غير صالح أو نسخته غير مدعومة.');
+    final now = NotebookStore.nowIso();
+    return {
+      ...note,
+      'title': note['title'],
+      'color': RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch('${note['color'] ?? ''}') ? note['color'] : '#6876cd',
+      'shared': note['shared'] == true,
+      'paged': note['paged'] == null ? note['mode'] == 'research' : note['paged'] == true,
+      'numbers': note['numbers'] != false,
+      'tasks': [
+        for (final t in (note['tasks'] is List ? note['tasks'] as List : const []))
+          if (t is Map && t['title'] is String)
+            {'id': t['id'] is String ? t['id'] : 't${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}', 'title': t['title'], 'done': t['done'] == true}
+      ],
+      'author': '${note['author'] ?? ''}',
+      'authorPlace': ['above', 'below', 'end'].contains(note['authorPlace']) ? note['authorPlace'] : 'below',
+      'created': DateTime.tryParse('${note['created'] ?? ''}') == null ? now : note['created'],
+      'updated': now,
+    };
+  }
+
+  Future<void> _restoreJson() async {
+    try {
+      final res = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['json'], withData: true);
+      final f = res == null || res.files.isEmpty ? null : res.files.first;
+      final bytes = f?.bytes;
+      if (bytes == null) return;
+      final j = jsonDecode(utf8.decode(bytes));
+      if (j is! Map) throw const FormatException('bad');
+      final note = _validateNote(Map<String, dynamic>.from(j));
+      final id = 'nb_${DateTime.now().millisecondsSinceEpoch}';
+      note['id'] = id;
+      note['mode'] = 'research';
+      note['shared'] = true;
+      final all = await NotebookStore.load();
+      all[id] = note;
+      await NotebookStore.save(all);
+      if (!mounted) return;
+      setState(() {
+        tab = 'research';
+        filter = 'all';
+      });
+      _load();
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم استرداد البحث للقراءة فقط بوسم مُشارك.')));
+    } on FormatException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message.isEmpty || e.message == 'bad' ? 'ملف المفكرة غير صالح أو نسخته غير مدعومة.' : e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ملف المفكرة غير صالح أو نسخته غير مدعومة.')));
     }
   }
 
@@ -382,6 +483,14 @@ class _NotebookSectionState extends State<NotebookSection> {
       const SizedBox(height: 22),
       Row(children: [
         Expanded(child: Text('النوتة', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+        GestureDetector(
+          onTap: _settings,
+          child: Container(
+            height: 40, width: 40, alignment: Alignment.center,
+            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
+            child: Icon(Icons.settings_outlined, size: 19, color: AsfarPalette.text),
+          ),
+        ),
         if (!onProjects) ...[
           Builder(
             builder: (btnCtx) => GestureDetector(
