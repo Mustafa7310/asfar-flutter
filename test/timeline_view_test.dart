@@ -27,17 +27,20 @@ void main() {
   testWidgets('timeline screen has source/type filters, merged toggle and colored legend', (t) async {
     await t.pumpWidget(MaterialApp(home: Scaffold(body: TimelineView(onClose: () {}, onConcepts: () {}))));
     await t.pumpAndSettle();
-    expect(find.text('المصدر: الكل'), findsOneWidget);
-    expect(find.text('النوع: الكل'), findsOneWidget);
+    expect(find.text('المصدر'), findsOneWidget);
+    expect(find.text('النوع'), findsOneWidget);
     expect(find.text('مدمج'), findsOneWidget);
     expect(find.text('القرآن الكريم'), findsWidgets); // وسيلة الإيضاح
     // فتح منتقي المصدر
-    await t.tap(find.text('المصدر: الكل'));
+    await t.tap(find.text('المصدر'));
     await t.pumpAndSettle();
     expect(find.text('تصنيف المصدر'), findsOneWidget);
+    expect(find.text('اختيار متعدد'), findsOneWidget);
+    expect(find.text('كل المصادر'), findsOneWidget);
     await t.tap(find.text('التقليد الكنسي').last);
     await t.pumpAndSettle();
-    expect(find.text('المصدر: التقليد الكنسي'), findsOneWidget);
+    expect(find.text('المصدر (١)'), findsOneWidget);
+    expect(find.text('اختيار متعدد'), findsNothing);
     // الخط المدمج
     await t.tap(find.text('مدمج'));
     await t.pumpAndSettle();

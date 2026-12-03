@@ -5,6 +5,7 @@ import '../data/quran_repo.dart' show arabicDigits;
 import '../data/refs.dart';
 import '../data/timeline_data.dart';
 import 'pc_widgets.dart';
+import 'timeline_map.dart';
 
 const _min = -4100, _max = 2000;
 String _yr(int y) => y < 0 ? '${-y} ق.م.' : '$y م';
@@ -312,74 +313,26 @@ class _TimelineViewState extends State<TimelineView> {
     return Container(
       padding: const EdgeInsets.all(14), decoration: pcCardDeco(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        LayoutBuilder(builder: (c, k) {
-          final w = k.maxWidth, h = w * 330 / 600;
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
-              width: w, height: h,
-              child: InteractiveViewer(
-                minScale: 1, maxScale: 10, panEnabled: true, scaleEnabled: true,
-                child: GestureDetector(
-                  onTapUp: (t) {
-                    var best = -1;
-                    var bd = 30.0;
-                    for (var i = 0; i < pts.length; i++) {
-                      final p = _xy(pts[i], w * 2.2, h * 2.2);
-                      final dist = (p - t.localPosition).distance;
-                      if (dist < bd) { bd = dist; best = i; }
-                    }
-                    if (best >= 0) setState(() => sel = best);
-                  },
-                  child: SizedBox(width: w * 2.2, height: h * 2.2, child: CustomPaint(painter: _MapPainter(pts, sel))),
-                ),
-              ),
-            ),
-          );
-        }),
+        TlMapView(
+          pts: pts, sel: sel, onSel: (i) => setState(() => sel = i),
+          corner: GestureDetector(
+            onTap: () async {
+              final r = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => TlFullMap(pts: pts, sel: sel)));
+              if (mounted && r != null) setState(() => sel = r);
+            },
+            child: Container(width: 36, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(10), border: Border.all(color: AsfarPalette.border)), child: Icon(Icons.fullscreen, size: 20, color: AsfarPalette.text)),
+          ),
+        ),
         const SizedBox(height: 10),
         Text(
-          sel >= 0 && sel < pts.length ? '${pts[sel].name}: خط العرض ${pts[sel].lat}، خط الطول ${pts[sel].lon} (تقريبي).' : (pts.isEmpty ? 'لا نتائج مطابقة.' : 'اسحب بإصبع للتحريك وضمّ/باعد إصبعين للتكبير، واضغط على نقطة. الخريطة نقاط فقط بدون خرائط خلفية وتعمل بدون إنترنت. المواقع القديمة المختلف عليها تقريبية أو تقليدية.'),
+          sel >= 0 && sel < pts.length ? '${pts[sel].name}: خط العرض ${pts[sel].lat}، خط الطول ${pts[sel].lon} (تقريبي).' : (pts.isEmpty ? 'لا نتائج مطابقة.' : 'اسحب بإصبع للتحريك وضمّ/باعد إصبعين للتكبير، واضغط على نقطة (عند تداخل نقاط تظهر قائمة للاختيار). الخلفية تُجلب من الإنترنت وتُخزَّن مؤقتًا، وبدونه تبقى النقاط على خلفية سادة. المواقع القديمة المختلف عليها تقريبية أو تقليدية.'),
           style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8),
         ),
+        const SizedBox(height: 4),
+        Text('© مساهمو OpenStreetMap (ODbL) · OpenTopoMap (CC-BY-SA)', style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
       ]),
     );
   }
-}
-
-Offset _xy(TlItem p, double w, double h) => Offset(((p.lon ?? 0) - 5) / 61 * w, (46 - (p.lat ?? 0)) / 34 * h);
-
-class _MapPainter extends CustomPainter {
-  final List<TlItem> pts;
-  final int sel;
-  _MapPainter(this.pts, this.sel);
-  @override
-  void paint(Canvas canvas, Size s) {
-    final grid = Paint()..color = const Color(0x40808080)..strokeWidth = 1;
-    for (final lo in [10, 20, 30, 40, 50, 60]) {
-      final x = (lo - 5) / 61 * s.width;
-      canvas.drawLine(Offset(x, 0), Offset(x, s.height), grid);
-    }
-    for (final la in [15, 25, 35, 45]) {
-      final y = (46 - la) / 34 * s.height;
-      canvas.drawLine(Offset(0, y), Offset(s.width, y), grid);
-    }
-    for (var i = 0; i < pts.length; i++) {
-      final o = _xy(pts[i], s.width, s.height);
-      final c = tlColorOf(pts[i].src);
-      canvas.drawCircle(o, i == sel ? 6.5 : 4.5, Paint()..color = i == sel ? AsfarPalette.accent : c);
-      if (i == sel || pts.length <= 60) {
-        final tp = TextPainter(
-          text: TextSpan(text: pts[i].name, style: TextStyle(fontSize: 9.5, color: i == sel ? AsfarPalette.accent : AsfarPalette.muted, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w500)),
-          textDirection: TextDirection.rtl,
-        )..layout();
-        tp.paint(canvas, Offset(o.dx + 7, o.dy - tp.height / 2));
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_MapPainter old) => old.sel != sel || old.pts != pts;
 }
 
 class _AxisPainter extends CustomPainter {
