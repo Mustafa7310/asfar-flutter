@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/nav_target.dart';
+import '../core/reading_positions.dart';
 import '../core/verse_marks.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
@@ -41,14 +44,56 @@ class _BibleScreenState extends State<BibleScreen> {
   bool focusMode = false;
   final scroll = ScrollController();
   final verseKeys = <int, GlobalKey>{};
+  // حفظ موضع القراءة (قراره، دفعة ٢ بند ٧).
+  late final ReadingPositionSaver _pos = ReadingPositionSaver(
+    section: 'bible',
+    controller: scroll,
+    label: () => books.isEmpty ? 'الكتاب المقدس' : '${books[bookIdx].name} ${arabicDigits(chapter)} · ${ver.name}',
+    state: () => {'v': ver.api, 'b': bookIdx + 1, 'c': chapter},
+    anchor: () => books.isEmpty ? '' : '${books[bookIdx].name} $chapter',
+  );
+
+  bool _hadTarget = false;
+  Timer? _posDebounce;
 
   @override
   void initState() {
     super.initState();
-    if (NavTarget.bibleBook != null) { bookIdx = NavTarget.bibleBook! - 1; chapter = NavTarget.bibleChapter ?? 1; NavTarget.clear(); }
+    _hadTarget = NavTarget.bibleBook != null;
+    if (_hadTarget) { bookIdx = NavTarget.bibleBook! - 1; chapter = NavTarget.bibleChapter ?? 1; NavTarget.clear(); }
     _loadFont();
-    _load();
+    scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _pos.saveNow);
+    });
+    _restorePos();
     _loadMarks();
+  }
+
+  /// يستعيد آخر موضع قراءة (ترجمة+سفر+إصحاح ثم موضع التمرير) إلا لو جاء هدف صريح.
+  Future<void> _restorePos() async {
+    if (!_hadTarget) {
+      final r = await ReadingPositions.load('bible');
+      if (r != null && mounted) {
+        final st = r['state'];
+        if (st is Map) {
+          final api = '${st['v'] ?? ''}';
+          final match = bibleVersions.where((x) => x.api == api);
+          if (match.isNotEmpty) ver = match.first;
+          bookIdx = ((st['b'] as num?)?.toInt() ?? 1) - 1;
+          chapter = (st['c'] as num?)?.toInt() ?? 1;
+        }
+      }
+    }
+    await _load();
+    if (!_hadTarget) _pos.restore();
+  }
+
+  @override
+  void dispose() {
+    _posDebounce?.cancel();
+    _pos.dispose();
+    super.dispose();
   }
 
   Future<void> _loadFont() async {
@@ -80,6 +125,7 @@ class _BibleScreenState extends State<BibleScreen> {
       if (!mounted) return;
       setState(() { verses = v; loading = false; if (v.isEmpty) error = 'لا يوجد نص لهذا الإصحاح في هذه الترجمة.'; });
       _loadMarks();
+      _pos.saveNow();
       Reminders.setLastReading('${books[bookIdx].name} ${arabicDigits(chapter)}');
     } catch (_) {
       if (!mounted) return;

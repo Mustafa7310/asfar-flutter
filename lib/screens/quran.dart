@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import '../core/nav_target.dart';
+import '../core/reading_positions.dart';
 import '../core/reminders.dart';
 import '../core/verse_marks.dart';
 import '../core/theme.dart';
@@ -153,15 +154,67 @@ class _QuranScreenState extends State<QuranScreen> {
   }
 
   @override
+  // حفظ موضع القراءة (قراره، دفعة ٢ بند ٧).
+  final scroll = ScrollController();
+  Timer? _posDebounce;
+  late final ReadingPositionSaver _pos = ReadingPositionSaver(
+    section: 'quran',
+    controller: scroll,
+    label: () => surahs.isEmpty ? 'القرآن الكريم' : 'سورة ${riwaya != null && rSurahs.length >= surah ? rSurahs[surah - 1].name : surahs[surah - 1].name}',
+    state: () => {'s': surah, 'r': riwaya?.key ?? 'hafs'},
+    anchor: () => 'سورة $surah',
+  );
+
   void initState() {
     super.initState();
     final t = NavTarget.quranSurah;
     final rk = NavTarget.riwayaKey;
     NavTarget.clear();
-    _load(t ?? 1);
+    scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _pos.saveNow);
+    });
+    if (t == null && rk == null) {
+      _restorePos();
+    } else {
+      _load(t ?? 1);
+    }
     _loadMarks();
     _loadFont();
     if (rk != null) _openRiwaya(rk);
+  }
+
+  /// يستعيد آخر موضع قراءة (سورة + رواية + تمرير) إلا لو جاء هدف صريح.
+  Future<void> _restorePos() async {
+    final r = await ReadingPositions.load('quran');
+    var s = 1;
+    String? rk;
+    if (r != null && mounted) {
+      final st = r['state'];
+      if (st is Map) {
+        s = (st['s'] as num?)?.toInt() ?? 1;
+        rk = st['r'] == 'hafs' ? null : '${st['r'] ?? ''}';
+      }
+    }
+    if (rk != null && rk.isNotEmpty) {
+      await _openRiwaya(rk);
+      if (riwaya == null) {
+        await _load(s);
+        return;
+      }
+      await _load(s);
+    } else {
+      await _load(s);
+    }
+    _pos.restore();
+  }
+
+  @override
+  void dispose() {
+    _posDebounce?.cancel();
+    _pos.dispose();
+    scroll.dispose();
+    super.dispose();
   }
 
   /// Opens a downloaded riwaya straight from the القراءات downloads tab (the page's «قراءة» button).
@@ -197,12 +250,14 @@ class _QuranScreenState extends State<QuranScreen> {
         final a = [for (final x in rs.ayahs) if (x.$1 > 0) x.$2];
         if (!mounted) return;
         setState(() { ayahs = a; loading = false; });
+        _pos.saveNow();
         Reminders.setLastReading('سورة ${rs.name}');
         return;
       }
       final a = await repo.ayahs(n);
       if (!mounted) return;
       setState(() { ayahs = a; loading = false; });
+      _pos.saveNow();
       Reminders.setLastReading('سورة ${surahs[n - 1].name}');
     } catch (e) {
       if (!mounted) return;
@@ -316,7 +371,7 @@ class _QuranScreenState extends State<QuranScreen> {
       spans.add(TextSpan(text: ' ', style: base));
     }
     return Stack(children: [
-    ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+    ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       SizedBox(
         height: 36,
         child: Row(children: [

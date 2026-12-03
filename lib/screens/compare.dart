@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/abd_inbound.dart';
 import '../core/account_sync.dart';
 import '../core/nav_target.dart';
+import '../core/reading_positions.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
@@ -388,6 +390,17 @@ class CompareScreenState extends State<CompareScreen> {
   }
   final data = <String, Map<int, String>>{};
 
+  // حفظ موضع القراءة (قراره، دفعة ٢ بند ٧): سفر+أصحاح+ترجمات مختارة+مدى.
+  final scroll = ScrollController();
+  Timer? _posDebounce;
+  late final ReadingPositionSaver _pos = ReadingPositionSaver(
+    section: 'compare',
+    controller: scroll,
+    label: () => books.isEmpty ? 'مقارنة الترجمات' : '${books[bookIdx].name} ${arabicDigits(chapter)} · ${selected.length} ترجمات',
+    state: () => {'b': bookIdx, 'c': chapter, 'vs': (selected.toList()..sort()), 'r': verse},
+    anchor: () => books.isEmpty ? '' : '${books[bookIdx].name} $chapter',
+  );
+
   @override
   void initState() {
     super.initState();
@@ -404,7 +417,15 @@ class CompareScreenState extends State<CompareScreen> {
       selected..clear()..addAll(cv);
       NavTarget.compareVersions = null;
     }
-    _load();
+    scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _pos.saveNow);
+    });
+    if (cb == null && cv == null) {
+      _restorePos();
+    } else {
+      _load();
+    }
     Future(() async {
       try {
         final ids = await TranslationStore.downloadedIds();
@@ -449,10 +470,31 @@ class CompareScreenState extends State<CompareScreen> {
         setState(() {});
       }
       setState(() => loading = false);
+      _pos.saveNow();
     } catch (_) {
       if (!mounted) return;
       setState(() { loading = false; error = 'تعذر التحميل. تحقق من الاتصال.'; });
     }
+  }
+
+  /// يستعيد آخر موضع مقارنة (سفر+أصحاح+ترجمات+مدى ثم التمرير) إلا لو جاء هدف صريح.
+  Future<void> _restorePos() async {
+    final r = await ReadingPositions.load('compare');
+    if (r == null || !mounted) return;
+    final st = r['state'];
+    if (st is Map) {
+      bookIdx = (st['b'] as num?)?.toInt() ?? 0;
+      chapter = (st['c'] as num?)?.toInt() ?? 1;
+      verse = (st['r'] as num?)?.toInt() ?? 1;
+      final vs = st['vs'];
+      if (vs is List && vs.isNotEmpty) {
+        selected
+          ..clear()
+          ..addAll([for (final x in vs) '$x']);
+      }
+    }
+    await _load();
+    _pos.restore();
   }
 
   /// يحمّل إصحاح ترجمة واحدة: المنزّل أولًا ثم المصدر المتصل (مثل تدفق الموقع)،
@@ -720,6 +762,9 @@ class CompareScreenState extends State<CompareScreen> {
   @override
   void dispose() {
     focusMode.value = false;
+    _posDebounce?.cancel();
+    _pos.dispose();
+    scroll.dispose();
     super.dispose();
   }
 
@@ -1028,7 +1073,7 @@ class CompareScreenState extends State<CompareScreen> {
         ? (multiVerses.toList()..sort())
         : [for (var i = 1; i <= maxVerse; i++) if (verse == 0 || verse == i) i];
     return Stack(children: [
-      ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+      ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       if (!focus) Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
