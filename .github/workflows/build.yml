@@ -2,7 +2,7 @@ name: build-apk
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, round2]
 jobs:
   apk:
     runs-on: ubuntu-latest
