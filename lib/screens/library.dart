@@ -106,13 +106,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
         onTap: onTap,
         child: Opacity(
           opacity: onTap == null ? .5 : 1,
-          child: Container(
+          child: IntrinsicWidth(child: Container(
             height: accent ? 40 : 34,
             padding: EdgeInsets.symmetric(horizontal: accent ? 16 : 14),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(accent ? 14 : 10)),
             child: Text(label, style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w700, color: accent ? AsfarPalette.onAccent : (fg ?? AsfarPalette.text))),
-          ),
+          )),
         ),
       );
 
@@ -162,13 +162,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 padding: const EdgeInsetsDirectional.only(end: 8),
                 child: GestureDetector(
                   onTap: () => on(c),
-                  child: Container(
+                  child: IntrinsicWidth(child: Container(
                     height: 32,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: cur == c ? AsfarPalette.text : Colors.transparent, borderRadius: BorderRadius.circular(999), border: cur == c ? null : Border.all(color: AsfarPalette.border)),
                     child: Text(c.isEmpty ? all : c, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: cur == c ? AsfarPalette.bg : AsfarPalette.muted)),
-                  ),
+                  )),
                 ),
               ),
           ]),
@@ -1239,14 +1239,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   // ================= build =================
   Widget _tab(int i) => GestureDetector(
         onTap: () => setState(() { tab = i; msg = ''; menu = false; confirm = ''; }),
-        child: Container(
+        child: IntrinsicWidth(child: Container(
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 18),
           alignment: Alignment.center,
           margin: const EdgeInsetsDirectional.only(end: 8),
           decoration: BoxDecoration(color: tab == i ? AsfarPalette.text : Colors.transparent, borderRadius: BorderRadius.circular(999), border: tab == i ? null : Border.all(color: AsfarPalette.border)),
           child: Text(tabs[i], style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: tab == i ? AsfarPalette.bg : AsfarPalette.muted)),
-        ),
+        )),
       );
 
   @override

@@ -174,7 +174,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           separatorBuilder: (_, __) => const SizedBox(width: 6),
           itemBuilder: (_, i) => GestureDetector(
             onTap: () => setState(() => tab = i),
-            child: Container(
+            child: IntrinsicWidth(child: Container(
               height: 36,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               alignment: Alignment.center,
@@ -184,7 +184,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 border: tab == i ? null : Border.all(color: AsfarPalette.border),
               ),
               child: Text(downloadTabs[i], style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: tab == i ? AsfarPalette.bg : AsfarPalette.muted)),
-            ),
+            )),
           ),
         ),
       ),

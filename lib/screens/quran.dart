@@ -413,7 +413,7 @@ class _QuranScreenState extends State<QuranScreen> {
           // باقي الأزرار في سطر واحد مصغّر، وحذف جملة «حجم الخط» (قراره، دفعة ٢ بند ٢).
           SizedBox(
             height: 38,
-            child: Row(children: [
+            child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Row(mainAxisSize: MainAxisSize.min, children: [
               _pill(hideTashkeel ? 'إظهار التشكيل' : 'إخفاء التشكيل', w: 108, onTap: () => setState(() => hideTashkeel = !hideTashkeel)),
                const SizedBox(width: 8),
               GestureDetector(
@@ -424,7 +424,7 @@ class _QuranScreenState extends State<QuranScreen> {
                   child: Text(lingCheck ? 'إيقاف الفحص' : 'فحص لغوي', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: lingCheck ? AsfarPalette.onAccent : AsfarPalette.text)),
                 ),
               ),
-               const Spacer(),
+               const SizedBox(width: 8),
               Container(
                 height: 38, padding:  const EdgeInsets.symmetric(horizontal: 6),
                 decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
@@ -442,7 +442,7 @@ class _QuranScreenState extends State<QuranScreen> {
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                     child: AsfarGlyph('focus', size: 20, stroke: 1.8)),
               ),
-            ]),
+            ])),
           ),
         ]),
       ),

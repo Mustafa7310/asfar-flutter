@@ -831,11 +831,11 @@ class CompareScreenState extends State<CompareScreen> {
 
   Widget _pill(String t, VoidCallback f, {bool on = false}) => GestureDetector(
         onTap: f,
-        child: Container(
+        child: IntrinsicWidth(child: Container(
           height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
           child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? AsfarPalette.accentText : AsfarPalette.text)),
-        ),
+        )),
       );
 
   Widget _round(String t, VoidCallback f) => GestureDetector(
@@ -995,11 +995,11 @@ class CompareScreenState extends State<CompareScreen> {
 
   Widget _pickerBtn(String t, Color bg, Color fg, VoidCallback f) => GestureDetector(
         onTap: f,
-        child: Container(
+        child: IntrinsicWidth(child: Container(
           height: 38, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
           decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
           child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
-        ),
+        )),
       );
 
   Widget _versionCard(CmpV v, int n, {Key? key, int? dragIndex}) => Container(

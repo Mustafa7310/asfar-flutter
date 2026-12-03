@@ -49,11 +49,11 @@ class _TimelineViewState extends State<TimelineView> {
 
   Widget _hdrBtn(String t, VoidCallback f) => GestureDetector(
         onTap: f,
-        child: Container(
+        child: IntrinsicWidth(child: Container(
           height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
           child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-        ),
+        )),
       );
 
   Widget _rowBtn(String t, bool on, VoidCallback f) => Expanded(
@@ -89,11 +89,11 @@ class _TimelineViewState extends State<TimelineView> {
                 Expanded(child: Text('تصنيف المصدر', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
                 GestureDetector(
                   onTap: () => set(() => multi = !multi),
-                  child: Container(
+                  child: IntrinsicWidth(child: Container(
                     height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
                     decoration: BoxDecoration(color: multi ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
                     child: Text('اختيار متعدد', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: multi ? AsfarPalette.onAccent : AsfarPalette.text)),
-                  ),
+                  )),
                 ),
               ]),
             ),

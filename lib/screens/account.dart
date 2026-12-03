@@ -288,11 +288,11 @@ class _AccountScreenState extends State<AccountScreen> {
           alignment: AlignmentDirectional.centerStart,
           child: GestureDetector(
             onTap: _busy ? null : _guest,
-            child: Container(
+            child: IntrinsicWidth(child: Container(
               height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
               child: Text('استخدام التطبيق كضيف', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-            ),
+            )),
           ),
         ),
       ];

@@ -18,11 +18,11 @@ import 'notebook.dart';
 
 Widget _btn(String t, VoidCallback f, {bool accent = false, double h = 40}) => GestureDetector(
       onTap: f,
-      child: Container(
+      child: IntrinsicWidth(child: Container(
         height: h, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
         decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
         child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: accent ? AsfarPalette.onAccent : AsfarPalette.text)),
-      ),
+      )),
     );
 
 Future<String?> _ask(BuildContext context, String title, String hint, {bool multi = false, String? initial}) async {
@@ -463,11 +463,11 @@ class _NotesScreenState extends State<NotesScreen> {
 
   Widget _popBtn(String t, bool open, VoidCallback f) => GestureDetector(
         onTap: f,
-        child: Container(
+        child: IntrinsicWidth(child: Container(
           height: 34, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999), border: open ? Border.all(color: AsfarPalette.accent) : null),
           child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: open ? AsfarPalette.accentText : AsfarPalette.text)),
-        ),
+        )),
       );
 
   Widget _dropRow(String label, String value, List<(String, String)> options, void Function(String) set) => Row(children: [
@@ -736,20 +736,20 @@ class _NotesScreenState extends State<NotesScreen> {
         const SizedBox(width: 8),
         GestureDetector(
           onTap: _deletedDialog,
-          child: Container(
+          child: IntrinsicWidth(child: Container(
             height: 40, padding: const EdgeInsets.symmetric(horizontal: 10), alignment: Alignment.center,
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
             child: Text('نوتات محذوفة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-          ),
+          )),
         ),
         const SizedBox(width: 8),
         GestureDetector(
           onTap: _exportMenu,
-          child: Container(
+          child: IntrinsicWidth(child: Container(
             height: 40, padding: const EdgeInsets.symmetric(horizontal: 10), alignment: Alignment.center,
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
             child: Text('↥ تصدير', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-          ),
+          )),
         ),
       ]),
       const SizedBox(height: 14),

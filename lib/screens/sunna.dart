@@ -301,11 +301,11 @@ class _SunnaScreenState extends State<SunnaScreen> {
         Row(children: [
           GestureDetector(
             onTap: () => setState(() => hlMode = !hlMode),
-            child: Container(
+            child: IntrinsicWidth(child: Container(
               height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
               decoration: BoxDecoration(color: hlMode ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Text('تمييز', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: hlMode ? AsfarPalette.onAccent : AsfarPalette.text)),
-            ),
+            )),
           ),
           if (hlMode) ...[
             const SizedBox(width: 8),
@@ -369,11 +369,11 @@ class _SunnaScreenState extends State<SunnaScreen> {
 
   Widget _cardBtn(String t, VoidCallback f) => GestureDetector(
         onTap: f,
-        child: Container(
+        child: IntrinsicWidth(child: Container(
           height: 30, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
           child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-        ),
+        )),
       );
 
   Widget _nav(String t, VoidCallback? f) => GestureDetector(

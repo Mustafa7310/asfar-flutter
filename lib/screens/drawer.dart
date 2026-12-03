@@ -303,11 +303,11 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
               onTap: _checking ? null : _check,
               child: Opacity(
                 opacity: _checking ? .5 : 1,
-                child: Container(
+                child: IntrinsicWidth(child: Container(
                   height: 34, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                   child: Text('التحقق من وجود تحديث', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-                ),
+                )),
               ),
             ),
           ),
@@ -375,13 +375,13 @@ class _Row extends StatelessWidget {
           Text(item.label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c)),
           const Spacer(),
           if (item.badge != null)
-            Container(
+            IntrinsicWidth(child: Container(
               height: 24, constraints: const BoxConstraints(minWidth: 23),
               padding: const EdgeInsets.symmetric(horizontal: 8),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Text(item.badge!, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
-            ),
+            )),
         ]),
       ),
     );

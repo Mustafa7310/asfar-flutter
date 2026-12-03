@@ -264,11 +264,11 @@ class _JewishScreenState extends State<JewishScreen> {
 
   Widget _hlPill() => GestureDetector(
         onTap: () => setState(() => hlMode = !hlMode),
-        child: Container(
+        child: IntrinsicWidth(child: Container(
           height: 40, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
           decoration: BoxDecoration(color: hlMode ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
           child: Text('تمييز', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: hlMode ? AsfarPalette.onAccent : AsfarPalette.text)),
-        ),
+        )),
       );
 
   Widget _swatch(String c) => GestureDetector(
@@ -338,11 +338,11 @@ class _JewishScreenState extends State<JewishScreen> {
                     setState(() { group = x; work = _inGroup(x).first; member = null; });
                     _openWork();
                   },
-                  child: Container(
+                  child: IntrinsicWidth(child: Container(
                     height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
                     decoration: BoxDecoration(color: x == group ? AsfarPalette.text : null, borderRadius: BorderRadius.circular(999), border: x == group ? null : Border.all(color: AsfarPalette.border)),
                     child: Text(x, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: x == group ? AsfarPalette.bg : AsfarPalette.muted)),
-                  ),
+                  )),
                 ),
                 const SizedBox(width: 8),
               ],

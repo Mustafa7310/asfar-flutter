@@ -59,13 +59,13 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
 
   Widget _chipBtn(String t, VoidCallback onTap) => GestureDetector(
         onTap: onTap,
-        child: Container(
+        child: IntrinsicWidth(child: Container(
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
           child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-        ),
+        )),
       );
 
   void _showWord(OrigWord w) {

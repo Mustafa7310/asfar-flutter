@@ -237,11 +237,11 @@ class _WitnessPickerState extends State<WitnessPicker> {
       actions: [
         TextButton(
           onPressed: _insert,
-          child: Container(
+          child: IntrinsicWidth(child: Container(
             height: 40, padding: const EdgeInsets.symmetric(horizontal: 18), alignment: Alignment.center,
             decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
             child: Text('إضافة الشاهد', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
-          ),
+          )),
         ),
       ],
     );

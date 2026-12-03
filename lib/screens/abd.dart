@@ -557,11 +557,11 @@ class AbdMsg {
 
 Widget _btn(String t, VoidCallback? f, {bool accent = false, double h = 40, Color? color}) => GestureDetector(
       onTap: f,
-      child: Container(
+      child: IntrinsicWidth(child: Container(
         height: h, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
         decoration: BoxDecoration(color: color ?? (accent ? AsfarPalette.accent : AsfarPalette.inset), borderRadius: BorderRadius.circular(14), border: accent || color != null ? null : Border.all(color: AsfarPalette.border)),
         child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color != null ? Colors.white : accent ? AsfarPalette.onAccent : AsfarPalette.text)),
-      ),
+      )),
     );
 
 Widget _switch(bool on, VoidCallback f) => GestureDetector(

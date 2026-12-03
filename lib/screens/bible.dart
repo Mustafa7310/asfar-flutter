@@ -330,11 +330,11 @@ class _BibleScreenState extends State<BibleScreen> {
               GestureDetector(
                 onTap: books.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => Scaffold(backgroundColor: AsfarPalette.bg, body: SafeArea(child: InterlinearScreen(code: bookCodes[bookIdx], chapter: chapter, onBack: () => Navigator.of(context).pop()))))),
-                child: Container(
+                child: IntrinsicWidth(child: Container(
                   height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                   child: Text('فحص لغوي', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                ),
+                )),
               ),
               const SizedBox(width: 8),
               Expanded(

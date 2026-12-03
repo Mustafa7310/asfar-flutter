@@ -42,11 +42,11 @@ Widget focusScope(Widget child) => ValueListenableBuilder<bool>(
             top: 12, end: 12,
             child: GestureDetector(
               onTap: () => asfarFocusMode.value = false,
-              child: Container(
+              child: IntrinsicWidth(child: Container(
                 height: 34, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
                 decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.border)),
                 child: Text('إنهاء وضع التركيز', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-              ),
+              )),
             ),
           ),
       ]),
@@ -73,7 +73,7 @@ Widget _search(String hint, ValueChanged<String> onChanged) => Container(
 
 Widget _chip(String t, {bool on = false, VoidCallback? tap}) => GestureDetector(
       onTap: tap,
-      child: Container(
+      child: IntrinsicWidth(child: Container(
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         alignment: Alignment.center,
@@ -83,7 +83,7 @@ Widget _chip(String t, {bool on = false, VoidCallback? tap}) => GestureDetector(
           border: on ? null : Border.all(color: AsfarPalette.border),
         ),
         child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? AsfarPalette.bg : AsfarPalette.muted)),
-      ),
+      )),
     );
 
 Widget _tag(String t, {Color? c}) => Container(
@@ -639,9 +639,9 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
             const Spacer(),
             GestureDetector(
               onTap: () => _delete(e),
-              child: Container(height: 33, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
+              child: IntrinsicWidth(child: Container(height: 33, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text('حذف', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+                  child: Text('حذف', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)))),
             ),
           ])
         else

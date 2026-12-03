@@ -74,13 +74,13 @@ Future<void> showLexicalInspect(
 
   Widget pill(String t, VoidCallback f) => GestureDetector(
         onTap: f,
-        child: Container(
+        child: IntrinsicWidth(child: Container(
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
           child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-        ),
+        )),
       );
 
   await showModalBottomSheet(
@@ -206,22 +206,22 @@ class _LexicalNotesSectionState extends State<LexicalNotesSection> {
                   await Clipboard.setData(ClipboardData(text: n.text));
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ'), duration: Duration(seconds: 1)));
                 },
-                child: Container(
+                child: IntrinsicWidth(child: Container(
                   height: 32, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                   child: Text('نسخ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                ),
+                )),
               ),
               GestureDetector(
                 onTap: () async {
                   await LexicalService.deleteNote(n.id);
                   await _load();
                 },
-                child: Container(
+                child: IntrinsicWidth(child: Container(
                   height: 32, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                   child: Text('حذف', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                ),
+                )),
               ),
             ]),
           ]),

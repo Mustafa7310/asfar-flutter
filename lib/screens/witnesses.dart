@@ -104,20 +104,20 @@ class _WitnessesScreenState extends State<WitnessesScreen> {
               child: Row(children: [
                 GestureDetector(
                   onTap: () => Navigator.of(context).pop(),
-                  child: Container(
+                  child: IntrinsicWidth(child: Container(
                     height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                     child: Text('إغلاق', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                  ),
+                  )),
                 ),
                 const SizedBox(width: 8),
                 GestureDetector(
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QuoteIndexScreen())),
-                  child: Container(
+                  child: IntrinsicWidth(child: Container(
                     height: 36, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                     child: Text('اقتباسات العهد القديم في الجديد', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                  ),
+                  )),
                 ),
                 const SizedBox(width: 10),
                 Expanded(child: Text('الشواهد النصية · ${widget.bookName} ${widget.chapter}:${widget.verse}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
@@ -181,11 +181,11 @@ class QuoteIndexScreen extends StatelessWidget {
               child: Row(children: [
                 GestureDetector(
                   onTap: () => Navigator.of(context).pop(),
-                  child: Container(
+                  child: IntrinsicWidth(child: Container(
                     height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                     child: Text('إغلاق', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                  ),
+                  )),
                 ),
                 const SizedBox(width: 10),
                 Expanded(child: Text('اقتباسات العهد القديم في العهد الجديد', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
@@ -289,11 +289,11 @@ class _QuoteScreenState extends State<QuoteScreen> {
               child: Row(children: [
                 GestureDetector(
                   onTap: () => Navigator.of(context).pop(),
-                  child: Container(
+                  child: IntrinsicWidth(child: Container(
                     height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                     child: Text('إغلاق', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                  ),
+                  )),
                 ),
                 const SizedBox(width: 10),
                 Expanded(child: Text('${_qLabel(q.$1, q.$2, q.$3)} ← ${_qLabel(q.$4, q.$5, q.$6)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),

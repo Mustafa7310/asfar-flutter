@@ -375,11 +375,11 @@ class _NotebookSectionState extends State<NotebookSection> {
         ),
       );
 
-  Widget _hdBtn(String t) => Container(
+  Widget _hdBtn(String t) => IntrinsicWidth(child: Container(
         height: 40, padding: const EdgeInsets.symmetric(horizontal: 10), alignment: Alignment.center,
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
         child: Text(t, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-      );
+      ));
 
   Widget _badge(String t) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -542,11 +542,11 @@ class _NotebookSectionState extends State<NotebookSection> {
                 tab = k;
                 filter = 'all';
               }),
-              child: Container(
+              child: IntrinsicWidth(child: Container(
                 height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
                 decoration: BoxDecoration(color: tab == k ? AsfarPalette.card : AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: tab == k ? AsfarPalette.accent : AsfarPalette.border)),
                 child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: tab == k ? AsfarPalette.accentText : AsfarPalette.muted)),
-              ),
+              )),
             ),
             if (k != 'projects') const SizedBox(width: 8),
           ],

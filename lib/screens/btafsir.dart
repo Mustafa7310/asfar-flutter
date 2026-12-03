@@ -287,11 +287,11 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
           const SizedBox(width: 8),
           GestureDetector(
             onTap: () => setState(() => hlMode = !hlMode),
-            child: Container(
+            child: IntrinsicWidth(child: Container(
               height: 40, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
               decoration: BoxDecoration(color: hlMode ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Text('تمييز', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: hlMode ? AsfarPalette.onAccent : AsfarPalette.text)),
-            ),
+            )),
           ),
           if (hlMode) ...[
             const SizedBox(width: 6),
