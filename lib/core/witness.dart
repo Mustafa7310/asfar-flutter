@@ -190,7 +190,7 @@ class _WitnessPickerState extends State<WitnessPicker> {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: mode == m ? AsfarPalette.accent : AsfarPalette.border),
                     ),
-                    child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: mode == m ? AsfarPalette.accent : AsfarPalette.muted)),
+                    child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: mode == m ? AsfarPalette.accentText : AsfarPalette.muted)),
                   ),
                 ),
               ),
@@ -240,7 +240,7 @@ class _WitnessPickerState extends State<WitnessPicker> {
           child: Container(
             height: 40, padding: const EdgeInsets.symmetric(horizontal: 18), alignment: Alignment.center,
             decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-            child: const Text('إضافة الشاهد', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+            child: Text('إضافة الشاهد', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
           ),
         ),
       ],

@@ -345,7 +345,7 @@ class _BibleScreenState extends State<BibleScreen> {
                     Text('حجم نص القراءة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                     const Spacer(),
                     _round('−', fontSize <= 12 ? null : () => _setFont(fontSize - 1)),
-                    SizedBox(width: 28, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
+                    SizedBox(width: 28, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)))),
                     _round('＋', fontSize >= 40 ? null : () => _setFont(fontSize + 1)),
                   ]),
                 ),

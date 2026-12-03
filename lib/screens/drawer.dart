@@ -216,7 +216,7 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
                           borderRadius: BorderRadius.circular(999),
                           border: t.mode == m ? Border.all(color: AsfarPalette.accent) : null,
                         ),
-                        child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.mode == m ? AsfarPalette.accent : AsfarPalette.text)),
+                        child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: t.mode == m ? AsfarPalette.accentText : AsfarPalette.text)),
                       ),
                     ),
                   );
@@ -266,7 +266,7 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
                     Text('حجم خط الواجهة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                     const Spacer(),
                     _uiFontBtn('−', t.uiFontSize > 13 ? () => t.stepUiFont(-1) : null),
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(arabicDigits(t.uiFontSize), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(arabicDigits(t.uiFontSize), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText))),
                     _uiFontBtn('＋', t.uiFontSize < 21 ? () => t.stepUiFont(1) : null),
                   ]),
                 ]),

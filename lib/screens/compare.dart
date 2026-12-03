@@ -317,7 +317,7 @@ class CompareScreenState extends State<CompareScreen> {
             value: i.$2,
             height: 40,
             child: Text(i.$1,
-                style: TextStyle(fontSize: 14, fontWeight: i.$2 == sel ? FontWeight.w800 : FontWeight.w400, color: i.$2 == sel ? AsfarPalette.accent : AsfarPalette.text)),
+                style: TextStyle(fontSize: 14, fontWeight: i.$2 == sel ? FontWeight.w800 : FontWeight.w400, color: i.$2 == sel ? AsfarPalette.accentText : AsfarPalette.text)),
           ),
       ],
     );
@@ -652,7 +652,7 @@ class CompareScreenState extends State<CompareScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   child: Row(children: [
-                    Icon(cur == v ? Icons.radio_button_checked : Icons.radio_button_off, size: 20, color: AsfarPalette.accent),
+                    Icon(cur == v ? Icons.radio_button_checked : Icons.radio_button_off, size: 20, color: AsfarPalette.accentText),
                     const SizedBox(width: 8),
                     Expanded(child: Text(label, style: TextStyle(color: AsfarPalette.text, fontSize: 14))),
                   ]),
@@ -784,7 +784,7 @@ class CompareScreenState extends State<CompareScreen> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
               child: Row(children: [
                 Expanded(child: Text('تحديد أعداد متعددة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
-                Text('${arabicDigits(tmp.length)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                Text('${arabicDigits(tmp.length)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
               ]),
             ),
             Flexible(
@@ -804,7 +804,7 @@ class CompareScreenState extends State<CompareScreen> {
               child: GestureDetector(
                 onTap: () => Navigator.pop(c, tmp),
                 child: Container(height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-                    child: const Text('تم', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+                    child: Text('تم', style: TextStyle(color: AsfarPalette.onAccent, fontWeight: FontWeight.w700))),
               ),
             ),
           ]),
@@ -834,7 +834,7 @@ class CompareScreenState extends State<CompareScreen> {
         child: Container(
           height: 36, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? AsfarPalette.accent : AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: on ? AsfarPalette.accentText : AsfarPalette.text)),
         ),
       );
 
@@ -919,7 +919,7 @@ class CompareScreenState extends State<CompareScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .15), borderRadius: BorderRadius.circular(999)),
-                              child: Text('${arabicDigits(groups[g]!.where((v) => tmp.contains(v.api)).length)} مختارة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                              child: Text('${arabicDigits(groups[g]!.where((v) => tmp.contains(v.api)).length)} مختارة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
                             ),
                           ],
                           const Spacer(),
@@ -966,7 +966,7 @@ class CompareScreenState extends State<CompareScreen> {
                                       borderRadius: BorderRadius.circular(999),
                                       border: refByLang[v.lang] == v.api ? Border.all(color: AsfarPalette.accent) : null,
                                     ),
-                                    child: Text('مرجع', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: refByLang[v.lang] == v.api ? AsfarPalette.accent : AsfarPalette.muted)),
+                                    child: Text('مرجع', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: refByLang[v.lang] == v.api ? AsfarPalette.accentText : AsfarPalette.muted)),
                                   ),
                                 ),
                               ],
@@ -1010,7 +1010,7 @@ class CompareScreenState extends State<CompareScreen> {
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(v.name, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
+            Expanded(child: Text(v.name, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.accentText))),
             if (dragIndex != null)
               ReorderableDragStartListener(
                 index: dragIndex,
@@ -1030,7 +1030,7 @@ class CompareScreenState extends State<CompareScreen> {
                           Expanded(child: Text('تعذر التحميل (${versErrors[v.api]})', style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted))),
                           GestureDetector(
                             onTap: () => _retryVersion(v),
-                            child: Text('إعادة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent, decoration: TextDecoration.underline)),
+                            child: Text('إعادة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText, decoration: TextDecoration.underline)),
                           ),
                         ]),
                       )),
@@ -1120,7 +1120,7 @@ class CompareScreenState extends State<CompareScreen> {
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 _round('−', () => _setFont(-1)),
-                SizedBox(width: 26, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
+                SizedBox(width: 26, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)))),
                 _round('＋', () => _setFont(1)),
               ]),
             ),
@@ -1159,7 +1159,7 @@ class CompareScreenState extends State<CompareScreen> {
                           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Text('مرجع $group: ', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                            Flexible(child: Text(curName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
+                            Flexible(child: Text(curName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accentText))),
                             Icon(Icons.keyboard_arrow_down, size: 16, color: AsfarPalette.muted),
                           ]),
                         ),
@@ -1192,7 +1192,7 @@ class CompareScreenState extends State<CompareScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                         decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(50)),
-                        child: Text('${book?.name ?? ''} ${arabicDigits(chapter)} : ${arabicDigits(n)}', style: TextStyle(fontSize: 11.52, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                        child: Text('${book?.name ?? ''} ${arabicDigits(chapter)} : ${arabicDigits(n)}', style: TextStyle(fontSize: 11.52, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
                       ),
                     ),
                     const SizedBox(height: 4),

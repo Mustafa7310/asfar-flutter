@@ -253,7 +253,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
                 Text('حجم نص القراءة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
                 const Spacer(),
                 _round('−', fs <= 13 ? null : () => _setFs(fs - 1)),
-                SizedBox(width: 28, child: Center(child: Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)))),
+                SizedBox(width: 28, child: Center(child: Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)))),
                 _round('＋', fs >= 26 ? null : () => _setFs(fs + 1)),
               ]),
             ),
@@ -307,7 +307,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(it.fromV == it.toV && it.fromCh == it.toCh ? 'آية ${arabicDigits(it.fromV)}' : 'الآيات ${arabicDigits(it.fromV)}–${arabicDigits(it.toV)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
+                  Text(it.fromV == it.toV && it.fromCh == it.toCh ? 'آية ${arabicDigits(it.fromV)}' : 'الآيات ${arabicDigits(it.fromV)}–${arabicDigits(it.toV)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
                   if (it.title.isNotEmpty) Padding(padding: EdgeInsets.only(top: 2), child: Text(it.title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
                   const SizedBox(height: 4),
                   ..._html(it.html, ltr),
@@ -320,7 +320,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('آية ${arabicDigits(e.key)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
+                  Text('آية ${arabicDigits(e.key)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
                   const SizedBox(height: 4),
                   _text(e.value, ltr, passage: _passage(e.key), label: '${names[book] ?? book} ${arabicDigits(ch)} : ${arabicDigits(e.key)}'),
                 ]),
@@ -554,7 +554,7 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
         Text.rich(
           TextSpan(children: [
             TextSpan(text: btafsirMetaLine(b)),
-            if (btafsirHasLicenseLink(b)) TextSpan(text: ' صفحة الترخيص', style: TextStyle(color: AsfarPalette.accent)),
+            if (btafsirHasLicenseLink(b)) TextSpan(text: ' صفحة الترخيص', style: TextStyle(color: AsfarPalette.accentText)),
           ]),
           style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.muted),
         ),
@@ -567,7 +567,7 @@ class _BTafsirDownloadsTabState extends State<BTafsirDownloadsTab> {
           dlLine('${arabicDigits(pcounts[b.id]?.$1 ?? 0)} / ${arabicDigits(pcounts[b.id]?.$2 ?? 0)} جارٍ التنزيل'),
           dlLine(size),
         ] else if (saved)
-          Text('✓ محفوظة على هذا الجهاز · الحجم ${_fmt(have[b.id]!)}', style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.accent))
+          Text('✓ محفوظة على هذا الجهاز · الحجم ${_fmt(have[b.id]!)}', style: TextStyle(fontSize: 12.5, height: 1.65, color: AsfarPalette.accentText))
         else
           dlLine(size),
       ],

@@ -238,7 +238,7 @@ Future<void> showReaderMarkNote(BuildContext context, {required String noteKey, 
             await VerseMarks.setNote(noteKey, t.isEmpty ? null : t);
             if (d.mounted) Navigator.pop(d);
           },
-          child: Text('حفظ', style: TextStyle(color: AsfarPalette.accent, fontWeight: FontWeight.w700)),
+          child: Text('حفظ', style: TextStyle(color: AsfarPalette.accentText, fontWeight: FontWeight.w700)),
         ),
       ],
     ),

@@ -211,7 +211,7 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                           onTap: () { _scope = e.key; _scopeOpen = false; set(() {}); setState(() {}); },
                           child: Container(
                             height: 40, alignment: AlignmentDirectional.centerStart, padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(e.value, style: TextStyle(fontSize: 14, fontWeight: e.key == _scope ? FontWeight.w800 : FontWeight.w600, color: e.key == _scope ? AsfarPalette.accent : AsfarPalette.text)),
+                            child: Text(e.value, style: TextStyle(fontSize: 14, fontWeight: e.key == _scope ? FontWeight.w800 : FontWeight.w600, color: e.key == _scope ? AsfarPalette.accentText : AsfarPalette.text)),
                           ),
                         ),
                     const SizedBox(height: 8),
@@ -435,11 +435,11 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                     decoration: BoxDecoration(
                         color: AsfarPalette.accent,
                         borderRadius: BorderRadius.circular(999)),
-                    child: const Text('بحث',
+                    child: Text('بحث',
                         style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white)),
+                            color: AsfarPalette.onAccent)),
                   ),
                 ),
               ]),
@@ -662,7 +662,7 @@ class _SearchSheetState extends State<_SearchSheet> {
         textDirection: TextDirection.rtl,
         child: AlertDialog(
           backgroundColor: AsfarPalette.card,
-          title: Text(h.where, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+          title: Text(h.where, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
           content: SingleChildScrollView(child: _rich(h.text, size: 15, height: 1.8)),
         ),
       ),
@@ -694,7 +694,7 @@ class _SearchSheetState extends State<_SearchSheet> {
     var i = 0;
     for (final m in re.allMatches(text)) {
       if (m.start > i) spans.add(TextSpan(text: text.substring(i, m.start)));
-      spans.add(TextSpan(text: text.substring(m.start, m.end), style: TextStyle(color: AsfarPalette.accent, fontWeight: FontWeight.w800)));
+      spans.add(TextSpan(text: text.substring(m.start, m.end), style: TextStyle(color: AsfarPalette.accentText, fontWeight: FontWeight.w800)));
       i = m.end;
     }
     if (i == 0) return Text(text, style: base);
@@ -716,7 +716,7 @@ class _SearchSheetState extends State<_SearchSheet> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(h.where, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                  Text(h.where, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
                   const SizedBox(height: 4),
                   _rich(h.text.length > 900 ? h.text.substring(0, 900) : h.text),
                 ]),

@@ -134,7 +134,7 @@ class _WitnessesScreenState extends State<WitnessesScreen> {
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(r.$1.name, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                        Text(r.$1.name, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
                         const SizedBox(height: 6),
                         if (r.$2.isEmpty)
                           Text('تعذر الجلب', style: TextStyle(fontSize: 13, color: AsfarPalette.muted))
@@ -261,7 +261,7 @@ class _QuoteScreenState extends State<QuoteScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+          Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
           const SizedBox(height: 2),
           Text(sub, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
           const SizedBox(height: 6),

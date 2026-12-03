@@ -93,7 +93,7 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: i + 1 == chapter ? acc : AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-                child: Text(arabicDigits(i + 1), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: i + 1 == chapter ? Colors.white : AsfarPalette.text)),
+                child: Text(arabicDigits(i + 1), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: i + 1 == chapter ? AsfarPalette.onAccent : AsfarPalette.text)),
               ),
             ),
           ),

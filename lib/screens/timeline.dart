@@ -53,7 +53,7 @@ class _TimelineViewState extends State<TimelineView> {
             child: Container(
               height: 34, padding: const EdgeInsets.symmetric(horizontal: 4), alignment: Alignment.center,
               decoration: BoxDecoration(color: on ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? Colors.white : AsfarPalette.text))),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? AsfarPalette.onAccent : AsfarPalette.text))),
             ),
           ),
         ),
@@ -81,7 +81,7 @@ class _TimelineViewState extends State<TimelineView> {
                   child: Container(
                     height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
                     decoration: BoxDecoration(color: multi ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-                    child: Text('اختيار متعدد', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: multi ? Colors.white : AsfarPalette.text)),
+                    child: Text('اختيار متعدد', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: multi ? AsfarPalette.onAccent : AsfarPalette.text)),
                   ),
                 ),
               ]),
@@ -110,7 +110,7 @@ class _TimelineViewState extends State<TimelineView> {
                   child: Container(
                     height: 42, alignment: Alignment.center,
                     decoration: BoxDecoration(color: pcAccent, borderRadius: BorderRadius.circular(14)),
-                    child: const Text('تم', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                    child: Text('تم', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
                   ),
                 ),
               ),
@@ -341,7 +341,7 @@ class _AxisPainter extends CustomPainter {
       canvas.drawLine(Offset(x, mid), Offset(x, y + (up ? 5 : -5)), Paint()..color = c..strokeWidth = 1);
       canvas.drawCircle(Offset(x, y), i == sel ? 6.5 : 4.5, Paint()..color = i == sel ? AsfarPalette.accent : c);
       final tp = TextPainter(
-        text: TextSpan(text: e.name, style: TextStyle(fontSize: 9, color: i == sel ? AsfarPalette.accent : AsfarPalette.text, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w400)),
+        text: TextSpan(text: e.name, style: TextStyle(fontSize: 9, color: i == sel ? AsfarPalette.accentText : AsfarPalette.text, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w400)),
         textDirection: TextDirection.rtl, maxLines: 1, ellipsis: '…',
       )..layout(maxWidth: 110);
       tp.paint(canvas, Offset((x - tp.width / 2).clamp(0.0, s.width - tp.width), y + (up ? -tp.height - 6 : 8)));
@@ -450,7 +450,7 @@ class _FullAxisState extends State<_FullAxis> {
             if (sel >= 0 && sel < widget.items.length)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text('${widget.items[sel].name} · ${_yr(widget.items[sel].y1)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.accent)),
+                child: Text('${widget.items[sel].name} · ${_yr(widget.items[sel].y1)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
               ),
           ]),
         ),

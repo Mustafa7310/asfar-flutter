@@ -21,7 +21,7 @@ Widget _btn(String t, VoidCallback f, {bool accent = false, double h = 40}) => G
       child: Container(
         height: h, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
         decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-        child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: accent ? Colors.white : AsfarPalette.text)),
+        child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: accent ? AsfarPalette.onAccent : AsfarPalette.text)),
       ),
     );
 
@@ -429,7 +429,7 @@ class _NotesScreenState extends State<NotesScreen> {
               for (final t in customTopics)
                 ListTile(
                   dense: true,
-                  title: Text(t, style: TextStyle(color: AsfarPalette.accent, fontSize: 14)),
+                  title: Text(t, style: TextStyle(color: AsfarPalette.accentText, fontSize: 14)),
                   trailing: IconButton(
                     icon: const Icon(Icons.close, size: 18),
                     onPressed: () async {
@@ -466,7 +466,7 @@ class _NotesScreenState extends State<NotesScreen> {
         child: Container(
           height: 34, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999), border: open ? Border.all(color: AsfarPalette.accent) : null),
-          child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: open ? AsfarPalette.accent : AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: open ? AsfarPalette.accentText : AsfarPalette.text)),
         ),
       );
 
@@ -761,7 +761,7 @@ class _NotesScreenState extends State<NotesScreen> {
               child: Container(
                 height: 38, alignment: Alignment.center,
                 decoration: BoxDecoration(color: tab == i ? AsfarPalette.card : AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: tab == i ? AsfarPalette.accent : AsfarPalette.border)),
-                child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: tab == i ? AsfarPalette.accent : AsfarPalette.muted)),
+                child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: tab == i ? AsfarPalette.accentText : AsfarPalette.muted)),
               ),
             ),
           ),
@@ -817,7 +817,7 @@ class _NotesScreenState extends State<NotesScreen> {
                 Row(children: [
                   if (highlights[n['key']] != null)
                     Container(width: 12, height: 12, margin: const EdgeInsets.only(left: 6), decoration: BoxDecoration(color: VerseMarks.colors[highlights[n['key']]], shape: BoxShape.circle)),
-                  Expanded(child: Text(_refOf(n['key'] as String), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accent))),
+                  Expanded(child: Text(_refOf(n['key'] as String), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText))),
                   if (topics[n['key']] != null) Text(topics[n['key']]!, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
                 ]),
                 if ('${n['text']}'.isNotEmpty) ...[

@@ -50,7 +50,7 @@ Future<T?> showLightMenu<T>(
                       height: 44, alignment: AlignmentDirectional.centerStart, padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: Text(
                         it.$1,
-                        style: TextStyle(fontSize: 14, fontWeight: it.$2 == selected ? FontWeight.w800 : FontWeight.w600, color: it.$2 == selected ? AsfarPalette.accent : AsfarPalette.text),
+                        style: TextStyle(fontSize: 14, fontWeight: it.$2 == selected ? FontWeight.w800 : FontWeight.w600, color: it.$2 == selected ? AsfarPalette.accentText : AsfarPalette.text),
                       ),
                     ),
                   ),
@@ -141,7 +141,7 @@ Future<T?> showLightMenuAtTap<T>(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                               child: Text(
                                 it.$1,
-                                style: TextStyle(fontSize: 14, fontWeight: it.$2 == selected ? FontWeight.w800 : FontWeight.w600, color: it.$2 == selected ? AsfarPalette.accent : AsfarPalette.text),
+                                style: TextStyle(fontSize: 14, fontWeight: it.$2 == selected ? FontWeight.w800 : FontWeight.w600, color: it.$2 == selected ? AsfarPalette.accentText : AsfarPalette.text),
                               ),
                             ),
                           ),

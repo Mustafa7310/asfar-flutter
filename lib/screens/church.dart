@@ -112,7 +112,7 @@ Widget _pill(String t, {bool on = false, VoidCallback? tap, double w = 0}) => Ge
       child: Container(
         height: 40, width: w == 0 ? null : w, padding: const EdgeInsets.symmetric(horizontal: 18),
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-        child: Center(widthFactor: 1, child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? AsfarPalette.accent : AsfarPalette.text))),
+        child: Center(widthFactor: 1, child: Text(t, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: on ? AsfarPalette.accentText : AsfarPalette.text))),
       ),
     );
 
@@ -416,7 +416,7 @@ class _ChurchReaderState extends State<ChurchReader> {
     final h = widget.hooks;
     final mark = showMarks ? h?.markColor?.call(e.id, part.id, p.id) : null;
     final style = p.type == 'heading'
-        ? TextStyle(fontSize: fs + 2, fontWeight: FontWeight.w800, height: 1.7, color: AsfarPalette.accent)
+        ? TextStyle(fontSize: fs + 2, fontWeight: FontWeight.w800, height: 1.7, color: AsfarPalette.accentText)
         : p.type == 'footnote'
             ? TextStyle(fontSize: fs - 3, height: 1.7, color: AsfarPalette.muted)
             : TextStyle(fontSize: fs, height: 1.9, color: AsfarPalette.text);
@@ -635,7 +635,7 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
           ])
         else if (saved.contains(e.id))
           Row(children: [
-            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
             const Spacer(),
             GestureDetector(
               onTap: () => _delete(e),
@@ -651,9 +651,9 @@ class _ChurchDownloadsTabState extends State<ChurchDownloadsTab> {
               width: 90, height: 33, alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('تنزيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                Text('تنزيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
                 const SizedBox(width: 8),
-                svgIcon('dr_downloads', Colors.white, 16),
+                svgIcon('dr_downloads', AsfarPalette.onAccent, 16),
               ]),
             ),
           ),

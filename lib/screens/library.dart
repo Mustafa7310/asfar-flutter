@@ -111,7 +111,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             padding: EdgeInsets.symmetric(horizontal: accent ? 16 : 14),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(accent ? 14 : 10)),
-            child: Text(label, style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w700, color: accent ? Colors.white : (fg ?? AsfarPalette.text))),
+            child: Text(label, style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w700, color: accent ? AsfarPalette.onAccent : (fg ?? AsfarPalette.text))),
           ),
         ),
       );

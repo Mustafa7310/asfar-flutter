@@ -335,7 +335,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
             content: Text(body, style: TextStyle(color: AsfarPalette.text, height: 1.6)),
             actions: [
               TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: TextStyle(color: AsfarPalette.muted))),
-              TextButton(onPressed: () => Navigator.pop(c, true), child: Text('متابعة', style: TextStyle(color: AsfarPalette.accent))),
+              TextButton(onPressed: () => Navigator.pop(c, true), child: Text('متابعة', style: TextStyle(color: AsfarPalette.accentText))),
             ],
           ),
         ),
@@ -475,7 +475,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                       ),
                   ]),
           ),
-          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.accent)))],
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.accentText)))],
         ),
       ),
     );
@@ -532,7 +532,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                   if (c.mounted) Navigator.pop(c);
                   await _save();
                 },
-                child: Text('حفظ الروابط', style: TextStyle(color: AsfarPalette.accent)),
+                child: Text('حفظ الروابط', style: TextStyle(color: AsfarPalette.accentText)),
               ),
             ],
           );
@@ -577,7 +577,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
           margin: const EdgeInsetsDirectional.only(end: 6),
           alignment: Alignment.center,
           decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(12)),
-          child: const Icon(Icons.save_outlined, size: 19, color: Colors.white),
+          child: Icon(Icons.save_outlined, size: 19, color: AsfarPalette.onAccent),
         ),
       );
 

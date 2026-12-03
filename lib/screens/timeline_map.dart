@@ -196,7 +196,7 @@ class _MapPainter extends CustomPainter {
       canvas.drawCircle(o, i == sel ? 6 : 4.5, Paint()..color = i == sel ? AsfarPalette.accent : c);
       if (i == sel || pts.length <= 60) {
         final tp = TextPainter(
-          text: TextSpan(text: pts[i].name, style: TextStyle(fontSize: 9.5, color: i == sel ? AsfarPalette.accent : const Color(0xFF222222), fontWeight: i == sel ? FontWeight.w800 : FontWeight.w600, backgroundColor: const Color(0x99FFFFFF))),
+          text: TextSpan(text: pts[i].name, style: TextStyle(fontSize: 9.5, color: i == sel ? AsfarPalette.accentText : const Color(0xFF222222), fontWeight: i == sel ? FontWeight.w800 : FontWeight.w600, backgroundColor: const Color(0x99FFFFFF))),
           textDirection: TextDirection.rtl,
         )..layout();
         tp.paint(canvas, Offset(o.dx + 8, o.dy - tp.height / 2));

@@ -210,7 +210,7 @@ Widget _pill(String t, VoidCallback? f, {bool accent = false, Color? color}) => 
         child: Container(
           height: 36, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
           decoration: BoxDecoration(color: color ?? (accent ? AsfarPalette.accent : AsfarPalette.inset), borderRadius: BorderRadius.circular(12), border: accent || color != null ? null : Border.all(color: AsfarPalette.border)),
-          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent || color != null ? Colors.white : AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color != null ? Colors.white : accent ? AsfarPalette.onAccent : AsfarPalette.text)),
         ),
       ),
     );

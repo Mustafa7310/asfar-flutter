@@ -146,7 +146,7 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
                 ListTile(
                   dense: true,
                   title: Text(available[i].name, style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
-                  trailing: i == selected ? Icon(Icons.check, size: 18, color: AsfarPalette.accent) : null,
+                  trailing: i == selected ? Icon(Icons.check, size: 18, color: AsfarPalette.accentText) : null,
                   onTap: () => Navigator.pop(c, i),
                 ),
             ],
@@ -246,7 +246,7 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
                         decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(12)),
-                        child: const Text('الانتقال إلى تنزيلات التفسير', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                        child: Text('الانتقال إلى تنزيلات التفسير', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
                       ),
                     ),
                   ]),

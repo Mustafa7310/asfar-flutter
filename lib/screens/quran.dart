@@ -278,8 +278,8 @@ class _QuranScreenState extends State<QuranScreen> {
           height: 38, margin: const EdgeInsets.only(bottom: 0), padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(color: sel ? AsfarPalette.accent.withOpacity(.14) : null, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
-            Expanded(child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? AsfarPalette.accent : AsfarPalette.text))),
-            if (sel)  Icon(Icons.check, size: 18, color: AsfarPalette.accent),
+            Expanded(child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: sel ? FontWeight.w700 : FontWeight.w500, color: sel ? AsfarPalette.accentText : AsfarPalette.text))),
+            if (sel)  Icon(Icons.check, size: 18, color: AsfarPalette.accentText),
           ]),
         ),
       );
@@ -421,7 +421,7 @@ class _QuranScreenState extends State<QuranScreen> {
                 child: Container(
                   width: 88, height: 36, alignment: Alignment.center,
                   decoration: BoxDecoration(color: lingCheck ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text(lingCheck ? 'إيقاف الفحص' : 'فحص لغوي', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: lingCheck ? Colors.white : AsfarPalette.text)),
+                  child: Text(lingCheck ? 'إيقاف الفحص' : 'فحص لغوي', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: lingCheck ? AsfarPalette.onAccent : AsfarPalette.text)),
                 ),
               ),
                const Spacer(),
@@ -709,7 +709,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               margin: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
               decoration: BoxDecoration(color: accent || on ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
-              child: Icon(i, size: 18, color: accent || on ? Colors.white : AsfarPalette.text),
+              child: Icon(i, size: 18, color: accent || on ? AsfarPalette.onAccent : AsfarPalette.text),
             ),
           ),
         ),
@@ -721,7 +721,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           margin: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
           decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
-          child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: accent ? Colors.white : AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: accent ? AsfarPalette.onAccent : AsfarPalette.text)),
         ),
       );
 
@@ -784,7 +784,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
           content: Text('حذف الملاحظة؟ آخر نسخة ستظل في سجل التعديلات.', style: TextStyle(color: AsfarPalette.text, fontSize: 13.5)),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: Text('إلغاء', style: TextStyle(color: AsfarPalette.muted))),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: Text('متابعة', style: TextStyle(color: AsfarPalette.accent))),
+            TextButton(onPressed: () => Navigator.pop(c, true), child: Text('متابعة', style: TextStyle(color: AsfarPalette.accentText))),
           ],
         ),
       ),
@@ -1040,8 +1040,8 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                   height: 36, padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(color: (t.isEmpty ? tags.isEmpty : tags.contains(t)) ? AsfarPalette.accent.withOpacity(.14) : null, borderRadius: BorderRadius.circular(10)),
                   child: Row(children: [
-                    Expanded(child: Text(t.isEmpty ? 'بدون تصنيف' : t, style: TextStyle(fontSize: 13, color: (t.isEmpty ? tags.isEmpty : tags.contains(t)) ? AsfarPalette.accent : AsfarPalette.text))),
-                    if (t.isEmpty ? tags.isEmpty : tags.contains(t)) Icon(Icons.check, size: 16, color: AsfarPalette.accent),
+                    Expanded(child: Text(t.isEmpty ? 'بدون تصنيف' : t, style: TextStyle(fontSize: 13, color: (t.isEmpty ? tags.isEmpty : tags.contains(t)) ? AsfarPalette.accentText : AsfarPalette.text))),
+                    if (t.isEmpty ? tags.isEmpty : tags.contains(t)) Icon(Icons.check, size: 16, color: AsfarPalette.accentText),
                   ]),
                 ),
               ),
@@ -1121,7 +1121,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                     child: Container(
                       width: 38, height: 38, margin: const EdgeInsetsDirectional.only(end: 6), alignment: Alignment.center,
                       decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(12)),
-                      child: const Icon(Icons.save_outlined, size: 19, color: Colors.white),
+                      child: Icon(Icons.save_outlined, size: 19, color: AsfarPalette.onAccent),
                     ),
                   ),
                   _ic(Icons.link, 'ربط مواضع', _link),

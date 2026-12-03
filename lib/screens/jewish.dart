@@ -408,7 +408,7 @@ class _JewishScreenState extends State<JewishScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(i < segs.length && segs[i].n.isNotEmpty ? _num(segs[i].n) : (i < segs2.length ? _num(segs2[i].n) : ''), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accent)))),
+                    SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(i < segs.length && segs[i].n.isNotEmpty ? _num(segs[i].n) : (i < segs2.length ? _num(segs2[i].n) : ''), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)))),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       if (i < segs.length)
                         Directionality(
@@ -433,7 +433,7 @@ class _JewishScreenState extends State<JewishScreen> {
                   child: Directionality(
                     textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      if (s.n.isNotEmpty) SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(_num(s.n), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accent)))),
+                      if (s.n.isNotEmpty) SizedBox(width: 34, child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(_num(s.n), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)))),
                       Expanded(child: _markedText(s, hebrew: hebrew, rtl: rtl)),
                     ]),
                   ),
@@ -543,7 +543,7 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
   Widget _plus(bool isOpen) => Container(
         width: 30, height: 30, alignment: Alignment.center,
         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-        child: Text(isOpen ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+        child: Text(isOpen ? '−' : '+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
       );
 
   @override
@@ -701,7 +701,7 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
           ])
         else if (s != null)
           Row(children: [
-            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+            Text('تم التنزيل', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
             const Spacer(),
             GestureDetector(onTap: () => _del(key), child: const Text('حذف', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFEF4444)))),
           ])
@@ -712,9 +712,9 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
               width: 90, height: 33, alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Text('تنزيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                Text('تنزيل', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
                 const SizedBox(width: 8),
-                svgIcon('dr_downloads', Colors.white, 16),
+                svgIcon('dr_downloads', AsfarPalette.onAccent, 16),
               ]),
             ),
           ),

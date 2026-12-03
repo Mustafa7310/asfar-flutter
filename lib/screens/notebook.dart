@@ -363,7 +363,7 @@ class _NotebookSectionState extends State<NotebookSection> {
         child: Container(
           height: 36, alignment: Alignment.center,
           decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: accent ? null : Border.all(color: AsfarPalette.border)),
-          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent ? Colors.white : AsfarPalette.text)),
+          child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent ? AsfarPalette.onAccent : AsfarPalette.text)),
         ),
       );
 
@@ -376,7 +376,7 @@ class _NotebookSectionState extends State<NotebookSection> {
   Widget _badge(String t) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(8)),
-        child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+        child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
       );
 
   Widget _foot(Map<String, dynamic> n) {
@@ -518,7 +518,7 @@ class _NotebookSectionState extends State<NotebookSection> {
               child: Container(
                 height: 40, width: 40, alignment: Alignment.center,
                 decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-                child: const Text('+', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white, height: 1)),
+                child: Text('+', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent, height: 1)),
               ),
             ),
           ),
@@ -537,7 +537,7 @@ class _NotebookSectionState extends State<NotebookSection> {
               child: Container(
                 height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
                 decoration: BoxDecoration(color: tab == k ? AsfarPalette.card : AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: tab == k ? AsfarPalette.accent : AsfarPalette.border)),
-                child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: tab == k ? AsfarPalette.accent : AsfarPalette.muted)),
+                child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: tab == k ? AsfarPalette.accentText : AsfarPalette.muted)),
               ),
             ),
             if (k != 'projects') const SizedBox(width: 8),

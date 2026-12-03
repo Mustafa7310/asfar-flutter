@@ -39,7 +39,7 @@ class AsfarBottomBar extends StatelessWidget {
                       child: Center(child: svgIcon('nav_${n[0]}', current == n[0] ? AsfarPalette.accent : AsfarPalette.muted, 22)),
                     ),
                     const SizedBox(height: 3),
-                    Text(n[1], style: TextStyle(fontSize: 11.5, fontWeight: current == n[0] ? FontWeight.w800 : FontWeight.w600, color: current == n[0] ? AsfarPalette.accent : AsfarPalette.muted)),
+                    Text(n[1], style: TextStyle(fontSize: 11.5, fontWeight: current == n[0] ? FontWeight.w800 : FontWeight.w600, color: current == n[0] ? AsfarPalette.accentText : AsfarPalette.muted)),
                   ]),
                 ),
               ),

@@ -374,7 +374,7 @@ class AtInsert {
           width: double.maxFinite,
           height: 340,
           child: ListView(shrinkWrap: true, children: [
-            Text(sourceName(token), style: TextStyle(color: AsfarPalette.accent, fontSize: 12, fontWeight: FontWeight.w700)),
+            Text(sourceName(token), style: TextStyle(color: AsfarPalette.accentText, fontSize: 12, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Text(text.isEmpty ? 'تعذر جلب النص الآن؛ تحقق من الاتصال بالإنترنت.' : text, style: TextStyle(color: AsfarPalette.text, fontSize: 13.5, height: 1.9)),
             if (license.isNotEmpty) ...[

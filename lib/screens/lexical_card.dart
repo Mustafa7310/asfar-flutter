@@ -140,7 +140,7 @@ Future<void> showLexicalInspect(
                         content: Text(contextAnalysisDecisionBody, style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.text)),
                         actions: [
                           TextButton(onPressed: () => Navigator.pop(d, false), child: Text('إلغاء', style: TextStyle(color: AsfarPalette.muted))),
-                          TextButton(onPressed: () => Navigator.pop(d, true), child: Text(contextAnalysisButtonLabel, style: TextStyle(color: AsfarPalette.accent))),
+                          TextButton(onPressed: () => Navigator.pop(d, true), child: Text(contextAnalysisButtonLabel, style: TextStyle(color: AsfarPalette.accentText))),
                         ],
                       ),
                     );

@@ -282,7 +282,7 @@ class _AbdInAppBubbleState extends State<AbdInAppBubble> {
             child: Container(
               width: 56, height: 56,
               decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle, boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12, offset: Offset(0, 4))]),
-              child: const Icon(Icons.auto_awesome, color: Colors.white, size: 26),
+              child: Icon(Icons.auto_awesome, color: AsfarPalette.onAccent, size: 26),
             ),
           ),
         );
@@ -560,7 +560,7 @@ Widget _btn(String t, VoidCallback? f, {bool accent = false, double h = 40, Colo
       child: Container(
         height: h, padding: const EdgeInsets.symmetric(horizontal: 16), alignment: Alignment.center,
         decoration: BoxDecoration(color: color ?? (accent ? AsfarPalette.accent : AsfarPalette.inset), borderRadius: BorderRadius.circular(14), border: accent || color != null ? null : Border.all(color: AsfarPalette.border)),
-        child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: accent || color != null ? Colors.white : AsfarPalette.text)),
+        child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color != null ? Colors.white : accent ? AsfarPalette.onAccent : AsfarPalette.text)),
       ),
     );
 
@@ -1103,7 +1103,7 @@ class _AbdScreenState extends State<AbdScreen> {
                   color: AsfarPalette.card, borderRadius: BorderRadius.circular(24), border: Border.all(color: AsfarPalette.border),
                   boxShadow: [BoxShadow(color: AsfarPalette.accent.withValues(alpha: .18), blurRadius: 30)],
                 ),
-                child: Text('א', style: TextStyle(fontSize: 38, color: AsfarPalette.accent)),
+                child: Text('א', style: TextStyle(fontSize: 38, color: AsfarPalette.accentText)),
               ),
               const SizedBox(height: 18),
               Text(prefs.displayName, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 24, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
@@ -1425,7 +1425,7 @@ class _AbdScreenState extends State<AbdScreen> {
                   child: Image.memory(base64Decode(AbdClient._dataUrl.firstMatch(attachments[i].dataUrl!)!.group(2)!), width: 40, height: 40, fit: BoxFit.cover),
                 )
               else
-                Text(attachments[i].witness ? '❝' : '▤', style: TextStyle(fontSize: 18, color: AsfarPalette.accent)),
+                Text(attachments[i].witness ? '❝' : '▤', style: TextStyle(fontSize: 18, color: AsfarPalette.accentText)),
               const SizedBox(width: 8),
               Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(attachments[i].witness ? (attachments[i].source ?? 'شاهد نصي') : attachments[i].dataUrl != null ? 'صورة' : attachments[i].text != null ? 'ملف نصي' : 'ملف', style: TextStyle(fontSize: 9.5, color: AsfarPalette.muted)),
@@ -1493,7 +1493,7 @@ class _AbdScreenState extends State<AbdScreen> {
             child: Container(
               width: 44, height: 44, margin: const EdgeInsetsDirectional.only(end: 8),
               decoration: BoxDecoration(color: recording ? AsfarPalette.accent : AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
-              child: Icon(recording ? (recPaused ? Icons.mic_rounded : Icons.pause_rounded) : Icons.mic_none_rounded, size: 22, color: recording ? Colors.white : AsfarPalette.text),
+              child: Icon(recording ? (recPaused ? Icons.mic_rounded : Icons.pause_rounded) : Icons.mic_none_rounded, size: 22, color: recording ? AsfarPalette.onAccent : AsfarPalette.text),
             ),
           ),
           GestureDetector(
@@ -1501,7 +1501,7 @@ class _AbdScreenState extends State<AbdScreen> {
             child: Container(
               width: 44, height: 44,
               decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: busy || canSend || recording ? 1 : .4), shape: BoxShape.circle),
-              child: Icon(busy ? Icons.stop_rounded : Icons.send_rounded, size: 20, color: Colors.white, textDirection: TextDirection.rtl),
+              child: Icon(busy ? Icons.stop_rounded : Icons.send_rounded, size: 20, color: AsfarPalette.onAccent, textDirection: TextDirection.rtl),
             ),
           ),
         ]),
@@ -1529,7 +1529,7 @@ class _AbdScreenState extends State<AbdScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(color: track == t.id ? AsfarPalette.accent.withValues(alpha: .12) : null, borderRadius: BorderRadius.circular(12)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(t.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: track == t.id ? AsfarPalette.accent : AsfarPalette.text)),
+                          Text(t.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: track == t.id ? AsfarPalette.accentText : AsfarPalette.text)),
                           const SizedBox(height: 2),
                           Text(t.desc, style: TextStyle(fontSize: 10.5, height: 1.5, color: AsfarPalette.muted)),
                         ]),
@@ -1550,7 +1550,7 @@ class _AbdScreenState extends State<AbdScreen> {
               height: 82, margin: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(15), border: Border.all(color: AsfarPalette.border)),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text(ic, style: TextStyle(fontSize: 22, color: AsfarPalette.accent)),
+                Text(ic, style: TextStyle(fontSize: 22, color: AsfarPalette.accentText)),
                 const SizedBox(height: 8),
                 Text(t, textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
               ]),
@@ -1611,7 +1611,7 @@ class _AbdScreenState extends State<AbdScreen> {
                             Text.rich(TextSpan(children: [
                               TextSpan(text: '${t.label} ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
                               if (t.id == 'sources') TextSpan(text: '(تجريبي) ', style: TextStyle(fontSize: 10, color: AsfarPalette.muted)),
-                              if (t.id != 'roots') TextSpan(text: '/${t.id}', style: TextStyle(fontSize: 10, color: AsfarPalette.accent)),
+                              if (t.id != 'roots') TextSpan(text: '/${t.id}', style: TextStyle(fontSize: 10, color: AsfarPalette.accentText)),
                             ])),
                             const SizedBox(height: 4),
                             Text(t.desc, style: TextStyle(fontSize: 10, height: 1.6, color: AsfarPalette.muted)),
@@ -1689,7 +1689,7 @@ class _AbdScreenState extends State<AbdScreen> {
                           padding: const EdgeInsetsDirectional.only(start: 12),
                           decoration: BoxDecoration(color: h.id == activeId ? AsfarPalette.accent.withValues(alpha: .1) : null, borderRadius: BorderRadius.circular(12)),
                           child: Row(children: [
-                            if (h.pinned) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.push_pin, size: 14, color: AsfarPalette.accent)),
+                            if (h.pinned) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.push_pin, size: 14, color: AsfarPalette.accentText)),
                             Expanded(child: Text(h.title.isEmpty ? 'محادثة جديدة' : h.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
                             GestureDetector(
                               onTap: () => _histMenu(h),
@@ -1873,7 +1873,7 @@ class _SettingsState extends State<_Settings> {
                         color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent : AsfarPalette.inset,
                         border: Border.all(color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.accent : AsfarPalette.border, width: 2),
                       ),
-                      child: Text(pr.name.isEmpty ? '؟' : pr.name.substring(0, 1), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: pr.id == widget.cfg.activeProfileId ? Colors.white : AsfarPalette.text)),
+                      child: Text(pr.name.isEmpty ? '؟' : pr.name.substring(0, 1), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: pr.id == widget.cfg.activeProfileId ? AsfarPalette.onAccent : AsfarPalette.text)),
                     ),
                     const SizedBox(height: 4),
                     Text(pr.name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: pr.id == widget.cfg.activeProfileId ? FontWeight.w800 : FontWeight.w500, color: AsfarPalette.text)),
