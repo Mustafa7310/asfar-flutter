@@ -5,6 +5,8 @@ import '../core/notify.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../core/reader_marks.dart';
+import '../core/reading_positions.dart';
+import 'dart:async';
 import '../data/original_lang.dart' show bookCodes;
 import '../data/bible_repo.dart';
 import '../data/btafsir.g.dart';
@@ -47,9 +49,32 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
 
   String _passage(int verse) => 'btafsir|${bookCodes.indexOf(book) + 1}|$ch|$verse';
 
+  // حفظ موضع التمرير (التفسير والسفر والإصحاح محفوظان أصلًا في asfar_btafsir_pos).
+  final _scroll = ScrollController();
+  Timer? _posDebounce;
+  bool _posRestored = false;
+  late final ReadingPositionSaver _pos = ReadingPositionSaver(
+    section: 'btafsir',
+    controller: _scroll,
+    label: () => 'تفسير ${com.id} $book ${arabicDigits(ch)}',
+    state: () => {'c': com.id, 'b': book, 'ch': ch},
+  );
+
+  @override
+  void dispose() {
+    _posDebounce?.cancel();
+    _pos.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _pos.saveNow);
+    });
     rmarks.load().then((_) { if (mounted) setState(() {}); });
     _restore();
   }
@@ -123,6 +148,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
         final d = await repo.chapter(com.id, book, ch);
         if (!mounted) return;
         setState(() { data = d; loading = false; });
+        if (!_posRestored) { _posRestored = true; _pos.restore(); }
       }
       final p = await SharedPreferences.getInstance();
       await p.setString('asfar_btafsir_pos', '${com.id}|$book|$ch');
@@ -191,7 +217,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
     final d = data;
     final first = books.isNotEmpty && books.first.code == book && ch == books.first.first;
     final last = books.isNotEmpty && books.last.code == book && ch == books.last.last;
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+    return ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       if (!focusMode) ...[
       SizedBox(
         height: 36,

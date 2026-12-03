@@ -813,6 +813,16 @@ class SearchEngine {
       hadSources = true;
       await visit(id, {book: {ch: verses}}, label);
     }
+    // الترجمات الأونلاين المحددة في إعدادات البحث (غير المنزّلة) تدخل نطاق «الكتاب المقدس» أيضًا.
+    try {
+      final online = SearchOutcome();
+      await _searchCatalogOnline(online, <String>{}, m);
+      final extra = online.groups['الكتاب المقدس'] ?? const <SearchHit>[];
+      if (extra.isNotEmpty) {
+        hadSources = true;
+        scored.addAll(extra);
+      }
+    } catch (_) {}
     out.sourcesEmpty = !hadSources;
     if (m.tt != null) {
       scored.sort((a, b) => b.score.compareTo(a.score));

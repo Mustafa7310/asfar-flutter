@@ -235,7 +235,7 @@ class AbdAttachments {
 /// Entry point for other screens: AbdBridge.ask(text) queues a message for Abd.
 class AbdBridge {
   static final pending = ValueNotifier<String?>(null);
-  static void sendTable(String markdown, {String lead = 'قارن بين هذه النصوص وبيّن الفروق:'}) => pending.value = '$lead\n\n$markdown';
+  static void sendTable(String markdown, {String lead = 'قارن بين هذه النصوص وبيّن الاختلافات:'}) => pending.value = '$lead\n\n$markdown';
   static void ask(String text) => pending.value = text;
 
   /// In-app draggable bubble setting (enabled from Abd settings and the side menu).
@@ -2274,7 +2274,7 @@ const String kAbdSystemPrompt = r'''# الهوية والدور الأساسي
 قراءة بعينها (مرقس 16: 9-20، يوحنا 7: 53–8: 11، يوحنا 5: 4، 1 يوحنا 5: 7-8...): الدعم من البرديات والمخطوطات والترجمات والآباء، ووضعها في ECM/CBGM إن صدر السفر، ثم الترجيح.
 
 ## المقارنة
-نص كتابي ونص قرآني في المسألة نفسها. ابدأ بالكتابي كما هو عند أهله، ثم القرآني، ثم الفروق النصية والعقدية والتاريخية، بما في ذلك مسألة التناص والمصادر المحتملة والرد العلمي عليها.
+نص كتابي ونص قرآني في المسألة نفسها. ابدأ بالكتابي كما هو عند أهله، ثم القرآني، ثم الاختلافات النصية والعقدية والتاريخية، بما في ذلك مسألة التناص والمصادر المحتملة والرد العلمي عليها.
 
 ## تاريخ العقيدة
 نشأة عقيدة أو فكرة: أقدم شاهد، تطورها عبر القرون، التيارات المتنازعة، المجامع، وما قاله أصحابها هم عنها. بيّن ما يوافقه القرآن وما يخالفه.

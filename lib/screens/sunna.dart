@@ -8,6 +8,8 @@ import '../core/personal.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../core/reader_marks.dart';
+import '../core/reading_positions.dart';
+import 'dart:async';
 import '../data/hadith_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
@@ -35,9 +37,54 @@ class _SunnaScreenState extends State<SunnaScreen> {
 
   String _passage(Hadith h) => 'sunna|${cur?.name ?? ''}|${h.n}|h';
 
+  // حفظ آخر موضع قراءة: الكتاب والقسم والباب والصفحة وموضع التمرير.
+  final _scroll = ScrollController();
+  Timer? _posDebounce;
+  bool _posRestored = false;
+
+  Future<void> _savePos() async {
+    if (cur == null || !_scroll.hasClients) return;
+    await ReadingPositions.save('sunna', label: '${cur!.name}', offset: _scroll.offset, state: {'b': cur!.name, 's': sec, 'c': chap, 'p': page});
+  }
+
+  Future<void> _restorePos() async {
+    if (_posRestored) return;
+    _posRestored = true;
+    final r = await ReadingPositions.load('sunna');
+    if (r == null || !mounted) return;
+    final st = r['state'];
+    if (st is! Map) return;
+    if (st['b'] != cur?.name) {
+      HadithBook? b;
+      for (final x in hadithBooks) { if (x.name == st['b']) b = x; }
+      if (b == null) return;
+      await _open(b);
+      if (!mounted) return;
+    }
+    setState(() { sec = (st['s'] ?? '').toString(); chap = (st['c'] ?? '').toString(); page = (st['p'] as num?)?.toInt() ?? 0; });
+    final off = (r['offset'] as num?)?.toDouble() ?? 0;
+    if (off <= 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      try { _scroll.jumpTo(off.clamp(0, _scroll.position.maxScrollExtent)); } catch (_) {}
+    });
+  }
+
+  @override
+  void dispose() {
+    _posDebounce?.cancel();
+    _savePos();
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _savePos);
+    });
     rmarks.load().then((_) { if (mounted) setState(() {}); });
     _init();
   }
@@ -59,6 +106,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
     for (final b in hadithBooks) { if (await HadithStore.has(b)) h.add(b); }
     have = h;
     await _open(h.isNotEmpty ? h.first : hadithBooks.first);
+    await _restorePos();
   }
 
   Future<void> _open(HadithBook b) async {
@@ -170,7 +218,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
     final d = data;
     final secs = d == null ? const <String>[] : [for (final e in d.sections.entries) if (e.value.isNotEmpty) e.key];
     final chs = sec.isEmpty ? const <(String, String)>[] : (d?.chaps[sec] ?? const <(String, String)>[]);
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+    return ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       SizedBox(
         height: 36,
         child: Row(children: [

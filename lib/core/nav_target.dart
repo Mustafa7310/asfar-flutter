@@ -9,7 +9,7 @@ class NavTarget {
   static int? compareChapter;
   static int? compareVerse; // 0 = all
   static List<String>? compareVersions;
-  static bool? compareShowDiff; // فتح المقارنة مع إظهار الفروق مباشرة // ترجمات محفوظة تُفتح بها المقارنة (من المحفوظات)
+  static bool? compareShowDiff; // فتح المقارنة مع إظهار الاختلافات مباشرة // ترجمات محفوظة تُفتح بها المقارنة (من المحفوظات)
   static String? riwayaKey;
   static bool abdSettings = false; // open the Abd settings panel when entering the AI section // a downloaded riwaya the Quran reader should open
   static void clear() { bibleBook = bibleChapter = quranSurah = downloadsTab = compareBook = compareChapter = compareVerse = null; compareVersions = null; compareShowDiff = null; riwayaKey = null; abdSettings = false; }
