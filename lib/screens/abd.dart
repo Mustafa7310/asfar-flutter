@@ -410,6 +410,10 @@ class AbdClient {
         } else if (p['type'] == 'image_url') {
           final m = _dataUrl.firstMatch('${p['image_url']?['url']}');
           if (m != null) out.add({'inlineData': {'mimeType': m.group(1), 'data': m.group(2)}});
+        } else if (p['type'] == 'audio') {
+          // رسالة صوتية: يفهمها Gemini مباشرة كمدخل صوتي (inline audio).
+          final m = _dataUrl.firstMatch('${p['audio']?['url']}');
+          if (m != null) out.add({'inlineData': {'mimeType': m.group(1), 'data': m.group(2)}});
         }
       }
       return out;
@@ -687,7 +691,7 @@ class _AbdScreenState extends State<AbdScreen> {
   int _gen = 0;
   String histQ = '';
   final stt = AudioRecorder();
-  bool recording = false;
+  bool recording = false, recPaused = false;
   Timer? recTimer;
   int recSecs = 0;
   String? recPath;
@@ -781,7 +785,7 @@ class _AbdScreenState extends State<AbdScreen> {
     if (c is List) {
       return [
         for (final p in c)
-          if (p is Map && p['type'] == 'image_url') {'type': 'text', 'text': '[صورة مرفقة]'} else if (p is Map && p['text'] is String) {...p, 'text': s(p['text'])} else p
+          if (p is Map && p['type'] == 'image_url') {'type': 'text', 'text': '[صورة مرفقة]'} else if (p is Map && p['type'] == 'audio') {'type': 'text', 'text': '[رسالة صوتية]', 'hidden': true} else if (p is Map && p['text'] is String) {...p, 'text': s(p['text'])} else p
       ];
     }
     return c;
@@ -818,9 +822,20 @@ class _AbdScreenState extends State<AbdScreen> {
   // ---- voice recording (WhatsApp-like: records and sends a voice message, no speech-to-text)
   static String _fmtSecs(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 
+  /// أثناء التسجيل: الميكروفون إيقاف مؤقت/استئناف، وزر الإرسال هو من يرسل التسجيل.
   Future<void> _mic() async {
     if (recording) {
-      await _finishRecording();
+      try {
+        if (recPaused) {
+          await stt.resume();
+          recTimer?.cancel();
+          recTimer = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() => recSecs++); });
+        } else {
+          await stt.pause();
+          recTimer?.cancel();
+        }
+        if (mounted) setState(() => recPaused = !recPaused);
+      } catch (_) {}
       return;
     }
     try {
@@ -829,12 +844,13 @@ class _AbdScreenState extends State<AbdScreen> {
         return;
       }
       final dir = await getApplicationDocumentsDirectory();
-      recPath = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
-      await stt.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: recPath!);
+      recPath = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.wav';
+      // WAV أحادي 16 كيلوهرتز: صيغة يقبلها Gemini مباشرة كصوت.
+      await stt.start(const RecordConfig(encoder: AudioEncoder.wav, sampleRate: 16000, numChannels: 1), path: recPath!);
       recTimer?.cancel();
       recSecs = 0;
       recTimer = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() => recSecs++); });
-      setState(() { recording = true; error = null; });
+      setState(() { recording = true; recPaused = false; error = null; });
     } catch (_) {
       setState(() => error = 'تعذر بدء التسجيل. تحقق من إذن الميكروفون.');
     }
@@ -846,7 +862,7 @@ class _AbdScreenState extends State<AbdScreen> {
     final p = recPath;
     if (p != null) { try { await File(p).delete(); } catch (_) {} }
     recPath = null;
-    if (mounted) setState(() { recording = false; recSecs = 0; });
+    if (mounted) setState(() { recording = false; recPaused = false; recSecs = 0; });
   }
 
   Future<void> _finishRecording() async {
@@ -855,7 +871,7 @@ class _AbdScreenState extends State<AbdScreen> {
     try { path = await stt.stop(); } catch (_) {}
     path ??= recPath;
     recPath = null;
-    if (mounted) setState(() { recording = false; });
+    if (mounted) setState(() { recording = false; recPaused = false; });
     if (path == null || recSecs < 1) {
       if (path != null) { try { await File(path).delete(); } catch (_) {} }
       if (mounted) setState(() => recSecs = 0);
@@ -882,11 +898,20 @@ class _AbdScreenState extends State<AbdScreen> {
       return;
     }
     final snap = [...attachments];
-    final userText = clean.isEmpty ? 'حلّل المرفقات المرفقة.' : clean;
+    final voiceOnly = clean.isEmpty && snap.isNotEmpty && snap.every((f) => f.type == 'voice');
+    final userText = clean.isEmpty ? (voiceOnly ? '' : 'حلّل المرفقات المرفقة.') : clean;
     final parts = <Map<String, dynamic>>[{'type': 'text', 'text': userText}];
     for (final f in snap) {
       if (f.type == 'voice') {
-        parts.add({'type': 'text', 'text': '[رسالة صوتية مرفقة: ${f.name}]'});
+        // رسالة صوتية حقيقية: Gemini يسمعها ويجيب كأنها نص؛ غيره لا يستقبل الصوت فنخبره صراحة.
+        String? b64;
+        try { b64 = base64Encode(await File(f.dataUrl ?? '').readAsBytes()); } catch (_) {}
+        if (b64 != null && AbdClient.providerOf(cfg) == 'gemini') {
+          parts.add({'type': 'audio', 'audio': {'url': 'data:audio/wav;base64,$b64'}});
+          parts.add({'type': 'text', 'hidden': true, 'text': 'هذه رسالة صوتية من المستخدم. استمع إليها وأجب عنها كأنها رسالة نصية عادية.'});
+        } else {
+          parts.add({'type': 'text', 'hidden': true, 'text': '[رسالة صوتية مرفقة لا يستقبل هذا النموذج الصوت؛ أخبر المستخدم بذلك بوضوح ولا تتظاهر بأنك سمعتها]'});
+        }
       } else if (f.dataUrl != null && f.type.startsWith('image/')) {
         parts.add({'type': 'text', 'text': '[صورة مرفقة: ${f.name}]'});
         parts.add({'type': 'image_url', 'image_url': {'url': f.dataUrl}});
@@ -894,9 +919,10 @@ class _AbdScreenState extends State<AbdScreen> {
         parts[0]['text'] = '${parts[0]['text']}\n\n[محتوى الملف ${f.name}]\n${f.text}';
       }
     }
+    if (userText.isEmpty) parts.removeAt(0);
     final m = <String, dynamic>{
       'role': 'user',
-      'content': parts.length > 1 || snap.any((f) => f.text != null) ? parts : userText,
+      'content': parts.length > 1 || snap.any((f) => f.text != null || f.type == 'voice') ? parts : userText,
       if (comparisonHtml != null) 'comparisonHTML': comparisonHtml,
       if (track != 'general') 'track44': track,
       if (snap.isNotEmpty)
@@ -913,6 +939,11 @@ class _AbdScreenState extends State<AbdScreen> {
     await _ask();
   }
 
+  /// يزيل علامة hidden الداخلية من أجزاء الرسالة قبل إرسالها لأي مزود.
+  static dynamic _wireContent(dynamic c) => c is List
+      ? [for (final p in c) p is Map ? {for (final e in p.entries) if (e.key != 'hidden') e.key: e.value} : p]
+      : c;
+
   Future<void> _ask() async {
     final gen = ++_gen;
     setState(() { busy = true; error = null; status = null; });
@@ -921,7 +952,7 @@ class _AbdScreenState extends State<AbdScreen> {
     final sys = abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}');
     final wire = <Map<String, dynamic>>[
       for (final m in msgs)
-        {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(AiChat.textOf(m['content']), '${m['comparisonHTML']}') : m['content']}
+        {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(AiChat.textOf(m['content']), '${m['comparisonHTML']}') : _wireContent(m['content'])}
     ];
     try {
       var a = await AbdClient.complete(cfg, sys, wire);
@@ -1297,9 +1328,9 @@ class _AbdScreenState extends State<AbdScreen> {
             border: me ? null : Border.all(color: sel ? AsfarPalette.accent : AsfarPalette.border),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (me)
+            if (me && text.trim().isNotEmpty)
               SelectableText(text, style: TextStyle(fontSize: 14, height: 1.9, color: AsfarPalette.onAccent))
-            else
+            else if (!me)
               RepaintBoundary(
                 key: _pdfKeys.putIfAbsent(i, () => GlobalKey()),
                 child: ColoredBox(color: AsfarPalette.card, child: AiMarkdown(text, fontSize: prefs.font.toDouble())),
@@ -1458,7 +1489,7 @@ class _AbdScreenState extends State<AbdScreen> {
                     child: Row(children: [
                       Container(width: 10, height: 10, decoration: const BoxDecoration(color: Color(0xFFD64545), shape: BoxShape.circle)),
                       const SizedBox(width: 8),
-                      Text('جارٍ التسجيل… ${_fmtSecs(recSecs)}', style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
+                      Text('${recPaused ? 'متوقف مؤقتًا' : 'جارٍ التسجيل'}… ${_fmtSecs(recSecs)}', style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
                     ]),
                   )
                 : Container(
@@ -1486,14 +1517,14 @@ class _AbdScreenState extends State<AbdScreen> {
             child: Container(
               width: 44, height: 44, margin: const EdgeInsetsDirectional.only(end: 8),
               decoration: BoxDecoration(color: recording ? AsfarPalette.accent : AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
-              child: Icon(recording ? Icons.send_rounded : Icons.mic_none_rounded, size: 22, color: recording ? Colors.white : AsfarPalette.text, textDirection: recording ? TextDirection.rtl : null),
+              child: Icon(recording ? (recPaused ? Icons.mic_rounded : Icons.pause_rounded) : Icons.mic_none_rounded, size: 22, color: recording ? Colors.white : AsfarPalette.text),
             ),
           ),
           GestureDetector(
-            onTap: busy ? _stop : (canSend ? _send : null),
+            onTap: recording ? _finishRecording : (busy ? _stop : (canSend ? _send : null)),
             child: Container(
               width: 44, height: 44,
-              decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: busy || canSend ? 1 : .4), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: busy || canSend || recording ? 1 : .4), shape: BoxShape.circle),
               child: Icon(busy ? Icons.stop_rounded : Icons.send_rounded, size: 20, color: Colors.white, textDirection: TextDirection.rtl),
             ),
           ),
