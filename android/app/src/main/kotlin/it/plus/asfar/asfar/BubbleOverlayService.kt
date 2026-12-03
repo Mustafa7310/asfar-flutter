@@ -172,8 +172,8 @@ class BubbleOverlayService : Service() {
 
     private fun addNotebookBubble(): View? {
         val d = resources.displayMetrics.density
-        val size = dp(48f)
-        val icon = dp(24f)
+        val size = dp(34f) // 70% of the old 48dp
+        val icon = dp(17f)
         val fl = FrameLayout(this).apply {
             background = ovalAccent()
             elevation = 6 * d
@@ -194,14 +194,14 @@ class BubbleOverlayService : Service() {
 
     private fun addAbdBubble(): View? {
         val d = resources.displayMetrics.density
-        val size = dp(36f) // smaller than the first version (46dp)
+        val size = dp(25f) // 70% of the old 36dp
         val fl = FrameLayout(this).apply {
             background = ovalAccent()
             elevation = 6 * d
             addView(TextView(context).apply {
                 text = "א"
                 // dp, not sp: the system font scale must not enlarge the glyph.
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19f)
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
                 setTextColor(onAccent)
                 includeFontPadding = false
                 gravity = Gravity.CENTER
@@ -307,8 +307,8 @@ class BubbleOverlayService : Service() {
         val minH = dp(280f)
         val maxW = m.widthPixels
         val maxH = m.heightPixels
-        val w = prefs.getInt("win_w", minOf(maxW - dp(24f), dp(360f))).coerceIn(minW, maxW)
-        val h = prefs.getInt("win_h", minOf(maxH - dp(160f), dp(520f))).coerceIn(minH, maxH)
+        val w = prefs.getInt("win_w2", (maxW * 0.80f).toInt()).coerceIn(minW, maxW)
+        val h = prefs.getInt("win_h2", (maxH * 0.75f).toInt()).coerceIn(minH, maxH)
 
         val bg = GradientDrawable().apply {
             cornerRadius = dp(16f).toFloat()
@@ -425,7 +425,7 @@ class BubbleOverlayService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    prefs.edit().putInt("win_w", p.width).putInt("win_h", p.height).apply()
+                    prefs.edit().putInt("win_w2", p.width).putInt("win_h2", p.height).apply()
                     true
                 }
                 else -> false
