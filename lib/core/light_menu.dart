@@ -157,3 +157,47 @@ Future<T?> showLightMenuAtTap<T>(
     },
   );
 }
+
+/// بديل DropdownButton بلا قائمة النظام: حقل يعرض القيمة الحالية ويفتح القائمة الخفيفة.
+/// يقبل نفس عناصر DropdownMenuItem (أبناؤها نصوص) فيحل محله مباشرة.
+class LightDropdown<T> extends StatelessWidget {
+  final T? value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?>? onChanged;
+  final bool isExpanded;
+  final Color? dropdownColor;
+  final TextStyle? style;
+  const LightDropdown({super.key, this.value, required this.items, this.onChanged, this.isExpanded = false, this.dropdownColor, this.style});
+
+  String _label(DropdownMenuItem<T> i) {
+    final c = i.child;
+    return c is Text ? (c.data ?? c.textSpan?.toPlainText() ?? '') : '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cur = items.where((i) => i.value == value).toList();
+    final list = [for (final i in items) (_label(i), i.value as T)];
+    final box = Container(
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
+      child: Row(children: [
+        Expanded(child: Text(cur.isEmpty ? '' : _label(cur.first), maxLines: 1, overflow: TextOverflow.ellipsis, style: style ?? TextStyle(fontSize: 13.5, color: AsfarPalette.text))),
+        Icon(Icons.expand_more, size: 20, color: AsfarPalette.muted),
+      ]),
+    );
+    return Builder(
+      builder: (c) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onChanged == null
+            ? null
+            : () async {
+                final v = await showLightMenuAtTap<T>(c, list, selected: value, search: list.length > 14);
+                if (v != null) onChanged!(v);
+              },
+        child: box,
+      ),
+    );
+  }
+}

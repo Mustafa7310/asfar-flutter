@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/light_menu.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../core/theme.dart';
 import '../data/dl_catalog.dart';
@@ -773,7 +774,7 @@ class _SearchSheetState extends State<_SearchSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
+            child: LightDropdown<String>(
               isExpanded: true,
               value: _filter,
               dropdownColor: AsfarPalette.card,

@@ -890,7 +890,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
           .where((e) => topic.isEmpty || e.$2 > 0).toList()
         ..sort((a, b) => b.$2.compareTo(a.$2));
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        DropdownButton<String>(
+        LightDropdown<String>(
           isExpanded: true, value: topic, dropdownColor: AsfarPalette.card,
           style: TextStyle(color: AsfarPalette.text, fontSize: 13),
           items: [
@@ -968,20 +968,20 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               child: ListView(padding: const EdgeInsets.all(12), children: [
                 Align(alignment: AlignmentDirectional.centerStart, child: _btn('← اختيار المصدر', () => Navigator.pop(c))),
                 card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  DropdownButton<String>(
+                  LightDropdown<String>(
                     isExpanded: true, value: slug, dropdownColor: AsfarPalette.card,
                     style: TextStyle(color: AsfarPalette.text, fontSize: 13.5, fontWeight: FontWeight.w700),
                     items: [for (final t in _tafsirCatalog) DropdownMenuItem(value: t[0], child: Text('${t[1]} · ${t[2]}', overflow: TextOverflow.ellipsis))],
                     onChanged: (v) { if (v != null) { slug = v; load(); } },
                   ),
                   Row(children: [
-                    Expanded(child: DropdownButton<int>(
+                    Expanded(child: LightDropdown<int>(
                       isExpanded: true, value: s, dropdownColor: AsfarPalette.card, style: TextStyle(color: AsfarPalette.text, fontSize: 13),
                       items: [for (var i = 1; i <= 114; i++) DropdownMenuItem(value: i, child: Text('$i. ${widget.surahs.isEmpty ? '' : widget.surahs[i - 1].name}'))],
                       onChanged: (v) { if (v != null) { s = v; a = 1; load(); } },
                     )),
                     const SizedBox(width: 8),
-                    Expanded(child: DropdownButton<int>(
+                    Expanded(child: LightDropdown<int>(
                       isExpanded: true, value: a > count(s) ? 1 : a, dropdownColor: AsfarPalette.card, style: TextStyle(color: AsfarPalette.text, fontSize: 13),
                       items: [for (var i = 1; i <= count(s); i++) DropdownMenuItem(value: i, child: Text('آية $i'))],
                       onChanged: (v) { if (v != null) { a = v; load(); } },

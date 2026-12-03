@@ -711,7 +711,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ]),
               TextField(controller: title, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'العنوان')),
               TextField(controller: cat, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'التصنيف (اختياري)')),
-              DropdownButton<String>(
+              LightDropdown<String>(
                 isExpanded: true,
                 dropdownColor: AsfarPalette.card,
                 value: _l(vd['folders']).any((f) => f['id'] == folder) ? folder : '',
@@ -773,7 +773,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       const SizedBox(height: 8),
       Row(children: [
         Expanded(
-          child: DropdownButton<String>(
+          child: LightDropdown<String>(
             isExpanded: true,
             dropdownColor: AsfarPalette.card,
             value: folders.any((f) => f['id'] == vf) ? vf : '',
