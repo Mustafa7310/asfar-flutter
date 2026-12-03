@@ -823,7 +823,7 @@ class _NotesScreenState extends State<NotesScreen> {
                 if ('${n['text']}'.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text.rich(
-                    AtInsert.noteSpans('${n['text']}'),
+                    AtInsert.noteSpans('${n['text']}', onTokenTap: (t) => AtInsert.preview(context, t)),
                     style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text),
                   ),
                 ],

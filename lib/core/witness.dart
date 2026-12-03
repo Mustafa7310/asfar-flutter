@@ -27,6 +27,27 @@ class WitnessPicker extends StatefulWidget {
     );
   }
 
+  /// Resolves the verse/ayah text of a stored [[WITNESS|..]] or [[QURAN|..]] token
+  /// (معاينة الرابط المدرج). Throws on network/parse failure.
+  static Future<String> resolveTokenText(String token) async {
+    final m = RegExp(r'^\[\[(WITNESS|QURAN)\|([^\]]*)\]\]$').firstMatch(token.trim());
+    if (m == null) throw const FormatException('not a witness/quran token');
+    final p = m[2]!.split('|');
+    if (m[1] == 'QURAN') {
+      if (p.length < 2) throw const FormatException('bad quran token');
+      final ay = await QuranRepo().ayahs(int.parse(p[0]));
+      final a = int.parse(p[1]);
+      return (a >= 1 && a <= ay.length) ? ay[a - 1] : '';
+    }
+    if (p.length < 4) throw const FormatException('bad witness token');
+    final b = int.parse(p[1]), ch = int.parse(p[2]), v = int.parse(p[3]);
+    if (b < 1 || b > 66) throw const FormatException('bad book');
+    final Map<int, String> verses = p[0].contains('_')
+        ? await BibleRepo().chapter(p[0], _usfm[b - 1], ch)
+        : await BollsRepo().chapter(p[0], b, ch);
+    return verses[v] ?? '';
+  }
+
   @override
   State<WitnessPicker> createState() => _WitnessPickerState();
 }

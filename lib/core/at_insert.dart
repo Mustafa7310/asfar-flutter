@@ -1,11 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../data/hadith_store.dart';
 import '../data/refs.dart';
 import 'personal.dart';
+import 'quote_pickers.dart';
 import 'theme.dart';
 import 'witness.dart';
 
@@ -92,7 +93,8 @@ class AtInsert {
   }
 
   /// Rich-text rendering of a note body: tokens become colored spans like the page.
-  static InlineSpan noteSpans(String text, {TextStyle? base}) {
+  /// [onTokenTap] (اختياري) يجعل كل رمز قابلًا للضغط — مثل معاينة الرابط المدرج في الموقع.
+  static InlineSpan noteSpans(String text, {TextStyle? base, void Function(String token)? onTokenTap}) {
     final spans = <InlineSpan>[];
     var i = 0;
     for (final m in _tokenRe.allMatches(text)) {
@@ -101,6 +103,7 @@ class AtInsert {
       spans.add(TextSpan(
         text: label,
         style: TextStyle(color: tokenColor(source), decoration: source == 'link' ? TextDecoration.underline : null),
+        recognizer: onTokenTap == null ? null : (TapGestureRecognizer()..onTap = () => onTokenTap(m[0]!)),
       ));
       i = m.end;
     }
@@ -199,17 +202,15 @@ class AtInsert {
       case 'link':
         return _linkForm(context);
       case 'sunna':
-        return _sunnaPick(context);
+        return QuotePickers.sunna(context);
       case 'jewish':
+        return QuotePickers.jewish(context);
       case 'church':
-        if (context.mounted) _message(context, 'اقتباس', 'لا توجد طبعات محفوظة بهوية مثبتة متاحة للاقتباس. نزّل طبعة من قسم التنزيلات أولًا؛ لن يبدأ تنزيل تلقائي.');
-        return null;
+        return QuotePickers.church(context);
       case 'qtafsir':
-        if (context.mounted) _message(context, 'اقتباس من تفسير القرآن', 'لا توجد تفاسير قرآن منزّلة متاحة للاقتباس داخل التطبيق بعد. نزّلها من التنزيلات ← التفسير أولًا.');
-        return null;
+        return QuotePickers.qtafsir(context);
       case 'btafsir':
-        if (context.mounted) _message(context, 'اقتباس من تفسير الكتاب المقدس', 'لا توجد تفاسير منزّلة متاحة للاقتباس داخل التطبيق بعد. نزّلها من التنزيلات ← التفسير.');
-        return null;
+        return QuotePickers.btafsir(context);
     }
     return null;
   }
@@ -328,88 +329,65 @@ class AtInsert {
     return '[[LINK29|${Uri.encodeComponent(jsonEncode({'url': _safeLink(url.text.trim()), 'label': label.text.trim()}))}]]';
   }
 
-  static Future<String?> _sunnaPick(BuildContext context) async {
-    final downloaded = <int>[];
-    for (var i = 0; i < hadithBooks.length; i++) {
-      try {
-        if (await HadithStore.has(hadithBooks[i])) downloaded.add(i);
-      } catch (_) {}
-    }
-    if (!context.mounted) return null;
-    if (downloaded.isEmpty) {
-      await _message(context, 'اقتباس من السنة النبوية', 'لا توجد كتب سنة منزّلة. نزّلها من التنزيلات ← السنة النبوية أولًا.');
-      return null;
-    }
-    int? bookIx;
-    var q = '';
-    List<dynamic> rows = [];
-    final ctl = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      builder: (d) => StatefulBuilder(builder: (d, ss) {
-        Future<void> loadBook(int i) async {
-          try {
-            final b = await HadithStore.load(hadithBooks[i]);
-            ss(() {
-              bookIx = i;
-              rows = [for (final h in b.h) h];
-            });
-          } catch (_) {
-            ss(() {
-              bookIx = i;
-              rows = [];
-            });
-          }
-        }
+  /// فك كيانات HTML الشائعة — الموقع يعرض النص الخام (&#39;)، والتطبيق يعرض نصًا نظيفًا.
+  static String decodeEntities(String s) {
+    return s
+        .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)))
+        .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m[1]!)))
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&apos;', "'")
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&amp;', '&');
+  }
 
-        return AlertDialog(
-          backgroundColor: AsfarPalette.card,
-          title: Text('اقتباس من السنة النبوية', style: TextStyle(color: AsfarPalette.text, fontSize: 15)),
-          content: SizedBox(
-            width: double.maxFinite, height: 340,
-            child: bookIx == null
-                ? ListView(shrinkWrap: true, children: [
-                    for (final i in downloaded)
-                      ListTile(
-                        dense: true,
-                        title: Text(hadithBooks[i].name, style: TextStyle(color: AsfarPalette.text, fontSize: 14)),
-                        onTap: () => loadBook(i),
-                      ),
-                  ])
-                : Column(children: [
-                    Row(children: [
-                      Expanded(child: Text(hadithBooks[bookIx!].name, style: TextStyle(color: AsfarPalette.accent, fontSize: 13, fontWeight: FontWeight.w700))),
-                      TextButton(onPressed: () => ss(() => bookIx = null), child: const Text('تغيير الكتاب')),
-                    ]),
-                    TextField(
-                      controller: ctl,
-                      onChanged: (v) => ss(() => q = v.trim()),
-                      style: TextStyle(color: AsfarPalette.text, fontSize: 13),
-                      decoration: const InputDecoration(hintText: 'بحث في نصوص هذه الطبعة أو مراجعها'),
-                    ),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: ListView(shrinkWrap: true, children: [
-                        for (final h in rows)
-                          if (q.isEmpty || '${h.text}'.contains(q) || '${h.n}'.contains(q))
-                            ListTile(
-                              dense: true,
-                              title: Text('${hadithBooks[bookIx!].name}، حديث ${h.n}', style: TextStyle(color: AsfarPalette.text, fontSize: 12, fontWeight: FontWeight.w700)),
-                              subtitle: Text('${h.text}', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: AsfarPalette.muted, fontSize: 12)),
-                              onTap: () => Navigator.pop(
-                                d,
-                                '[[QUOTE28|${Uri.encodeComponent(jsonEncode({'source': 'sunna', 'label': '${hadithBooks[bookIx!].name}، حديث ${h.n}', 'text': '${h.text}', 'license': 'السنة النبوية'}))}]]',
-                              ),
-                            ),
-                      ]),
-                    ),
-                  ]),
-          ),
-          actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق'))],
-        );
-      }),
+  /// معاينة الرابط المدرج (بند 8): الضغط على الشاهد يفتح نافذة فيها إغلاق + عنوان المصدر +
+  /// النص + الترخيص، لكل المصادر ما عدا المحادثات والروابط.
+  static Future<void> preview(BuildContext context, String token) async {
+    final m = RegExp(r'^\[\[(WITNESS|QURAN|CHAT|ASFAI|LINK29|QUOTE28)\|([^\]]*)\]\]$').firstMatch(token.trim());
+    if (m == null) return;
+    final kind = m[1]!;
+    if (kind == 'CHAT' || kind == 'ASFAI' || kind == 'LINK29') return;
+    final (label, source) = _label(kind, m[2]!);
+    var text = '';
+    var license = '';
+    if (kind == 'QUOTE28') {
+      try {
+        final j = jsonDecode(Uri.decodeComponent(m[2]!));
+        text = decodeEntities('${j['text'] ?? ''}');
+        license = '${j['license'] ?? ''}';
+      } catch (_) {}
+    } else {
+      try {
+        text = await WitnessPicker.resolveTokenText(token);
+      } catch (_) {}
+      license = kind == 'QURAN' ? 'النص القرآني (quran-uthmani) عبر AlQuran Cloud' : sourceName(token);
+    }
+    if (!context.mounted) return;
+    await showDialog(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text(label, style: TextStyle(color: AsfarPalette.text, fontSize: 15)),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 340,
+          child: ListView(shrinkWrap: true, children: [
+            Text(sourceName(token), style: TextStyle(color: AsfarPalette.accent, fontSize: 12, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Text(text.isEmpty ? 'تعذر جلب النص الآن؛ تحقق من الاتصال بالإنترنت.' : text, style: TextStyle(color: AsfarPalette.text, fontSize: 13.5, height: 1.9)),
+            if (license.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(license, style: TextStyle(color: AsfarPalette.muted, fontSize: 11)),
+            ],
+          ]),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق'))],
+      ),
     );
   }
+
 }
 
 /// A text field with the site's @ trigger: typing @ at a line start or after a space
