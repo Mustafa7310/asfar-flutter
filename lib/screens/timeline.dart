@@ -9,6 +9,17 @@ import 'pc_widgets.dart';
 import 'timeline_map.dart';
 
 const _min = -4100, _max = 2000;
+
+/// وسم «تحت التطوير» للخط الزمني والخريطة.
+class DevBadge extends StatelessWidget {
+  const DevBadge({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(20), border: Border.all(color: AsfarPalette.accentText)),
+        child: Text('تحت التطوير', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+      );
+}
 String _yr(int y) => y < 0 ? '${-y} ق.م.' : '$y م';
 
 /// الخط الزمني والخريطة: فلترة بالمصدر والنوع، لون ثابت لكل مصدر، خط زمني مدمج يتحرك يمينًا وشمالًا، وخريطة نقاط قابلة للسحب والتكبير.
@@ -142,6 +153,7 @@ class _TimelineViewState extends State<TimelineView> {
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _hdrBtn('رجوع', widget.onClose),
         Text('الخط الزمني والخريطة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        const DevBadge(),
       ]),
       const SizedBox(height: 12),
       Container(

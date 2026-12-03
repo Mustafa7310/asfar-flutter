@@ -250,7 +250,7 @@ class _TlFullMapState extends State<TlFullMap> {
                   ),
                 ),
               ),
-              SizedBox(height: 28, child: Center(child: Text(sel >= 0 && sel < widget.pts.length ? widget.pts[sel].name : '© مساهمو OpenStreetMap · OpenTopoMap (CC-BY-SA)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)))),
+              SizedBox(height: 28, child: Center(child: Text(sel >= 0 && sel < widget.pts.length ? widget.pts[sel].name : 'تحت التطوير · © مساهمو OpenStreetMap · OpenTopoMap (CC-BY-SA)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)))),
             ])),
           ),
         ),
