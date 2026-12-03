@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
+import '../data/quran_repo.dart' show arabicDigits;
 import '../data/refs.dart';
 import '../data/timeline_data.dart';
 import 'pc_widgets.dart';
@@ -22,7 +23,8 @@ class _TimelineViewState extends State<TimelineView> {
   late bool map = widget.initialMap;
   int sel = -1, selMerged = -1;
   String query = '';
-  String srcFilter = '', typeFilter = '';
+  Set<String> srcSet = {};
+  String typeFilter = '';
   bool merged = false;
 
   @override
@@ -40,14 +42,81 @@ class _TimelineViewState extends State<TimelineView> {
         ),
       );
 
-  Widget _segBtn(String t, bool on, VoidCallback f) => GestureDetector(
-        onTap: f,
-        child: Container(
-          height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
-          decoration: BoxDecoration(color: on ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-          child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? Colors.white : AsfarPalette.text)),
+  Widget _rowBtn(String t, bool on, VoidCallback f) => Expanded(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 4),
+          child: GestureDetector(
+            onTap: f,
+            child: Container(
+              height: 34, padding: const EdgeInsets.symmetric(horizontal: 4), alignment: Alignment.center,
+              decoration: BoxDecoration(color: on ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? Colors.white : AsfarPalette.text))),
+            ),
+          ),
         ),
       );
+
+  /// تصنيف المصدر (بند ١٥-٢): «كل المصادر» وبجانبه زر اختيار متعدد لعرض أكثر من مصدر معًا.
+  Future<void> _chooseSources() async {
+    var multi = srcSet.length > 1;
+    final cur = {...srcSet};
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(builder: (c, set) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(children: [
+                Expanded(child: Text('تصنيف المصدر', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+                GestureDetector(
+                  onTap: () => set(() => multi = !multi),
+                  child: Container(
+                    height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
+                    decoration: BoxDecoration(color: multi ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+                    child: Text('اختيار متعدد', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: multi ? Colors.white : AsfarPalette.text)),
+                  ),
+                ),
+              ]),
+            ),
+            ListTile(
+              dense: true,
+              title: Text('كل المصادر', style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: cur.isEmpty ? FontWeight.w800 : FontWeight.w400)),
+              trailing: cur.isEmpty ? Icon(Icons.check, size: 18, color: pcAccent) : null,
+              onTap: () { cur.clear(); Navigator.pop(c, true); },
+            ),
+            for (final o in tlSources)
+              ListTile(
+                dense: true,
+                title: Text(o.label, style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: cur.contains(o.id) ? FontWeight.w800 : FontWeight.w400)),
+                trailing: cur.contains(o.id) ? Icon(Icons.check, size: 18, color: pcAccent) : null,
+                onTap: () {
+                  if (!multi) { cur..clear()..add(o.id); Navigator.pop(c, true); return; }
+                  set(() { if (!cur.remove(o.id)) cur.add(o.id); });
+                },
+              ),
+            if (multi)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: GestureDetector(
+                  onTap: () => Navigator.pop(c, true),
+                  child: Container(
+                    height: 42, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: pcAccent, borderRadius: BorderRadius.circular(14)),
+                    child: const Text('تم', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                  ),
+                ),
+              ),
+          ]),
+        )),
+      ),
+    );
+    if (done == true) setState(() { srcSet = cur; sel = -1; selMerged = -1; });
+  }
 
   void _ref(String r) {
     final it = parseRef(r);
@@ -79,8 +148,8 @@ class _TimelineViewState extends State<TimelineView> {
     if (v != null) setState(() => onPick(v));
   }
 
-  List<TlItem> get _events => TimelineStore.filtered(src: srcFilter, type: typeFilter, query: query).where((x) => x.type != 'place').toList();
-  List<TlItem> get _places => TimelineStore.filtered(src: srcFilter, query: query).where((x) => x.type == 'place').toList();
+  List<TlItem> get _events => TimelineStore.filtered(src: '', type: typeFilter, query: query).where((x) => x.type != 'place' && (srcSet.isEmpty || srcSet.contains(x.src))).toList();
+  List<TlItem> get _places => TimelineStore.filtered(src: '', query: query).where((x) => x.type == 'place' && (srcSet.isEmpty || srcSet.contains(x.src))).toList();
 
   @override
   Widget build(BuildContext context) {
@@ -89,9 +158,6 @@ class _TimelineViewState extends State<TimelineView> {
       Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _hdrBtn('رجوع', widget.onClose),
         Text('الخط الزمني والخريطة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-        _segBtn('الخط الزمني', !map, () => setState(() => map = false)),
-        _segBtn('الخريطة', map, () => setState(() => map = true)),
-        _hdrBtn('المفاهيم', widget.onConcepts),
       ]),
       const SizedBox(height: 12),
       Container(
@@ -115,17 +181,20 @@ class _TimelineViewState extends State<TimelineView> {
         ),
       ),
       const SizedBox(height: 8),
-      // زرا التصنيف: المصدر (لون ثابت لكل مصدر) والنوع (حدث/شخصية).
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        _segBtn('المصدر: ${srcFilter.isEmpty ? 'الكل' : tlSourceOf(srcFilter).label}', srcFilter.isNotEmpty, () => _choose('تصنيف المصدر', [const MapEntry('', 'كل المصادر'), for (final s in tlSources) MapEntry(s.id, s.label)], srcFilter, (v) => srcFilter = v)),
-        if (!map) _segBtn('النوع: ${typeFilter.isEmpty ? 'الكل' : (typeFilter == 'event' ? 'حدث تاريخي' : 'شخصية')}', typeFilter.isNotEmpty, () => _choose('تصنيف النوع', const [MapEntry('', 'الكل'), MapEntry('event', 'حدث تاريخي'), MapEntry('person', 'شخصية تاريخية')], typeFilter, (v) => typeFilter = v)),
-        if (!map) _segBtn('مدمج', merged, () => setState(() { merged = !merged; selMerged = -1; })),
+      // بند ١٥ (١): أزرار العرض الثلاثة والفلاتر في سطر واحد داخل حدود الصفحة.
+      Row(children: [
+        _rowBtn('الخط الزمني', !map, () => setState(() => map = false)),
+        _rowBtn('الخريطة', map, () => setState(() => map = true)),
+        _rowBtn('المفاهيم', false, widget.onConcepts),
+        _rowBtn(srcSet.isEmpty ? 'المصدر' : 'المصدر (${arabicDigits(srcSet.length)})', srcSet.isNotEmpty, _chooseSources),
+        if (!map) _rowBtn(typeFilter.isEmpty ? 'النوع' : (typeFilter == 'event' ? 'حدث' : 'شخصية'), typeFilter.isNotEmpty, () => _choose('تصنيف النوع', const [MapEntry('', 'الكل'), MapEntry('event', 'حدث تاريخي'), MapEntry('person', 'شخصية تاريخية')], typeFilter, (v) => typeFilter = v)),
+        if (!map) _rowBtn('مدمج', merged, () => setState(() { merged = !merged; selMerged = -1; })),
       ]),
       const SizedBox(height: 6),
       // وسيلة إيضاح الألوان.
       Wrap(spacing: 10, runSpacing: 6, children: [
         for (final s in tlSources)
-          if (srcFilter.isEmpty || srcFilter == s.id)
+          if (srcSet.isEmpty || srcSet.contains(s.id))
             Row(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 9, height: 9, decoration: BoxDecoration(color: Color(s.color), shape: BoxShape.circle)),
               const SizedBox(width: 4),
