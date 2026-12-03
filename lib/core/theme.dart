@@ -153,5 +153,11 @@ ThemeData asfarTheme() {
     scaffoldBackgroundColor: s.bg,
     colorScheme: (dark ? const ColorScheme.dark() : const ColorScheme.light()).copyWith(primary: s.accent, onPrimary: s.onAccent, surface: s.card),
     useMaterial3: true,
+    dialogTheme: DialogThemeData(
+      backgroundColor: s.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: s.border)),
+      titleTextStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: s.text),
+      contentTextStyle: TextStyle(fontSize: 13.5, height: 1.7, color: s.muted),
+    ),
   );
 }
