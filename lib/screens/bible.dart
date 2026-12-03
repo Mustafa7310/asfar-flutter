@@ -406,7 +406,7 @@ class _BibleScreenState extends State<BibleScreen> {
               child: Text.rich(
                 TextSpan(children: [
                   for (final e in verses.entries) ...[
-                    () {
+                    ...() {
                       final noteKey = '${ver.api}|${bookIdx + 1}|$chapter|${e.key}';
                       final refLabel = '${books.isEmpty ? '' : books[bookIdx].name} $chapter : ${e.key}';
                       final openCommentary = bookIdx < canonBooks.length
@@ -433,26 +433,25 @@ class _BibleScreenState extends State<BibleScreen> {
                               widget.onCompare!();
                             });
                           final noted = (notes[noteKey] ?? '').isNotEmpty;
-                          return WidgetSpan(
-                            alignment: PlaceholderAlignment.baseline,
-                            baseline: TextBaseline.alphabetic,
-                            child: Container(
-                              key: verseKeys[e.key],
-                              decoration: BoxDecoration(
-                                color: highlights[noteKey] != null ? VerseMarks.colors[highlights[noteKey]] : null,
-                                borderRadius: BorderRadius.circular(7),
-                              ),
-                              padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 2),
-                              child: Text.rich(TextSpan(children: [
-                                TextSpan(
-                                  text: '﴿${ver.rtl ? arabicDigits(e.key) : e.key}﴾ ',
-                                  style: TextStyle(fontSize: fontSize * .78, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
-                                  recognizer: TapGestureRecognizer()..onTap = openActions,
-                                ),
-                                TextSpan(text: e.value.endsWith(' ') ? e.value : '${e.value} ', style: TextStyle(fontSize: fontSize, height: 2.2, color: AsfarPalette.text)),
-                              ])),
+                          final hi = highlights[noteKey];
+                          // نص متصل زي الموقع والقرآن (قراره، دفعة ٢ بند ٦): رقاقة الرقم والتمييز داخل التدفق.
+                          return [
+                            // مرساة صفرية تحمل مفتاح العدد للتمرير إليه (المرتبطة/اختيار العدد).
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.baseline,
+                              baseline: TextBaseline.alphabetic,
+                              child: SizedBox(width: 0, height: 0, key: verseKeys[e.key]),
                             ),
-                          );
+                            TextSpan(
+                              text: '﴿${ver.rtl ? arabicDigits(e.key) : e.key}﴾ ',
+                              style: TextStyle(fontSize: fontSize * .78, height: 2.2, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
+                              recognizer: TapGestureRecognizer()..onTap = openActions,
+                            ),
+                            TextSpan(
+                              text: e.value.endsWith(' ') ? e.value : '${e.value} ',
+                              style: TextStyle(fontSize: fontSize, height: 2.2, color: AsfarPalette.text, backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
+                            ),
+                          ];
                     }(),
                   ],
                 ]),
