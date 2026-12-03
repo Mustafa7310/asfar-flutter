@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../data/downloader.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,6 +7,7 @@ import '../core/notify.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../core/reader_marks.dart';
+import '../core/reading_positions.dart';
 import '../data/church_extract.dart' show ChPara;
 import '../data/church_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
@@ -329,16 +331,29 @@ class _ChurchReaderState extends State<ChurchReader> {
   double prog = 0;
   String? error;
   final scroll = ScrollController();
+  Timer? _posDebounce;
+  late final ReadingPositionSaver _pos = ReadingPositionSaver(
+    section: 'church',
+    controller: scroll,
+    label: () => widget.edition.title,
+    state: () => {'e': widget.edition.id, 'i': idx},
+  );
 
   @override
   void initState() {
     super.initState();
+    scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _pos.saveNow);
+    });
     rmarks.load().then((_) { if (mounted) setState(() {}); });
     _load();
   }
 
   @override
   void dispose() {
+    _posDebounce?.cancel();
+    _pos.dispose();
     scroll.dispose();
     super.dispose();
   }
@@ -373,6 +388,7 @@ class _ChurchReaderState extends State<ChurchReader> {
         fs = p.getDouble('asfar_church_fs') ?? 16;
         loading = false;
       });
+      _pos.restore();
       Reminders.setLastReading('التقليد الكنسي: ${widget.edition.title}');
     } catch (_) {
       if (mounted) setState(() {

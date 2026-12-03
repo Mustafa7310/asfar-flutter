@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import '../data/downloader.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/notify.dart';
 import '../core/reader_marks.dart';
+import '../core/reading_positions.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/jewish.g.dart';
@@ -55,15 +57,32 @@ class _JewishScreenState extends State<JewishScreen> {
 
   String get _title => work.collection ? (member?.$1 ?? '') : work.title;
 
+  // موضع القراءة (تمرير) لهذا القسم، مع حالة العمل/الطبعة/الفصل.
+  final _scroll = ScrollController();
+  Timer? _posDebounce;
+  bool _posRestored = false;
+  late final ReadingPositionSaver _pos = ReadingPositionSaver(
+    section: 'jewish',
+    controller: _scroll,
+    label: () => '${work.collection ? _title : work.nameAr} ${leaf != null && leaf!.depth > 1 ? leaf!.sectionLabel(sec) : ''}'.trim(),
+    state: () => {'w': work.id, 'm': member?.$1, 'l': leaf?.ref, 'v': ver?.key, 's': sec},
+  );
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      _posDebounce?.cancel();
+      _posDebounce = Timer(const Duration(milliseconds: 600), _pos.saveNow);
+    });
     rmarks.load().then((_) { if (mounted) setState(() {}); });
     _restore();
   }
 
   @override
   void dispose() {
+    _posDebounce?.cancel();
+    _pos.dispose();
     asfarFocusMode.value = false;
     super.dispose();
   }
@@ -185,6 +204,7 @@ class _JewishScreenState extends State<JewishScreen> {
       if (!mounted) return;
       setState(() { segs = s; segs2 = s2; loading = false; });
       _savePos();
+      if (!_posRestored) { _posRestored = true; _pos.restore(); }
       Reminders.setLastReading('${work.collection ? _title : work.nameAr} ${l.depth > 1 ? l.sectionLabel(sec) : ''}'.trim());
     } catch (_) {
       if (!mounted) return;
@@ -310,7 +330,7 @@ class _JewishScreenState extends State<JewishScreen> {
     final canNext = l != null && (last == null || sec < last) && segs.isNotEmpty;
     final rtl = v == null ? true : v.direction == 'rtl';
     final hebrew = v != null && (v.lang == 'he' || v.lang == 'arc');
-    return focusScope(ValueListenableBuilder<bool>(valueListenable: asfarFocusMode, builder: (ctx, focus, _) => ListView(padding: EdgeInsets.fromLTRB(16, focus ? 56 : 23, 16, 20), children: [
+    return focusScope(ValueListenableBuilder<bool>(valueListenable: asfarFocusMode, builder: (ctx, focus, _) => ListView(controller: _scroll, padding: EdgeInsets.fromLTRB(16, focus ? 56 : 23, 16, 20), children: [
       if (!focus) SizedBox(
         height: 36,
         child: Row(children: [
