@@ -287,12 +287,32 @@ class SearchEngine {
     return id;
   }
 
+  static const _arVer = {
+    'KJV': 'الملك جيمس', 'NKJV': 'الملك جيمس الجديدة', 'NIV': 'النسخة الدولية الجديدة', 'ESV': 'النسخة القياسية الإنجليزية',
+    'NASB': 'الأمريكية القياسية الجديدة', 'NLT': 'الترجمة الحية الجديدة', 'RSV': 'القياسية المنقحة', 'BSB': 'بيريان القياسية',
+    'ASV': 'الأمريكية القياسية', 'WEB': 'الإنجليزية العالمية', 'YLT': 'ترجمة يونغ الحرفية', 'DRA': 'دواي ريمس', 'SVD': 'فاندايك',
+    'WLC': 'العبرية (WLC)', 'TCG': 'اليونانية (TCG)', 'LSB': 'الإنجليزية القياسية اللاهوتية', 'NET': 'الإنجليزية الجديدة',
+  };
+
+  /// اسم الترجمة بالعربي (من الدليل المحلي، وإلا الاسم المسجّل).
+  static String arVersionName(String id, String fallback) {
+    final k = id.replaceFirst('HELLOAO_', '').toUpperCase();
+    final a = _arVer[k];
+    return a == null ? fallback : 'ترجمة $a';
+  }
+
+  /// اسم السفر بالعربي من رقمه 1..66.
+  static String arBook(int b) {
+    final names = ParallelsData.instance.bookNames;
+    return b >= 1 && b <= names.length ? names[b - 1] : '$b';
+  }
+
   static Future<String> _versionName(String id) async {
     for (final v in bibleVersions) {
-      if (v.api == id || 'HELLOAO_${v.api}' == id) return v.name;
+      if (v.api == id || 'HELLOAO_${v.api}' == id) return arVersionName(id, v.name);
     }
     final rec = await TranslationStore.record(id);
-    return (rec?['name'] ?? id).toString();
+    return arVersionName(id, (rec?['name'] ?? id).toString());
   }
 
   static void _add(SearchOutcome out, Set<String> seen, _Matcher m, String group, String text, String where, SearchTarget? target,
@@ -370,13 +390,13 @@ class SearchEngine {
       final rec = await TranslationStore.record(id);
       final chapters = rec?['chapters'];
       if (chapters is! Map) continue;
-      final name = (rec?['name'] ?? id).toString();
+      final name = arVersionName(id, (rec?['name'] ?? id).toString());
       chapters.forEach((book, chs) {
         if (chs is! Map) return;
         chs.forEach((ch, verses) {
           if (verses is! Map) return;
           verses.forEach((v, text) {
-            _add(out, seen, m, 'الكتاب المقدس', '$text', '$name · $book $ch:$v',
+            _add(out, seen, m, 'الكتاب المقدس', '$text', '$name · ${arBook(int.tryParse('$book') ?? 0)} ${arNum(int.tryParse('$ch') ?? 0)}:${arNum(int.tryParse('$v') ?? 0)}',
                 SearchTarget.bible(id, int.tryParse('$book') ?? 0, int.tryParse('$ch') ?? 0, int.tryParse('$v') ?? 0));
           });
         });
@@ -404,7 +424,7 @@ class SearchEngine {
       }
       final name = await _versionName(id);
       for (final e in verses.entries) {
-        _add(out, seen, m, 'الكتاب المقدس', e.value, '$name · $book $ch:${e.key}',
+        _add(out, seen, m, 'الكتاب المقدس', e.value, '$name · ${arBook(osisIndex(book))} ${arNum(int.tryParse(ch) ?? 0)}:${arNum(e.key)}',
             SearchTarget.bible(id, osisIndex(book), int.tryParse(ch) ?? 0, e.key));
       }
     }
@@ -518,7 +538,7 @@ class SearchEngine {
       corpus.forEach((b, chs) {
         chs.forEach((ch, verses) {
           verses.forEach((n, text) {
-            _add(out, seen, m, 'الكتاب المقدس', text, '${v.name} · ${_osisCodes[(b - 1).clamp(0, 65)]} $ch:$n', SearchTarget.bible(v.api, b, ch, n));
+            _add(out, seen, m, 'الكتاب المقدس', text, '${arVersionName(v.api, v.name)} · ${arBook(b)} ${arNum(ch)}:${arNum(n)}', SearchTarget.bible(v.api, b, ch, n));
           });
         });
       });
@@ -644,7 +664,7 @@ class SearchEngine {
       if (bi < 0) continue;
       final strongs = found[ref]!.toList()..sort();
       final tag = strongs.take(4).join(' ');
-      _add(out, seen, always, 'فاندايك الموسومة (عربي)', arabic[ref] ?? '', '$code $ch:$vn · $tag',
+      _add(out, seen, always, 'فاندايك الموسومة (عربي)', arabic[ref] ?? '', '${arBook(bi + 1)} ${arNum(ch)}:${arNum(vn)} · $tag',
           SearchTarget.bible('SVD', bi + 1, ch, vn));
       final hebrew = bi < 39;
       final v = hebrew ? wlc : tcg;
@@ -652,7 +672,7 @@ class SearchEngine {
         final verses = await repo.verses(v, bi, code.toUpperCase(), ch);
         final text = verses[vn];
         if (text != null && text.isNotEmpty) {
-          _add(out, seen, always, hebrew ? 'العبرية (WLC)' : 'اليونانية (TCG)', text, '$code $ch:$vn · $tag',
+          _add(out, seen, always, hebrew ? 'العبرية (WLC)' : 'اليونانية (TCG)', text, '${arBook(bi + 1)} ${arNum(ch)}:${arNum(vn)} · $tag',
               SearchTarget.bible(v.api, bi + 1, ch, vn));
         }
       } catch (_) {
@@ -711,7 +731,7 @@ class SearchEngine {
     final bookNames = ParallelsData.instance.bookNames;
     String label(String text, int b, int ch, int v, String id) {
       final name = b >= 1 && b <= bookNames.length ? bookNames[b - 1] : '$b';
-      return '$name ${arNum(ch)} : ${arNum(v)} · ${versionLabel(id)}';
+      return '$name ${arNum(ch)} : ${arNum(v)} · ${arVersionName(id, versionLabel(id))}';
     }
 
     for (final id in await _effectiveIds()) {
