@@ -143,19 +143,39 @@ Widget readerMarkText({
     return Text(text, style: style, textDirection: rtl ? TextDirection.rtl : TextDirection.ltr);
   }
   if (!highlightMode) {
-    // وضع القراءة: تمييزات مدمجة، والنقر على كلمة مميزة يفتح ملاحظتها.
-    return Wrap(spacing: 4, runSpacing: 2, children: [
-      for (var k = 0; k < ws.length; k++)
-        GestureDetector(
-          onTap: hl[k] == null
-              ? null
-              : () => onOpenNote(ReaderMarks.noteKey(passage, hl[k]!, ReaderMarks.runStart(hl, k)), refLabel),
-          child: Container(
-            color: ReaderMarks.hlColors[hl[k]]?.withValues(alpha: .45),
-            child: Text(ws[k], style: style),
+    // وضع القراءة (بند ٩): الكلمات المتجاورة بنفس اللون تندمج في مربع واحد
+    // مستدير الزوايا متصل، والنقر عليه يفتح ملاحظة المدى.
+    final runs = <(int, int, String)>[]; // (start, endExclusive, color)
+    var k = 0;
+    while (k < ws.length) {
+      final c = hl[k];
+      if (c == null) { k++; continue; }
+      var j = k + 1;
+      while (j < ws.length && hl[j] == c) { j++; }
+      runs.add((k, j, c));
+      k = j;
+    }
+    final children = <Widget>[];
+    var w = 0;
+    for (final r in runs) {
+      while (w < r.$1) { children.add(Text(ws[w], style: style)); w++; }
+      final start = r.$1;
+      final color = r.$3;
+      children.add(GestureDetector(
+        onTap: () => onOpenNote(ReaderMarks.noteKey(passage, color, ReaderMarks.runStart(hl, start)), refLabel),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+          decoration: BoxDecoration(
+            color: ReaderMarks.hlColors[color]?.withValues(alpha: .45),
+            borderRadius: BorderRadius.circular(6),
           ),
+          child: Text([for (var i = r.$1; i < r.$2; i++) ws[i]].join(' '), style: style),
         ),
-    ]);
+      ));
+      w = r.$2;
+    }
+    while (w < ws.length) { children.add(Text(ws[w], style: style)); w++; }
+    return Wrap(spacing: 4, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: children);
   }
   return Wrap(spacing: 4, runSpacing: 2, children: [
     for (var k = 0; k < ws.length; k++)
@@ -165,7 +185,11 @@ Widget readerMarkText({
           await onChanged();
         },
         child: Container(
-          color: ReaderMarks.hlColors[hl[k]]?.withValues(alpha: .45),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+          decoration: BoxDecoration(
+            color: ReaderMarks.hlColors[hl[k]]?.withValues(alpha: .45),
+            borderRadius: BorderRadius.circular(6),
+          ),
           child: Text(ws[k], style: style),
         ),
       ),
