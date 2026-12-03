@@ -133,6 +133,13 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (t == null) return;
     switch (t.kind) {
       case 'bible':
+        if (HitOpen.read) {
+          HitOpen.read = false;
+          NavTarget.bibleBook = t.a;
+          NavTarget.bibleChapter = t.b;
+          go('bible');
+          break;
+        }
         NavTarget.compareBook = t.a - 1;
         NavTarget.compareChapter = t.b;
         NavTarget.compareVerse = t.c;

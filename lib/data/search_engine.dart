@@ -545,6 +545,47 @@ class SearchEngine {
     }
   }
 
+  /// ترجمات الفهرس الحي (HelloAO) المحددة في إعدادات البحث وغير المنزّلة: تُجلب كاملة أول مرة
+  /// وتبقى في ذاكرة الجلسة؛ لا تزيد حجم التطبيق ولا تُحفظ على القرص.
+  static Future<void> _searchCatalogOnline(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    final sel = await selectedTranslationIds();
+    if (sel == null) return;
+    final dl = await _effectiveIds();
+    final pinned = {for (final v in bibleVersions) ...[v.api, 'HELLOAO_${v.api}']};
+    var fetched = 0;
+    for (final id in sel) {
+      if (fetched >= 6) break;
+      if (!id.startsWith('HELLOAO_') || pinned.contains(id) || dl.contains(id)) continue;
+      var corpus = _onlineCorpus[id];
+      if (corpus == null) {
+        try {
+          final r = await http.get(Uri.parse('${BibleRepo.base}/${id.substring(8)}/complete.simple.json')).timeout(const Duration(seconds: 90));
+          if (r.statusCode != 200) continue;
+          final c = parseCompleteSimple(jsonDecode(utf8.decode(r.bodyBytes)));
+          if (c.isEmpty) continue;
+          corpus = _onlineCorpus[id] = c;
+        } catch (_) {
+          continue;
+        }
+      }
+      fetched++;
+      var name = id;
+      try {
+        for (final d in await DlCatalogService.all()) {
+          if (d.id == id) name = d.name;
+        }
+      } catch (_) {}
+      final nm = arVersionName(id, name);
+      corpus.forEach((b, chs) {
+        chs.forEach((ch, verses) {
+          verses.forEach((n, text) {
+            _add(out, seen, m, 'الكتاب المقدس', text, '$nm · ${arBook(b)} ${arNum(ch)}:${arNum(n)}', SearchTarget.bible(id, b, ch, n));
+          });
+        });
+      });
+    }
+  }
+
   static Future<void> _searchHadith(SearchOutcome out, Set<String> seen, _Matcher m) async {
     for (var i = 0; i < hadithBooks.length; i++) {
       final b = hadithBooks[i];
@@ -693,6 +734,7 @@ class SearchEngine {
     await _searchDownloadedBibles(out, seen, m);
     await _searchCachedBibles(out, seen, m);
     await _searchOnlineBibles(out, seen, m);
+    await _searchCatalogOnline(out, seen, m);
     await _searchHadith(out, seen, m);
     await _searchNotes(out, seen, m);
     _searchConcepts(out, seen, m);
