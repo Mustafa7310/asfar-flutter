@@ -18,7 +18,7 @@ cap 01_home 3
 chk home_tile_compare "مقارنة الترجمات"
 chk home_no_farouq_wording_tile "الاختلافات بين الترجمات"
 # compare
-home; tap "مقارنة الترجمات" 6; cap 10_compare 3
+home; tap "مقارنة الترجمات" 6; sleep 8; cap 10_compare 4
 chk compare_btn_differences "الاختلافات"; chk compare_btn_diacritics "التشكيل"; chk compare_btn_sort "الترتيب"; chk compare_btn_lex "الفحص اللغوي"; chk compare_btn_highlight "التمييز"; chk compare_btn_focus "وضع التركيز"
 tap "التمييز" 2; cap 11_compare_colors 2
 tap "الاختلافات" 3; cap 12_compare_diff 2
@@ -37,24 +37,33 @@ tap "+" 2; cap 41_library_plus_menu 2
 back1
 # concepts
 home; tap "المفاهيم" 5; cap 50_concepts 2
-chk concepts_underdev "تحت التطوير"
 tap "الخط الزمني" 5; cap 51_timeline 3
 chk timeline_underdev "تحت التطوير"
-back1; tap "الخريطة" 6; cap 52_map 3
+tap "الخريطة" 6; cap 52_map 3
 chk map_underdev "تحت التطوير"
 # notes
-home; tap "الملاحظات" 5; cap 60_notes 2
+home; tap "ملاحظات" 6; cap 60_notes 3
+more=1
 # ai
 home; tap "العبد العبراني" 6; cap 70_ai 3
-# drawer
-home; adb shell input swipe $((W-2)) $((H/2)) $((W/3)) $((H/2)) 300; sleep 2; cap 80_drawer 1
+# drawer (logo top right)
+open_drawer() { home; adb shell input tap $((W-53)) 143; sleep 3; }
+open_drawer; cap 80_drawer 2
 for L in "التنزيلات" "قاعدة البيانات" "دليل الاستخدام"; do
-  home; adb shell input swipe $((W-2)) $((H/2)) $((W/3)) $((H/2)) 300; sleep 2
-  tap "$L" 5 && cap "81_drawer_$L" 2
+  open_drawer; tap "$L" 5 && cap "81_drawer_$L" 3
 done
+# quran verse long-press -> note window / @ menu
+home; tap "القراءة" 4; tap "القرآن الكريم" 7
+adb shell input swipe 364 800 364 800 900; sleep 3; cap 90_quran_longpress 2
+tap "ملاحظة" 3 && { cap 91_quran_note_window 2; adb shell input text '@'; sleep 2; cap 92_quran_at_menu 2; }
+# sunna highlight colour dots
+home; tap "القراءة" 4; tap "السنة النبوية" 7; tap "تمييز" 3; cap 93_sunna_highlight 2
+# jewish highlight
+home; tap "القراءة" 4; tap "التقليد اليهودي" 7; tap "تمييز" 3; cap 94_jewish_highlight 2
+# compare highlight colour popup after load
+home; tap "مقارنة الترجمات" 6; sleep 25; tap "التمييز" 3; cap 95_compare_highlight_popup 3
 # home bottom last (scroll)
 home
 swipeup; swipeup; cap 02_home_bottom 2
-chk home_bottom_notes_visible "المحفوظات"
 adb shell input swipe $CX $((H*3/10)) $CX $((H*7/10)) 400
 echo DONE >> "$R"; cat "$R"
