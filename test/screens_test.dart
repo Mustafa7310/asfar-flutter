@@ -30,7 +30,7 @@ void main() {
     await t.pumpWidget(wrap(const ConceptsScreen()));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('الله وصفاته'), findsOneWidget);
-    await t.tap(find.text('الخط الزمني والخريطة'));
+    await t.tap(find.text('الخط الزمني'));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.text('التوراة (الأسفار الخمسة)'), findsOneWidget);
     await t.tap(find.text('الخريطة'));
