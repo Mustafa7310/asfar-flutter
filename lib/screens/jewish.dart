@@ -313,7 +313,7 @@ class _JewishScreenState extends State<JewishScreen> {
         ]),
       ),
       if (!focus) const SizedBox(height: 14),
-      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(fit: BoxFit.scaleDown, child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         // بند ١٠: أزرار اللغة أُزيلت من شريط الأدوات؛ اللغة تتبع النسخة المختارة.
         _pill('−', () => _setFs(fs - 1)),
         Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
@@ -322,7 +322,7 @@ class _JewishScreenState extends State<JewishScreen> {
         _hlPill(),
         if (hlMode)
           for (final c in ReaderMarks.colorOrder) _swatch(c),
-      ]),
+      ]))),
       const SizedBox(height: 14),
       Container(
         padding: const EdgeInsets.all(14),

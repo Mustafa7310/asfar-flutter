@@ -470,7 +470,7 @@ class _ChurchReaderState extends State<ChurchReader> {
     return focusScope(ValueListenableBuilder<bool>(valueListenable: asfarFocusMode, builder: (ctx, focus, _) => ListView(controller: scroll, padding: EdgeInsets.fromLTRB(16, focus ? 56 : 23, 16, 20), children: [
       if (!focus) widget.header,
       if (!focus) const SizedBox(height: 14),
-      Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(fit: BoxFit.scaleDown, child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
         _pill('تمييز', on: hlMode, tap: () => setState(() => hlMode = !hlMode)),
         if (hlMode)
           for (final c in ReaderMarks.colorOrder) _swatch(c),
@@ -479,7 +479,7 @@ class _ChurchReaderState extends State<ChurchReader> {
         _pill('+', w: 52, tap: () => _size(1)),
         ...widget.langChips,
         if (!focus) focusButton(),
-      ]),
+      ]))),
       const SizedBox(height: 14),
       Container(
         padding: const EdgeInsets.all(14), decoration: _card(),
