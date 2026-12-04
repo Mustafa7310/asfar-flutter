@@ -45,23 +45,28 @@ chk map_underdev "تحت التطوير"
 home; tap "المكتبة" 5; tap "ملاحظات" 6; cap 60_notes 3
 # ai
 home; tap "المكتبة" 5; tap "المساعد" 6; cap 70_ai 3
-# drawer (logo top right)
-open_drawer() { home; adb shell input tap 66 144; sleep 3; }
-open_drawer; cap 80_drawer 2
-for L in "التنزيلات" "قاعدة البيانات" "دليل الاستخدام"; do
-  open_drawer; tap "$L" 5 && cap "81_drawer_$L" 3
+# helpers for the deep checks
+labels() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null | grep -o 'content-desc="[^"]\+"\|text="[^"]\+"' | head -60 | sed "s/^/LBL[$1] /" >> "$R"; }
+open_page() { home; for i in 1 2 3; do tap "$1" 8; has "$2" && return 0; done; return 1; }
+# drawer: tap the logo (content-desc)
+for L in "-" "التنزيلات" "قاعدة البيانات" "دليل الاستخدام"; do
+  home; tap "أسفار" 4
+  if [ "$L" = "-" ]; then cap 80_drawer 2; labels drawer; else tap "$L" 6 && cap "81_drawer_$L" 3; fi
 done
-# quran verse long-press -> note window / @ menu
+# quran verse chip -> verse actions / note window / @ menu
 home; tap "القراءة" 4; tap "القرآن الكريم" 7
-adb shell input tap 364 830; sleep 2; cap 90_quran_tap 2; adb shell input swipe 364 830 364 830 1200; sleep 3; cap 90_quran_longpress 2
-tap "ملاحظة" 3 && { cap 91_quran_note_window 2; adb shell input text '@'; sleep 2; cap 92_quran_at_menu 2; }
-# sunna highlight colour dots
+tap "﴿١﴾" 3; cap 90_quran_verse 2; labels verse
+tap "ملاحظة" 3 && { cap 91_quran_note_window 3; labels note; tap "اكتب ملاحظتك" 2; adb shell input text '@'; sleep 2; cap 92_quran_at_menu 3; labels at; }
+# highlight colour dots: sunna (scroll once), church, tafsir
+home; tap "القراءة" 4; tap "السنة النبوية" 7; swipeup; tap "تمييز" 3; cap 93_sunna_highlight 2
 home; tap "القراءة" 4; tap "التقليد الكنسي" 7; tap "تمييز" 3; cap 93_church_highlight 2
 home; tap "القراءة" 4; tap "تفاسير القرآن الكريم" 7; tap "تمييز" 3; cap 93_tafsir_highlight 2
-# jewish highlight
 home; tap "القراءة" 4; tap "التقليد اليهودي" 7; tap "تمييز" 3; cap 94_jewish_highlight 2
-# compare highlight colour popup after load
-home; tap "مقارنة الترجمات" 6; sleep 25; tap "التمييز" 3; cap 95_compare_highlight_popup 3
+# compare: wait for content, then the colour popup
+open_page "مقارنة الترجمات" "الاختلافات"; sleep 30; cap 95a_compare_loaded 2; tap "التمييز" 3; cap 95_compare_highlight_popup 3; labels compare
+# notes: tabs
+open_page "المكتبة" "اقتباساتي"; tap "ملاحظات" 5; tap "النوتة" 3; cap 96_notes_notebook 2; labels notebook
+tap "+" 3; cap 97_notes_plus_menu 2; labels plusmenu
 # home bottom last (scroll)
 home
 swipeup; swipeup; cap 02_home_bottom 2

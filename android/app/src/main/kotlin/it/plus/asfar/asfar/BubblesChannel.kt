@@ -157,8 +157,8 @@ object BubblesChannel : MethodChannel.MethodCallHandler {
                     action = "sync"
                     putExtra("notebook", nb)
                     putExtra("abd", abd)
-                    putExtra("accent", call.argument<Int>("accent") ?: 0xFFFF5100.toInt())
-                    putExtra("onAccent", call.argument<Int>("onAccent") ?: 0xFFFFFFFF.toInt())
+                    putExtra("accent", call.argument<Number>("accent")?.toInt() ?: 0xFFFF5100.toInt())
+                    putExtra("onAccent", call.argument<Number>("onAccent")?.toInt() ?: 0xFFFFFFFF.toInt())
                 }
                 // Turning everything off must not start a foreground service
                 // just to stop it again.
