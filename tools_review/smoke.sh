@@ -42,22 +42,22 @@ chk timeline_underdev "تحت التطوير"
 tap "الخريطة" 6; cap 52_map 3
 chk map_underdev "تحت التطوير"
 # notes
-home; tap "ملاحظات" 6; cap 60_notes 3
-more=1
+home; tap "المكتبة" 5; tap "ملاحظات" 6; cap 60_notes 3
 # ai
-home; tap "العبد العبراني" 6; cap 70_ai 3
+home; tap "المكتبة" 5; tap "المساعد" 6; cap 70_ai 3
 # drawer (logo top right)
-open_drawer() { home; adb shell input tap $((W-53)) 143; sleep 3; }
+open_drawer() { home; adb shell input tap 66 144; sleep 3; }
 open_drawer; cap 80_drawer 2
 for L in "التنزيلات" "قاعدة البيانات" "دليل الاستخدام"; do
   open_drawer; tap "$L" 5 && cap "81_drawer_$L" 3
 done
 # quran verse long-press -> note window / @ menu
 home; tap "القراءة" 4; tap "القرآن الكريم" 7
-adb shell input swipe 364 800 364 800 900; sleep 3; cap 90_quran_longpress 2
+adb shell input tap 364 830; sleep 2; cap 90_quran_tap 2; adb shell input swipe 364 830 364 830 1200; sleep 3; cap 90_quran_longpress 2
 tap "ملاحظة" 3 && { cap 91_quran_note_window 2; adb shell input text '@'; sleep 2; cap 92_quran_at_menu 2; }
 # sunna highlight colour dots
-home; tap "القراءة" 4; tap "السنة النبوية" 7; tap "تمييز" 3; cap 93_sunna_highlight 2
+home; tap "القراءة" 4; tap "التقليد الكنسي" 7; tap "تمييز" 3; cap 93_church_highlight 2
+home; tap "القراءة" 4; tap "تفاسير القرآن الكريم" 7; tap "تمييز" 3; cap 93_tafsir_highlight 2
 # jewish highlight
 home; tap "القراءة" 4; tap "التقليد اليهودي" 7; tap "تمييز" 3; cap 94_jewish_highlight 2
 # compare highlight colour popup after load
