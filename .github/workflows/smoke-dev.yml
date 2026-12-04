@@ -13,7 +13,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: asfar-apk
-          run-id: 47241441832
+          run-id: 47270920837
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: .
       - run: cp *.apk app-release.apk || true

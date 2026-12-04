@@ -9,7 +9,21 @@ has() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat 
 chk() { if has "$2"; then echo "PASS $1 (found: $2)" >> "$R"; else echo "FAIL $1 (missing: $2)" >> "$R"; fi; }
 back1() { adb shell input keyevent 4; sleep 2; }
 home() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 9; }
-swipeup() { adb shell input swipe $CX $((H*7/10)) $CX $((H*3/10)) 400; sleep 1; }
+swipeup() { adb shell input swipe "${3:-$CX}" $((H*7/10)) "${3:-$CX}" $((H*3/10)) 400; sleep 1; }
+labels() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null | grep -o 'content-desc="[^"]\+"\|text="[^"]\+"' | head -60 | sed "s/^/LBL[$1] /" >> "$R"; }
+open_page() { home; for i in 1 2 3; do tap "$1" 8; has "$2" && return 0; done; return 1; }
+waitfor() { for i in $(seq 1 18); do has "$1" && { echo "WAIT_OK $1" >> "$R"; return 0; }; sleep 5; done; echo "WAIT_TIMEOUT $1" >> "$R"; return 1; }
+tapedit() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; python3 - <<'PY'
+import re, subprocess
+x = open('/tmp/u.xml').read()
+for m in re.finditer(r'<node[^>]*class="android\.widget\.EditText"[^>]*>', x):
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m.group(0))
+    if b:
+        x1,y1,x2,y2 = map(int, b.groups())
+        subprocess.run(['adb','shell','input','tap',str((x1+x2)//2),str((y1+y2)//2)])
+        break
+PY
+}
 adb install -r app-release.apk
 (adb logcat -v time '*:W' > "$ART/logcat.txt" 2>&1 &)
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
@@ -17,16 +31,17 @@ home
 cap 01_home 3
 chk home_tile_compare "مقارنة الترجمات"
 chk home_no_farouq_wording_tile "الاختلافات بين الترجمات"
-# compare
-home; tap "مقارنة الترجمات" 6; sleep 8; cap 10_compare 4
+# compare: open, wait for real content, toolbar + highlight popup + differences
+home; tap "مقارنة الترجمات" 6; waitfor "مختارة"; cap 10_compare 2
 chk compare_btn_differences "الاختلافات"; chk compare_btn_diacritics "التشكيل"; chk compare_btn_sort "الترتيب"; chk compare_btn_lex "الفحص اللغوي"; chk compare_btn_highlight "التمييز"; chk compare_btn_focus "وضع التركيز"
-tap "التمييز" 2; cap 11_compare_colors 2
+tap "التمييز" 3; cap 11_compare_colors 2; labels cmpopup
 tap "الاختلافات" 3; cap 12_compare_diff 2
-# reading hub + positions
+# reading hub + positions + highlight buttons on first open
 home; tap "القراءة" 4; cap 20_read_hub 2
 for S in "القرآن الكريم:quran" "السنة النبوية:sunna" "تفاسير القرآن الكريم:tafsir_quran" "الكتاب المقدس:bible" "التقليد الكنسي:church" "تفاسير الكتاب المقدس:tafsir_bible" "التقليد اليهودي:jewish"; do
   L=${S%%:*}; K=${S##*:}
   home; tap "القراءة" 4; tap "$L" 6; cap "30_${K}_open" 2
+  case "$K" in sunna|church|tafsir_quran|jewish) tap "تمييز" 3 && cap "33_${K}_highlight" 2;; esac
   swipeup; swipeup; swipeup; sleep 2; cap "31_${K}_scrolled" 2
   adb shell am force-stop $PKG; sleep 1; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 9
   tap "القراءة" 4; tap "$L" 7; cap "32_${K}_restored" 3
@@ -45,23 +60,19 @@ chk map_underdev "تحت التطوير"
 home; tap "المكتبة" 5; tap "ملاحظات" 6; cap 60_notes 3
 # ai
 home; tap "المكتبة" 5; tap "المساعد" 6; cap 70_ai 3
-# drawer (logo top right)
-open_drawer() { home; adb shell input tap 66 144; sleep 3; }
-open_drawer; cap 80_drawer 2
-for L in "التنزيلات" "قاعدة البيانات" "دليل الاستخدام"; do
-  open_drawer; tap "$L" 5 && cap "81_drawer_$L" 3
-done
-# quran verse long-press -> note window / @ menu
+# drawer: logo tap, then items; scroll inside the drawer for the guide
+home; tap "أسفار" 4; cap 80_drawer 2; labels drawer
+tap "التنزيلات" 5 && cap "81_drawer_downloads" 3
+home; tap "أسفار" 4; tap "قاعدة البيانات" 5 && cap "81_drawer_db" 3
+home; tap "أسفار" 4; swipeup $((W*2/3)); swipeup $((W*2/3)); sleep 1; cap 80_drawer_bottom 2; labels drawer2
+tap "دليل الاستخدام" 5 && cap 82_guide 3 && labels guide
+# quran verse chip -> verse actions -> note field -> @ menu
 home; tap "القراءة" 4; tap "القرآن الكريم" 7
-adb shell input tap 364 830; sleep 2; cap 90_quran_tap 2; adb shell input swipe 364 830 364 830 1200; sleep 3; cap 90_quran_longpress 2
-tap "ملاحظة" 3 && { cap 91_quran_note_window 2; adb shell input text '@'; sleep 2; cap 92_quran_at_menu 2; }
-# sunna highlight colour dots
-home; tap "القراءة" 4; tap "التقليد الكنسي" 7; tap "تمييز" 3; cap 93_church_highlight 2
-home; tap "القراءة" 4; tap "تفاسير القرآن الكريم" 7; tap "تمييز" 3; cap 93_tafsir_highlight 2
-# jewish highlight
-home; tap "القراءة" 4; tap "التقليد اليهودي" 7; tap "تمييز" 3; cap 94_jewish_highlight 2
-# compare highlight colour popup after load
-home; tap "مقارنة الترجمات" 6; sleep 25; tap "التمييز" 3; cap 95_compare_highlight_popup 3
+tap "﴿١﴾" 3; cap 90_quran_verse 2; labels verse
+tapedit; sleep 2; adb shell input keyevent 77; sleep 2; cap 92_quran_at_menu 2; labels at
+# notes: tabs
+open_page "المكتبة" "اقتباساتي"; tap "ملاحظات" 5; tap "النوتة" 3; cap 96_notes_notebook 2; labels notebook
+tap "+" 3; cap 97_notes_plus_menu 2; labels plusmenu
 # home bottom last (scroll)
 home
 swipeup; swipeup; cap 02_home_bottom 2
