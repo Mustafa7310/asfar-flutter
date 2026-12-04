@@ -42,11 +42,11 @@ chk timeline_underdev "تحت التطوير"
 tap "الخريطة" 6; cap 52_map 3
 chk map_underdev "تحت التطوير"
 # notes
-home; swipeup; tap "الملاحظات" 6; cap 60_notes 3
+home; tap "المكتبة" 5; tap "ملاحظات" 6; cap 60_notes 3
 # ai
-home; tap "العبد العبراني" 6; cap 70_ai 3
+home; tap "المكتبة" 5; tap "المساعد" 6; cap 70_ai 3
 # drawer (logo top right)
-open_drawer() { home; tap "أسفار" 3 || adb shell input tap $((W-53)) 143; sleep 2; }
+open_drawer() { home; adb shell input tap 66 144; sleep 3; }
 open_drawer; cap 80_drawer 2
 for L in "التنزيلات" "قاعدة البيانات" "دليل الاستخدام"; do
   open_drawer; tap "$L" 5 && cap "81_drawer_$L" 3
