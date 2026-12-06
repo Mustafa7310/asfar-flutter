@@ -10,8 +10,8 @@ import '../core/light_menu.dart';
 import '../core/theme.dart';
 import '../data/timeline_data.dart';
 
-// حدود الخريطة (خط الطول 5..66 والعرض 12..46) بإسقاط Web Mercator لتطابق البلاطات.
-const _lon0 = 5.0, _lon1 = 66.0, _lat0 = 12.0, _lat1 = 46.0, _tz = 5;
+// حدود الخريطة (خط الطول -10..70 والعرض 10..53: تشمل إسبانيا والمغرب والحبشة والهند الغربية) بإسقاط Web Mercator لتطابق البلاطات.
+const _lon0 = -10.0, _lon1 = 70.0, _lat0 = 10.0, _lat1 = 53.0, _tzBase = 4, _tzMax = 10;
 
 double _ym(double lat) => math.log(math.tan(math.pi / 4 + lat * math.pi / 360));
 final _yTop = _ym(_lat1), _yBot = _ym(_lat0);
@@ -76,35 +76,60 @@ class TileCache {
 }
 
 class _TileLayer extends StatelessWidget {
-  final double w, h;
-  const _TileLayer({required this.w, required this.h});
+  final double w, h, vw, vh;
+  final TransformationController tc;
+  const _TileLayer({required this.w, required this.h, required this.vw, required this.vh, required this.tc});
 
-  @override
-  Widget build(BuildContext context) {
-    const n = 1 << _tz;
-    final tx0 = ((_lon0 + 180) / 360 * n).floor(), tx1 = ((_lon1 + 180) / 360 * n).floor();
-    double latOf(int ty) => math.atan(_sinh(math.pi * (1 - 2 * ty / n))) * 180 / math.pi;
-    final ty0 = ((1 - math.log(math.tan(_lat1 * math.pi / 180) + 1 / math.cos(_lat1 * math.pi / 180)) / math.pi) / 2 * n).floor();
-    final ty1 = ((1 - math.log(math.tan(_lat0 * math.pi / 180) + 1 / math.cos(_lat0 * math.pi / 180)) / math.pi) / 2 * n).floor();
+  static double _latOf(int ty, int n) => math.atan(_sinh(math.pi * (1 - 2 * ty / n))) * 180 / math.pi;
+  static int _tyOf(double lat, int n) {
+    final r = lat * math.pi / 180;
+    return ((1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) / 2 * n).floor();
+  }
+
+  List<Widget> _tiles(int z, double lonA, double lonB, double latA, double latB) {
+    final n = 1 << z;
+    final tx0 = ((lonA + 180) / 360 * n).floor().clamp(0, n - 1), tx1 = ((lonB + 180) / 360 * n).floor().clamp(0, n - 1);
+    final ty0 = _tyOf(latB.clamp(-80.0, 80.0), n).clamp(0, n - 1), ty1 = _tyOf(latA.clamp(-80.0, 80.0), n).clamp(0, n - 1);
+    if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 80) return const [];
     final kids = <Widget>[];
     for (var tx = tx0; tx <= tx1; tx++) {
       for (var ty = ty0; ty <= ty1; ty++) {
         final lonL = tx / n * 360 - 180, lonR = (tx + 1) / n * 360 - 180;
         final left = (lonL - _lon0) / (_lon1 - _lon0) * w;
         final right = (lonR - _lon0) / (_lon1 - _lon0) * w;
-        final top = (_yTop - _ym(latOf(ty))) / (_yTop - _yBot) * h;
-        final bottom = (_yTop - _ym(latOf(ty + 1))) / (_yTop - _yBot) * h;
+        final top = (_yTop - _ym(_latOf(ty, n))) / (_yTop - _yBot) * h;
+        final bottom = (_yTop - _ym(_latOf(ty + 1, n))) / (_yTop - _yBot) * h;
         kids.add(Positioned(
+          key: ValueKey('$z/$tx/$ty'),
           left: left, top: top, width: right - left + .5, height: bottom - top + .5,
           child: FutureBuilder<File?>(
-            future: TileCache.tile(_tz, tx, ty),
+            future: TileCache.tile(z, tx, ty),
             builder: (c, s) => s.data == null ? const SizedBox.shrink() : Image.file(s.data!, fit: BoxFit.fill, gaplessPlayback: true),
           ),
         ));
       }
     }
-    return Stack(clipBehavior: Clip.hardEdge, children: kids);
+    return kids;
   }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: tc,
+        builder: (c, _) {
+          final sc = tc.value.getMaxScaleOnAxis();
+          // مستوى البلاطات يتبع التكبير كما في خرائط جوجل (البلاطة ≈ ٢٥٦ نقطة على الشاشة).
+          final z = math.log(sc * w * 360 / ((_lon1 - _lon0) * 256)) / math.ln2;
+          final zi = z.round().clamp(_tzBase, _tzMax);
+          final kids = <Widget>[..._tiles(_tzBase, _lon0, _lon1, _lat0, _lat1)];
+          if (zi > _tzBase) {
+            final tl = tc.toScene(Offset.zero), br = tc.toScene(Offset(vw, vh));
+            double lonOf(double x) => _lon0 + x / w * (_lon1 - _lon0);
+            double latOfY(double y) => math.atan(_sinh(_yTop - y / h * (_yTop - _yBot))) * 180 / math.pi;
+            kids.addAll(_tiles(zi, lonOf(math.min(tl.dx, br.dx)), lonOf(math.max(tl.dx, br.dx)), latOfY(math.max(tl.dy, br.dy)), latOfY(math.min(tl.dy, br.dy))));
+          }
+          return Stack(clipBehavior: Clip.hardEdge, children: kids);
+        },
+      );
 }
 
 double _sinh(double x) => (math.exp(x) - math.exp(-x)) / 2;
@@ -123,31 +148,55 @@ class TlMapView extends StatefulWidget {
   State<TlMapView> createState() => _TlMapViewState();
 }
 
-class _TlMapViewState extends State<TlMapView> {
+class _TlMapViewState extends State<TlMapView> with SingleTickerProviderStateMixin {
   final tc = TransformationController();
+  late final AnimationController _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
+
+  void _zoomTo(Offset c, double target, double vw, double vh) {
+    final m = tc.value;
+    final s0 = m.getMaxScaleOnAxis(), tx0 = m.storage[12], ty0 = m.storage[13];
+    final tx1 = vw / 2 - target * c.dx, ty1 = vh / 2 - target * c.dy;
+    _anim.reset();
+    void tick() {
+      final t = Curves.easeInOut.transform(_anim.value);
+      final sc = s0 + (target - s0) * t;
+      tc.value = Matrix4.identity()..translate(tx0 + (tx1 - tx0) * t, ty0 + (ty1 - ty0) * t)..scale(sc);
+    }
+    _anim.removeListener(tick);
+    _anim.addListener(tick);
+    _anim.forward();
+  }
 
   @override
   void dispose() {
+    _anim.dispose();
     tc.dispose();
     super.dispose();
   }
 
-  Future<void> _tap(Offset local, double w, double h, BuildContext anchor) async {
+  Future<void> _tap(Offset local, double w, double h, BuildContext anchor, double vw, double vh) async {
     final scale = tc.value.getMaxScaleOnAxis();
     final radius = 22 / scale;
-    final c = <(int, double)>[];
-    for (var i = 0; i < widget.pts.length; i++) {
-      final d = (tlMapXy(widget.pts[i], w, h) - local).distance;
-      if (d <= radius) c.add((i, d));
+    final cl = _cluster(widget.pts, w, h, scale);
+    _Cl? best;
+    var bd = double.infinity;
+    for (final c in cl) {
+      final d = (c.o - local).distance;
+      if (d <= radius && d < bd) { bd = d; best = c; }
     }
-    if (c.isEmpty) return;
-    c.sort((a, b) {
-      final k = a.$2.compareTo(b.$2);
-      return k != 0 ? k : b.$1.compareTo(a.$1);
-    });
-    final close = c.where((x) => x.$2 - c.first.$2 < 8 / scale).toList();
-    if (close.length == 1) { widget.onSel(close.first.$1); return; }
-    final pick = await showLightMenu<int>(anchor, [for (final x in close.take(8)) (widget.pts[x.$1].name, x.$1)], width: 240);
+    if (best == null) return;
+    if (best.ids.length == 1) { widget.onSel(best.ids.first); return; }
+    // مجموعة: نكبّر عليها حتى تتفرق النقاط؛ وإن كانت النقاط متطابقة تقريبًا تظهر قائمة للاختيار.
+    final pts = [for (final i in best.ids) tlMapXy(widget.pts[i], w, h)];
+    var minX = pts.first.dx, maxX = minX, minY = pts.first.dy, maxY = minY;
+    for (final p in pts) { minX = math.min(minX, p.dx); maxX = math.max(maxX, p.dx); minY = math.min(minY, p.dy); maxY = math.max(maxY, p.dy); }
+    final spanPx = math.max(maxX - minX, maxY - minY) * scale;
+    if (spanPx > 6 && scale < 59) {
+      final fit = math.min(vw / math.max(maxX - minX, 1e-6), vh / math.max(maxY - minY, 1e-6)) * .6;
+      _zoomTo(Offset((minX + maxX) / 2, (minY + maxY) / 2), fit.clamp(scale * 1.8, 60.0), vw, vh);
+      return;
+    }
+    final pick = await showLightMenu<int>(anchor, [for (final i in best.ids.take(10)) (widget.pts[i].name, i)], width: 240);
     if (pick != null) widget.onSel(pick);
   }
 
@@ -163,14 +212,14 @@ class _TlMapViewState extends State<TlMapView> {
               Positioned.fill(
                 child: InteractiveViewer(
                   transformationController: tc,
-                  minScale: .5, maxScale: 10, constrained: false, panEnabled: true, scaleEnabled: true,
+                  minScale: .5, maxScale: 60, constrained: false, panEnabled: true, scaleEnabled: true,
                   child: GestureDetector(
-                    onTapUp: (t) => _tap(t.localPosition, cw, ch, context),
+                    onTapUp: (t) => _tap(t.localPosition, cw, ch, context, w, h),
                     child: Container(
                       width: cw, height: ch, color: AsfarPalette.inset,
                       child: Stack(children: [
-                        Positioned.fill(child: _TileLayer(w: cw, h: ch)),
-                        Positioned.fill(child: CustomPaint(painter: _MapPainter(widget.pts, widget.sel))),
+                        Positioned.fill(child: _TileLayer(w: cw, h: ch, vw: w, vh: h, tc: tc)),
+                        Positioned.fill(child: CustomPaint(painter: _MapPainter(widget.pts, widget.sel, tc))),
                       ]),
                     ),
                   ),
@@ -183,24 +232,72 @@ class _TlMapViewState extends State<TlMapView> {
       });
 }
 
+class _Cl {
+  final List<int> ids;
+  Offset o;
+  _Cl(this.ids, this.o);
+}
+
+/// تجميع النقاط حسب مستوى التكبير (خلية ≈ ٣٠ نقطة على الشاشة): كل ما كبّرت تتفرق النقاط.
+List<_Cl> _cluster(List<TlItem> pts, double w, double h, double scale) {
+  final cell = 30 / scale;
+  final m = <int, _Cl>{};
+  final sums = <int, Offset>{};
+  for (var i = 0; i < pts.length; i++) {
+    final o = tlMapXy(pts[i], w, h);
+    final k = (o.dx / cell).floor() * 100003 + (o.dy / cell).floor();
+    final c = m.putIfAbsent(k, () => _Cl([], o));
+    c.ids.add(i);
+    sums[k] = (sums[k] ?? Offset.zero) + o;
+  }
+  for (final e in m.entries) { e.value.o = sums[e.key]! / e.value.ids.length.toDouble(); }
+  return m.values.toList();
+}
+
 class _MapPainter extends CustomPainter {
   final List<TlItem> pts;
   final int sel;
-  _MapPainter(this.pts, this.sel);
+  final TransformationController tc;
+  _MapPainter(this.pts, this.sel, this.tc) : super(repaint: tc);
   @override
   void paint(Canvas canvas, Size s) {
-    for (var i = 0; i < pts.length; i++) {
-      final o = tlMapXy(pts[i], s.width, s.height);
-      final c = tlColorOf(pts[i].src);
-      canvas.drawCircle(o, i == sel ? 7.5 : 5.5, Paint()..color = Colors.white);
-      canvas.drawCircle(o, i == sel ? 6 : 4.5, Paint()..color = i == sel ? AsfarPalette.accent : c);
-      if (i == sel || pts.length <= 60) {
+    final sc = tc.value.getMaxScaleOnAxis();
+    final cl = _cluster(pts, s.width, s.height, sc);
+    final taken = <Rect>[];
+    // النقاط المحددة تُرسم آخرًا لتبقى فوق.
+    cl.sort((a, b) => (a.ids.contains(sel) ? 1 : 0).compareTo(b.ids.contains(sel) ? 1 : 0));
+    for (final c in cl) {
+      final isSel = c.ids.contains(sel);
+      canvas.save();
+      canvas.translate(c.o.dx, c.o.dy);
+      canvas.scale(1 / sc);
+      if (c.ids.length == 1) {
+        final i = c.ids.first;
+        final col = tlColorOf(pts[i].src);
+        canvas.drawCircle(Offset.zero, isSel ? 7.5 : 5.5, Paint()..color = Colors.white);
+        canvas.drawCircle(Offset.zero, isSel ? 6 : 4.5, Paint()..color = isSel ? AsfarPalette.accent : col);
+        if (isSel || pts.length <= 60 || sc >= 3) {
+          final tp = TextPainter(
+            text: TextSpan(text: pts[i].name, style: TextStyle(fontSize: 9.5, color: isSel ? AsfarPalette.accentText : const Color(0xFF222222), fontWeight: isSel ? FontWeight.w800 : FontWeight.w600, backgroundColor: const Color(0x99FFFFFF))),
+            textDirection: TextDirection.rtl,
+          )..layout();
+          final r = Rect.fromLTWH(c.o.dx * sc + 8, c.o.dy * sc - tp.height / 2, tp.width, tp.height);
+          if (isSel || !taken.any((t) => t.overlaps(r))) {
+            taken.add(r);
+            tp.paint(canvas, Offset(8, -tp.height / 2));
+          }
+        }
+      } else {
+        final r = c.ids.length < 10 ? 11.0 : (c.ids.length < 100 ? 13.0 : 15.0);
+        canvas.drawCircle(Offset.zero, r + 2, Paint()..color = Colors.white);
+        canvas.drawCircle(Offset.zero, r, Paint()..color = isSel ? AsfarPalette.accent : const Color(0xFF3B6FB6));
         final tp = TextPainter(
-          text: TextSpan(text: pts[i].name, style: TextStyle(fontSize: 9.5, color: i == sel ? AsfarPalette.accentText : const Color(0xFF222222), fontWeight: i == sel ? FontWeight.w800 : FontWeight.w600, backgroundColor: const Color(0x99FFFFFF))),
-          textDirection: TextDirection.rtl,
+          text: TextSpan(text: '${c.ids.length}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+          textDirection: TextDirection.ltr,
         )..layout();
-        tp.paint(canvas, Offset(o.dx + 8, o.dy - tp.height / 2));
+        tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
       }
+      canvas.restore();
     }
   }
 
