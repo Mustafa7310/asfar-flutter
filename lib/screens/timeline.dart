@@ -57,7 +57,8 @@ class _TimelineViewState extends State<TimelineView> {
         )),
       );
 
-  Widget _rowBtn(String t, bool on, VoidCallback f) => Expanded(
+  Widget _rowBtn(String t, bool on, VoidCallback f, {Key? k}) => Expanded(
+        key: k,
         child: Padding(
           padding: const EdgeInsetsDirectional.only(end: 4),
           child: GestureDetector(
@@ -72,62 +73,95 @@ class _TimelineViewState extends State<TimelineView> {
       );
 
   /// تصنيف المصدر (بند ١٥-٢): «كل المصادر» وبجانبه زر اختيار متعدد لعرض أكثر من مصدر معًا.
+  final _srcKey = GlobalKey();
+
   Future<void> _chooseSources() async {
     var multi = srcSet.length > 1;
     final cur = {...srcSet};
-    final done = await showModalBottomSheet<bool>(
+    final box = _srcKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final topLeft = box.localToGlobal(Offset.zero);
+    final screen = MediaQuery.of(context).size;
+    const width = 240.0;
+    final left = (topLeft.dx + box.size.width - width).clamp(8.0, screen.width - width - 8);
+    final top = topLeft.dy + box.size.height + 6;
+    final done = await showGeneralDialog<bool>(
       context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (c) => Directionality(
+      barrierDismissible: true,
+      barrierLabel: 'إغلاق',
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 120),
+      pageBuilder: (c, _, __) => Directionality(
         textDirection: TextDirection.rtl,
-        child: StatefulBuilder(builder: (c, set) => SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                Expanded(child: Text('تصنيف المصدر', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
-                GestureDetector(
-                  onTap: () => set(() => multi = !multi),
-                  child: IntrinsicWidth(child: Container(
-                    height: 32, padding: const EdgeInsets.symmetric(horizontal: 12), alignment: Alignment.center,
-                    decoration: BoxDecoration(color: multi ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-                    child: Text('اختيار متعدد', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: multi ? AsfarPalette.onAccent : AsfarPalette.text)),
-                  )),
-                ),
-              ]),
-            ),
-            ListTile(
-              dense: true,
-              title: Text('كل المصادر', style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: cur.isEmpty ? FontWeight.w800 : FontWeight.w400)),
-              trailing: cur.isEmpty ? Icon(Icons.check, size: 18, color: pcAccent) : null,
-              onTap: () { cur.clear(); Navigator.pop(c, true); },
-            ),
-            for (final o in tlSources)
-              ListTile(
-                dense: true,
-                title: Text(o.label, style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: cur.contains(o.id) ? FontWeight.w800 : FontWeight.w400)),
-                trailing: cur.contains(o.id) ? Icon(Icons.check, size: 18, color: pcAccent) : null,
-                onTap: () {
-                  if (!multi) { cur..clear()..add(o.id); Navigator.pop(c, true); return; }
-                  set(() { if (!cur.remove(o.id)) cur.add(o.id); });
-                },
-              ),
-            if (multi)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: GestureDetector(
-                  onTap: () => Navigator.pop(c, true),
-                  child: Container(
-                    height: 42, alignment: Alignment.center,
-                    decoration: BoxDecoration(color: pcAccent, borderRadius: BorderRadius.circular(14)),
-                    child: Text('تم', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
+        child: StatefulBuilder(builder: (c, set) => Stack(children: [
+          Positioned(
+            top: top, left: left, width: width,
+            child: Material(
+              color: AsfarPalette.card, elevation: 8, borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: screen.height - top - 16),
+                  child: SingleChildScrollView(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        child: Row(children: [
+                          Expanded(child: Text('تصنيف المصدر', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+                          GestureDetector(
+                            onTap: () => set(() => multi = !multi),
+                            child: IntrinsicWidth(child: Container(
+                              height: 28, padding: const EdgeInsets.symmetric(horizontal: 10), alignment: Alignment.center,
+                              decoration: BoxDecoration(color: multi ? pcAccent : AsfarPalette.inset, borderRadius: BorderRadius.circular(9)),
+                              child: Text('اختيار متعدد', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: multi ? AsfarPalette.onAccent : AsfarPalette.text)),
+                            )),
+                          ),
+                        ]),
+                      ),
+                      InkWell(
+                        onTap: () { cur.clear(); Navigator.pop(c, true); },
+                        child: Container(
+                          height: 44, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: AlignmentDirectional.centerStart,
+                          child: Row(children: [
+                            Expanded(child: Text('كل المصادر', style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: cur.isEmpty ? FontWeight.w800 : FontWeight.w600))),
+                            if (cur.isEmpty) Icon(Icons.check, size: 18, color: pcAccent),
+                          ]),
+                        ),
+                      ),
+                      for (final o in tlSources)
+                        InkWell(
+                          onTap: () {
+                            if (!multi) { cur..clear()..add(o.id); Navigator.pop(c, true); return; }
+                            set(() { if (!cur.remove(o.id)) cur.add(o.id); });
+                          },
+                          child: Container(
+                            height: 44, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: AlignmentDirectional.centerStart,
+                            child: Row(children: [
+                              Expanded(child: Text(o.label, style: TextStyle(fontSize: 14, color: AsfarPalette.text, fontWeight: cur.contains(o.id) ? FontWeight.w800 : FontWeight.w600))),
+                              if (cur.contains(o.id)) Icon(Icons.check, size: 18, color: pcAccent),
+                            ]),
+                          ),
+                        ),
+                      if (multi)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                          child: GestureDetector(
+                            onTap: () => Navigator.pop(c, true),
+                            child: Container(
+                              height: 38, alignment: Alignment.center,
+                              decoration: BoxDecoration(color: pcAccent, borderRadius: BorderRadius.circular(12)),
+                              child: Text('تم', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
+                            ),
+                          ),
+                        ),
+                    ]),
                   ),
                 ),
               ),
-          ]),
-        )),
+            ),
+          ),
+        ])),
       ),
     );
     if (done == true) setState(() { srcSet = cur; sel = -1; selMerged = -1; });
@@ -182,7 +216,7 @@ class _TimelineViewState extends State<TimelineView> {
       Row(children: [
         _rowBtn('الخط الزمني', !map, () => setState(() => map = false)),
         _rowBtn('الخريطة', map, () => setState(() => map = true)),
-        _rowBtn(srcSet.isEmpty ? 'المصدر' : 'المصدر (${arabicDigits(srcSet.length)})', srcSet.isNotEmpty, _chooseSources),
+        _rowBtn(srcSet.isEmpty ? 'المصدر' : 'المصدر (${arabicDigits(srcSet.length)})', srcSet.isNotEmpty, _chooseSources, k: _srcKey),
         if (!map) _rowBtn(typeFilter.isEmpty ? 'النوع' : (typeFilter == 'event' ? 'حدث' : 'شخصية'), typeFilter.isNotEmpty, () => _choose('تصنيف النوع', const [MapEntry('', 'الكل'), MapEntry('event', 'حدث تاريخي'), MapEntry('person', 'شخصية تاريخية')], typeFilter, (v) => typeFilter = v)),
         if (!map) _rowBtn('مدمج', merged, () => setState(() { merged = !merged; selMerged = -1; })),
       ]),
