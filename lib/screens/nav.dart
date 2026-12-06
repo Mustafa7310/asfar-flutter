@@ -6,9 +6,9 @@ const navItems = [
   ['home', 'الرئيسية'],
   ['compare', 'مقارنة'],
   ['read', 'قراءة'],
-  ['notes', 'ملاحظات'],
   ['library', 'المكتبة'],
   ['ai', 'المساعد'],
+  ['notes', 'ملاحظات'],
 ];
 
 class AsfarBottomBar extends StatelessWidget {
