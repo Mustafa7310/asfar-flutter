@@ -239,16 +239,26 @@ class BubbleOverlayService : Service() {
         var startX = 0
         var startY = 0
         var moved = false
+        var longPressed = false
+        val longPress = Runnable {
+            if (!moved) {
+                longPressed = true
+                // Long press: open this section inside the app.
+                if (panelKind == kindOf) closePanel()
+                openApp(if (kindOf == "ai") "ai" else "notebook")
+            }
+        }
         target.setOnTouchListener { _, e ->
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    downX = e.rawX; downY = e.rawY; startX = p.x; startY = p.y; moved = false
+                    downX = e.rawX; downY = e.rawY; startX = p.x; startY = p.y; moved = false; longPressed = false
+                    target.postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout().toLong())
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (e.rawX - downX).toInt()
                     val dy = (e.rawY - downY).toInt()
-                    if (!moved && (abs(dx) > slop || abs(dy) > slop)) moved = true
+                    if (!moved && !longPressed && (abs(dx) > slop || abs(dy) > slop)) { moved = true; target.removeCallbacks(longPress) }
                     if (moved) {
                         val m = resources.displayMetrics
                         p.x = (startX + dx).coerceIn(0, (m.widthPixels - size).coerceAtLeast(0))
@@ -259,7 +269,10 @@ class BubbleOverlayService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (moved) {
+                    target.removeCallbacks(longPress)
+                    if (longPressed) {
+                        // already handled by the long press
+                    } else if (moved) {
                         val width = resources.displayMetrics.widthPixels
                         val edge = dp(16f)
                         p.x = if (p.x + size / 2 < width / 2) edge else width - size - edge
@@ -271,6 +284,7 @@ class BubbleOverlayService : Service() {
                     }
                     true
                 }
+                MotionEvent.ACTION_CANCEL -> { target.removeCallbacks(longPress); true }
                 else -> false
             }
         }
