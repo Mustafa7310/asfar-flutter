@@ -767,6 +767,8 @@ class _SearchSheetState extends State<_SearchSheet> {
     if (r == null) return [const SizedBox.shrink()];
 
     if (_all) {
+      const reading = ['القرآن الكريم', 'السنة النبوية', 'تفاسير القرآن الكريم', 'الكتاب المقدس', 'التقليد الكنسي', 'تفاسير الكتاب المقدس', 'التقليد اليهودي'];
+      final groups = [...reading, for (final g in r.order) if (!reading.contains(g)) g];
       final children = <Widget>[
         _muted((r.quranWarning.isNotEmpty ? '${r.quranWarning}. ' : '') + SearchEngine.scopeNote, pad: 4),
         if (_transCount >= 0) _muted('المصادر التي شملها البحث: ${arNum(_transCount)} ترجمة محمّلة على الجهاز + القرآن الكريم والبيانات المحفوظة.', pad: 0),
@@ -775,18 +777,22 @@ class _SearchSheetState extends State<_SearchSheet> {
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-          child: DropdownButtonHideUnderline(
-            child: LightDropdown<String>(
-              isExpanded: true,
-              value: _filter,
-              dropdownColor: AsfarPalette.card,
-              items: [
-                DropdownMenuItem(value: 'all', child: Text('كل الأقسام', style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
-                for (final g in r.order)
-                  DropdownMenuItem(
-                      value: g, child: Text('$g (${arNum(r.counts[g] ?? 0)})', style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
-              ],
-              onChanged: (v) => setState(() => _filter = v ?? 'all'),
+          child: Builder(
+            builder: (bc) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () async {
+                final v = await showLightMenu<String>(
+                  bc,
+                  [('كل الأقسام', 'all'), for (final g in groups) ('$g (${arNum(r.counts[g] ?? 0)})', g)],
+                  selected: _filter,
+                  width: (bc.findRenderObject() as RenderBox).size.width,
+                );
+                if (v != null) setState(() => _filter = v);
+              },
+              child: Row(children: [
+                Expanded(child: Text(_filter == 'all' ? 'كل الأقسام' : '$_filter (${arNum(r.counts[_filter] ?? 0)})', style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
+                Icon(Icons.expand_more, size: 20, color: AsfarPalette.muted),
+              ]),
             ),
           ),
         ),
@@ -795,7 +801,8 @@ class _SearchSheetState extends State<_SearchSheet> {
         children.add(_muted('لا توجد نتائج في البيانات المتاحة محليًا.', pad: 24));
         return children;
       }
-      for (final g in r.order) {
+      for (final g in groups) {
+        if ((r.groups[g] ?? const <SearchHit>[]).isEmpty) continue;
         if (_filter != 'all' && _filter != g) continue;
         children.add(Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 6),

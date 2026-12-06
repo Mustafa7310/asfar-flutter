@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'beblia_repo.dart';
@@ -11,6 +14,11 @@ import 'bolls_repo.dart';
 import 'dl_catalog.dart';
 import 'dl_service.dart';
 import 'hadith_store.dart';
+import 'church_store.dart';
+import 'jewish_repo.dart';
+import 'jewish_parse.dart';
+import 'btafsir_parse.dart';
+import 'qtafsir.g.dart';
 import 'ling_online.dart';
 import 'original_lang.dart';
 import 'refs.dart';
@@ -594,12 +602,97 @@ class SearchEngine {
         if (!await HadithStore.has(b)) continue;
         final all = await HadithStore.load(b);
         for (final h in all.h) {
-          _add(out, seen, m, 'الحديث الشريف', h.text, '${b.name} ${h.n}', SearchTarget.hadith(i, h.n));
+          _add(out, seen, m, 'السنة النبوية', h.text, '${b.name} ${h.n}', SearchTarget.hadith(i, h.n));
         }
       } catch (_) {
         // كتاب تالف أو غير مقروء لا يُسقط باقي الأقسام.
       }
     }
+  }
+
+  /// التفاسير المخزنة للقرآن (سور محفوظة في التفضيلات).
+  static Future<void> _searchQuranTafsir(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    final p = await SharedPreferences.getInstance();
+    final names = {for (final b in qTafsirBooks) b.$1: b.$2};
+    for (final k in p.getKeys().toList()..sort()) {
+      if (!k.startsWith('asfar_qtafsir_')) continue;
+      final rest = k.substring('asfar_qtafsir_'.length);
+      final cut = rest.lastIndexOf('_');
+      if (cut < 0) continue;
+      final slug = rest.substring(0, cut);
+      final surah = int.tryParse(rest.substring(cut + 1)) ?? 0;
+      final raw = p.getString(k);
+      if (raw == null || surah == 0) continue;
+      try {
+        for (final r in jsonDecode(raw) as List) {
+          _add(out, seen, m, 'تفاسير القرآن الكريم', '${r[1] ?? ''}', '${names[slug] ?? slug} · سورة $surah : ${r[0]}', null);
+        }
+      } catch (_) {}
+    }
+  }
+
+  /// التقليد الكنسي: الطبعات المحفوظة على الجهاز.
+  static Future<void> _searchChurch(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    try {
+      final saved = await ChurchStore.saved();
+      if (saved.isEmpty) return;
+      final cat = await ChCatalog.load();
+      for (final e in cat.items) {
+        if (!saved.contains(e.id)) continue;
+        try {
+          for (final part in await ChurchStore.read(e)) {
+            for (final para in part.paras) {
+              if (para.type == 'footnote') continue;
+              _add(out, seen, m, 'التقليد الكنسي', para.text, '${e.title} · ${part.title}', null);
+            }
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  /// التقليد اليهودي: الأعمال المنزَّلة من سفاريا.
+  static Future<void> _searchJewish(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      for (final s in await JewishRepo.saved()) {
+        try {
+          final raw = await File('${dir.path}/downloads/${s.file}').readAsString();
+          final j = await compute(jsonDecode, raw);
+          for (final seg in flattenSection(j)) {
+            _add(out, seen, m, 'التقليد اليهودي', seg.text, '${s.title} ${seg.n}'.trim(), null);
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  /// تفاسير الكتاب المقدس المنزَّلة (ملفات الأسفار ذات الفصول).
+  static Future<void> _searchBibleTafsir(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    try {
+      final base = Directory('${(await getApplicationSupportDirectory()).path}/downloads');
+      if (!await base.exists()) return;
+      await for (final d in base.list()) {
+        final name = d.uri.pathSegments.where((x) => x.isNotEmpty).last;
+        if (d is! Directory || !name.startsWith('btafsir_')) continue;
+        final id = name.substring('btafsir_'.length);
+        await for (final f in d.list()) {
+          if (!f.path.endsWith('.json')) continue;
+          try {
+            final j = jsonDecode(await File(f.path).readAsString());
+            if (j is! Map) continue;
+            final book = f.uri.pathSegments.last.replaceAll('.json', '');
+            for (final ch in j.entries) {
+              final c = BChapter.fromJson(Map<String, dynamic>.from(ch.value as Map));
+              if (c.intro.isNotEmpty) _add(out, seen, m, 'تفاسير الكتاب المقدس', c.intro, '$id · $book ${ch.key}', null);
+              for (final v in c.verses.entries) {
+                _add(out, seen, m, 'تفاسير الكتاب المقدس', v.value, '$id · $book ${ch.key}:${v.key}', null);
+              }
+            }
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
   }
 
   static Future<void> _searchNotes(SearchOutcome out, Set<String> seen, _Matcher m) async {
@@ -737,6 +830,10 @@ class SearchEngine {
     await _searchOnlineBibles(out, seen, m);
     await _searchCatalogOnline(out, seen, m);
     await _searchHadith(out, seen, m);
+    await _searchQuranTafsir(out, seen, m);
+    await _searchBibleTafsir(out, seen, m);
+    await _searchChurch(out, seen, m);
+    await _searchJewish(out, seen, m);
     await _searchNotes(out, seen, m);
     _searchConcepts(out, seen, m);
     final t = m.tt;
