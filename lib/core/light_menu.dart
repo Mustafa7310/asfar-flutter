@@ -87,11 +87,15 @@ Future<T?> showLightMenuAtTap<T>(
   final screen = MediaQuery.of(context).size;
   final pad = MediaQuery.of(context).padding;
   final tap = LastTap.pos;
-  final maxH = screen.height * .6;
+  // الارتفاع الفعلي المتوقع (لا الحد الأقصى) كي لا تطير القائمة القصيرة بعيدًا عن الزر.
+  final est = items.length * 44.0 + 12 + (search ? 52 : 0);
+  final roomBelow = screen.height - pad.bottom - 8 - (tap.dy + 18);
+  final roomAbove = tap.dy - 18 - pad.top - 8;
+  final fitsBelow = est <= roomBelow || roomBelow >= roomAbove;
+  final maxH = (fitsBelow ? roomBelow : roomAbove).clamp(120.0, screen.height * .6);
   var left = (tap.dx - width / 2).clamp(8.0, screen.width - width - 8);
-  final below = tap.dy + 18;
-  final fitsBelow = below + maxH < screen.height - pad.bottom - 8;
-  final top = fitsBelow ? below : (tap.dy - 18 - maxH).clamp(pad.top + 8, screen.height);
+  final top = tap.dy + 18;
+  final bottom = screen.height - (tap.dy - 18);
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
@@ -106,7 +110,8 @@ Future<T?> showLightMenuAtTap<T>(
           final list = q.isEmpty ? items : [for (final i in items) if (i.$1.toLowerCase().contains(q.toLowerCase())) i];
           return Stack(children: [
             Positioned(
-              top: top,
+              top: fitsBelow ? top : null,
+              bottom: fitsBelow ? null : bottom,
               left: left,
               width: width,
               child: Material(
