@@ -1130,9 +1130,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
         Expanded(
           child: Stack(children: [
             Positioned.fill(child: cover != null ? Image.file(qimg[cover['id']]!, fit: BoxFit.cover, cacheWidth: 400) : Container(color: AsfarPalette.inset, child: Icon(Icons.folder_outlined, size: 40, color: AsfarPalette.muted))),
-            PositionedDirectional(bottom: 2, end: 2, child: _qMore(f, color: Colors.white, shadows: const [Shadow(blurRadius: 6, color: Colors.black87)])),
           ]),
         ),
+        Stack(children: [
         Padding(
           padding: const EdgeInsets.all(8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1141,6 +1141,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
             Text(sub, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
           ]),
         ),
+        PositionedDirectional(bottom: 0, end: 0, child: _qMore(f)),
+        ]),
       ]),
       color: f['color']?.toString(),
       onTap: tap,
