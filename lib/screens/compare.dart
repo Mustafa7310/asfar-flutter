@@ -447,6 +447,9 @@ class CompareScreenState extends State<CompareScreen> {
         final p = await SharedPreferences.getInstance();
         // One-time reset: a manual order saved by an earlier build must not hide the picker order.
         if (p.getBool('asfar_compare_order_picker_v1') != true) {
+          // Keep the old manual order as a backup instead of deleting it.
+          final old = p.getString('asfar_compare_order_v1');
+          if (old != null && p.getString('asfar_compare_order_backup_v1') == null) await p.setString('asfar_compare_order_backup_v1', old);
           await p.remove('asfar_compare_order_v1');
           await p.setBool('asfar_compare_order_picker_v1', true);
         }
