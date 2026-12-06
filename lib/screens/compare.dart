@@ -900,6 +900,8 @@ class CompareScreenState extends State<CompareScreen> {
                 _pickerBtn('تحديد الكل', AsfarPalette.inset, AsfarPalette.text, () => set(() => tmp.addAll(visible.map((v) => v.api)))),
                 const SizedBox(width: 8),
                 _pickerBtn('إلغاء التحديد', AsfarPalette.inset, AsfarPalette.text, () => set(() => tmp.removeAll(visible.map((v) => v.api)))),
+                const SizedBox(width: 8),
+                _pickerBtn('حفظ التحديد', AsfarPalette.inset, AsfarPalette.text, () => _saveSelection(c, tmp)),
               ]),
               const SizedBox(height: 8),
               TextField(
@@ -1015,6 +1017,91 @@ class CompareScreenState extends State<CompareScreen> {
     }
   }
 
+  static const _savedListsKey = 'asfar_compare_saved_lists_v1';
+
+  Future<List<Map<String, dynamic>>> _savedLists() async {
+    final p = await SharedPreferences.getInstance();
+    try {
+      return [for (final x in jsonDecode(p.getString(_savedListsKey) ?? '[]') as List) Map<String, dynamic>.from(x as Map)];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _putSavedLists(List<Map<String, dynamic>> l) async {
+    (await SharedPreferences.getInstance()).setString(_savedListsKey, jsonEncode(l));
+    Personal.bump();
+    AccountSync.poke();
+  }
+
+  /// «حفظ التحديد» في منتقي الترجمات: يسمّي الترجمات المحددة حاليًا ويحفظها في المفضلة.
+  Future<void> _saveSelection(BuildContext pickerCtx, Set<String> tmp) async {
+    if (tmp.isEmpty) {
+      ScaffoldMessenger.of(pickerCtx).showSnackBar(const SnackBar(content: Text('حدّد ترجمة واحدة على الأقل قبل الحفظ.'), duration: Duration(seconds: 2)));
+      return;
+    }
+    final ctl = TextEditingController();
+    final name = await showDialog<String>(
+      context: pickerCtx,
+      builder: (d) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text('حفظ قائمة الترجمات (${arabicDigits(tmp.length)})', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+          content: TextField(controller: ctl, autofocus: true, style: TextStyle(color: AsfarPalette.text), decoration: const InputDecoration(hintText: 'اسم القائمة')),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: Text('إلغاء', style: TextStyle(color: AsfarPalette.muted))),
+            TextButton(onPressed: () => Navigator.pop(d, ctl.text.trim()), child: Text('حفظ', style: TextStyle(color: AsfarPalette.accentText, fontWeight: FontWeight.w700))),
+          ],
+        ),
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    final all = await _savedLists();
+    all.removeWhere((e) => e['name'] == name);
+    all.add({'name': name, 'ids': tmp.toList()});
+    await _putSavedLists(all);
+    if (pickerCtx.mounted) {
+      ScaffoldMessenger.of(pickerCtx).showSnackBar(SnackBar(content: Text('تم حفظ القائمة «$name» في المفضلة.'), duration: const Duration(seconds: 2)));
+    }
+  }
+
+  /// زر المفضلة: قائمة خفيفة تنزل من الزر بالقوائم المحفوظة، واختيار واحدة يطبّقها على النص الحالي.
+  Future<void> _openFavorites(BuildContext anchor) async {
+    final all = await _savedLists();
+    if (!anchor.mounted) return;
+    if (all.isEmpty) {
+      _toast('لا توجد قوائم محفوظة بعد. احفظ قائمة من «حفظ التحديد» في منتقي الترجمات.');
+      return;
+    }
+    final v = await showLightMenu<String>(anchor, [
+      for (var i = 0; i < all.length; i++) ('${all[i]['name']} (${arabicDigits((all[i]['ids'] as List).length)})', 'u$i'),
+      ('حذف قائمة…', 'del'),
+    ]);
+    if (v == null || !mounted) return;
+    if (v == 'del') {
+      final d = await showLightMenu<String>(anchor, [for (var i = 0; i < all.length; i++) ('حذف: ${all[i]['name']}', 'd$i')]);
+      if (d == null) return;
+      all.removeAt(int.parse(d.substring(1)));
+      await _putSavedLists(all);
+      _toast('تم حذف القائمة.');
+      return;
+    }
+    final item = all[int.parse(v.substring(1))];
+    final known = {for (final c in catalog) c.api};
+    final ids = [for (final x in item['ids'] as List) '$x'].where(known.contains).toList();
+    if (ids.isEmpty) {
+      _toast('ترجمات هذه القائمة غير متاحة الآن.');
+      return;
+    }
+    setState(() {
+      selected..clear()..addAll(ids);
+      order = [];
+    });
+    SharedPreferences.getInstance().then((p) => p.remove('asfar_compare_order_v1'));
+    _load();
+    _toast('تم تطبيق القائمة «${item['name']}».');
+  }
+
   Widget _pickerBtn(String t, Color bg, Color fg, VoidCallback f) => GestureDetector(
         onTap: f,
         child: IntrinsicWidth(child: Container(
@@ -1125,6 +1212,7 @@ class CompareScreenState extends State<CompareScreen> {
             _pill('الاختلافات', () => setState(() => showDifferences = !showDifferences), on: showDifferences),
             _pill('التشكيل', () => setState(() => hideTashkeel = !hideTashkeel), on: hideTashkeel),
             _pill('الترتيب', () => setState(() => reorderMode = !reorderMode), on: reorderMode),
+            Builder(builder: (bc) => _pill('المفضلة', () => _openFavorites(bc))),
           ]))),
           const SizedBox(height: 8),
           Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(fit: BoxFit.scaleDown, child: Wrap(spacing: 8, runSpacing: 8, children: [
