@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../core/theme.dart';
+import '../core/hl_match.dart';
 import '../data/dl_catalog.dart';
 import '../data/dl_service.dart';
 import '../data/refs.dart';
@@ -690,7 +691,7 @@ class _SearchSheetState extends State<_SearchSheet> {
     final base = TextStyle(fontSize: size, height: height, color: AsfarPalette.text);
     final q = _input.text.trim();
     if (q.length < 2) return Text(text, style: base);
-    final re = RegExp(RegExp.escape(q), caseSensitive: false);
+    final re = buildHighlightRegex(q) ?? RegExp(RegExp.escape(q), caseSensitive: false);
     final spans = <TextSpan>[];
     var i = 0;
     for (final m in re.allMatches(text)) {
@@ -724,7 +725,7 @@ class _SearchSheetState extends State<_SearchSheet> {
               ),
               if (h.target != null && const {'bible', 'quran', 'hadith'}.contains(h.target!.kind)) ...[
                 const SizedBox(width: 8),
-                Column(children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
                   GestureDetector(
                     onTap: () => _openHit(h),
                     behavior: HitTestBehavior.opaque,
