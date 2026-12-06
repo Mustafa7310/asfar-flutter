@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
 import 'package:flutter/services.dart';
@@ -293,7 +294,7 @@ class _TimelineViewState extends State<TimelineView> {
       Container(
         decoration: pcCardDeco(),
         clipBehavior: Clip.hardEdge,
-        child: _AxisScroller(items: sorted, width: 2600.0 * axisZoom, height: 170, sel: selMerged, onSel: (i) => setState(() => selMerged = i)),
+        child: _AxisScroller(items: sorted, width: 2600.0 * axisZoom, height: 300, sel: selMerged, onSel: (i) => setState(() => selMerged = i)),
       ),
       const SizedBox(height: 6),
       Text('اسحب الخط يمينًا وشمالًا، كبّر بزر + لتتباعد الأحداث، واضغط على نقطة لعرضها. لون النقطة يدل على المصدر.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
@@ -354,8 +355,13 @@ class _AxisPainter extends CustomPainter {
       final tp = TextPainter(
         text: TextSpan(text: e.name, style: TextStyle(fontSize: 9, color: i == sel ? AsfarPalette.accentText : AsfarPalette.text, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w400)),
         textDirection: TextDirection.rtl, maxLines: 1, ellipsis: '…',
-      )..layout(maxWidth: 110);
-      tp.paint(canvas, Offset((x - tp.width / 2).clamp(0.0, s.width - tp.width), y + (up ? -tp.height - 6 : 8)));
+      )..layout(maxWidth: (mid - 34 - 14).clamp(40.0, 150.0));
+      // بند ١٦: الاسم يُكتب رأسيًا (مدوَّرًا) بدل الأفقي لمنع التداخل.
+      canvas.save();
+      canvas.translate(x, y + (up ? -7 : 7));
+      canvas.rotate(up ? -math.pi / 2 : math.pi / 2);
+      tp.paint(canvas, Offset(0, -tp.height / 2));
+      canvas.restore();
     }
   }
 
@@ -455,7 +461,7 @@ class _FullAxisState extends State<_FullAxis> {
             ),
             Expanded(
               child: Center(
-                child: _AxisScroller(items: widget.items, width: 2600.0 * zoom, height: (h * .55).clamp(170.0, 400.0), sel: sel, onSel: (i) => setState(() => sel = i)),
+                child: _AxisScroller(items: widget.items, width: 2600.0 * zoom, height: (h * .85).clamp(250.0, 420.0), sel: sel, onSel: (i) => setState(() => sel = i)),
               ),
             ),
             if (sel >= 0 && sel < widget.items.length)
