@@ -223,7 +223,7 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                        child: Text(arNum(_sAll ? _svers.where((e) => e.dl).length : _ssel.length), style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                        child: Text('${arNum(_sAll ? _svers.where((e) => e.dl).length : _ssel.length)} مختارة من ${arNum(_svers.length)}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
                       ),
                     ]),
                     const SizedBox(height: 6),
@@ -260,7 +260,11 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                       child: SingleChildScrollView(
                         child: Column(children: [
                           if (_svers.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text('جارٍ تحميل قائمة الترجمات…', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-                          for (final g in [for (final x in _svers.map((e) => e.group).toSet()) x])
+                          for (final g in () {
+                            const fo = ['العربية', 'اللهجات العربية', 'الإنجليزية', 'الفرنسية', 'الألمانية', 'اليونانية', 'العبرية', 'اللاتينية', 'السريانية', 'المخطوطات'];
+                            final found = <String>[for (final x in _svers.map((e) => e.group).toSet()) x];
+                            return [for (final g in fo) if (found.contains(g)) g, for (final g in found) if (!fo.contains(g)) g];
+                          }())
                             ...[
                               GestureDetector(
                                 behavior: HitTestBehavior.opaque,
@@ -269,6 +273,16 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                                   child: Row(children: [
                                     Expanded(child: Text('$g (${arNum(_svers.where((e) => e.group == g).length)})', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+                                    () {
+                                      final n = _svers.where((e) => e.group == g && (_sAll ? e.dl : _ssel.contains(e.id))).length;
+                                      if (n == 0) return const SizedBox.shrink();
+                                      return Container(
+                                        margin: const EdgeInsetsDirectional.only(end: 8),
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                        decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(999)),
+                                        child: Text('${arNum(n)} مختارة', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.accent)),
+                                      );
+                                    }(),
                                     Icon(_openG.contains(g) ? Icons.expand_less : Icons.expand_more, size: 18, color: AsfarPalette.muted),
                                   ]),
                                 ),
