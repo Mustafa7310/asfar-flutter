@@ -37,6 +37,9 @@ const _kOldChats = 'asfar_abd_chats_v1'; // legacy app key, migrated once
 const kAbdDefaultName = 'العبد العبراني';
 
 /// A named connection profile (endpoint + model + key), like the web's model profiles.
+/// True inside the floating bubble window (its own engine).
+bool kInBubbleWindow = false;
+
 class AbdProfile {
   String id, name, endpoint, provider, model, key;
   bool remember;
@@ -1472,9 +1475,9 @@ class _AbdScreenState extends State<AbdScreen> {
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(22), border: Border.all(color: AsfarPalette.border)),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: AtInsertField(
-                      controller: input, minLines: 1, maxLines: 5,
+                      controller: input, minLines: 1, maxLines: kInBubbleWindow ? 6 : 5,
                       style: TextStyle(color: AsfarPalette.text, fontSize: 15),
-                      decoration: InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1) أو @ لإدراج شاهد، أو سؤالك البحثي...', hintStyle: TextStyle(color: AsfarPalette.muted)),
+                      decoration: InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1) أو @ لإدراج شاهد، أو سؤالك البحثي...', hintMaxLines: kInBubbleWindow ? 1 : null, hintStyle: TextStyle(color: AsfarPalette.muted, overflow: TextOverflow.ellipsis)),
                     ),
                   ),
           ),

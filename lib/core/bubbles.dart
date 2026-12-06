@@ -310,6 +310,7 @@ void bubbleMainNotes() => _runWindow(ai: false);
 
 void _runWindow({required bool ai}) {
   WidgetsFlutterBinding.ensureInitialized();
+  kInBubbleWindow = true;
   ThemeController.instance.load();
   runApp(_BubbleWindowApp(ai: ai));
 }
