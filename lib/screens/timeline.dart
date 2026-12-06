@@ -181,7 +181,6 @@ class _TimelineViewState extends State<TimelineView> {
       Row(children: [
         _rowBtn('الخط الزمني', !map, () => setState(() => map = false)),
         _rowBtn('الخريطة', map, () => setState(() => map = true)),
-        _rowBtn('المفاهيم', false, widget.onConcepts),
         _rowBtn(srcSet.isEmpty ? 'المصدر' : 'المصدر (${arabicDigits(srcSet.length)})', srcSet.isNotEmpty, _chooseSources),
         if (!map) _rowBtn(typeFilter.isEmpty ? 'النوع' : (typeFilter == 'event' ? 'حدث' : 'شخصية'), typeFilter.isNotEmpty, () => _choose('تصنيف النوع', const [MapEntry('', 'الكل'), MapEntry('event', 'حدث تاريخي'), MapEntry('person', 'شخصية تاريخية')], typeFilter, (v) => typeFilter = v)),
         if (!map) _rowBtn('مدمج', merged, () => setState(() { merged = !merged; selMerged = -1; })),
