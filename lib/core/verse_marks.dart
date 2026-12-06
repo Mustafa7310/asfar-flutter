@@ -197,6 +197,8 @@ class VerseMarks {
     VoidCallback? onQuranTafsir,
     VoidCallback? onParallelSet,
     VoidCallback? onDiffTable,
+    String? headerTitle,
+    bool showHighlight = true,
   }) async {
     final hi = await highlights();
     final notesMap = await notes();
@@ -227,6 +229,8 @@ class VerseMarks {
         onQuranTafsir: onQuranTafsir,
         onParallelSet: onParallelSet,
         onDiffTable: onDiffTable,
+        headerTitle: headerTitle,
+        showHighlight: showHighlight,
       ),
     );
   }
@@ -239,7 +243,8 @@ class VerseMarks {
 
 class _VerseActionCard extends StatefulWidget {
   final String noteKey, refLabel, verseNo, savedNote;
-  final String? highlight, draftText;
+  final String? highlight, draftText, headerTitle;
+  final bool showHighlight;
   final VoidCallback? onChanged, onCommentary, onInterlinear, onWitnesses, onRelatedRefs, onQuranTafsir, onParallelSet, onDiffTable;
   const _VerseActionCard({
     required this.noteKey,
@@ -256,6 +261,8 @@ class _VerseActionCard extends StatefulWidget {
     this.onQuranTafsir,
     this.onParallelSet,
     this.onDiffTable,
+    this.headerTitle,
+    this.showHighlight = true,
   });
 
   @override
@@ -608,7 +615,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                     child: Row(children: [
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('العدد ${VerseMarks.arabicNum(widget.verseNo)}', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                          Text(widget.headerTitle ?? 'العدد ${VerseMarks.arabicNum(widget.verseNo)}', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
                           Text(widget.refLabel, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
                         ]),
                       ),
@@ -657,6 +664,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                             _saveBtn(),
                             _sqIcon(Icons.link_outlined, _link),
                             const SizedBox(width: 4),
+                            if (widget.showHighlight)
                             for (final name in VerseMarks.swatchOrder)
                               GestureDetector(
                                 // ضغطة ثانية على اللون النشط تزيل التمييز (بدل رقاقة «إزالة»).

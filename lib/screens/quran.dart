@@ -125,15 +125,47 @@ class _QuranScreenState extends State<QuranScreen> {
   Future<void> _verseSheet(String key, String refLabel, String ayahText, int n) async {
     if (!mounted) return;
     final sName = riwaya != null ? rSurahs[surah - 1].name : (surahs.isEmpty ? '' : surahs[surah - 1].name);
-    await showModalBottomSheet(
+    Offset? pos;
+    await showGeneralDialog(
       context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .75),
-      builder: (c) => QuranVersePanel(
-        noteKey: key, refLabel: refLabel, ayahText: ayahText, surahName: sName, surah: surah, ayah: n, surahs: surahs,
-        witnessCandidates: () => _witnessCandidates(key),
-      ),
+      barrierDismissible: true,
+      barrierLabel: 'إغلاق',
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 120),
+      pageBuilder: (c, _, __) => StatefulBuilder(builder: (c, set) {
+        final mq = MediaQuery.of(c);
+        final w = (mq.size.width - 16).clamp(240.0, 360.0);
+        final full = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 16;
+        final maxH = mq.size.height * .75 < full ? mq.size.height * .75 : full;
+        pos ??= Offset((mq.size.width - w) / 2, mq.padding.top + 56);
+        final p = Offset(pos!.dx.clamp(4.0, (mq.size.width - w - 4).clamp(4.0, 9999.0)), pos!.dy.clamp(4.0, (mq.size.height - 120).clamp(4.0, 9999.0)));
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Stack(children: [
+            Positioned(
+              left: p.dx, top: p.dy, width: w,
+              child: Material(
+                color: AsfarPalette.card, elevation: 14, borderRadius: BorderRadius.circular(18),
+                clipBehavior: Clip.antiAlias,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: (maxH - p.dy + mq.padding.top).clamp(220.0, maxH)),
+                  child: MediaQuery.removePadding(
+                    context: c, removeTop: true, removeBottom: true,
+                    child: MediaQuery(
+                      data: mq.copyWith(viewInsets: EdgeInsets.zero),
+                      child: QuranVersePanel(
+                        noteKey: key, refLabel: refLabel, ayahText: ayahText, surahName: sName, surah: surah, ayah: n, surahs: surahs,
+                        witnessCandidates: () => _witnessCandidates(key),
+                        onDrag: (d) => set(() => pos = p + d),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        );
+      }),
     );
     _loadMarks();
   }
@@ -589,7 +621,8 @@ class QuranVersePanel extends StatefulWidget {
   final int surah, ayah;
   final Future<List<Map<String, String>>> Function() witnessCandidates;
   final List<Surah> surahs;
-  const QuranVersePanel({super.key, required this.noteKey, required this.refLabel, required this.ayahText, required this.surahName, required this.surah, required this.ayah, required this.witnessCandidates, required this.surahs});
+  final void Function(Offset delta)? onDrag;
+  const QuranVersePanel({super.key, this.onDrag, required this.noteKey, required this.refLabel, required this.ayahText, required this.surahName, required this.surah, required this.ayah, required this.witnessCandidates, required this.surahs});
   @override
   State<QuranVersePanel> createState() => _QuranVersePanelState();
 }
@@ -1078,7 +1111,10 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(14),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onPanUpdate: widget.onDrag == null ? null : (d) => widget.onDrag!(d.delta),
+                child: Row(children: [
                 Text('الآية ${arabicDigits(widget.ayah)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                 const Spacer(),
                 GestureDetector(
@@ -1090,6 +1126,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                   ),
                 ),
               ]),
+              ),
               Text(_refLine(), style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
               const SizedBox(height: 8),
               // ترتيب الموقع (بند ٣): المحرر أولًا ثم الحالة ثم صف الإجراءات ثم صفوف الأيقونات.

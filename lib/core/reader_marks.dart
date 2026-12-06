@@ -11,7 +11,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/theme.dart';
-import 'at_insert.dart';
 import 'verse_marks.dart';
 
 /// مخزن تمييزات قسم واحد: مفتاح الموضع (توفره الصفحة) إلى {فهرس الكلمة: اللون}.
@@ -196,51 +195,7 @@ Widget readerMarkText({
   ]);
 }
 
-/// نافذة ملاحظة مرتبطة بموضع تمييز (تُحفظ ضمن الملاحظات العامة عبر VerseMarks).
-Future<void> showReaderMarkNote(BuildContext context, {required String noteKey, required String refLabel, String verseText = ''}) async {
-  final saved = (await VerseMarks.notes())[noteKey] ?? '';
-  final ctl = TextEditingController(text: saved);
-  if (!context.mounted) return;
-  await showDialog<void>(
-    context: context,
-    builder: (d) => AlertDialog(
-      backgroundColor: AsfarPalette.card,
-      title: Text('ملاحظة على التمييز', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(refLabel, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
-        if (verseText.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(verseText, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
-        ],
-        const SizedBox(height: 10),
-        AtInsertField(
-          controller: ctl,
-          maxLines: 5,
-          minLines: 3,
-          style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.6),
-          decoration: const InputDecoration(hintText: 'اكتب ملاحظتك هنا — اكتب @ لإدراج شاهد…', isDense: true),
-        ),
-      ]),
-      actions: [
-        if (saved.isNotEmpty)
-          TextButton(
-            onPressed: () async {
-              await VerseMarks.setNote(noteKey, null);
-              if (d.mounted) Navigator.pop(d);
-            },
-            child: const Text('حذف الملاحظة', style: TextStyle(color: Color(0xFFB91C1C))),
-          ),
-        TextButton(onPressed: () => Navigator.pop(d), child: Text('إلغاء', style: TextStyle(color: AsfarPalette.muted))),
-        TextButton(
-          onPressed: () async {
-            final t = ctl.text.trim();
-            await VerseMarks.setNote(noteKey, t.isEmpty ? null : t);
-            if (d.mounted) Navigator.pop(d);
-          },
-          child: Text('حفظ', style: TextStyle(color: AsfarPalette.accentText, fontWeight: FontWeight.w700)),
-        ),
-      ],
-    ),
-  );
-  ctl.dispose();
-}
+/// نافذة ملاحظة مرتبطة بموضع تمييز: نفس نافذة ملاحظة الكتاب المقدس (VerseMarks.showActions)
+/// بلا مربعات التمييز، وتُحفظ ضمن الملاحظات العامة.
+Future<void> showReaderMarkNote(BuildContext context, {required String noteKey, required String refLabel, String verseText = ''}) =>
+    VerseMarks.showActions(context, noteKey, refLabel, headerTitle: 'ملاحظة', showHighlight: false);
