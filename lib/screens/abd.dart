@@ -1654,10 +1654,6 @@ class _AbdScreenState extends State<AbdScreen> {
                 ]),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                child: _btn('＋ بحث جديد', () { _newChat(); setState(() => histOpen = false); }, accent: true, h: 42),
-              ),
-              Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
