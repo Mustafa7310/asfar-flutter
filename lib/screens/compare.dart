@@ -323,7 +323,18 @@ class CompareScreenState extends State<CompareScreen> {
     );
   }
 
-  List<CmpV> get _selVers => [for (final id in selected) if (_byId(id) != null) _byId(id)!];
+  /// Default order = the picker's order: language groups in the picker's group order,
+  /// then the catalog order inside each group.
+  List<CmpV> get _selVers {
+    final list = [for (final id in selected) if (_byId(id) != null) _byId(id)!];
+    int gi(CmpV v) => _groupOrder.contains(v.group) ? _groupOrder.indexOf(v.group) : 99;
+    final pos = {for (var i = 0; i < catalog.length; i++) catalog[i].api: i};
+    list.sort((a, b) {
+      final g = gi(a).compareTo(gi(b));
+      return g != 0 ? g : (pos[a.api] ?? 0).compareTo(pos[b.api] ?? 0);
+    });
+    return list;
+  }
 
   List<CmpV> get _ordered {
     final sel = _selVers;
@@ -434,6 +445,11 @@ class CompareScreenState extends State<CompareScreen> {
       } catch (_) {}
       try {
         final p = await SharedPreferences.getInstance();
+        // One-time reset: a manual order saved by an earlier build must not hide the picker order.
+        if (p.getBool('asfar_compare_order_picker_v1') != true) {
+          await p.remove('asfar_compare_order_v1');
+          await p.setBool('asfar_compare_order_picker_v1', true);
+        }
         final o = jsonDecode(p.getString('asfar_compare_order_v1') ?? '[]');
         final h = jsonDecode(p.getString('asfar_compare_hl_v1') ?? '{}') as Map;
         final c = p.getString('asfar_highlight_color') ?? 'yellow';
@@ -990,7 +1006,13 @@ class CompareScreenState extends State<CompareScreen> {
         );
       }),
     );
-    if (r != null) { selected..clear()..addAll(r); _load(); }
+    if (r != null) {
+      selected..clear()..addAll(r);
+      // A new selection goes back to the picker order; manual reordering starts again from it.
+      order = [];
+      SharedPreferences.getInstance().then((p) => p.remove('asfar_compare_order_v1'));
+      _load();
+    }
   }
 
   Widget _pickerBtn(String t, Color bg, Color fg, VoidCallback f) => GestureDetector(
