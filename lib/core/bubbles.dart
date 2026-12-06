@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../screens/abd.dart';
-import '../screens/notes.dart';
 import 'account_sync.dart';
 import 'theme.dart';
+import '../screens/notebook.dart' show NotebookStore;
 
 /// Floating bubbles (notebook + Abd) shown over other apps through the native
 /// foreground service in android/.../BubbleOverlayService.kt. A tap opens a
@@ -342,8 +342,104 @@ class _BubbleWindowApp extends StatelessWidget {
         ],
         home: Scaffold(
           backgroundColor: AsfarPalette.bg,
-          body: ai ? AbdScreen(onBack: _closeWindow) : const NotesScreen(),
+          body: ai ? AbdScreen(onBack: _closeWindow) : const BubbleNoteScreen(),
         ),
+      ),
+    );
+  }
+}
+
+
+/// Floating notebook window: a title field and a body field. The draft is kept
+/// in preferences on every keystroke, so it survives closing and reopening the
+/// window until it is saved. Saved notes go to the notebook's «نوتاتي» tab.
+class BubbleNoteScreen extends StatefulWidget {
+  const BubbleNoteScreen({super.key});
+  @override
+  State<BubbleNoteScreen> createState() => _BubbleNoteScreenState();
+}
+
+class _BubbleNoteScreenState extends State<BubbleNoteScreen> {
+  static const _kTitle = 'asfar_bubble_draft_title', _kBody = 'asfar_bubble_draft_body';
+  final title = TextEditingController(), body = TextEditingController();
+  bool ready = false, saved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    () async {
+      final p = await SharedPreferences.getInstance();
+      await p.reload();
+      title.text = p.getString(_kTitle) ?? '';
+      body.text = p.getString(_kBody) ?? '';
+      if (mounted) setState(() => ready = true);
+    }();
+  }
+
+  Future<void> _persist() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_kTitle, title.text);
+    await p.setString(_kBody, body.text);
+  }
+
+  Future<void> _save() async {
+    if (title.text.trim().isEmpty && body.text.trim().isEmpty) return;
+    final now = NotebookStore.nowIso();
+    final id = 'nb_${DateTime.now().millisecondsSinceEpoch}';
+    final all = await NotebookStore.load();
+    all[id] = {
+      'schema': 'asfar-note', 'version': 1, 'id': id, 'mode': 'note',
+      'title': title.text.trim(), 'tags': <String>[], 'color': '#4b9c7b', 'author': '',
+      'created': now, 'updated': now, 'paged': false, 'numbers': true, 'shared': false, 'authorPlace': 'below',
+      'pages': [NotebookStore.textToHtml(body.text.trim())],
+    };
+    await NotebookStore.save(all);
+    title.clear();
+    body.clear();
+    await _persist();
+    if (!mounted) return;
+    setState(() => saved = true);
+    Future.delayed(const Duration(seconds: 2), () { if (mounted) setState(() => saved = false); });
+  }
+
+  InputDecoration _dec(String hint) => InputDecoration(
+        hintText: hint, hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 13),
+        filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.all(12),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.accent)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ready) return const SizedBox.shrink();
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(controller: title, onChanged: (_) => _persist(), style: TextStyle(color: AsfarPalette.text), decoration: _dec('العنوان')),
+          const SizedBox(height: 8),
+          Expanded(
+            child: TextField(
+              controller: body, onChanged: (_) => _persist(), expands: true, minLines: null, maxLines: null,
+              textAlignVertical: TextAlignVertical.top,
+              style: TextStyle(color: AsfarPalette.text, height: 1.6), decoration: _dec('اكتب نوتتك هنا'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: GestureDetector(
+              onTap: _save,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
+                child: Text(saved ? 'تم الحفظ في النوتة' : 'حفظ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+              ),
+            ),
+          ),
+        ]),
       ),
     );
   }

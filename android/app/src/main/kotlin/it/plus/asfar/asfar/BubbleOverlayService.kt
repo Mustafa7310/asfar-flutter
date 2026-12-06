@@ -61,6 +61,11 @@ class BubbleOverlayService : Service() {
     private lateinit var wm: WindowManager
     private lateinit var prefs: SharedPreferences
     private var nbView: View? = null
+    private var nbParams: WindowManager.LayoutParams? = null
+    private var abdParams: WindowManager.LayoutParams? = null
+    private var openOrigX = 0
+    private var openOrigY = 0
+    private var openBubbleSize = 0
     private var abdView: View? = null
     private var accent: Int = 0xFFFF5100.toInt()
     private var onAccent: Int = 0xFFFFFFFF.toInt()
@@ -188,20 +193,21 @@ class BubbleOverlayService : Service() {
             x = prefs.getInt("nb_x", dp(20f))
             y = prefs.getInt("nb_y", defaultY(size, bottomDp = 110))
         }
-        attachDrag(fl, p, size, "nb") { showPanel("notes") }
+        nbParams = p
+        attachDrag(fl, p, size, "nb", kindOf = "notes") { showPanel("notes") }
         return addOverlay(fl, p)
     }
 
     private fun addAbdBubble(): View? {
         val d = resources.displayMetrics.density
-        val size = dp(25f) // 70% of the old 36dp
+        val size = dp(34f) // same size as the notebook bubble
         val fl = FrameLayout(this).apply {
             background = ovalAccent()
             elevation = 6 * d
             addView(TextView(context).apply {
                 text = "א"
                 // dp, not sp: the system font scale must not enlarge the glyph.
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17f)
                 setTextColor(onAccent)
                 includeFontPadding = false
                 gravity = Gravity.CENTER
@@ -212,7 +218,8 @@ class BubbleOverlayService : Service() {
             x = prefs.getInt("abd_x", width - size - dp(16f))
             y = prefs.getInt("abd_y", defaultY(size, bottomDp = 90))
         }
-        attachDrag(fl, p, size, "abd") { showPanel("ai") }
+        abdParams = p
+        attachDrag(fl, p, size, "abd", kindOf = "ai") { showPanel("ai") }
         return addOverlay(fl, p)
     }
 
@@ -225,7 +232,7 @@ class BubbleOverlayService : Service() {
 
     /** Immediate drag with no animation; on release, dock to the nearest
      *  horizontal edge. A touch that never passed the slop is a tap. */
-    private fun attachDrag(target: View, p: WindowManager.LayoutParams, size: Int, key: String, onTap: () -> Unit) {
+    private fun attachDrag(target: View, p: WindowManager.LayoutParams, size: Int, key: String, kindOf: String, onTap: () -> Unit) {
         val slop = dp(8f)
         var downX = 0f
         var downY = 0f
@@ -247,6 +254,7 @@ class BubbleOverlayService : Service() {
                         p.x = (startX + dx).coerceIn(0, (m.widthPixels - size).coerceAtLeast(0))
                         p.y = (startY + dy).coerceIn(0, (m.heightPixels - size).coerceAtLeast(0))
                         try { wm.updateViewLayout(target, p) } catch (_: Exception) {}
+                        if (panelKind == kindOf) placePanelUnder(p, size)
                     }
                     true
                 }
@@ -256,7 +264,8 @@ class BubbleOverlayService : Service() {
                         val edge = dp(16f)
                         p.x = if (p.x + size / 2 < width / 2) edge else width - size - edge
                         try { wm.updateViewLayout(target, p) } catch (_: Exception) {}
-                        prefs.edit().putInt(key + "_x", p.x).putInt(key + "_y", p.y).apply()
+                        if (panelKind == kindOf) placePanelUnder(p, size)
+                        else prefs.edit().putInt(key + "_x", p.x).putInt(key + "_y", p.y).apply()
                     } else {
                         onTap()
                     }
@@ -307,8 +316,18 @@ class BubbleOverlayService : Service() {
         val minH = dp(280f)
         val maxW = m.widthPixels
         val maxH = m.heightPixels
+        val bubP = (if (kind == "ai") abdParams else nbParams)
+        val bubV = (if (kind == "ai") abdView else nbView)
+        val bsize = dp(34f)
+        // The bubble jumps to mid-screen and the window opens right under it.
+        openOrigX = bubP?.x ?: 0; openOrigY = bubP?.y ?: 0; openBubbleSize = bsize
+        if (bubP != null && bubV != null) {
+            bubP.y = (maxH / 2 - bsize / 2).coerceAtLeast(0)
+            try { wm.updateViewLayout(bubV, bubP) } catch (_: Exception) {}
+        }
+        val topY = (bubP?.y ?: dp(72f)) + bsize + dp(6f)
         val w = prefs.getInt("win_w2", (maxW * 0.80f).toInt()).coerceIn(minW, maxW)
-        val h = prefs.getInt("win_h2", (maxH * 0.75f).toInt()).coerceIn(minH, maxH)
+        val h = prefs.getInt("win_h2", (maxH * 0.75f).toInt()).coerceIn(minH, (maxH - topY).coerceAtLeast(minH))
 
         val bg = GradientDrawable().apply {
             cornerRadius = dp(16f).toFloat()
@@ -331,34 +350,10 @@ class BubbleOverlayService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
-            x = prefs.getInt("win_x", ((maxW - w) / 2).coerceAtLeast(0))
-            y = prefs.getInt("win_y", dp(72f))
+            x = ((maxW - w) / 2).coerceAtLeast(0)
+            y = topY
         }
 
-        // Header: drag handle, title, open-app, close.
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(accent)
-            setPadding(dp(12f), 0, dp(4f), 0)
-        }
-        fun glyph(t: String, onClick: () -> Unit) = TextView(this).apply {
-            text = t
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18f)
-            setTextColor(onAccent)
-            gravity = Gravity.CENTER
-            setOnClickListener { onClick() }
-        }
-        header.addView(TextView(this).apply {
-            text = if (kind == "ai") "العبد العبراني" else "النوتة"
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
-            setTextColor(onAccent)
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        header.addView(glyph("⤢") { openApp(if (kind == "ai") "ai" else "notebook"); closePanel() }, LinearLayout.LayoutParams(dp(40f), dp(40f)))
-        header.addView(glyph("✕") { closePanel() }, LinearLayout.LayoutParams(dp(40f), dp(40f)))
-        attachWindowDrag(header, p, root)
-        col.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(40f)))
 
         val fv = FlutterView(ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault), FlutterTextureView(this))
         fv.attachToFlutterEngine(engine)
@@ -387,8 +382,25 @@ class BubbleOverlayService : Service() {
             FlutterEngineCache.getInstance().get(engineKey(kind))?.lifecycleChannel?.appIsPaused()
         }
         removeBubble(v)
+        // Put the bubble back exactly where it was before the window opened.
+        val bp = if (kind == "ai") abdParams else nbParams
+        val bv = if (kind == "ai") abdView else nbView
+        if (kind != null && bp != null && bv != null) {
+            bp.x = openOrigX; bp.y = openOrigY
+            try { wm.updateViewLayout(bv, bp) } catch (_: Exception) {}
+        }
         panel = null; panelParams = null; panelKind = null; panelFlutterView = null
         if (notify) BubblesChannel.onWindowClosed()
+    }
+
+    /** Keeps the open window glued under its bubble while the bubble is dragged. */
+    private fun placePanelUnder(bp: WindowManager.LayoutParams, size: Int) {
+        val pp = panelParams ?: return
+        val v = panel ?: return
+        val m = resources.displayMetrics
+        pp.y = (bp.y + size + dp(6f)).coerceAtMost((m.heightPixels - dp(120f)).coerceAtLeast(0))
+        pp.height = pp.height.coerceAtMost((m.heightPixels - pp.y).coerceAtLeast(dp(120f)))
+        try { wm.updateViewLayout(v, pp) } catch (_: Exception) {}
     }
 
     private fun attachWindowDrag(handle: View, p: WindowManager.LayoutParams, target: View) {

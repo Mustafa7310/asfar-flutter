@@ -26,7 +26,9 @@ class NotebookStore {
   }
 
   static Future<Map<String, Map<String, dynamic>>> load() async {
-    final raw = (await SharedPreferences.getInstance()).getString(kNotebookKey);
+    final sp = await SharedPreferences.getInstance();
+    await sp.reload();
+    final raw = sp.getString(kNotebookKey);
     if (raw == null) return {};
     try {
       final j = jsonDecode(raw);
