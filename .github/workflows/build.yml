@@ -45,20 +45,33 @@ jobs:
             out/*.txt
           if-no-files-found: ignore
       - run: flutter build apk --release
-      - name: Verify full APK version and keep it
+      - name: Verify full APK version, signatures and keep it
         run: |
-          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
-          $AAPT dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "versionName|versionCode" | tee out/apk_version.txt
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          $BT/aapt2 dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "versionName|versionCode" | tee out/apk_version.txt
           grep -q "versionName='0.16.0'" out/apk_version.txt && grep -q "versionCode='12'" out/apk_version.txt
+          $BT/apksigner verify -v --print-certs build/app/outputs/flutter-apk/app-release.apk | tee out/full_sig.txt
+          grep -q "v1 scheme (JAR signing): true" out/full_sig.txt && grep -q "v2 scheme (APK Signature Scheme v2): true" out/full_sig.txt && grep -q "v3 scheme (APK Signature Scheme v3): true" out/full_sig.txt
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk dist/asfar-0.16.0-full.apk
-      - name: Build arm64-v8a APK (same version code)
+      - name: Build clean arm64-v8a APK (same version code, arm64 libs only, re-signed v1+v2+v3)
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           flutter build apk --release --target-platform android-arm64
-          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
-          $AAPT dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "versionName|versionCode|native-code" | tee out/apk_arm64_version.txt
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/arm_raw.apk
+          zip -q -d /tmp/arm_raw.apk 'lib/armeabi-v7a/*' 'lib/x86_64/*' 'lib/x86/*' 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' 'META-INF/MANIFEST.MF' || true
+          $BT/zipalign -f -P 16 4 /tmp/arm_raw.apk /tmp/arm_aligned.apk
+          KS_ALIAS_V=$(grep '^keyAlias=' android/key.properties | cut -d= -f2-)
+          $BT/apksigner sign --ks android/app/release.jks --ks-key-alias "$KS_ALIAS_V" --ks-pass env:KS_PASS --key-pass env:KS_PASS --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out dist/asfar-0.16.0-arm64-v8a.apk /tmp/arm_aligned.apk
+          $BT/apksigner verify -v --print-certs dist/asfar-0.16.0-arm64-v8a.apk | tee out/arm64_sig.txt
+          grep -q "v1 scheme (JAR signing): true" out/arm64_sig.txt && grep -q "v2 scheme (APK Signature Scheme v2): true" out/arm64_sig.txt && grep -q "v3 scheme (APK Signature Scheme v3): true" out/arm64_sig.txt
+          $BT/aapt2 dump badging dist/asfar-0.16.0-arm64-v8a.apk | grep -E "versionName|versionCode|native-code" | tee out/apk_arm64_version.txt
           grep -q "versionName='0.16.0'" out/apk_arm64_version.txt && grep -q "versionCode='12'" out/apk_arm64_version.txt
-          cp build/app/outputs/flutter-apk/app-release.apk dist/asfar-0.16.0-arm64-v8a.apk
+          grep -q "native-code: 'arm64-v8a'$" out/apk_arm64_version.txt
+          $BT/zipalign -c -P 16 4 dist/asfar-0.16.0-arm64-v8a.apk
+          unzip -tq dist/asfar-0.16.0-arm64-v8a.apk
       - run: flutter build appbundle --release
       - run: cp build/app/outputs/bundle/release/app-release.aab dist/asfar-0.16.0.aab
       - name: Release
