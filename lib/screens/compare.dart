@@ -1162,7 +1162,7 @@ class CompareScreenState extends State<CompareScreen> {
   /// بطاقات الترجمات للفقرة؛ في وضع الترتيب تُسحب بقبضة السحب (ReorderableListView).
   List<Widget> _versionRows(List<int> ns) {
     final n = ns.first;
-    final vs = [for (final v in _ordered) if (ns.any((x) => (data[v.api] ?? {})[x] != null) || versErrors.containsKey(v.api) || versNA.containsKey(v.api)) v];
+    final vs = [for (final v in _ordered) if (ns.any((x) => (data[v.api] ?? {})[x] != null) || versErrors.containsKey(v.api)) v];
     if (!reorderMode) return [for (final v in vs) _versionCard(v, n, ns: ns)];
     final ids = [for (final v in vs) v.api];
     return [
@@ -1192,7 +1192,7 @@ class CompareScreenState extends State<CompareScreen> {
           GestureDetector(
             onTap: _pickVersions,
             child: Container(height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(14)),
-                child: Text('الترجمات (${arabicDigits(selected.length)} مختارة · ${arabicDigits(selected.where((a) => downloaded.contains(a)).length)} منزّلة)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white))),
+                child: Text('الترجمات (${arabicDigits(selected.length)} مختارة · ${arabicDigits(selected.where((a) => downloaded.contains(a)).length)} منزّلة${loading ? '' : ' · ${arabicDigits(selected.where((a) => nums.any((n) => (data[a] ?? const {})[n] != null)).length)} معروضة'})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white))),
           ),
           const SizedBox(height: 12),
           Row(children: [
