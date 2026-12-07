@@ -1513,7 +1513,7 @@ class _AbdScreenState extends State<AbdScreen> {
                     child: AtInsertField(
                       controller: input, minLines: 1, maxLines: kInBubbleWindow ? 6 : 5,
                       style: TextStyle(color: AsfarPalette.text, fontSize: 15),
-                      decoration: InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1) أو @ لإدراج شاهد، أو سؤالك البحثي...', hintMaxLines: kInBubbleWindow ? 1 : null, hintStyle: TextStyle(color: AsfarPalette.muted, overflow: TextOverflow.ellipsis)),
+                      decoration: InputDecoration(border: InputBorder.none, hintText: 'اكتب اللفظة، الشاهد (مثل: تكوين 1: 1) أو @ لإدراج شاهد، أو سؤالك البحثي...', hintMaxLines: 1, hintStyle: TextStyle(color: AsfarPalette.muted, overflow: TextOverflow.ellipsis)),
                     ),
                   ),
           ),
