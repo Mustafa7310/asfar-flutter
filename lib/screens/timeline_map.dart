@@ -226,6 +226,20 @@ class _TlMapViewState extends State<TlMapView> with SingleTickerProviderStateMix
                 ),
               ),
               if (widget.corner != null) PositionedDirectional(top: 6, start: 6, child: widget.corner!),
+              // إسناد الخلفية على الخريطة نفسها في الوضعين (شرط سياسة البلاط): مساهمو OpenStreetMap وOpenTopoMap.
+              PositionedDirectional(
+                bottom: 4, end: 4,
+                child: IgnorePointer(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: w - 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(color: AsfarPalette.card.withValues(alpha: .85), borderRadius: BorderRadius.circular(6)),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: Text('© مساهمو OpenStreetMap · OpenTopoMap', style: TextStyle(fontSize: 10, color: AsfarPalette.muted))),
+                    ),
+                  ),
+                ),
+              ),
             ]),
           ),
         );

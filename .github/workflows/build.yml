@@ -2,7 +2,9 @@ name: build-apk
 on:
   workflow_dispatch:
   push:
-    branches: [main, round2, round3, round4]
+    branches: [main, round2, round3, round4, round5]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -40,20 +42,35 @@ jobs:
             out/*.txt
           if-no-files-found: ignore
       - run: flutter build apk --release
-      - name: Verify APK version
+      - name: Verify full APK version and keep it
         run: |
           AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
           $AAPT dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "versionName|versionCode" | tee out/apk_version.txt
-          grep -q "versionName='0.15.5'" out/apk_version.txt && grep -q "versionCode='11'" out/apk_version.txt
+          grep -q "versionName='0.16.0'" out/apk_version.txt && grep -q "versionCode='12'" out/apk_version.txt
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/asfar-0.16.0-full.apk
+      - name: Build arm64-v8a APK (same version code)
+        run: |
+          flutter build apk --release --target-platform android-arm64
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          $AAPT dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "versionName|versionCode|native-code" | tee out/apk_arm64_version.txt
+          grep -q "versionName='0.16.0'" out/apk_arm64_version.txt && grep -q "versionCode='12'" out/apk_arm64_version.txt
+          cp build/app/outputs/flutter-apk/app-release.apk dist/asfar-0.16.0-arm64-v8a.apk
       - run: flutter build appbundle --release
+      - run: cp build/app/outputs/bundle/release/app-release.aab dist/asfar-0.16.0.aab
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.16.0 dist/asfar-0.16.0-full.apk dist/asfar-0.16.0-arm64-v8a.apk dist/asfar-0.16.0.aab --target "$GITHUB_SHA" --title "Asfar 0.16.0 (12)" --notes "Full APK, arm64-v8a APK and AAB, same version 0.16.0+12." --prerelease
       - uses: actions/upload-artifact@v4
         with:
           name: asfar-apk
-          path: build/app/outputs/flutter-apk/*.apk
+          path: dist/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: asfar-aab
-          path: build/app/outputs/bundle/release/*.aab
+          path: dist/*.aab
   smoke:
     needs: apk
     runs-on: ubuntu-latest
@@ -63,7 +80,7 @@ jobs:
         with:
           name: asfar-apk
           path: .
-      - run: ls -la; cp *.apk app-release.apk || true
+      - run: ls -la; cp asfar-0.16.0-full.apk app-release.apk
       - name: enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
