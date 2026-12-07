@@ -527,18 +527,26 @@ class CompareScreenState extends State<CompareScreen> {
   }
 
   /// نسخ نص الفقرة: الاسم إصحاح : عدد ثم [الترجمة]: النص لكل ترجمة، مثل الصفحة.
-  Future<void> _copyVerse(int n) async {
-    final b = StringBuffer('$_bookName ${arabicDigits(chapter)} : ${arabicDigits(n)}');
+  String _vLabel(List<int> ns) {
+    final c = [for (var i = 1; i < ns.length; i++) ns[i] == ns[i - 1] + 1].every((x) => x);
+    return ns.length == 1 ? arabicDigits(ns.first) : c ? '${arabicDigits(ns.first)}–${arabicDigits(ns.last)}' : ns.map(arabicDigits).join('، ');
+  }
+
+  Future<void> _copyVerse(List<int> ns) async {
+    final b = StringBuffer('$_bookName ${arabicDigits(chapter)} : ${_vLabel(ns)}');
     for (final v in _ordered) {
-      final t = data[v.api]?[n];
-      if (t != null) b.write('\n[${v.name}]: $t');
+      for (final n in ns) {
+        final t = data[v.api]?[n];
+        if (t != null) b.write(ns.length == 1 ? '\n[${v.name}]: $t' : '\n[${v.name}] ${arabicDigits(n)}: $t');
+      }
     }
     await Clipboard.setData(ClipboardData(text: b.toString()));
     _toast('تم النسخ');
   }
 
   /// حفظ الفقرة في المحفوظات بنفس شكل الصفحة (اختيار قائمة + ملاحظة).
-  Future<void> _saveVerse(int n) async {
+  Future<void> _saveVerse(List<int> ns) async {
+    final n = ns.first;
     final p = await SharedPreferences.getInstance();
     Map<String, dynamic> saved;
     try {
@@ -565,7 +573,7 @@ class CompareScreenState extends State<CompareScreen> {
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: AsfarPalette.card,
-        title: Text('حفظ في المحفوظات — $_bookName ${arabicDigits(chapter)} : ${arabicDigits(n)}',
+        title: Text('حفظ في المحفوظات — $_bookName ${arabicDigits(chapter)} : ${_vLabel(ns)}',
             style: TextStyle(color: AsfarPalette.text, fontSize: 15)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           DropdownButtonFormField<String>(
@@ -600,7 +608,7 @@ class CompareScreenState extends State<CompareScreen> {
       'bookId': bookIdx + 1,
       'chapter': chapter,
       'verse': n,
-      'range': null,
+      'range': ns.length > 1 ? ns : null,
       'versions': selected.toList(),
       'baseVersion': selected.first,
       'referenceByLang': <String, String>{},
@@ -613,7 +621,7 @@ class CompareScreenState extends State<CompareScreen> {
   }
 
   /// قائمة تصدير جدول المقارنة: الصيغة (PNG / PDF / نص بحثي) والتخطيط (صف واحد / صفّان)، مثل الصفحة.
-  Future<void> _exportVerse(int n) async {
+  Future<void> _exportVerse(List<int> ns) async {
     var format = 'png', layout = 'single', theme = 'cur';
     final p = await SharedPreferences.getInstance();
     format = p.getString('asfar_compare_export_format_v1') ?? 'png';
@@ -665,20 +673,29 @@ class CompareScreenState extends State<CompareScreen> {
     await p.setString('asfar_compare_export_layout_v1', layout);
     await p.setString('asfar_compare_export_theme_v1', theme);
     final scheme = theme == 'cur' ? null : AsfarPalettes.of(ThemeController.instance.palette, theme == 'dark');
-    final ref = '$_bookName ${arabicDigits(chapter)} : ${arabicDigits(n)}';
+    final ref = '$_bookName ${arabicDigits(chapter)} : ${_vLabel(ns)}';
+    final n = ns.first;
+    // جدول واحد: لكل ترجمة نصوص كل الأعداد المحددة مرتبة، يسبق كلًّا رقمه.
     final sec = ExportSection(ref, [
       for (final v in _ordered)
-        if (data[v.api]?[n] != null)
-          ExportBlock(
-            v.name,
-            hideTashkeel ? stripTashkeel(data[v.api]![n]!) : data[v.api]![n]!,
-            v.rtl,
-            hlBg: () {
-              final hl = highlights['${v.api}|$bookIdx|$chapter|$n'];
-              if (hl == null || hl.isEmpty) return null;
-              return {for (final e in hl.entries) e.key: hlColors[e.value]!.withValues(alpha: .45)};
-            }(),
-          ),
+        if (ns.any((x) => data[v.api]?[x] != null))
+          if (ns.length == 1)
+            ExportBlock(
+              v.name,
+              hideTashkeel ? stripTashkeel(data[v.api]![n]!) : data[v.api]![n]!,
+              v.rtl,
+              hlBg: () {
+                final hl = highlights['${v.api}|$bookIdx|$chapter|$n'];
+                if (hl == null || hl.isEmpty) return null;
+                return {for (final e in hl.entries) e.key: hlColors[e.value]!.withValues(alpha: .45)};
+              }(),
+            )
+          else
+            ExportBlock(
+              v.name,
+              [for (final x in ns) if (data[v.api]?[x] != null) '${arabicDigits(x)} ${hideTashkeel ? stripTashkeel(data[v.api]![x]!) : data[v.api]![x]!}'].join('\n'),
+              v.rtl,
+            ),
     ]);
     try {
       final two = layout == 'double';
@@ -721,18 +738,22 @@ class CompareScreenState extends State<CompareScreen> {
   static String _esc(String t) => t.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
   /// تحليل الفقرة بالمساعد: تُدرج المقارنة في صندوق وارد العبد ثم تُفتح شاشة المساعد.
-  void _askAi(int n) {
+  void _askAi(List<int> ns) {
     if (selected.isEmpty || data.isEmpty) return;
-    final vs = _ordered.where((v) => data[v.api]?[n] != null).toList();
-    final html = StringBuffer('<table><thead><tr><th>${_esc('$_bookName $chapter:$n')}</th>');
+    final vs = _ordered.where((v) => ns.any((n) => data[v.api]?[n] != null)).toList();
+    final html = StringBuffer('<table><thead><tr><th>${_esc('$_bookName $chapter:${ns.length == 1 ? ns.first : ns.join(',')}')}</th>');
     for (final v in vs) {
       html.write('<th>${_esc(v.name)}</th>');
     }
-    html.write('</tr></thead><tbody><tr><td>$n</td>');
-    for (final v in vs) {
-      html.write('<td>${_esc(data[v.api]![n]!)}</td>');
+    html.write('</tr></thead><tbody>');
+    for (final n in ns) {
+      html.write('<tr><td>$n</td>');
+      for (final v in vs) {
+        html.write('<td>${_esc(data[v.api]?[n] ?? '')}</td>');
+      }
+      html.write('</tr>');
     }
-    html.write('</tr></tbody></table>');
+    html.write('</tbody></table>');
     AbdInbound.enqueueComparison(html.toString());
     widget.onSendToAbd?.call();
   }
@@ -1072,7 +1093,7 @@ class CompareScreenState extends State<CompareScreen> {
         )),
       );
 
-  Widget _versionCard(CmpV v, int n, {Key? key, int? dragIndex}) => Container(
+  Widget _versionCard(CmpV v, int n, {Key? key, int? dragIndex, List<int>? ns}) => Container(
         key: key,
         width: double.infinity,
         margin: const EdgeInsets.only(bottom: 8),
@@ -1092,7 +1113,21 @@ class CompareScreenState extends State<CompareScreen> {
             textDirection: v.rtl ? TextDirection.rtl : TextDirection.ltr,
             child: SizedBox(
                 width: double.infinity,
-                child: (data[v.api] ?? {})[n] != null
+                child: ns != null && ns.length > 1
+                    ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        for (final x in ns)
+                          if ((data[v.api] ?? {})[x] != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Padding(padding: const EdgeInsetsDirectional.only(end: 8, top: 2), child: Text(arabicDigits(x), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText))),
+                                Expanded(child: _verseText(v, x)),
+                              ]),
+                            ),
+                        if (!ns.any((x) => (data[v.api] ?? {})[x] != null))
+                          Text('تعذر التحميل (${versErrors[v.api]})', style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted)),
+                      ])
+                    : (data[v.api] ?? {})[n] != null
                     ? _verseText(v, n)
                     : Directionality(
                         textDirection: TextDirection.rtl,
@@ -1109,9 +1144,10 @@ class CompareScreenState extends State<CompareScreen> {
       );
 
   /// بطاقات الترجمات للفقرة؛ في وضع الترتيب تُسحب بقبضة السحب (ReorderableListView).
-  List<Widget> _versionRows(int n) {
-    final vs = [for (final v in _ordered) if ((data[v.api] ?? {})[n] != null || versErrors.containsKey(v.api)) v];
-    if (!reorderMode) return [for (final v in vs) _versionCard(v, n)];
+  List<Widget> _versionRows(List<int> ns) {
+    final n = ns.first;
+    final vs = [for (final v in _ordered) if (ns.any((x) => (data[v.api] ?? {})[x] != null) || versErrors.containsKey(v.api)) v];
+    if (!reorderMode) return [for (final v in vs) _versionCard(v, n, ns: ns)];
     final ids = [for (final v in vs) v.api];
     return [
       ReorderableListView(
@@ -1119,7 +1155,7 @@ class CompareScreenState extends State<CompareScreen> {
         physics: const NeverScrollableScrollPhysics(),
         buildDefaultDragHandles: false,
         onReorder: (a, b) => _reorder(ids, a, b),
-        children: [for (var k = 0; k < vs.length; k++) _versionCard(vs[k], n, key: ValueKey('${vs[k].api}|$n'), dragIndex: k)],
+        children: [for (var k = 0; k < vs.length; k++) _versionCard(vs[k], n, ns: ns, key: ValueKey('${vs[k].api}|${ns.join(',')}'), dragIndex: k)],
       ),
     ];
   }
@@ -1247,23 +1283,23 @@ class CompareScreenState extends State<CompareScreen> {
       if (!loading && selected.isEmpty)
         Padding(padding: EdgeInsets.all(24), child: Text('اختر ترجمة واحدة على الأقل لتظهر في المقارنة.', textAlign: TextAlign.center, style: TextStyle(color: AsfarPalette.muted))),
       if (!loading && error == null)
-        for (final n in nums)
+        for (final ns in (verse == -1 && nums.length > 1 ? [nums] : [for (final x in nums) [x]]))
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
             // إطار برتقالي حوالين بطاقة العدد النشط (قراره، دفعة ١ بند ٩).
-            decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: n == activeVerse ? AsfarPalette.accent : AsfarPalette.border, width: n == activeVerse ? 1.5 : 1)),
+            decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: ns.contains(activeVerse) ? AsfarPalette.accent : AsfarPalette.border, width: ns.contains(activeVerse) ? 1.5 : 1)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(children: [
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     GestureDetector(
-                      onTap: () => setState(() => activeVerse = n),
+                      onTap: () => setState(() => activeVerse = ns.first),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                         decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(50)),
-                        child: Text('${book?.name ?? ''} ${arabicDigits(chapter)} : ${arabicDigits(n)}', style: TextStyle(fontSize: 11.52, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+                        child: Text('${book?.name ?? ''} ${arabicDigits(chapter)} : ${_vLabel(ns)}', style: TextStyle(fontSize: 11.52, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1271,10 +1307,10 @@ class CompareScreenState extends State<CompareScreen> {
                   ]),
                   const Spacer(),
                   for (final a in [
-                    (Icons.bookmark_border, 'حفظ في المحفوظات', () => _saveVerse(n)),
-                    (Icons.copy, 'نسخ نص الفقرة', () => _copyVerse(n)),
-                    (Icons.file_download_outlined, 'تصدير جدول المقارنة', () => _exportVerse(n)),
-                    (Icons.auto_awesome, 'تحليل الفقرة بالمساعد', () => _askAi(n)),
+                    (Icons.bookmark_border, 'حفظ في المحفوظات', () => _saveVerse(ns)),
+                    (Icons.copy, 'نسخ نص الفقرة', () => _copyVerse(ns)),
+                    (Icons.file_download_outlined, 'تصدير جدول المقارنة', () => _exportVerse(ns)),
+                    (Icons.auto_awesome, 'تحليل الفقرة بالمساعد', () => _askAi(ns)),
                   ])
                     GestureDetector(
                       onTap: a.$3,
@@ -1287,7 +1323,7 @@ class CompareScreenState extends State<CompareScreen> {
                 ]),
               ),
               Container(height: 1, color: AsfarPalette.border, margin: const EdgeInsets.only(bottom: 10)),
-              ..._versionRows(n),
+              ..._versionRows(ns),
             ]),
           ),
     ]),
