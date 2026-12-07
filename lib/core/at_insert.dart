@@ -8,6 +8,7 @@ import '../data/refs.dart';
 import 'personal.dart';
 import 'quote_pickers.dart';
 import 'theme.dart';
+import '../screens/home.dart' show svgIcon;
 import 'witness.dart';
 
 /// The site's quote28 «@» insertion: typing @ at a line start or after a space opens
@@ -184,7 +185,17 @@ class AtInsert {
             SimpleDialogOption(
               onPressed: () => Navigator.pop(d, s.$1),
               child: Row(children: [
-                SizedBox(width: 25, child: Text(s.$2, textAlign: TextAlign.center, style: TextStyle(fontSize: 19, color: tokenColor(s.$1) == AsfarPalette.accent ? AsfarPalette.text : tokenColor(s.$1)))),
+                Builder(builder: (_) {
+                  // نفس أيقونات وألوان بطاقات أقسام القراءة.
+                  const icons = {'quran': 'rd_quran', 'bible': 'rd_bible', 'jewish': 'rd_jewish', 'church': 'rd_church', 'sunna': 'rd_sunna', 'qtafsir': 'rd_tafsir_quran', 'btafsir': 'rd_tafsir_bible', 'chat': 'at_chat', 'link': 'at_link'};
+                  final cols = {'quran': const Color(0xFF10B981), 'sunna': const Color(0xFF22C55E), 'qtafsir': const Color(0xFF0EA5E9), 'bible': const Color(0xFF6366F1), 'church': const Color(0xFFA855F7), 'btafsir': const Color(0xFFF43F5E), 'jewish': const Color(0xFFEF4444), 'chat': AsfarPalette.accent, 'link': AsfarPalette.muted};
+                  final c = cols[s.$1] ?? AsfarPalette.text;
+                  return Container(
+                    width: 34, height: 34,
+                    decoration: BoxDecoration(color: c.withValues(alpha: .14), borderRadius: BorderRadius.circular(10)),
+                    child: Center(child: svgIcon(icons[s.$1] ?? 'rd_bible', c, 20)),
+                  );
+                }),
                 const SizedBox(width: 12),
                 Text(s.$3, style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
               ]),
