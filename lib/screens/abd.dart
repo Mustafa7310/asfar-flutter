@@ -907,10 +907,11 @@ class _AbdScreenState extends State<AbdScreen> {
           parts.add({'type': 'text', 'hidden': true, 'text': '[رسالة صوتية مرفقة لا يستقبل هذا النموذج الصوت؛ أخبر المستخدم بذلك بوضوح ولا تتظاهر بأنك سمعتها]'});
         }
       } else if (_isImgAtt(f.type, f.dataUrl)) {
-        parts.add({'type': 'text', 'text': '[صورة مرفقة: ${f.name}]'});
+        parts.add({'type': 'text', 'hidden': true, 'text': '[صورة مرفقة: ${f.name}]'});
         parts.add({'type': 'image_url', 'image_url': {'url': f.dataUrl}});
       } else if (f.text != null) {
-        parts[0]['text'] = '${parts[0]['text']}\n\n[محتوى الملف ${f.name}]\n${f.text}';
+        // محتوى المرفق يذهب للنموذج فقط (hidden) ولا يظهر في الفقاعة ولا في السجل المرئي.
+        parts.add({'type': 'text', 'hidden': true, 'text': '[محتوى الملف ${f.name}]\n${f.text}'});
       }
     }
     if (userText.isEmpty) parts.removeAt(0);
@@ -946,7 +947,7 @@ class _AbdScreenState extends State<AbdScreen> {
     final sys = abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}');
     final wire = <Map<String, dynamic>>[
       for (final m in msgs)
-        {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(AiChat.textOf(m['content']), '${m['comparisonHTML']}') : _wireContent(m['content'])}
+        {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(m['content'] is List ? (m['content'] as List).whereType<Map>().where((p) => p['type'] == 'text').map((p) => '${p['text'] ?? ''}').join('\n') : AiChat.textOf(m['content']), '${m['comparisonHTML']}') : _wireContent(m['content'])}
     ];
     try {
       var a = await AbdClient.complete(cfg, sys, wire);
@@ -1321,7 +1322,9 @@ class _AbdScreenState extends State<AbdScreen> {
   Widget _bubble(int i) {
     final m = msgs[i];
     final me = m['role'] == 'user';
-    final text = AiChat.textOf(m['content']);
+    var text = AiChat.textOf(m['content']);
+    // رسائل قديمة كان محتوى المرفق مدمجًا في نصها المرئي: نقصّه من العرض فقط.
+    if (me && text.contains('\n\n[محتوى الملف ')) text = text.split('\n\n[محتوى الملف ').first;
     final last = i == msgs.length - 1;
     final sel = selectedMsg == i;
     final cmp = m['comparisonHTML'] is String ? _comparisonMarkdown(m['comparisonHTML']) : '';
