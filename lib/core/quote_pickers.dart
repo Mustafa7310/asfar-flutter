@@ -539,7 +539,7 @@ class QuotePickers {
                   ListTile(
                     dense: true,
                     title: _t(v.title, size: 13),
-                    subtitle: _t('${v.lang == 'he' ? 'العبرية' : v.lang == 'en' ? 'الإنجليزية' : v.lang} · ${v.license}', size: 11, c: AsfarPalette.muted),
+                    subtitle: _t('${v.lang == 'he' ? 'العبرية' : v.lang == 'en' ? 'الإنجليزية' : v.lang}', size: 11, c: AsfarPalette.muted),
                     onTap: () {
                       ss(() => version = v);
                       loadSection(leaf!.firstIndex);

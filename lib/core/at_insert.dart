@@ -389,10 +389,6 @@ class AtInsert {
             Text(sourceName(token), style: TextStyle(color: AsfarPalette.accentText, fontSize: 12, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Text(text.isEmpty ? 'تعذر جلب النص الآن؛ تحقق من الاتصال بالإنترنت.' : text, style: TextStyle(color: AsfarPalette.text, fontSize: 13.5, height: 1.9)),
-            if (license.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(license, style: TextStyle(color: AsfarPalette.muted, fontSize: 11)),
-            ],
           ]),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق'))],

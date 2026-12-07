@@ -85,10 +85,10 @@ const _aquiferRepos = {'biblica-arb': 'BiblicaStudyNotes', 'aquifer-osn-arb': 'A
 String btafsirMetaLine(BTafsirBook b) {
   final author = b.author.isNotEmpty ? b.author : 'المؤلف غير محدد في بيانات المصدر';
   final lang = btafsirLangNames[b.lang] ?? b.lang;
-  if (b.source == 'helloao') return '$author · $lang · المصدر: HelloAO · الترخيص غير محدد ·';
-  if (b.source == 'sword') return '$author · $lang · المصدر: CrossWire (SWORD) · ملكية عامة ·';
-  return '$author · $lang · المصدر: أكويفر · المستودع ${_aquiferRepos[b.id]} · CC BY-SA 4.0';
+  if (b.source == 'helloao') return '$author · $lang · المصدر: HelloAO';
+  if (b.source == 'sword') return '$author · $lang · المصدر: CrossWire (SWORD)';
+  return '$author · $lang · المصدر: أكويفر · المستودع ${_aquiferRepos[b.id]}';
 }
 
 /// The page appends a «صفحة الترخيص» link for HelloAO/SWORD items only.
-bool btafsirHasLicenseLink(BTafsirBook b) => b.source != 'aquifer';
+bool btafsirHasLicenseLink(BTafsirBook b) => false;

@@ -5,6 +5,9 @@ on:
     branches: [main, round2, round3, round4, round5]
 permissions:
   contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -62,6 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          gh release delete v0.16.0 -y --cleanup-tag || true
           gh release create v0.16.0 dist/asfar-0.16.0-full.apk dist/asfar-0.16.0-arm64-v8a.apk dist/asfar-0.16.0.aab --target "$GITHUB_SHA" --title "Asfar 0.16.0 (12)" --notes "Full APK, arm64-v8a APK and AAB, same version 0.16.0+12." --prerelease
       - uses: actions/upload-artifact@v4
         with:

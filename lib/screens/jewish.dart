@@ -687,7 +687,6 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
       padding: const EdgeInsets.only(top: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${_lang(v.lang)} · ${v.title}', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-        if (v.license.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text('الترخيص: ${v.license}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
         if (s != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text('الحجم ${_bytesLabel(s.bytes)}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
         if (failed.contains(key)) Padding(padding: const EdgeInsets.only(top: 4), child: Text('تعذر التنزيل: ${failMsg[key] ?? 'تحقق من الاتصال وأعد المحاولة.'}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFEF4444)))),
         const SizedBox(height: 8),
