@@ -206,29 +206,55 @@ Widget hlWordWrap({
   TextStyle? Function(int k)? extraStyle,
 }) {
   bool same(int a, int b) => a >= 0 && b < words.length && hl[a] != null && hl[a] == hl[b];
-  final kids = <Widget>[];
+  // طبقتان متطابقتان في التخطيط: السفلى ترسم الخلفيات (معتمة ثم تُخفَّف مرة واحدة ٤٥٪ فلا يظهر تراكب ولا خط التقاء)،
+  // والعليا للنص والنقر. الأطراف المتصلة تمتد قليلًا فتلتحم بلا نتوءات.
+  return Builder(builder: (context) {
+  final rtl = Directionality.of(context) == TextDirection.rtl;
+  final back = <Widget>[], front = <Widget>[];
   for (var k = 0; k < words.length; k++) {
     final c = hl[k];
     final col = c == null ? null : colorOf(c);
     final prev = col != null && same(k - 1, k), next = col != null && same(k, k + 1);
-    final Widget box;
+    final pad = EdgeInsetsDirectional.fromSTEB(prev ? 2 : 3, 1, next ? 2 : 3, 1);
+    final end = EdgeInsetsDirectional.only(end: next ? 0 : 4);
+    final bg = col == null ? extraBg?.call(k) : null;
     if (col != null) {
-      box = Container(
-        padding: EdgeInsetsDirectional.fromSTEB(prev ? 2 : 3, 1, next ? 2 : 3, 1),
-        decoration: BoxDecoration(
-          color: col.withValues(alpha: .45),
-          borderRadius: BorderRadiusDirectional.horizontal(start: Radius.circular(prev ? 0 : 6), end: Radius.circular(next ? 0 : 6)),
-        ),
-        child: Text(words[k], style: style),
-      );
+      back.add(Padding(padding: end, child: CustomPaint(painter: _HlPainter(col.withValues(alpha: 1), prev, next, rtl), child: Padding(padding: pad, child: Text(words[k], style: style.copyWith(color: const Color(0x00000000)))))));
     } else {
-      final bg = extraBg?.call(k);
-      box = bg == null
-          ? Text(words[k], style: style)
-          : Container(decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(5)), child: Text(words[k], style: extraStyle?.call(k) ?? style));
+      back.add(Padding(padding: end, child: Text(words[k], style: style.copyWith(color: const Color(0x00000000)))));
     }
-    Widget w = onTap == null ? box : GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onTap(k), child: box);
-    kids.add(Padding(padding: EdgeInsetsDirectional.only(end: next ? 0 : 4), child: w));
+    final Widget box = col != null
+        ? Padding(padding: pad, child: Text(words[k], style: style))
+        : bg == null
+            ? Text(words[k], style: style)
+            : Container(decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(5)), child: Text(words[k], style: extraStyle?.call(k) ?? style));
+    final Widget w = onTap == null ? box : GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onTap(k), child: box);
+    front.add(Padding(padding: end, child: w));
   }
-  return Wrap(runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: kids);
+  Widget wrap(List<Widget> c) => Wrap(runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: c);
+  if (hl.isEmpty) return wrap(front);
+  return Stack(children: [
+    Positioned.fill(child: IgnorePointer(child: Opacity(opacity: .45, child: wrap(back)))),
+    wrap(front),
+  ]);
+  });
+}
+
+class _HlPainter extends CustomPainter {
+  final Color color;
+  final bool joinStart, joinEnd, rtl;
+  _HlPainter(this.color, this.joinStart, this.joinEnd, this.rtl);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final left = rtl ? joinEnd : joinStart, right = rtl ? joinStart : joinEnd;
+    const ov = 1.0; // يمتد الجانب المتصل بكسرًا فيلتحم بلا خط ولا نتوء
+    final rect = Rect.fromLTRB(left ? -ov : 0, 0, size.width + (right ? ov : 0), size.height);
+    const r = Radius.circular(6), z = Radius.zero;
+    canvas.drawRRect(
+      RRect.fromRectAndCorners(rect, topLeft: left ? z : r, bottomLeft: left ? z : r, topRight: right ? z : r, bottomRight: right ? z : r),
+      Paint()..color = color,
+    );
+  }
+  @override
+  bool shouldRepaint(_HlPainter o) => o.color != color || o.joinStart != joinStart || o.joinEnd != joinEnd || o.rtl != rtl;
 }
