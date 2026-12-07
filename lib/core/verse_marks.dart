@@ -19,10 +19,11 @@ class VerseMarks {
 
   /// The page's highlight colors (read-verse-span data-read-highlight values).
   static const colors = <String, Color>{
-    'yellow': Color(0x61FFDC46),
-    'green': Color(0x4D46BE78),
-    'blue': Color(0x4D468CEB),
-    'red': Color(0x47EB4B4B),
+    // نفس ألوان تمييز الكلمات في كل التطبيق (التقليد اليهودي): اللون الكامل بشفافية ٤٥٪.
+    'yellow': Color(0x73FACC15),
+    'green': Color(0x7322C55E),
+    'blue': Color(0x733B82F6),
+    'red': Color(0x73EF4444),
     'pink': Color(0x24EC4899),
   };
 

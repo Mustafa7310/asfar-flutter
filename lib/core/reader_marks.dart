@@ -176,26 +176,60 @@ Widget readerMarkText({
     while (w < ws.length) { children.add(Text(ws[w], style: style)); w++; }
     return Wrap(spacing: 4, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: children);
   }
-  return Wrap(spacing: 4, runSpacing: 2, children: [
-    for (var k = 0; k < ws.length; k++)
-      GestureDetector(
-        onTap: () async {
-          await store.toggle(passage, k, activeColor);
-          await onChanged();
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
-          decoration: BoxDecoration(
-            color: ReaderMarks.hlColors[hl[k]]?.withValues(alpha: .45),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(ws[k], style: style),
-        ),
-      ),
-  ]);
+  return hlWordWrap(
+    words: ws,
+    hl: hl,
+    colorOf: (n) => ReaderMarks.hlColors[n],
+    style: style,
+    onTap: (k) async {
+      await store.toggle(passage, k, activeColor);
+      await onChanged();
+    },
+  );
 }
 
 /// نافذة ملاحظة مرتبطة بموضع تمييز: نفس نافذة ملاحظة الكتاب المقدس (VerseMarks.showActions)
 /// بلا مربعات التمييز، وتُحفظ ضمن الملاحظات العامة.
 Future<void> showReaderMarkNote(BuildContext context, {required String noteKey, required String refLabel, String verseText = ''}) =>
     VerseMarks.showActions(context, noteKey, refLabel, headerTitle: 'ملاحظة', showHighlight: false);
+
+
+/// التمييز الموحد في كل التطبيق (شكل التقليد اليهودي): مربع شفاف مستدير الزوايا، والكلمات
+/// المتجاورة بنفس اللون تتصل فورًا في مربع واحد حتى أثناء تفعيل زر التمييز، والنقر على كلمة
+/// يبقى لها وحدها. [extraBg]/[extraStyle] لتلوين اختلافات المقارنة (لا تُدمج).
+Widget hlWordWrap({
+  required List<String> words,
+  required Map<int, String> hl,
+  required Color? Function(String name) colorOf,
+  required TextStyle style,
+  void Function(int k)? onTap,
+  Color? Function(int k)? extraBg,
+  TextStyle? Function(int k)? extraStyle,
+}) {
+  bool same(int a, int b) => a >= 0 && b < words.length && hl[a] != null && hl[a] == hl[b];
+  final kids = <Widget>[];
+  for (var k = 0; k < words.length; k++) {
+    final c = hl[k];
+    final col = c == null ? null : colorOf(c);
+    final prev = col != null && same(k - 1, k), next = col != null && same(k, k + 1);
+    final Widget box;
+    if (col != null) {
+      box = Container(
+        padding: EdgeInsetsDirectional.fromSTEB(prev ? 2 : 3, 1, next ? 2 : 3, 1),
+        decoration: BoxDecoration(
+          color: col.withValues(alpha: .45),
+          borderRadius: BorderRadiusDirectional.horizontal(start: Radius.circular(prev ? 0 : 6), end: Radius.circular(next ? 0 : 6)),
+        ),
+        child: Text(words[k], style: style),
+      );
+    } else {
+      final bg = extraBg?.call(k);
+      box = bg == null
+          ? Text(words[k], style: style)
+          : Container(decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(5)), child: Text(words[k], style: extraStyle?.call(k) ?? style));
+    }
+    Widget w = onTap == null ? box : GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onTap(k), child: box);
+    kids.add(Padding(padding: EdgeInsetsDirectional.only(end: next ? 0 : 4), child: w));
+  }
+  return Wrap(runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: kids);
+}

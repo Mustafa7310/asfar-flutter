@@ -14,6 +14,7 @@ import '../core/nav_target.dart';
 import '../core/reading_positions.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
+import '../core/reader_marks.dart' show hlWordWrap;
 import '../data/bible_repo.dart';
 import '../data/compare_export.dart';
 import '../data/dl_service.dart';
@@ -216,40 +217,27 @@ class CompareScreenState extends State<CompareScreen> {
       final hl = highlights['${v.api}|$bookIdx|$chapter|$n'] ?? const <int, String>{};
       final ws = shown.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
       if (highlightMode || inspectorMode) {
-        return Wrap(spacing: 4, runSpacing: 2, children: [
-          for (var k = 0; k < ws.length; k++)
-            GestureDetector(
-              onTap: () => inspectorMode ? _inspect(v, n, ws, k) : _toggleHl(v, n, k),
-              child: Container(
-                decoration: BoxDecoration(color: hlColors[hl[k]]?.withValues(alpha: .45), borderRadius: BorderRadius.circular(5)),
-                child: Text(ws[k], style: style),
-              ),
-            ),
-        ]);
+        return hlWordWrap(
+          words: ws, hl: hl, colorOf: (n) => hlColors[n], style: style,
+          onTap: (k) => inspectorMode ? _inspect(v, n, ws, k) : _toggleHl(v, n, k),
+        );
       }
       if (hl.isEmpty) return Text(shown, style: style);
-      return Text.rich(TextSpan(children: _hlSpans([for (var k = 0; k < ws.length; k++) (ws[k], false)], hl, style, false)));
+      return hlWordWrap(words: ws, hl: hl, colorOf: (n) => hlColors[n], style: style);
     }
     final words = diffWords(hideTashkeel ? stripTashkeel(refText) : refText, shown, v.lang == 'ar');
     const diffBg = Color(0x2EFF6B00), diffFg = Color(0xFFFFB380);
     final hl = highlights['${v.api}|$bookIdx|$chapter|$n'] ?? const <int, String>{};
-    Color? bg(int k) {
-      final c = hlColors[hl[k]];
-      return c != null ? c.withValues(alpha: .45) : null;
-    }
+    final dw = [for (final w in words) w.$1];
+    Widget diffWrap(void Function(int k)? tap) => hlWordWrap(
+          words: dw, hl: hl, colorOf: (n) => hlColors[n], style: style, onTap: tap,
+          extraBg: (k) => words[k].$2 ? diffBg : null,
+          extraStyle: (k) => style.copyWith(color: diffFg),
+        );
     if (highlightMode || inspectorMode) {
-      return Wrap(spacing: 4, runSpacing: 2, children: [
-        for (var k = 0; k < words.length; k++)
-          GestureDetector(
-            onTap: () => inspectorMode ? _inspect(v, n, [for (final w in words) w.$1], k) : _toggleHl(v, n, k),
-            child: Container(
-              decoration: BoxDecoration(color: bg(k) ?? (words[k].$2 ? diffBg : null), borderRadius: BorderRadius.circular(5)),
-              child: Text(words[k].$1, style: style.copyWith(color: bg(k) == null && words[k].$2 ? diffFg : style.color)),
-            ),
-          ),
-      ]);
+      return diffWrap((k) => inspectorMode ? _inspect(v, n, dw, k) : _toggleHl(v, n, k));
     }
-    return Text.rich(TextSpan(children: _hlSpans(words, hl, style, true)));
+    return diffWrap(null);
   }
 
   /// يبني مدى النص مع دمج الكلمات المتجاورة المميزة بنفس اللون في مربع واحد
