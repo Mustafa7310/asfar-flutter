@@ -217,6 +217,21 @@ const abdTracks = [
 
 AbdTrack _track(String? id) => abdTracks.firstWhere((t) => t.id == id, orElse: () => abdTracks.first);
 
+/// الصورة المرفقة: النوع «image» (من منتقي التطبيق) أو image/* أو رابط بيانات صورة.
+bool _isImgAtt(String type, String? dataUrl) =>
+    dataUrl != null && dataUrl.startsWith('data:') && (type == 'image' || type.startsWith('image/') || dataUrl.startsWith('data:image/'));
+
+final _imgBytesCache = <String, Uint8List>{};
+Uint8List? _imgBytes(String dataUrl) {
+  final c = _imgBytesCache[dataUrl];
+  if (c != null) return c;
+  final mm = AbdClient._dataUrl.firstMatch(dataUrl);
+  if (mm == null) return null;
+  final b = base64Decode(mm.group(2)!);
+  if (_imgBytesCache.length > 40) _imgBytesCache.clear();
+  return _imgBytesCache[dataUrl] = b;
+}
+
 /// Attachment picked in the tools sheet. Images carry a data URL, text files their text.
 class AbdAttachment {
   final String name, type;
@@ -891,7 +906,7 @@ class _AbdScreenState extends State<AbdScreen> {
         } else {
           parts.add({'type': 'text', 'hidden': true, 'text': '[رسالة صوتية مرفقة لا يستقبل هذا النموذج الصوت؛ أخبر المستخدم بذلك بوضوح ولا تتظاهر بأنك سمعتها]'});
         }
-      } else if (f.dataUrl != null && f.type.startsWith('image/')) {
+      } else if (_isImgAtt(f.type, f.dataUrl)) {
         parts.add({'type': 'text', 'text': '[صورة مرفقة: ${f.name}]'});
         parts.add({'type': 'image_url', 'image_url': {'url': f.dataUrl}});
       } else if (f.text != null) {
@@ -1168,26 +1183,53 @@ class _AbdScreenState extends State<AbdScreen> {
           if (a is Map) Map<String, dynamic>.from(a)
       ];
 
-  void _previewImage(String name, String dataUrl) {
-    final mm = AbdClient._dataUrl.firstMatch(dataUrl);
-    if (mm == null) return;
-    showDialog(
-      context: context,
-      builder: (c) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Dialog(
-          backgroundColor: AsfarPalette.card,
-          insetPadding: const EdgeInsets.all(16),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              Expanded(child: Padding(padding: const EdgeInsets.all(12), child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)))),
-              IconButton(onPressed: () => Navigator.pop(c), icon: Icon(Icons.close, color: AsfarPalette.muted)),
-            ]),
-            Flexible(child: InteractiveViewer(maxScale: 5, child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: Image.memory(base64Decode(mm.group(2)!))))),
-          ]),
+  /// شبكة صور بنمط واتساب/تيليجرام داخل فقاعة الرسالة.
+  Widget _imageGrid(List<Map<String, dynamic>> images) {
+    const w = 232.0, gap = 3.0;
+    final shown = images.take(4).toList();
+    Widget tile(int i, double tw, double th) {
+      final b = _imgBytes('${shown[i]['dataUrl']}');
+      return GestureDetector(
+        onTap: () => _previewGallery(images, i),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            width: tw, height: th,
+            child: b == null ? Container(color: AsfarPalette.inset) : Image.memory(b, fit: BoxFit.cover, cacheWidth: 480, gaplessPlayback: true),
+          ),
         ),
-      ),
-    );
+      );
+    }
+    const half = (w - gap) / 2;
+    final n = shown.length;
+    final Widget g;
+    if (n == 1) {
+      g = tile(0, w, 220);
+    } else if (n == 2) {
+      g = Row(mainAxisSize: MainAxisSize.min, children: [tile(0, half, half), const SizedBox(width: gap), tile(1, half, half)]);
+    } else if (n == 3) {
+      g = Column(mainAxisSize: MainAxisSize.min, children: [
+        tile(0, w, 130),
+        const SizedBox(height: gap),
+        Row(mainAxisSize: MainAxisSize.min, children: [tile(1, half, half), const SizedBox(width: gap), tile(2, half, half)]),
+      ]);
+    } else {
+      g = Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [tile(0, half, half), const SizedBox(width: gap), tile(1, half, half)]),
+        const SizedBox(height: gap),
+        Row(mainAxisSize: MainAxisSize.min, children: [tile(2, half, half), const SizedBox(width: gap), tile(3, half, half)]),
+      ]);
+    }
+    return Directionality(textDirection: TextDirection.ltr, child: g);
+  }
+
+  /// معاينة بملء الشاشة: تمرير بين الصور وتكبير بإصبعين، وزر إغلاق.
+  void _previewGallery(List<Map<String, dynamic>> images, int start) {
+    Navigator.of(context).push(PageRouteBuilder<void>(
+      opaque: false,
+      barrierColor: Colors.black,
+      pageBuilder: (c, _, __) => _GalleryView(images: [for (final a in images) _imgBytes('${a['dataUrl']}')], names: [for (final a in images) '${a['name']}'], start: start),
+    ));
   }
 
   static const _usfm = ['GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL', 'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV'];
@@ -1245,22 +1287,13 @@ class _AbdScreenState extends State<AbdScreen> {
   Widget _msgAttachments(Map m, bool me) {
     final atts = _msgAtts(m);
     if (atts.isEmpty) return const SizedBox.shrink();
-    final images = [for (final a in atts) if ('${a['dataUrl'] ?? ''}'.isNotEmpty && '${a['type']}'.startsWith('image/')) a];
+    final images = [for (final a in atts) if (_isImgAtt('${a['type']}', '${a['dataUrl'] ?? ''}')) a];
     final files = [for (final a in atts) if (!images.contains(a)) a];
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (images.isNotEmpty)
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final a in images)
-              GestureDetector(
-                onTap: () => _previewImage('${a['name']}', '${a['dataUrl']}'),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.memory(base64Decode(AbdClient._dataUrl.firstMatch('${a['dataUrl']}')!.group(2)!), width: 96, height: 96, fit: BoxFit.cover),
-                ),
-              ),
-          ]),
+          _imageGrid(images),
         for (final a in files)
           if ('${a['type']}' == 'voice' && '${a['dataUrl'] ?? ''}'.isNotEmpty)
             _VoicePlayer(path: '${a['dataUrl']}', name: '${a['name']}', me: me)
@@ -1422,7 +1455,7 @@ class _AbdScreenState extends State<AbdScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
             child: Row(children: [
-              if (attachments[i].dataUrl != null && attachments[i].type.startsWith('image/'))
+              if (_isImgAtt(attachments[i].type, attachments[i].dataUrl))
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: Image.memory(base64Decode(AbdClient._dataUrl.firstMatch(attachments[i].dataUrl!)!.group(2)!), width: 40, height: 40, fit: BoxFit.cover),
@@ -2396,4 +2429,52 @@ class _VoicePlayerState extends State<_VoicePlayer> {
       ]),
     );
   }
+}
+
+class _GalleryView extends StatefulWidget {
+  final List<Uint8List?> images;
+  final List<String> names;
+  final int start;
+  const _GalleryView({required this.images, required this.names, required this.start});
+  @override
+  State<_GalleryView> createState() => _GalleryViewState();
+}
+
+class _GalleryViewState extends State<_GalleryView> {
+  late final PageController pc = PageController(initialPage: widget.start);
+  late int cur = widget.start;
+
+  @override
+  void dispose() {
+    pc.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(children: [
+          PageView.builder(
+            controller: pc,
+            itemCount: widget.images.length,
+            onPageChanged: (i) => setState(() => cur = i),
+            itemBuilder: (c, i) => InteractiveViewer(
+              maxScale: 6,
+              child: Center(child: widget.images[i] == null ? const SizedBox.shrink() : Image.memory(widget.images[i]!)),
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(children: [
+                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close, color: Colors.white)),
+                const Spacer(),
+                if (widget.images.length > 1)
+                  Text('${cur + 1} / ${widget.images.length}', style: const TextStyle(color: Colors.white, fontSize: 14)),
+                const SizedBox(width: 12),
+              ]),
+            ),
+          ),
+        ]),
+      );
 }
