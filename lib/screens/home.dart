@@ -60,12 +60,16 @@ class _AsfarHeaderState extends State<AsfarHeader> {
   void dispose() {
     _pop?.remove();
     _ctl.dispose();
+    _modeOpen.dispose();
     super.dispose();
   }
+
+  final ValueNotifier<bool> _modeOpen = ValueNotifier(false);
 
   void _closePop() {
     _pop?.remove();
     _pop = null;
+    _modeOpen.value = false;
   }
 
   void _execute([String? text]) {
@@ -326,6 +330,7 @@ class _AsfarHeaderState extends State<AsfarHeader> {
       });
     });
     Overlay.of(context).insert(_pop!);
+    _modeOpen.value = true;
   }
 
   @override
@@ -417,11 +422,12 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                               width: 34,
                               height: 34,
                               child: Center(
-                                  child: svgIcon(
-                                      'search_mode', AsfarPalette.muted, 16))),
+                                  child: ValueListenableBuilder<bool>(
+                                      valueListenable: _modeOpen,
+                                      builder: (_, open, __) => svgIcon('search_mode', open ? AsfarPalette.accent : AsfarPalette.muted, 16)))),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
                       GestureDetector(
                         onTap: _openAll,
                         child: Container(
@@ -441,12 +447,12 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                     ]),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 3),
                 GestureDetector(
                   onTap: _execute,
                   child: Container(
-                    height: 46,
-                    width: 66,
+                    height: 38,
+                    width: 54,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                         color: AsfarPalette.accent,
