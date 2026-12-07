@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:io' show SocketException;
 
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
@@ -52,6 +53,8 @@ class CompareScreenState extends State<CompareScreen> {
   final _cat = <String, CmpV>{};
   final _dlById = <String, DlVersion>{};
   final versErrors = <String, String>{};
+  /// ترجمات لا تغطي هذا السفر/الأصحاح (ليست خطأ اتصال): بطاقة هادئة بلا زر إعادة.
+  final versNA = <String, String>{};
   List<CmpV> catalog = [];
   Future<void>? _catFuture;
   final openGroups = <String>{};
@@ -439,6 +442,7 @@ class CompareScreenState extends State<CompareScreen> {
       if (chapter > books[bookIdx].chapters) chapter = 1;
       data.clear();
       versErrors.clear();
+      versNA.clear();
       // تحميل متوازٍ على دفعات (تحديد الكل كان تسلسليًا فيبطئ كثيرًا مع ١٥١ ترجمة).
       final ids = selected.toList();
       const pool = 8;
@@ -497,12 +501,20 @@ class CompareScreenState extends State<CompareScreen> {
       }
     } catch (e) {
       data[v] = {};
-      versErrors[v] = dlErrorText(e);
+      final t = '$e';
+      if (e is! SocketException && e is! TimeoutException && (t.contains('HTTP 404') || t.contains('Exception: empty'))) {
+        // 404 أو نص فارغ: الترجمة لا تتضمن هذا السفر (مثل العبري WLC والتوراة السامرية مع العهد الجديد).
+        versNA[v] = 'غير متوفرة في هذا السفر.';
+      } else if (t.contains('حزمتها المنزّلة')) {
+        versNA[v] = 'لا تُقرأ هنا قبل تنزيل حزمتها من قسم التنزيلات.';
+      } else {
+        versErrors[v] = dlErrorText(e);
+      }
     }
   }
 
   Future<void> _retryVersion(CmpV v) async {
-    setState(() => versErrors.remove(v.api));
+    setState(() { versErrors.remove(v.api); versNA.remove(v.api); });
     await _loadVersion(v.api);
     if (mounted) setState(() {});
   }
@@ -1124,11 +1136,15 @@ class CompareScreenState extends State<CompareScreen> {
                                 Expanded(child: _verseText(v, x)),
                               ]),
                             ),
-                        if (!ns.any((x) => (data[v.api] ?? {})[x] != null))
+                        if (!ns.any((x) => (data[v.api] ?? {})[x] != null) && versNA.containsKey(v.api))
+                          Text(versNA[v.api]!, style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted))
+                        else if (!ns.any((x) => (data[v.api] ?? {})[x] != null))
                           Text('تعذر التحميل (${versErrors[v.api]})', style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted)),
                       ])
                     : (data[v.api] ?? {})[n] != null
                     ? _verseText(v, n)
+                    : versNA.containsKey(v.api)
+                    ? Directionality(textDirection: TextDirection.rtl, child: Text(versNA[v.api]!, style: TextStyle(fontSize: 13, height: 1.6, color: AsfarPalette.muted)))
                     : Directionality(
                         textDirection: TextDirection.rtl,
                         child: Row(children: [
@@ -1146,7 +1162,7 @@ class CompareScreenState extends State<CompareScreen> {
   /// بطاقات الترجمات للفقرة؛ في وضع الترتيب تُسحب بقبضة السحب (ReorderableListView).
   List<Widget> _versionRows(List<int> ns) {
     final n = ns.first;
-    final vs = [for (final v in _ordered) if (ns.any((x) => (data[v.api] ?? {})[x] != null) || versErrors.containsKey(v.api)) v];
+    final vs = [for (final v in _ordered) if (ns.any((x) => (data[v.api] ?? {})[x] != null) || versErrors.containsKey(v.api) || versNA.containsKey(v.api)) v];
     if (!reorderMode) return [for (final v in vs) _versionCard(v, n, ns: ns)];
     final ids = [for (final v in vs) v.api];
     return [
