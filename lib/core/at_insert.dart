@@ -228,6 +228,7 @@ class AtInsert {
 
   /// Replaces the '@' at [pos] in [ctl] with [token] and moves the caret after it.
   static void commit(TextEditingController ctl, int pos, String token) {
+    if (ctl is RichNoteController) { ctl.commitToken(pos, token); return; }
     final v = ctl.text;
     if (pos < 0 || pos > v.length) return;
     final del = (pos < v.length && v[pos] == '@') ? 1 : 0;
@@ -419,7 +420,7 @@ class _AtInsertFieldState extends State<AtInsertField> {
   bool _open = false;
 
   Future<void> _check(String v) async {
-    widget.onChanged?.call(v);
+    widget.onChanged?.call(widget.controller is RichNoteController ? widget.controller.text : v);
     if (_open) return;
     final sel = widget.controller.selection;
     final caret = sel.isValid ? sel.baseOffset : v.length;
@@ -448,5 +449,93 @@ class _AtInsertFieldState extends State<AtInsertField> {
       decoration: widget.decoration,
       onChanged: _check,
     );
+  }
+}
+
+
+/// حقل ملاحظة تظهر فيه رموز الاقتباس كهايبر لينك ملوّن (كما في وضع المعاينة) بدل النص الخام.
+/// داخليًا كل رمز حرف واحد (منطقة الاستخدام الخاص)، فيُحذف بزر الحذف مرة واحدة، و[text] يعيد
+/// دائمًا النص الخام الأصلي بالرموز كاملة فلا يتغير الحفظ ولا النسخ ولا السجل.
+class RichNoteController extends TextEditingController {
+  final Map<String, String> _tok = {}; // placeholder char -> raw token
+  final Map<String, String> _rev = {}; // raw token -> placeholder char
+
+  RichNoteController({String raw = ''}) {
+    text = raw;
+  }
+
+  String _toPh(String raw) => raw.replaceAllMapped(AtInsert._tokenRe, (m) {
+        final t = m[0]!;
+        return _rev.putIfAbsent(t, () {
+          final c = String.fromCharCode(0xE000 + _tok.length);
+          _tok[c] = t;
+          return c;
+        });
+      });
+
+  String _toRaw(String ph) {
+    if (_tok.isEmpty) return ph;
+    final b = StringBuffer();
+    for (final r in ph.runes) {
+      final c = String.fromCharCode(r);
+      b.write(_tok[c] ?? c);
+    }
+    return b.toString();
+  }
+
+  @override
+  String get text => _toRaw(value.text);
+
+  @override
+  set text(String raw) {
+    value = TextEditingValue(text: _toPh(raw), selection: const TextSelection.collapsed(offset: -1));
+  }
+
+  /// يدرج [raw] (قد يحوي رموزًا) مكان التحديد الحالي.
+  void insertRaw(String raw) {
+    final v = value;
+    final s = v.selection.isValid ? v.selection.start : v.text.length;
+    final e = v.selection.isValid ? v.selection.end : v.text.length;
+    final ph = _toPh(raw);
+    value = TextEditingValue(text: v.text.replaceRange(s, e, ph), selection: TextSelection.collapsed(offset: s + ph.length));
+  }
+
+  void commitToken(int pos, String token) {
+    final v = value.text;
+    if (pos < 0 || pos > v.length) return;
+    final del = (pos < v.length && v[pos] == '@') ? 1 : 0;
+    final ph = _toPh(token);
+    value = TextEditingValue(text: v.substring(0, pos) + ph + v.substring(pos + del), selection: TextSelection.collapsed(offset: pos + ph.length));
+  }
+
+  @override
+  TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) {
+    if (_tok.isEmpty) return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
+    final spans = <InlineSpan>[];
+    final buf = StringBuffer();
+    void flush() {
+      if (buf.isNotEmpty) { spans.add(TextSpan(text: buf.toString())); buf.clear(); }
+    }
+    for (final r in value.text.runes) {
+      final c = String.fromCharCode(r);
+      final raw = _tok[c];
+      final m = raw == null ? null : AtInsert._tokenRe.firstMatch(raw);
+      if (m == null) { buf.write(c); continue; }
+      flush();
+      final (label, source) = AtInsert._label(m[1]!, m[2]!);
+      spans.add(WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: GestureDetector(
+          onTap: () => AtInsert.preview(context, raw!),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 230),
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: (style ?? const TextStyle()).copyWith(color: AtInsert.tokenColor(source), decoration: source == 'link' ? TextDecoration.underline : null)),
+          ),
+        ),
+      ));
+    }
+    flush();
+    return TextSpan(style: style, children: spans);
   }
 }

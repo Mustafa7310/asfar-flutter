@@ -270,7 +270,7 @@ class _VerseActionCard extends StatefulWidget {
 }
 
 class _VerseActionCardState extends State<_VerseActionCard> {
-  late final TextEditingController note = TextEditingController(text: widget.draftText ?? widget.savedNote);
+  late final RichNoteController note = RichNoteController(raw: widget.draftText ?? widget.savedNote);
   Offset? pos; // top-left of the card, set on first layout, moved by dragging the title bar
   bool editing = false; // false: the saved note is shown as text with ✎
   bool dirty = false;
@@ -350,10 +350,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
       );
 
   void _insert(String text) {
-    final v = note.value;
-    final s = v.selection.isValid ? v.selection.start : v.text.length;
-    final e = v.selection.isValid ? v.selection.end : v.text.length;
-    note.value = TextEditingValue(text: v.text.replaceRange(s, e, text), selection: TextSelection.collapsed(offset: s + text.length));
+    note.insertRaw(text);
     setState(() {
       editing = true;
       dirty = true;
@@ -651,7 +648,10 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-                            child: SelectableText(widget.savedNote, style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7)),
+                            child: SelectableText.rich(
+                              AtInsert.noteSpans(widget.savedNote, onTokenTap: (t) => AtInsert.preview(context, t)) as TextSpan,
+                              style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7),
+                            ),
                           ),
                         if (status != null)
                           Padding(padding: const EdgeInsets.only(top: 4), child: Text(status!, style: TextStyle(fontSize: 11, color: AsfarPalette.muted))),

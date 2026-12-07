@@ -628,7 +628,7 @@ class QuranVersePanel extends StatefulWidget {
 }
 
 class _QuranVersePanelState extends State<QuranVersePanel> {
-  final ctl = TextEditingController();
+  final ctl = RichNoteController();
   _PanelMeta meta = _PanelMeta();
   Map<String, String> notes = {}, highlights = {}, topics = {};
   List<String> custom = [];
@@ -784,10 +784,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
       );
 
   void _insert(String text) {
-    final sel = ctl.selection;
-    final s = sel.isValid ? sel.start : ctl.text.length, e = sel.isValid ? sel.end : ctl.text.length;
-    ctl.text = ctl.text.replaceRange(s, e, text);
-    ctl.selection = TextSelection.collapsed(offset: s + text.length);
+    ctl.insertRaw(text);
     setState(() { editing = true; templatesOpen = false; });
     _onInput(ctl.text);
   }
