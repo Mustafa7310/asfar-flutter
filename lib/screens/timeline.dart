@@ -193,7 +193,7 @@ class _TimelineViewState extends State<TimelineView> {
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(14)),
-        child: Text('تنبيه: بيانات الكتاب المقدس من OpenBible (CC BY 4.0) وTheographic/viz.bible (CC BY-SA 4.0) وأسماء ويكيداتا، وباقي المصادر مُجمَّع من المعرفة الأكاديمية العامة ويحتاج مراجعة متخصص. التواريخ الخلافية تظهر كنطاق مع الآراء، وتأريخ الأحداث الكتابية يتبع مذهبًا حسابيًا واحدًا (اجتهادي). النطاق لا يعني أن الحدث استغرق هذه المدة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
+        child: Text('تنبيه: بيانات الخط الزمني مُجمَّع من المعرفة الأكاديمية العامة ويحتاج مراجعة متخصص. التواريخ الخلافية تظهر كنطاق مع الآراء، وتأريخ الأحداث الكتابية يتبع مذهبًا حسابيًا واحدًا (اجتهادي). النطاق لا يعني أن الحدث استغرق هذه المدة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
       ),
       const SizedBox(height: 8),
       // شريط بحث بالاسم: يصفّي الأحداث والشخصيات في الخط الزمني، والأماكن في الخريطة.
@@ -356,8 +356,6 @@ class _TimelineViewState extends State<TimelineView> {
           sel >= 0 && sel < pts.length ? '${pts[sel].name}: خط العرض ${pts[sel].lat}، خط الطول ${pts[sel].lon} (تقريبي).' : (pts.isEmpty ? 'لا نتائج مطابقة.' : 'اسحب بإصبع للتحريك وضمّ/باعد إصبعين للتكبير، واضغط على نقطة (عند تداخل نقاط تظهر قائمة للاختيار). الخلفية تُجلب من الإنترنت وتُخزَّن مؤقتًا، وبدونه تبقى النقاط على خلفية سادة. المواقع القديمة المختلف عليها تقريبية أو تقليدية.'),
           style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8),
         ),
-        const SizedBox(height: 4),
-        Text('© مساهمو OpenStreetMap (ODbL) · OpenTopoMap (CC-BY-SA)', style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
       ]),
     );
   }

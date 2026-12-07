@@ -353,8 +353,6 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
                 ]),
               ),
           ],
-          const SizedBox(height: 14),
-          Text(_credit(), style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
         ]),
       ),
       const SizedBox(height: 14),
@@ -364,11 +362,6 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
         Expanded(child: _nav('الإصحاح التالي', books.isEmpty || last ? null : () => _step(1))),
       ]),
     ]);
-  }
-
-  String _credit() {
-    final who = com.author.isEmpty ? '' : ' · ${com.author}';
-    return 'المصدر: HelloAO (Free Use Bible API) · ${com.nameAr}$who · اللغة: ${btafsirLangNames[com.lang] ?? com.lang}';
   }
 
   List<Widget> _html(String html, bool ltr, {bool muted = false}) => [

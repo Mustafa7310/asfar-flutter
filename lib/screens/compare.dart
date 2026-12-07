@@ -240,36 +240,6 @@ class CompareScreenState extends State<CompareScreen> {
     return diffWrap(null);
   }
 
-  /// يبني مدى النص مع دمج الكلمات المتجاورة المميزة بنفس اللون في مربع واحد
-  /// (المسافة بين الكلمتين داخل التمييز)، ويبقى اللونان المختلفان منفصلين.
-  List<InlineSpan> _hlSpans(List<(String, bool)> words, Map<int, String> hl, TextStyle style, bool diff) {
-    const diffBg = Color(0x2EFF6B00), diffFg = Color(0xFFFFB380);
-    final pieces = <(String, TextStyle)>[];
-    var k = 0;
-    while (k < words.length) {
-      final c = hl[k];
-      final col = hlColors[c];
-      if (col != null) {
-        var t = words[k].$1;
-        var j = k + 1;
-        while (j < words.length && hl[j] == c) {
-          t += ' ${words[j].$1}';
-          j++;
-        }
-        pieces.add((t, style.copyWith(backgroundColor: col.withValues(alpha: .45))));
-        k = j;
-      } else {
-        pieces.add((words[k].$1, diff && words[k].$2 ? style.copyWith(backgroundColor: diffBg, color: diffFg) : style));
-        k++;
-      }
-    }
-    return [
-      for (var i = 0; i < pieces.length; i++) ...[
-        if (i > 0) TextSpan(text: ' ', style: style),
-        TextSpan(text: pieces[i].$1, style: pieces[i].$2),
-      ],
-    ];
-  }
   double fontSize = 19;
   String? error;
   // ☷ ترتيب: manual version order (the page's compareReorderMode + data-move-ver buttons)

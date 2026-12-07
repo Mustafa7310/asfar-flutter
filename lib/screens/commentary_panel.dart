@@ -195,19 +195,6 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
         ),
       );
 
-  String _credit(_Avail a) {
-    if (a.isJewish) {
-      final j = a.jewish!;
-      final base = [j.versionTitle, j.versionSource.isEmpty ? 'Sefaria' : j.versionSource].where((x) => x.isNotEmpty).join(' · ');
-      return j.license.isEmpty ? base : '$base · ${j.license}';
-    }
-    final def = a.def!;
-    final src = def.source == 'aquifer' ? 'Aquifer' : def.source == 'sword' ? 'SWORD' : 'HelloAO';
-    final base = def.attribution.isNotEmpty ? def.attribution : '${def.author.isEmpty ? 'المؤلف غير محدد في بيانات المصدر' : def.author} · $src';
-    final lic = def.source == 'aquifer' ? ' · CC BY-SA 4.0' : '';
-    return '$base$lic';
-  }
-
   @override
   Widget build(BuildContext context) {
     final a = available.isEmpty ? null : available[selected.clamp(0, available.length - 1)];
@@ -296,8 +283,6 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
                       textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
                       child: SizedBox(width: double.infinity, child: Text(a.direct!, style: TextStyle(fontSize: 15, height: 1.85, color: AsfarPalette.text))),
                     ),
-                  const SizedBox(height: 14),
-                  Text(_credit(a), style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
                   const SizedBox(height: 10),
                 ]),
               ),

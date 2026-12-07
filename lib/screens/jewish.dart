@@ -438,8 +438,6 @@ class _JewishScreenState extends State<JewishScreen> {
                     ]),
                   ),
                 ),
-            const SizedBox(height: 6),
-            Text('المصدر: Sefaria · ${v.title}${v.license.isEmpty ? '' : ' · الترخيص: ${v.license}'}${langMode == 'both' && ver2 != null ? ' · ${ver2!.title}' : ''}', style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
           ],
         ]),
       ),
@@ -563,7 +561,7 @@ class _JewishDownloadsTabState extends State<JewishDownloadsTab> {
             _chip('نسخ محفوظة: ${arabicDigits(saved.length)}', AsfarPalette.accent, AsfarPalette.accent.withValues(alpha: .12)),
           ]),
           const SizedBox(height: 10),
-           Text('النصوص من Sefaria مع ترخيص كل نسخة. أسفار غير تجارية فتُقبل الرخص غير التجارية (CC-BY-NC). يمكن القراءة مباشرة بدون تنزيل.',
+           Text('يمكن القراءة مباشرة بدون تنزيل.',
               style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
           const SizedBox(height: 12),
           TextField(

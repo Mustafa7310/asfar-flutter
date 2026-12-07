@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
 import '../data/downloader.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../core/notify.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
@@ -513,19 +512,6 @@ class _ChurchReaderState extends State<ChurchReader> {
             Text(e.title, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.muted, height: 1.5)),
             const SizedBox(height: 4),
             Text(e.author, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
-            const SizedBox(height: 6),
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-                GestureDetector(onTap: () => launchUrl(Uri.parse(e.sourceUrl), mode: LaunchMode.externalApplication), child: Text('المصدر والإسناد', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, decoration: TextDecoration.underline))),
-                Text(' · ', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
-                GestureDetector(onTap: () => launchUrl(Uri.parse(e.licenseUrl), mode: LaunchMode.externalApplication), child: Text(e.license, style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, decoration: TextDecoration.underline))),
-              ]),
-            ),
-            if (e.attribution.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(e.attribution, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
-            ],
             if (e.coverage.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(e.coverage, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),

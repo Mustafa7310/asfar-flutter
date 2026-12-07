@@ -1027,7 +1027,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                   Expanded(child: _btn('الآية السابقة', () { if (a > 1) { a--; } else if (s > 1) { s--; a = count(s); } load(); })),
                   Expanded(child: _btn('الآية التالية', () { if (a < count(s)) { a++; } else if (s < 114) { s++; a = 1; } load(); })),
                 ]),
-                Padding(padding: const EdgeInsets.only(top: 8), child: Text('التفاسير الإسلامية فقط تظهر هنا. المصدر: spa5k/tafsir_api (QUL / quran.com) وquranenc.com. يحتاج إنترنت أول مرة لكل سورة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.7))),
+                Padding(padding: const EdgeInsets.only(top: 8), child: Text('التفاسير الإسلامية فقط تظهر هنا. يحتاج إنترنت أول مرة لكل سورة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.7))),
               ]),
             );
           }),
