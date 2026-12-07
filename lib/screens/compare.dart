@@ -1,3 +1,5 @@
+import 'quran.dart' show AsfarGlyph;
+import 'church.dart' show focusExitButton;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -1247,7 +1249,12 @@ class CompareScreenState extends State<CompareScreen> {
                 _round('＋', () => _setFont(1)),
               ]),
             ),
-            _pill('وضع التركيز', () => _setFocus(true)),
+            Tooltip(message: 'وضع التركيز', child: GestureDetector(
+              onTap: () => _setFocus(true),
+              child: Container(width: 36, height: 36, alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                  child: AsfarGlyph('focus', size: 20, stroke: 1.8)),
+            )),
           ]))),
           // مرجع الاختلافات لكل لغة (يُحسب عليه فرق الكلمات).
           if (showDifferences)
@@ -1380,19 +1387,9 @@ class CompareScreenState extends State<CompareScreen> {
             ),
           ),
         ),
-      // زر الخروج من وضع التركيز فقط (الدخول صار مع باقي الأزرار).
+      // زر الخروج من وضع التركيز (أيقونة تحت شريط الحالة).
       if (focus)
-        Positioned(
-          left: 14, top: 14,
-          child: GestureDetector(
-            onTap: () => _setFocus(false),
-            child: Container(
-              width: 38, height: 38, alignment: Alignment.center,
-              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
-              child: Icon(Icons.close_fullscreen, size: 18, color: AsfarPalette.text),
-            ),
-          ),
-        ),
+        Positioned(left: 14, top: MediaQuery.paddingOf(context).top + 10, child: focusExitButton(context, () => _setFocus(false))),
     ]);
   }
 }

@@ -1,3 +1,4 @@
+import 'quran.dart' show AsfarGlyph;
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -256,7 +257,7 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
             child: Container(
               width: 40, height: 40, alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-              child: Icon(Icons.center_focus_strong, size: 20, color: AsfarPalette.text),
+              child: AsfarGlyph('focus', size: 20, stroke: 1.8),
             ),
           ),
         ])

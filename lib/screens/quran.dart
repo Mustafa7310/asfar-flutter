@@ -1,3 +1,4 @@
+import 'church.dart' show focusExitButton;
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/gestures.dart';
@@ -505,12 +506,7 @@ class _QuranScreenState extends State<QuranScreen> {
       ),
     ]),
     if (focus)
-      Positioned(top: 12, left: 12, child: GestureDetector(
-        onTap: () => setState(() => focus = false),
-        child: Container(width: 133, height: 34, alignment: Alignment.center,
-            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-            child:  Text('إنهاء وضع التركيز', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text))),
-      )),
+      Positioned(top: MediaQuery.paddingOf(context).top + 10, left: 12, child: focusExitButton(context, () => setState(() => focus = false))),
     if (lingCheck)
       Positioned(left: 14, right: 14, bottom: 14, child: Container(
         padding: const EdgeInsets.all(14),

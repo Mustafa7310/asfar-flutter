@@ -1,3 +1,4 @@
+import 'quran.dart' show AsfarGlyph;
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
@@ -356,7 +357,7 @@ class _BibleScreenState extends State<BibleScreen> {
                 child: Container(
                   width: 40, height: 40, alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Icon(Icons.center_focus_strong, size: 20, color: AsfarPalette.text),
+                  child: AsfarGlyph('focus', size: 20, stroke: 1.8),
                 ),
               ),
             ]),

@@ -1,3 +1,4 @@
+import 'quran.dart' show AsfarGlyph;
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
@@ -26,27 +27,33 @@ Widget focusButton() => GestureDetector(
         child: Container(
           width: 36, height: 36,
           decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-          child: Icon(Icons.center_focus_strong_outlined, size: 20, color: AsfarPalette.text),
+          child: Center(child: AsfarGlyph('focus', size: 20, stroke: 1.8)),
         ),
       ),
     );
 
-/// Wraps a reader so the floating «إنهاء وضع التركيز» button shows while focus mode is on.
+/// زر الخروج من وضع التركيز: أيقونة تحت شريط الحالة (تحترم الهامش العلوي للجهاز).
+Widget focusExitButton(BuildContext context, VoidCallback onTap) => Tooltip(
+      message: 'إنهاء وضع التركيز',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 38, height: 38, alignment: Alignment.center,
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.border)),
+          child: Icon(Icons.close_fullscreen, size: 18, color: AsfarPalette.text),
+        ),
+      ),
+    );
+
+/// Wraps a reader so the floating exit-focus icon shows while focus mode is on.
 Widget focusScope(Widget child) => ValueListenableBuilder<bool>(
       valueListenable: asfarFocusMode,
-      builder: (_, on, c) => Stack(children: [
+      builder: (ctx, on, c) => Stack(children: [
         Positioned.fill(child: c!),
         if (on)
           PositionedDirectional(
-            top: 12, end: 12,
-            child: GestureDetector(
-              onTap: () => asfarFocusMode.value = false,
-              child: IntrinsicWidth(child: Container(
-                height: 34, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
-                decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.border)),
-                child: Text('إنهاء وضع التركيز', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-              )),
-            ),
+            top: MediaQuery.paddingOf(ctx).top + 10, end: 12,
+            child: focusExitButton(ctx, () => asfarFocusMode.value = false),
           ),
       ]),
       child: child,
