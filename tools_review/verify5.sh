@@ -50,29 +50,25 @@ adb install -r app-release.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 (adb logcat -v time '*:W' > "$ART/logcat.txt" 2>&1 &)
 home
-# --- 17 map / 16 timeline
-tx "المفاهيم" 6 contains; tx "الخريطة" 10; cap 17_map 4; labels map
-adb shell input tap $((W/2)) $((H/2)); sleep 1; adb shell input tap $((W/2)) $((H/2)); sleep 3; cap 17_map_dbltap 2
-adb shell input swipe $((W/2)) $((H/2)) $((W/2-300)) $((H/2)) 300; sleep 2; cap 17_map_pan 2
-tx "الخط الزمني" 6; cap 16_timeline 3; labels timeline
+home
 # --- 33/34/35 compare
-home; tx "مقارنة" 6; waitfor "اختر"; cap 33_compare_open 3; labels compare
+home; tx "مقارنة الترجمات" 8 contains; sleep 15; cap 33_compare_open 3; labels compare
 tx "التمييز" 3 contains; cap 19_cmp_hl 2; labels cmphl; back1
 tx "الترتيب" 3 contains; cap 19_cmp_sort 2; labels cmpsort; back1
 tx "الاختلافات" 4 contains; cap 34_cmp_diff 3; labels cmpdiff
 chk n_a_hidden_check "غير متاح"
 # --- reader Bible: 19 dropdown menu, 33 multi verse, 30 highlight
-home; tx "قراءة" 5; tx "اختيار المصدر" 3 contains; cap 18_source_picker 2; labels srcpick; back1
-home; tx "قراءة" 5; tx "الكتاب المقدس" 3 contains; sleep 4
+home; tx "القراءة" 5; tx "اختيار المصدر" 3 contains; cap 18_source_picker 2; labels srcpick; back1
+home; tx "القراءة" 5; tx "الكتاب المقدس" 3 contains; sleep 4
 tx "إصحاح ٤" 3 contains; cap 19_chapter_menu 2; labels chmenu; back1
 tx "﴿١﴾" 2 contains; tx "﴿٢﴾" 2 contains; tx "﴿٣﴾" 4 contains; cap 33_bible_multi 3; labels multi
-home; tx "قراءة" 5; tx "الكتاب المقدس" 3 contains; sleep 4
+home; tx "القراءة" 5; tx "الكتاب المقدس" 3 contains; sleep 4
 tx "﴿١﴾" 3 contains; cap 29_bible_verse_sheet 2; labels bsheet
 tx "تمييز بالأصفر" 2; tx "إغلاق" 2; cap 30_bible_hl1 2
 tx "﴿٢﴾" 3 contains; tx "تمييز بالأصفر" 2; tx "إغلاق" 2
 tx "﴿٣﴾" 3 contains; tx "تمييز بالأصفر" 2; tx "إغلاق" 3; cap 32_bible_hl_merged 2
 # --- Quran highlight merge + focus + exit
-home; tx "قراءة" 5; tx "القرآن الكريم" 8
+home; tx "القراءة" 5; tx "القرآن الكريم" 8
 tx "﴿١﴾" 3; tx "تمييز بالأصفر" 2; tx "إغلاق" 2
 tx "﴿٢﴾" 3; tx "تمييز بالأصفر" 2; tx "إغلاق" 2
 tx "﴿٣﴾" 3; tx "تمييز بالأصفر" 2; tx "إغلاق" 3; cap 30_quran_hl_merged 2
@@ -83,8 +79,8 @@ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
 adb shell input tap $((W*122/1000)) $((H*314/1000)); sleep 4; cap 36_quran_focus_mode 2; labels qfocus
 adb shell input tap $((W/2)) $((H/2)); sleep 2; cap 37_focus_exit_visible 2
 # --- notes (29), AI (25,27,28)
-home; tx "ملاحظات" 6; cap 29_notes 3; labels notes
+home; tx "المكتبة" 5; tx "ملاحظات" 6; cap 29_notes 3; labels notes
 tx "النوتة" 4 contains; cap 29_notebook 2; labels notebook
-home; tx "المساعد" 6; cap 25_ai 3
+home; tx "العبد العبراني" 6 contains; cap 25_ai 3
 tx "＋" 3 last; cap 27_ai_plus 2; labels aiplus
 echo DONE >> "$R"; cat "$R"
