@@ -37,8 +37,8 @@ labels bottombar
 tap "بحث شامل" 3; cap 22_search 2; labels search; back1
 # timeline / map (15-17)
 home; tap "المفاهيم" 5; cap 50_concepts 2; labels concepts
-tap "الخط الزمني" 6; cap 15_timeline 3; labels timeline
-tap "الخريطة" 8; cap 17_map 4; labels map
+adb shell input tap $((W*865/1000)) $((H*300/1000)); sleep 6; tap "الخط الزمني" 6; cap 15_timeline 3; labels timeline; swipeup; cap 16_timeline_scroll 2; swipeup; swipeup; cap 16_timeline_scroll2 2
+adb shell input tap $((W*671/1000)) $((H*436/1000)); sleep 8; cap 17_map 4; labels map
 adb shell input swipe $CX $((H/2)) $((CX+200)) $((H/2)) 300; sleep 2; cap 17_map_pan 2
 adb shell input keyevent 4
 # drawer (21, 31)
@@ -46,7 +46,8 @@ home; tap "أسفار" 4; cap 21_drawer 2; labels drawer
 swipeup $((W*2/3)); swipeup $((W*2/3)); cap 21_drawer_bottom 2; labels drawer2
 tap "التراخيص" 5 && { cap 31_licenses 3; labels licenses; }
 # compare (19,33,34,35)
-open_page "مقارنة الترجمات" "مختارة"; waitfor "التمييز"; cap 33_compare 3; labels compare
+home; adb shell input tap $((W*270/1440)) $((H*715/780)); sleep 20; cap 33_compare 3; labels compare
+adb shell input tap $((W*540/1440)) $((H*715/780)); sleep 3
 tap "التمييز" 3; cap 19_cmp_hl_popup 2; labels hlpopup; back1
 tap "الترتيب" 3; cap 19_cmp_sort_popup 2; labels sortpopup; back1
 tap "الاختلافات" 3; cap 34_cmp_diff 3; labels diff
@@ -60,6 +61,10 @@ for S in "القرآن الكريم:quran" "الكتاب المقدس:bible" "ا
   tap "ملء الشاشة" 3; cap "36_${K}_focus" 2; labels "focus_$K"
   tap "خروج" 3; cap "37_${K}_exit" 2
 done
+home; tap "القراءة" 4; tap "القرآن الكريم" 8; tap "﴿١﴾" 3; cap 26_quran_verse 2; labels verse
+tapedit; sleep 2; adb shell input keyevent 77; sleep 2; cap 26_quran_at_menu 2; labels at
+back1; back1
+home; tap "القراءة" 4; tap "القرآن الكريم" 8; tap "اختيار المصدر" 3; cap 18_source_picker 2; labels srcpicker
 # source picker (18), notes/at (26-29), AI (25,27,28)
 home; tap "المكتبة" 5; cap 40_library 2; labels library
 tap "ملاحظات" 6; cap 29_notes 3; labels notes
