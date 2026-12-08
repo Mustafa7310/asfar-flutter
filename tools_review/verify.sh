@@ -30,12 +30,11 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 home
 cap 01_home 3; labels home
 echo "ADB $(adb get-state 2>&1) $(adb devices | tail -2 | tr '\n' ' ')" >> "$R"
-swipeup; echo "ADB2 $(adb get-state 2>&1)" >> "$R"; swipeup; cap 02_home_bottom 2; labels homebottom
 home
 # bottom bar order (20)
 labels bottombar
 # search bar (22-24)
-tap "بحث" 3; cap 22_search 2; labels search; back1
+tap "بحث شامل" 3; cap 22_search 2; labels search; back1
 # timeline / map (15-17)
 home; tap "المفاهيم" 5; cap 50_concepts 2; labels concepts
 tap "الخط الزمني" 6; cap 15_timeline 3; labels timeline
