@@ -26,9 +26,11 @@ PY
 }
 adb install -r app-release.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
+(adb logcat -v time '*:W' > "$ART/logcat.txt" 2>&1 &)
 home
 cap 01_home 3; labels home
-swipeup; swipeup; cap 02_home_bottom 2; labels homebottom
+echo "ADB $(adb get-state 2>&1) $(adb devices | tail -2 | tr '\n' ' ')" >> "$R"
+swipeup; echo "ADB2 $(adb get-state 2>&1)" >> "$R"; swipeup; cap 02_home_bottom 2; labels homebottom
 home
 # bottom bar order (20)
 labels bottombar
