@@ -1,4 +1,4 @@
-name: review-verify
+name: review-verify5
 on:
   push:
     branches: [review-verify]
@@ -27,9 +27,9 @@ jobs:
           heap-size: 1024M
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: bash tools_review/verify.sh
+          script: bash tools_review/verify5.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: verify-shots
+          name: verify5.shots
           path: shots/
