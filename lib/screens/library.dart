@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:url_launcher/url_launcher.dart';
 import '../core/light_menu.dart';
 import '../core/theme.dart';
+import '../core/resume_card.dart';
 import '../data/library_store.dart';
 
 /// المكتبة: كتبي (nested folders of files), فيديوهاتي (links with title/thumbnail), اقتباساتي (image folders).
@@ -367,20 +368,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
     await _load();
   }
 
-  Future<void> _openBook(Map<String, dynamic> f) async {
+  Future<void> _openBook(Map<String, dynamic> f, {int? page}) async {
     final file = await LibraryStore.getBlob('book', f['id']);
     if (file == null) return _say('الملف غير موجود على الجهاز.');
     final e = LibraryStore.ext(f['name']);
     if (!mounted) return;
     if (RegExp(r'^(jpe?g|png|webp|gif|bmp)$').hasMatch(e)) {
+      LibraryLast.save(f['id'].toString(), f['name'].toString(), 1);
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ViewerPage(title: f['name'], child: InteractiveViewer(maxScale: 6, child: Center(child: Image.file(file))))));
     } else if (RegExp(r'^(txt|md|csv|json|xml|log|srt)$').hasMatch(e)) {
+      LibraryLast.save(f['id'].toString(), f['name'].toString(), 1);
       final t = await file.readAsString();
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ViewerPage(title: f['name'], child: SingleChildScrollView(padding: const EdgeInsets.all(14), child: SelectableText(t, style: TextStyle(fontSize: 16, height: 1.8, color: AsfarPalette.text))))));
     } else if (e == 'pdf') {
       // الكتب تُعرض داخل التطبيق (pdfrx)
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ViewerPage(title: f['name'], child: PdfViewer.file(file.path))));
+      final fid = f['id'].toString(), fname = f['name'].toString();
+      await LibraryLast.save(fid, fname, page ?? 1);
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ViewerPage(
+          title: f['name'],
+          child: PdfViewer.file(file.path,
+              params: PdfViewerParams(
+                calculateInitialPageNumber: (doc, ctrl) => (page ?? 1).clamp(1, doc.pages.length),
+                onPageChanged: (n) { if (n != null) LibraryLast.save(fid, fname, n); },
+              )))));
+      if (mounted) setState(() {});
     } else {
       // epub, docx, cbz...: hand the file to a reader app installed on the phone
       await Share.shareXFiles([XFile(file.path, name: f['name'])]);
@@ -1256,6 +1268,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [
       Row(children: [for (var i = 0; i < 3; i++) _tab(i)]),
       const SizedBox(height: 18),
+      if (tab == 0)
+        FutureBuilder<(String, String, int)?>(
+          key: ValueKey(DateTime.now().millisecondsSinceEpoch ~/ 1000),
+          future: LibraryLast.load(),
+          builder: (c, snap) {
+            final d = snap.data;
+            final files = _l(ld['files']);
+            final f = d == null ? null : files.cast<Map<String, dynamic>?>().firstWhere((x) => x!['id'].toString() == d.$1, orElse: () => null);
+            if (d == null || f == null) return const SizedBox();
+            return ResumeCard(
+              loader: () async => ('library', '${d.$2}${d.$3 > 1 ? ' · صفحة ${d.$3}' : ''}'),
+              onTap: () => _openBook(f, page: d.$3),
+            );
+          },
+        ),
       if (tab == 0) _booksView() else if (tab == 1) _videosView() else _quotesView(),
     ]);
   }

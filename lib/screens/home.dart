@@ -9,6 +9,7 @@ import '../data/refs.dart';
 import '../data/search_engine.dart';
 import '../data/translation_store.dart';
 import 'home_tiles.g.dart';
+import '../core/resume_card.dart';
 
 Widget svgIcon(String name, Color color, double size) => SvgPicture.asset(
       'assets/icons/$name.svg',
@@ -498,6 +499,12 @@ class HomeScreen extends StatelessWidget {
                 height: 22.4 / 14.5,
                 color: AsfarPalette.muted)),
         const SizedBox(height: 34),
+        FutureBuilder<(String, String)?>(
+          future: ResumeCard.lastSectionInfo(),
+          builder: (c, snap) => snap.data == null
+              ? const SizedBox()
+              : ResumeCard(loader: () async => snap.data, onTap: () => onOpen(ResumeCard.pageOf(snap.data!.$1))),
+        ),
         LayoutBuilder(builder: (context, c) {
           final w = (c.maxWidth - 12) / 2;
           return Wrap(spacing: 12, runSpacing: 12, children: [
