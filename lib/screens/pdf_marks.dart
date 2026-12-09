@@ -100,7 +100,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   static const colors = [0xFF111111, 0xFFE53935, 0xFFFB8C00, 0xFF43A047, 0xFF1E88E5, 0xFF8E24AA, 0xFFFDD835];
   final ctrl = PdfViewerController();
   final marks = <int, _PageMarks>{};
-  final undo = <(int, bool)>[]; // (صفحة، هل تظليل)
+  final undo = <VoidCallback>[]; // كل خطوة تحمل طريقة التراجع عنها
   final texts = <int, PdfPageText?>{};
   bool open = false, panel = false, pageBar = false, busy = false;
   String tool = ''; // '', pen, hl
@@ -218,8 +218,9 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
 
   void _end() {
     if (live != null && live!.pts.isNotEmpty) {
-      _m(livePage).strokes.add(live!);
-      undo.add((livePage, false));
+      final pm = _m(livePage), sk = live!;
+      pm.strokes.add(sk);
+      undo.add(() => pm.strokes.remove(sk));
     }
     if (liveHl != null && liveHl!.rects.isNotEmpty) {
       // دمج كلمات السطر الواحد المتجاورة في مستطيل واحد.
@@ -232,8 +233,9 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
           merged.add(r);
         }
       }
-      _m(livePage).hls.add(_Hl(liveHl!.color, merged));
-      undo.add((livePage, true));
+      final pm = _m(livePage), hh = _Hl(liveHl!.color, merged);
+      pm.hls.add(hh);
+      undo.add(() => pm.hls.remove(hh));
     }
     live = null; liveHl = null; liveWords = {};
     _saveMarks();
@@ -242,13 +244,36 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
 
   void _undo() {
     if (undo.isEmpty) return;
-    final u = undo.removeLast();
-    final m = _m(u.$1);
-    if (u.$2) {
-      if (m.hls.isNotEmpty) m.hls.removeLast();
-    } else {
-      if (m.strokes.isNotEmpty) m.strokes.removeLast();
+    undo.removeLast()();
+    _saveMarks();
+    setState(() => rev++);
+  }
+
+  /// الممحاة: تحذف خطوط القلم القريبة من اللمسة والتظليلات التي تحتويها (إحداثيات بكسل الصفحة المعروضة).
+  void _erase(int pn, Offset px, Size sz) {
+    final m = marks[pn];
+    if (m == null) return;
+    final rad = 14.0;
+    final ks = <_Stroke>[], hs = <_Hl>[];
+    for (final k in m.strokes) {
+      final lim = rad + k.w * sz.width / 2;
+      if (k.pts.any((q) => (Offset(q.dx * sz.width, q.dy * sz.height) - px).distance <= lim)) ks.add(k);
     }
+    for (final h in m.hls) {
+      if (h.rects.any((q) => Rect.fromLTRB(q.left * sz.width, q.top * sz.height, q.right * sz.width, q.bottom * sz.height).inflate(4).contains(px))) hs.add(h);
+    }
+    if (ks.isEmpty && hs.isEmpty) return;
+    final si = [for (final k in ks) m.strokes.indexOf(k)], hi = [for (final h in hs) m.hls.indexOf(h)];
+    m.strokes.removeWhere(ks.contains);
+    m.hls.removeWhere(hs.contains);
+    undo.add(() {
+      for (var i = 0; i < ks.length; i++) {
+        m.strokes.insert(si[i].clamp(0, m.strokes.length), ks[i]);
+      }
+      for (var i = 0; i < hs.length; i++) {
+        m.hls.insert(hi[i].clamp(0, m.hls.length), hs[i]);
+      }
+    });
     _saveMarks();
     setState(() => rev++);
   }
@@ -266,7 +291,9 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
               behavior: HitTestBehavior.opaque,
               onPanStart: (d) async {
                 livePage = pn;
-                if (tool == 'pen') {
+                if (tool == 'er') {
+                  _erase(pn, d.localPosition, Size(k.maxWidth, k.maxHeight));
+                } else if (tool == 'pen') {
                   _penStart(pn, n(d.localPosition));
                 } else {
                   final t = await _text(page);
@@ -275,7 +302,9 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
                 }
               },
               onPanUpdate: (d) {
-                if (tool == 'pen') {
+                if (tool == 'er') {
+                  _erase(pn, d.localPosition, Size(k.maxWidth, k.maxHeight));
+                } else if (tool == 'pen') {
                   live?.pts.add(n(d.localPosition));
                   setState(() => rev++);
                 } else {
@@ -284,9 +313,11 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
                   setState(() => rev++);
                 }
               },
-              onPanEnd: (_) => _end(),
+              onPanEnd: (_) { if (tool != 'er') _end(); },
               onTapUp: (d) async {
-                if (tool == 'pen') {
+                if (tool == 'er') {
+                  _erase(pn, d.localPosition, Size(k.maxWidth, k.maxHeight));
+                } else if (tool == 'pen') {
                   _penStart(pn, n(d.localPosition));
                   _end();
                 } else {
@@ -403,6 +434,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   @override
   Widget build(BuildContext context) {
     final drawing = tool.isNotEmpty;
+    final showPanel = open && panel && (tool == 'pen' || tool == 'hl');
     return Stack(children: [
       Positioned.fill(
         child: PdfViewer.file(widget.path,
@@ -439,9 +471,10 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
       Positioned(
         left: 16, bottom: 24,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (open && panel && drawing) Padding(padding: const EdgeInsets.only(bottom: 4), child: _panel()),
+          if (showPanel) Padding(padding: const EdgeInsets.only(bottom: 4), child: _panel()),
           if (open) ...[
             _roundBtn(Icon(Icons.undo, color: undo.isEmpty ? AsfarPalette.muted : AsfarPalette.text), _undo, dim: undo.isEmpty),
+            _roundBtn(Icon(Icons.auto_fix_normal, color: tool == 'er' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() { tool = tool == 'er' ? '' : 'er'; panel = false; }), on: tool == 'er'),
             _roundBtn(Icon(Icons.highlight, color: tool == 'hl' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() {
                   if (tool == 'hl') { panel = !panel; } else { tool = 'hl'; panel = true; }
                 }), on: tool == 'hl'),
