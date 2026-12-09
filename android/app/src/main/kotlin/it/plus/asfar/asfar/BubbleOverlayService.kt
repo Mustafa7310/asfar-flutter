@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -33,7 +35,9 @@ import io.flutter.embedding.android.FlutterView
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugin.common.JSONMethodCodec
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONObject
 import kotlin.math.abs
 
 /**
@@ -69,6 +73,9 @@ class BubbleOverlayService : Service() {
     private var abdView: View? = null
     private var accent: Int = 0xFFFF5100.toInt()
     private var onAccent: Int = 0xFFFFFFFF.toInt()
+    private var bgColor: Int = 0xFF000000.toInt()
+    private var abdSuppressed = false
+    private val windowChannels = mutableMapOf<String, MethodChannel>()
 
     // Floating window state.
     private var panel: FrameLayout? = null
@@ -88,6 +95,7 @@ class BubbleOverlayService : Service() {
         prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         accent = prefs.getInt("accent", accent)
         onAccent = prefs.getInt("on_accent", onAccent)
+        bgColor = prefs.getInt("bg", bgColor)
         startForegroundWithNotification()
     }
 
@@ -96,10 +104,20 @@ class BubbleOverlayService : Service() {
             "sync" -> {
                 accent = intent.getIntExtra("accent", accent)
                 onAccent = intent.getIntExtra("onAccent", onAccent)
+                bgColor = intent.getIntExtra("bg", bgColor)
+                prefs.edit().putInt("bg", bgColor).apply()
+                // The open window and its cached engine follow the app theme.
+                panel?.background?.let { (it as? GradientDrawable)?.apply { setColor(bgColor); setStroke(dp(2f), accent) } }
+                windowChannels.values.forEach { try { it.invokeMethod("reloadTheme", null) } catch (_: Exception) {} }
                 val nb = intent.getBooleanExtra("notebook", false)
                 val abd = intent.getBooleanExtra("abd", false)
                 prefs.edit().putBoolean("notebook", nb).putBoolean("abd", abd).putInt("accent", accent).putInt("on_accent", onAccent).apply()
                 applyState(nb, abd)
+            }
+            "abd_hidden" -> {
+                abdSuppressed = intent.getBooleanExtra("hidden", false)
+                if (abdSuppressed && panelKind == "ai") closePanel()
+                abdView?.visibility = if (abdSuppressed) View.GONE else View.VISIBLE
             }
             else -> {
                 // Restart (process death, boot): replay the last synced state.
@@ -147,6 +165,7 @@ class BubbleOverlayService : Service() {
         if (nb && nbView == null) { nbView = addNotebookBubble(); if (nbView == null) failed = true }
         if (!nb && nbView != null) { removeBubble(nbView); nbView = null; if (panelKind == "notes") closePanel() }
         if (abd && abdView == null) { abdView = addAbdBubble(); if (abdView == null) failed = true }
+        abdView?.visibility = if (abdSuppressed) View.GONE else View.VISIBLE
         if (!abd && abdView != null) { removeBubble(abdView); abdView = null; if (panelKind == "ai") closePanel() }
         // A new accent repaints existing bubbles.
         nbView?.background?.let { (it as? GradientDrawable)?.setColor(accent) }
@@ -275,7 +294,8 @@ class BubbleOverlayService : Service() {
                     } else if (moved) {
                         val width = resources.displayMetrics.widthPixels
                         val edge = dp(16f)
-                        p.x = if (p.x + size / 2 < width / 2) edge else width - size - edge
+                        // While its window is open the bubble stays where it was dropped (centred above the window).
+                        if (panelKind != kindOf) p.x = if (p.x + size / 2 < width / 2) edge else width - size - edge
                         try { wm.updateViewLayout(target, p) } catch (_: Exception) {}
                         if (panelKind == kindOf) placePanelUnder(p, size)
                         else prefs.edit().putInt(key + "_x", p.x).putInt(key + "_y", p.y).apply()
@@ -302,7 +322,30 @@ class BubbleOverlayService : Service() {
             loader.startInitialization(applicationContext)
             loader.ensureInitializationComplete(applicationContext, null)
             val e = FlutterEngine(applicationContext)
-            MethodChannel(e.dartExecutor.binaryMessenger, WINDOW_CHANNEL).setMethodCallHandler { call, res ->
+            // A secondary engine has no activity-bound platform plugin, so copy
+            // and paste inside the floating window need their own handler.
+            MethodChannel(e.dartExecutor.binaryMessenger, "flutter/platform", JSONMethodCodec.INSTANCE).setMethodCallHandler { call, res ->
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                when (call.method) {
+                    "Clipboard.setData" -> {
+                        val t = (call.arguments as? JSONObject)?.optString("text") ?: ""
+                        try { cm.setPrimaryClip(ClipData.newPlainText("asfar", t)) } catch (_: Exception) {}
+                        res.success(null)
+                    }
+                    "Clipboard.getData" -> {
+                        val t = try { cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() } catch (_: Exception) { null }
+                        if (t == null) res.success(null) else res.success(JSONObject().put("text", t))
+                    }
+                    "Clipboard.hasStrings" -> {
+                        val has = try { cm.hasPrimaryClip() && (cm.primaryClip?.itemCount ?: 0) > 0 } catch (_: Exception) { false }
+                        res.success(JSONObject().put("value", has))
+                    }
+                    else -> res.success(null)
+                }
+            }
+            val wch = MethodChannel(e.dartExecutor.binaryMessenger, WINDOW_CHANNEL)
+            windowChannels[kind] = wch
+            wch.setMethodCallHandler { call, res ->
                 when (call.method) {
                     "close" -> { closePanel(); res.success(null) }
                     "openApp" -> { openApp(if (kind == "ai") "ai" else "notebook"); closePanel(); res.success(null) }
@@ -336,6 +379,7 @@ class BubbleOverlayService : Service() {
         // The bubble jumps to mid-screen and the window opens right under it.
         openOrigX = bubP?.x ?: 0; openOrigY = bubP?.y ?: 0; openBubbleSize = bsize
         if (bubP != null && bubV != null) {
+            bubP.x = ((maxW - bsize) / 2).coerceAtLeast(0)
             bubP.y = (maxH / 2 - bsize / 2).coerceAtLeast(0)
             try { wm.updateViewLayout(bubV, bubP) } catch (_: Exception) {}
         }
@@ -345,7 +389,7 @@ class BubbleOverlayService : Service() {
 
         val bg = GradientDrawable().apply {
             cornerRadius = dp(16f).toFloat()
-            setColor(0xFF000000.toInt())
+            setColor(bgColor)
             setStroke(dp(2f), accent)
         }
         val root = FrameLayout(this).apply {
@@ -369,6 +413,7 @@ class BubbleOverlayService : Service() {
         }
 
 
+        try { windowChannels[kind]?.invokeMethod("reloadTheme", null) } catch (_: Exception) {}
         val fv = FlutterView(ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault), FlutterTextureView(this))
         fv.attachToFlutterEngine(engine)
         engine.lifecycleChannel.appIsResumed()

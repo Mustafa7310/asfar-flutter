@@ -93,6 +93,8 @@ class Bubbles {
       WidgetsBinding.instance.addObserver(_lifecycle);
     }
     await _ensureLoaded();
+    // Bubbles and their window follow every theme change of the app.
+    ThemeController.instance.addListener(() { Future<void>.delayed(const Duration(milliseconds: 300), sync); });
     await _push();
     try {
       final open = await _ch.invokeMethod<String>('getInitialOpen');
@@ -187,6 +189,13 @@ class Bubbles {
     }
   }
 
+  /// Hides the Abd bubble while the Abd section is open in the app, and brings it back on leaving.
+  static Future<void> abdHidden(bool hidden) async {
+    try {
+      await _ch.invokeMethod('abdHidden', {'hidden': hidden});
+    } catch (_) {}
+  }
+
   /// Opens the system "display over other apps" settings screen for this app.
   static Future<void> requestOverlayPermission() async {
     try {
@@ -216,6 +225,7 @@ class Bubbles {
         'abd': abdOn.value,
         'accent': AsfarPalette.accent.toARGB32(),
         'onAccent': AsfarPalette.onAccent.toARGB32(),
+        'bg': AsfarPalette.bg.toARGB32(),
       });
     } catch (_) {
       status = 'start_failed';
@@ -311,6 +321,9 @@ void bubbleMainNotes() => _runWindow(ai: false);
 void _runWindow({required bool ai}) {
   WidgetsFlutterBinding.ensureInitialized();
   kInBubbleWindow = true;
+  _windowCh.setMethodCallHandler((call) async {
+    if (call.method == 'reloadTheme') await ThemeController.instance.reload();
+  });
   ThemeController.instance.load();
   runApp(_BubbleWindowApp(ai: ai));
 }
@@ -419,25 +432,25 @@ class _BubbleNoteScreenState extends State<BubbleNoteScreen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          TextField(controller: title, onChanged: (_) => _persist(), style: TextStyle(color: AsfarPalette.text), decoration: _dec('العنوان')),
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Expanded(child: TextField(controller: title, onChanged: (_) => _persist(), style: TextStyle(color: AsfarPalette.text), decoration: _dec('العنوان'))),
+            const SizedBox(width: 8),
+            // Save is an icon beside the title field, at the left.
+            GestureDetector(
+              onTap: _save,
+              child: Container(
+                width: 46, height: 46,
+                decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle),
+                child: Icon(saved ? Icons.check_rounded : Icons.save_outlined, color: AsfarPalette.onAccent, size: 22, semanticLabel: saved ? 'تم الحفظ في النوتة' : 'حفظ'),
+              ),
+            ),
+          ]),
           const SizedBox(height: 8),
           Expanded(
             child: TextField(
               controller: body, onChanged: (_) => _persist(), expands: true, minLines: null, maxLines: null,
               textAlignVertical: TextAlignVertical.top,
               style: TextStyle(color: AsfarPalette.text, height: 1.6), decoration: _dec('اكتب نوتتك هنا'),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: GestureDetector(
-              onTap: _save,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-                decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(999)),
-                child: Text(saved ? 'تم الحفظ في النوتة' : 'حفظ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
-              ),
             ),
           ),
         ]),

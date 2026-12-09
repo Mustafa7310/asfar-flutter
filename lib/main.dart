@@ -329,7 +329,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         Expanded(child: body()),
       ]),
         // Abd bubble is off by default (the page ships it off); the bubbles piece will drive this setting.
-        ValueListenableBuilder<bool>(valueListenable: Bubbles.abdOn, builder: (_, on, __) => ValueListenableBuilder<bool>(valueListenable: Bubbles.nativeActive, builder: (_, native, __) => AbdInAppBubble(onOpen: () => go('ai'), hidden: !on || page == 'ai' || native))),
+        ValueListenableBuilder<bool>(valueListenable: Bubbles.abdOn, builder: (_, on, __) => ValueListenableBuilder<bool>(valueListenable: Bubbles.nativeActive, builder: (_, native, __) => ValueListenableBuilder<BubbleProblem?>(valueListenable: Bubbles.problem, builder: (_, prob, __) => AbdInAppBubble(onOpen: () => go('ai'), hidden: !on || page == 'ai' || native || prob == null)))),
       ]),
       bottomNavigationBar: (home || page == 'ai')
           ? null

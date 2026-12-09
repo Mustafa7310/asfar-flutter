@@ -123,6 +123,20 @@ object BubblesChannel : MethodChannel.MethodCallHandler {
                 }
                 result.success(null)
             }
+            "abdHidden" -> {
+                // The Abd section is open inside the app: hide (or restore) the Abd bubble.
+                val ctx = activity ?: return result.success(null)
+                val hidden = call.argument<Boolean>("hidden") ?: false
+                val on = ctx.getSharedPreferences(BubbleOverlayService.PREFS, Context.MODE_PRIVATE).getBoolean("abd", false)
+                if (on) {
+                    try {
+                        ctx.startService(Intent(ctx, BubbleOverlayService::class.java).apply {
+                            action = "abd_hidden"; putExtra("hidden", hidden)
+                        })
+                    } catch (_: Exception) {}
+                }
+                result.success(null)
+            }
             "isMiui" -> result.success(isMiui())
             "miuiBackgroundPopup" -> {
                 val ctx = activity ?: return result.success("unknown")
@@ -159,6 +173,7 @@ object BubblesChannel : MethodChannel.MethodCallHandler {
                     putExtra("abd", abd)
                     putExtra("accent", call.argument<Number>("accent")?.toInt() ?: 0xFFFF5100.toInt())
                     putExtra("onAccent", call.argument<Number>("onAccent")?.toInt() ?: 0xFFFFFFFF.toInt())
+                    putExtra("bg", call.argument<Number>("bg")?.toInt() ?: 0xFF000000.toInt())
                 }
                 // Turning everything off must not start a foreground service
                 // just to stop it again.

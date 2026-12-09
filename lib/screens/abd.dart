@@ -13,6 +13,7 @@ import 'package:record/record.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
 import '../core/at_insert.dart';
+import '../core/bubbles.dart';
 import '../core/abd_inbound.dart';
 import '../core/ai_markdown.dart';
 import '../core/nav_target.dart';
@@ -675,6 +676,7 @@ class _AbdScreenState extends State<AbdScreen> {
   String? activeId;
   final msgs = <Map<String, dynamic>>[];
   final attachments = <AbdAttachment>[];
+  AppLifecycleListener? _lc;
   final input = TextEditingController();
   final scroll = ScrollController();
   bool busy = false, settings = false, sheet = false, histOpen = false, trackMenu = false, loaded = false;
@@ -694,6 +696,11 @@ class _AbdScreenState extends State<AbdScreen> {
   void initState() {
     super.initState();
     input.addListener(() { if (mounted) setState(() {}); });
+    if (!kInBubbleWindow) {
+      // The section is open: hide the Abd bubble; show it again when the app is left.
+      Bubbles.abdHidden(true);
+      _lc = AppLifecycleListener(onResume: () => Bubbles.abdHidden(true), onHide: () => Bubbles.abdHidden(false));
+    }
     _load();
     AbdBridge.pending.addListener(_takePending);
     AbdInbound.signal.addListener(_takeInbound);
@@ -706,6 +713,8 @@ class _AbdScreenState extends State<AbdScreen> {
 
   @override
   void dispose() {
+    _lc?.dispose();
+    if (!kInBubbleWindow) Bubbles.abdHidden(false);
     AbdBridge.pending.removeListener(_takePending);
     AbdInbound.signal.removeListener(_takeInbound);
     recTimer?.cancel();

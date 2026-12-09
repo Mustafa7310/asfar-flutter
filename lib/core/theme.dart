@@ -94,6 +94,21 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// Re-reads the saved theme (the floating-window engine calls this when the
+  /// main app changed the theme).
+  Future<void> reload() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.reload();
+      final m = p.getString(_kMode) ?? 'dark';
+      mode = m == 'light' ? ThemeMode.light : m == 'system' ? ThemeMode.system : ThemeMode.dark;
+      final pal = p.getString(_kPalette) ?? 'p3';
+      palette = AsfarPalettes.order.contains(pal) ? pal : 'p3';
+      uiFontSize = ((p.getInt('asfar_ui_font_size_v1') ?? 16)).clamp(13, 21);
+    } catch (_) {}
+    notifyListeners();
+  }
+
   @override
   void didChangePlatformBrightness() {
     _platform = WidgetsBinding.instance.platformDispatcher.platformBrightness;
