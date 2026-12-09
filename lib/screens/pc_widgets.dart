@@ -38,7 +38,7 @@ class PcTitle extends StatelessWidget {
               ),
             ),
           ),
-        Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.5)),
+        asfarUiScaled(Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AsfarPalette.text, height: 1.5))),
         if (actions.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Wrap(spacing: 8, runSpacing: 8, children: actions)),
       ]);
 }

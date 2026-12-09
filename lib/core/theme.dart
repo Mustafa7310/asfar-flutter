@@ -174,6 +174,15 @@ Widget asfarFixedTextScale(Widget child) => Builder(
       builder: (c) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.noScaling), child: child),
     );
 
+/// Re-applies the side-menu UI font size to a heading inside a reader that is
+/// otherwise kept at fixed scale (section text keeps its own buttons).
+Widget asfarUiScaled(Widget child) => Builder(
+      builder: (c) => MediaQuery(
+        data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(ThemeController.instance.uiFontSize / 16)),
+        child: child,
+      ),
+    );
+
 ThemeData asfarTheme() {
   final s = ThemeController.instance.scheme;
   final dark = ThemeController.instance.dark;

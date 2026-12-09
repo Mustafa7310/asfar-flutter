@@ -67,7 +67,7 @@ class ScreenHeader extends StatelessWidget {
             child: Row(children: [
               GestureDetector(onTap: onBack, child: SizedBox(width: 40, height: 40, child: Center(child: svgIcon('back', AsfarPalette.text, 29)))),
               const SizedBox(width: 9),
-              Text(title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              asfarUiScaled(Text(title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
               const Spacer(),
               GestureDetector(onTap: onMenu, child: SizedBox(width: 40, height: 40, child: Center(child: svgIcon('settings_menu', AsfarPalette.text, 22)))),
             ]),
