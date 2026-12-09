@@ -7,6 +7,18 @@ import 'package:flutter/foundation.dart';
 class AbdInbound {
   static const prompt = 'حلّل المقارنة في الجدول المرفق، وميّز الاختلافات اللفظية والدلالية مع توثيق حدود الترجيح.';
   static String? _pending;
+  static dynamic _pendingAttachment; // AbdAttachment، يُملأ كمسودة: المستخدم يكتب رسالته بنفسه.
+
+  static void enqueueAttachment(dynamic attachment) {
+    _pendingAttachment = attachment;
+    signal.value++;
+  }
+
+  static dynamic consumeAttachment() {
+    final a = _pendingAttachment;
+    _pendingAttachment = null;
+    return a;
+  }
 
   /// Bumped on every enqueue so an already-open assistant screen reacts.
   static final signal = ValueNotifier<int>(0);

@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+import 'pdf_marks.dart';
+import '../core/abd_inbound.dart';
+import 'abd.dart' show AbdAttachment;
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +20,8 @@ import '../data/library_store.dart';
 /// Mirrors the web "p99" library. Data keys: asfar_library_v1 / asfar_videos_v1 / asfar_quotes_v1 (see LibraryStore).
 class LibraryScreen extends StatefulWidget {
   final VoidCallback onBack;
-  const LibraryScreen({super.key, required this.onBack});
+  final VoidCallback? onSendToAbd;
+  const LibraryScreen({super.key, required this.onBack, this.onSendToAbd});
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
 }
@@ -387,11 +392,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
       await LibraryLast.save(fid, fname, page ?? 1);
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ViewerPage(
           title: f['name'],
-          child: PdfViewer.file(file.path,
-              params: PdfViewerParams(
-                calculateInitialPageNumber: (doc, ctrl) => (page ?? 1).clamp(1, doc.pages.length),
-                onPageChanged: (n) { if (n != null) LibraryLast.save(fid, fname, n); },
-              )))));
+          child: PdfMarkViewer(
+            path: file.path,
+            bookId: fid,
+            initialPage: page ?? 1,
+            onPage: (n) => LibraryLast.save(fid, fname, n),
+            onSendPage: widget.onSendToAbd == null ? null : (png, pn) async {
+              AbdInbound.enqueueAttachment(AbdAttachment(name: 'صفحة $pn من $fname', type: 'image', dataUrl: 'data:image/png;base64,${base64Encode(png)}'));
+              Navigator.of(context).pop();
+              widget.onSendToAbd!();
+            },
+          ))));
       if (mounted) setState(() {});
     } else {
       // epub, docx, cbz...: hand the file to a reader app installed on the phone

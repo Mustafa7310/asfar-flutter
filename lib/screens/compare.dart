@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/abd_inbound.dart';
+import 'abd.dart' show AbdAttachment;
 import '../core/account_sync.dart';
 import '../core/nav_target.dart';
 import '../core/reading_positions.dart';
@@ -791,7 +792,12 @@ class CompareScreenState extends State<CompareScreen> {
       html.write('</tr>');
     }
     html.write('</tbody></table>');
-    AbdInbound.enqueueComparison(html.toString());
+    // المقارنة تذهب مرفقًا في المسودة (جدول نصي) والمستخدم يكتب رسالته بنفسه.
+    final md = StringBuffer('| ${_bookName} $chapter:${ns.length == 1 ? ns.first : ns.join(',')} | ${vs.map((v) => v.name).join(' | ')} |\n|${List.filled(vs.length + 1, '---').join('|')}|\n');
+    for (final n in ns) {
+      md.writeln('| $n | ${vs.map((v) => (data[v.api]?[n] ?? '').replaceAll('|', '/').replaceAll('\n', ' ')).join(' | ')} |');
+    }
+    AbdInbound.enqueueAttachment(AbdAttachment(name: 'مقارنة $_bookName $chapter:${ns.length == 1 ? ns.first : ns.join(',')}', type: 'text', text: md.toString()));
     widget.onSendToAbd?.call();
   }
 

@@ -751,6 +751,14 @@ class _AbdScreenState extends State<AbdScreen> {
   // ---- inbound requests
   void _takeInbound() {
     if (!loaded) return;
+    final att = AbdInbound.consumeAttachment();
+    if (att is AbdAttachment) {
+      // مرفق جاهز (صفحة كتاب أو مقارنة): محادثة جديدة والمرفق في المسودة، والمستخدم يكتب رسالته.
+      _newChat();
+      settings = false;
+      setState(() => attachments.add(att));
+      return;
+    }
     final html = AbdInbound.consumePending();
     if (html == null) return;
     _newChat();

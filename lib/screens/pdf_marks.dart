@@ -1,0 +1,457 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdfrx/pdfrx.dart';
+import '../core/theme.dart';
+import '../data/compare_export.dart';
+import 'home.dart' show svgIcon;
+
+/// علامات صفحة PDF: خطوط قلم وتظليل كلمات، بإحداثيات نسبية (٠..١) فتتبع تكبير الصفحة.
+class _Stroke {
+  final int color;
+  final double w; // نسبة من عرض الصفحة
+  final List<Offset> pts;
+  _Stroke(this.color, this.w, this.pts);
+  Map<String, dynamic> toJson() => {'c': color, 'w': w, 'p': [for (final p in pts) [p.dx, p.dy]]};
+  static _Stroke fromJson(Map j) => _Stroke(j['c'] as int, (j['w'] as num).toDouble(), [for (final p in j['p'] as List) Offset((p[0] as num).toDouble(), (p[1] as num).toDouble())]);
+}
+
+class _Hl {
+  final int color;
+  final List<Rect> rects; // نسبية
+  _Hl(this.color, this.rects);
+  Map<String, dynamic> toJson() => {'c': color, 'r': [for (final r in rects) [r.left, r.top, r.right, r.bottom]]};
+  static _Hl fromJson(Map j) => _Hl(j['c'] as int, [for (final r in j['r'] as List) Rect.fromLTRB((r[0] as num).toDouble(), (r[1] as num).toDouble(), (r[2] as num).toDouble(), (r[3] as num).toDouble())]);
+}
+
+class _PageMarks {
+  final strokes = <_Stroke>[];
+  final hls = <_Hl>[];
+}
+
+void _paintMarks(Canvas c, Size s, _PageMarks m, {_Stroke? live, _Hl? liveHl}) {
+  void hl(_Hl h) {
+    final p = Paint()..color = Color(h.color);
+    for (final r in h.rects) {
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(r.left * s.width, r.top * s.height, r.right * s.width, r.bottom * s.height), Radius.circular(s.width * .004 + 1.5)), p);
+    }
+  }
+
+  void st(_Stroke k) {
+    if (k.pts.isEmpty) return;
+    final p = Paint()
+      ..color = Color(k.color)
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = k.w * s.width;
+    Offset o(Offset q) => Offset(q.dx * s.width, q.dy * s.height);
+    if (k.pts.length == 1) {
+      c.drawCircle(o(k.pts.first), k.w * s.width / 2, p..style = PaintingStyle.fill);
+      return;
+    }
+    final path = Path()..moveTo(o(k.pts.first).dx, o(k.pts.first).dy);
+    for (var i = 1; i < k.pts.length - 1; i++) {
+      final a = o(k.pts[i]), b = o(k.pts[i + 1]);
+      path.quadraticBezierTo(a.dx, a.dy, (a.dx + b.dx) / 2, (a.dy + b.dy) / 2);
+    }
+    path.lineTo(o(k.pts.last).dx, o(k.pts.last).dy);
+    c.drawPath(path, p);
+  }
+
+  for (final h in m.hls) {
+    hl(h);
+  }
+  if (liveHl != null) hl(liveHl);
+  for (final k in m.strokes) {
+    st(k);
+  }
+  if (live != null) st(live);
+}
+
+class _MarksPainter extends CustomPainter {
+  final _PageMarks m;
+  final _Stroke? live;
+  final _Hl? liveHl;
+  final int rev;
+  _MarksPainter(this.m, this.live, this.liveHl, this.rev);
+  @override
+  void paint(Canvas c, Size s) => _paintMarks(c, s, m, live: live, liveHl: liveHl);
+  @override
+  bool shouldRepaint(_MarksPainter o) => true;
+}
+
+/// قارئ PDF مع شريط القلم والتظليل والتراجع، وحفظ الصفحة أو إرسالها للعبد العبراني.
+class PdfMarkViewer extends StatefulWidget {
+  final String path, bookId;
+  final int initialPage;
+  final void Function(int page) onPage;
+  final Future<void> Function(Uint8List png, int page)? onSendPage;
+  const PdfMarkViewer({super.key, required this.path, required this.bookId, required this.initialPage, required this.onPage, this.onSendPage});
+  @override
+  State<PdfMarkViewer> createState() => _PdfMarkViewerState();
+}
+
+class _PdfMarkViewerState extends State<PdfMarkViewer> {
+  static const colors = [0xFF111111, 0xFFE53935, 0xFFFB8C00, 0xFF43A047, 0xFF1E88E5, 0xFF8E24AA, 0xFFFDD835];
+  final ctrl = PdfViewerController();
+  final marks = <int, _PageMarks>{};
+  final undo = <(int, bool)>[]; // (صفحة، هل تظليل)
+  final texts = <int, PdfPageText?>{};
+  bool open = false, panel = false, pageBar = false, busy = false;
+  String tool = ''; // '', pen, hl
+  int penColor = colors[0], hlColor = colors[6];
+  double penW = 3.5, hlAlpha = .45;
+  int rev = 0, curPage = 1;
+  Timer? _barT;
+  int get _hlArgb => Color(hlColor).withValues(alpha: hlAlpha).toARGB32();
+  _Stroke? live;
+  _Hl? liveHl;
+  int livePage = 0;
+  Set<int> liveWords = {};
+
+  File? _file;
+  @override
+  void initState() {
+    super.initState();
+    curPage = widget.initialPage;
+    _loadMarks();
+  }
+
+  @override
+  void dispose() {
+    _barT?.cancel();
+    _saveMarks();
+    super.dispose();
+  }
+
+  Future<File> _mf() async {
+    if (_file != null) return _file!;
+    final d = await getApplicationDocumentsDirectory();
+    return _file = File('${d.path}/asfar_pdfmarks_${widget.bookId}.json');
+  }
+
+  Future<void> _loadMarks() async {
+    try {
+      final f = await _mf();
+      if (!f.existsSync()) return;
+      final j = jsonDecode(await f.readAsString()) as Map;
+      j.forEach((k, v) {
+        final m = _PageMarks();
+        for (final s in (v['s'] as List)) {
+          m.strokes.add(_Stroke.fromJson(s as Map));
+        }
+        for (final h in (v['h'] as List)) {
+          m.hls.add(_Hl.fromJson(h as Map));
+        }
+        marks[int.parse(k)] = m;
+      });
+      if (mounted) setState(() => rev++);
+    } catch (_) {}
+  }
+
+  Future<void> _saveMarks() async {
+    try {
+      final j = {for (final e in marks.entries) if (e.value.strokes.isNotEmpty || e.value.hls.isNotEmpty) '${e.key}': {'s': [for (final s in e.value.strokes) s.toJson()], 'h': [for (final h in e.value.hls) h.toJson()]}};
+      await (await _mf()).writeAsString(jsonEncode(j));
+    } catch (_) {}
+  }
+
+  _PageMarks _m(int p) => marks.putIfAbsent(p, () => _PageMarks());
+
+  Future<PdfPageText?> _text(PdfPage page) async {
+    if (texts.containsKey(page.pageNumber)) return texts[page.pageNumber];
+    PdfPageText? t;
+    try {
+      t = await page.loadStructuredText();
+    } catch (_) {}
+    texts[page.pageNumber] = t;
+    return t;
+  }
+
+  /// الكلمة تحت النقطة (إحداثيات نسبية) -> فهرس بداية ونهاية في النص.
+  (int, int, Rect)? _wordAt(PdfPageText t, PdfPage page, Offset n) {
+    final x = n.dx * page.width, y = (1 - n.dy) * page.height;
+    final s = t.fullText;
+    var i = 0;
+    while (i < s.length) {
+      while (i < s.length && s[i].trim().isEmpty) {
+        i++;
+      }
+      final a = i;
+      while (i < s.length && s[i].trim().isNotEmpty) {
+        i++;
+      }
+      if (i > a) {
+        double l = 1e9, b = 1e9, r = -1e9, tp = -1e9;
+        for (var k = a; k < i && k < t.charRects.length; k++) {
+          final q = t.charRects[k];
+          if (q.isEmpty) continue;
+          l = l < q.left ? l : q.left; r = r > q.right ? r : q.right;
+          b = b < q.bottom ? b : q.bottom; tp = tp > q.top ? tp : q.top;
+        }
+        if (r > l && x >= l - 2 && x <= r + 2 && y >= b - 2 && y <= tp + 2) {
+          return (a, i, Rect.fromLTRB(l / page.width, 1 - tp / page.height, r / page.width, 1 - b / page.height));
+        }
+      }
+    }
+    return null;
+  }
+
+  void _addWord(PdfPageText t, PdfPage page, Offset n) {
+    final w = _wordAt(t, page, n);
+    if (w == null || liveWords.contains(w.$1)) return;
+    liveWords.add(w.$1);
+    final h = liveHl ??= _Hl(_hlArgb, []);
+    h.rects.add(w.$3);
+  }
+
+  void _penStart(int page, Offset n) {
+    livePage = page;
+    live = _Stroke(penColor, penW / 700, [n]);
+    setState(() => rev++);
+  }
+
+  void _end() {
+    if (live != null && live!.pts.isNotEmpty) {
+      _m(livePage).strokes.add(live!);
+      undo.add((livePage, false));
+    }
+    if (liveHl != null && liveHl!.rects.isNotEmpty) {
+      // دمج كلمات السطر الواحد المتجاورة في مستطيل واحد.
+      final rs = [...liveHl!.rects]..sort((a, b) => a.top.compareTo(b.top) != 0 ? ((a.top - b.top).abs() < .004 ? a.left.compareTo(b.left) : a.top.compareTo(b.top)) : a.left.compareTo(b.left));
+      final merged = <Rect>[];
+      for (final r in rs) {
+        if (merged.isNotEmpty && (merged.last.center.dy - r.center.dy).abs() < r.height * .5 && r.left - merged.last.right < r.height * 1.2 && merged.last.left - r.right < r.height * 1.2) {
+          merged.last = merged.last.expandToInclude(r);
+        } else {
+          merged.add(r);
+        }
+      }
+      _m(livePage).hls.add(_Hl(liveHl!.color, merged));
+      undo.add((livePage, true));
+    }
+    live = null; liveHl = null; liveWords = {};
+    _saveMarks();
+    setState(() => rev++);
+  }
+
+  void _undo() {
+    if (undo.isEmpty) return;
+    final u = undo.removeLast();
+    final m = _m(u.$1);
+    if (u.$2) {
+      if (m.hls.isNotEmpty) m.hls.removeLast();
+    } else {
+      if (m.strokes.isNotEmpty) m.strokes.removeLast();
+    }
+    _saveMarks();
+    setState(() => rev++);
+  }
+
+  List<Widget> _overlay(BuildContext context, Rect pr, PdfPage page) {
+    final pn = page.pageNumber;
+    final m = marks[pn] ?? _PageMarks();
+    return [
+      Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _MarksPainter(m, livePage == pn ? live : null, livePage == pn ? liveHl : null, rev)))),
+      if (tool.isNotEmpty)
+        Positioned.fill(
+          child: LayoutBuilder(builder: (c, k) {
+            Offset n(Offset p) => Offset((p.dx / k.maxWidth).clamp(0.0, 1.0), (p.dy / k.maxHeight).clamp(0.0, 1.0));
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onPanStart: (d) async {
+                livePage = pn;
+                if (tool == 'pen') {
+                  _penStart(pn, n(d.localPosition));
+                } else {
+                  final t = await _text(page);
+                  if (t != null) _addWord(t, page, n(d.localPosition));
+                  setState(() => rev++);
+                }
+              },
+              onPanUpdate: (d) {
+                if (tool == 'pen') {
+                  live?.pts.add(n(d.localPosition));
+                  setState(() => rev++);
+                } else {
+                  final t = texts[pn];
+                  if (t != null) _addWord(t, page, n(d.localPosition));
+                  setState(() => rev++);
+                }
+              },
+              onPanEnd: (_) => _end(),
+              onTapUp: (d) async {
+                if (tool == 'pen') {
+                  _penStart(pn, n(d.localPosition));
+                  _end();
+                } else {
+                  livePage = pn;
+                  final t = await _text(page);
+                  if (t != null) _addWord(t, page, n(d.localPosition));
+                  _end();
+                }
+              },
+            );
+          }),
+        ),
+    ];
+  }
+
+  Future<Uint8List?> _renderPage(int pn) async {
+    final doc = ctrl.document;
+    final page = doc.pages[pn - 1];
+    const w = 2200.0;
+    final h = w * page.height / page.width;
+    final img = await page.renderForDisplay(fullWidth: w, fullHeight: h, backgroundColor: 0xFFFFFFFF);
+    if (img == null) return null;
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec);
+    c.drawImage(img, Offset.zero, Paint());
+    _paintMarks(c, Size(img.width.toDouble(), img.height.toDouble()), marks[pn] ?? _PageMarks());
+    final out = await rec.endRecording().toImage(img.width, img.height);
+    final bd = await out.toByteData(format: ui.ImageByteFormat.png);
+    img.dispose();
+    out.dispose();
+    return bd?.buffer.asUint8List();
+  }
+
+  void _toast(String t) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t), duration: const Duration(seconds: 2)));
+
+  Future<void> _savePage() async {
+    if (busy) return;
+    busy = true;
+    final pn = ctrl.pageNumber ?? curPage;
+    try {
+      final b = await _renderPage(pn);
+      if (b == null) {
+        _toast('تعذر تجهيز الصفحة');
+      } else {
+        final n = await CompareExport.saveToGallery([b], 'asfar_page_$pn');
+        _toast(n > 0 ? 'حُفظت الصفحة في المعرض' : 'تعذر الحفظ في المعرض');
+      }
+    } catch (_) {
+      _toast('تعذر تجهيز الصفحة');
+    }
+    busy = false;
+  }
+
+  Future<void> _sendPage() async {
+    if (busy || widget.onSendPage == null) return;
+    busy = true;
+    final pn = ctrl.pageNumber ?? curPage;
+    try {
+      final b = await _renderPage(pn);
+      if (b == null) {
+        _toast('تعذر تجهيز الصفحة');
+      } else {
+        await widget.onSendPage!(b, pn);
+      }
+    } catch (_) {
+      _toast('تعذر تجهيز الصفحة');
+    }
+    busy = false;
+  }
+
+  void _tapBar() {
+    setState(() => pageBar = !pageBar);
+    _barT?.cancel();
+    if (pageBar) _barT = Timer(const Duration(seconds: 5), () { if (mounted) setState(() => pageBar = false); });
+  }
+
+  Widget _roundBtn(Widget icon, VoidCallback f, {bool on = false, bool dim = false}) => GestureDetector(
+        onTap: f,
+        child: Container(
+          width: 46, height: 46, margin: const EdgeInsets.only(top: 10), alignment: Alignment.center,
+          decoration: BoxDecoration(color: on ? AsfarPalette.accent : AsfarPalette.card, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border), boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8)]),
+          child: Opacity(opacity: dim ? .4 : 1, child: icon),
+        ),
+      );
+
+  Widget _panel() {
+    final pen = tool == 'pen';
+    final cur = pen ? penColor : hlColor;
+    return Container(
+      width: 230, padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border), boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 12)]),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('اللون', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final c in colors)
+            GestureDetector(
+              onTap: () => setState(() { if (pen) { penColor = c; } else { hlColor = c; } }),
+              child: Container(width: 28, height: 28, decoration: BoxDecoration(color: Color(c), shape: BoxShape.circle, border: Border.all(color: cur == c ? AsfarPalette.accent : AsfarPalette.border, width: cur == c ? 3 : 1))),
+            ),
+        ]),
+        const SizedBox(height: 10),
+        Text(pen ? 'سمك الريشة' : 'شفافية التظليل', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        Slider(
+          value: pen ? penW : hlAlpha,
+          min: pen ? 1 : .15, max: pen ? 14 : .8,
+          activeColor: AsfarPalette.accent,
+          onChanged: (v) => setState(() { if (pen) { penW = v; } else { hlAlpha = v; } }),
+        ),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final drawing = tool.isNotEmpty;
+    return Stack(children: [
+      Positioned.fill(
+        child: PdfViewer.file(widget.path,
+            controller: ctrl,
+            params: PdfViewerParams(
+              panEnabled: !drawing,
+              scaleEnabled: !drawing,
+              textSelectionParams: PdfTextSelectionParams(enabled: !drawing),
+              calculateInitialPageNumber: (doc, c) => widget.initialPage.clamp(1, doc.pages.length),
+              onPageChanged: (n) { if (n != null) { curPage = n; widget.onPage(n); } },
+              pageOverlaysBuilder: _overlay,
+              onGeneralTap: (c, ct, d) {
+                if (d.type == PdfViewerGeneralTapType.tap && !drawing) {
+                  _tapBar();
+                }
+                return false;
+              },
+            )),
+      ),
+      if (pageBar)
+        Positioned(
+          top: 12, left: 0, right: 0,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.border), boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8)]),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(tooltip: 'حفظ الصفحة في الهاتف', onPressed: _savePage, icon: Icon(Icons.download_outlined, color: AsfarPalette.text)),
+                if (widget.onSendPage != null) IconButton(tooltip: 'إرسال الصفحة للعبد العبراني', onPressed: _sendPage, icon: svgIcon('home_ai', AsfarPalette.accent, 22)),
+              ]),
+            ),
+          ),
+        ),
+      Positioned(
+        left: 16, bottom: 24,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (open && panel && drawing) Padding(padding: const EdgeInsets.only(bottom: 4), child: _panel()),
+          if (open) ...[
+            _roundBtn(Icon(Icons.undo, color: undo.isEmpty ? AsfarPalette.muted : AsfarPalette.text), _undo, dim: undo.isEmpty),
+            _roundBtn(Icon(Icons.highlight, color: tool == 'hl' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() {
+                  if (tool == 'hl') { panel = !panel; } else { tool = 'hl'; panel = true; }
+                }), on: tool == 'hl'),
+            _roundBtn(Icon(Icons.edit, color: tool == 'pen' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() {
+                  if (tool == 'pen') { panel = !panel; } else { tool = 'pen'; panel = true; }
+                }), on: tool == 'pen'),
+          ],
+          _roundBtn(Icon(open ? Icons.close : Icons.draw, color: AsfarPalette.accentText), () => setState(() { open = !open; if (!open) { tool = ''; panel = false; } })),
+        ]),
+      ),
+    ]);
+  }
+}

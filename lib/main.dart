@@ -258,7 +258,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'quran':
         return QuranScreen(onSourceBack: () => go('read'));
       case 'library':
-        return LibraryScreen(onBack: () => go('home'));
+        return LibraryScreen(onBack: () => go('home'), onSendToAbd: () => go('ai'));
       case 'notes':
         return  NotesScreen();
       case 'saved':
