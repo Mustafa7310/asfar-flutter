@@ -37,7 +37,76 @@ class _Row {
 /// The page's compare export menu (PNG / PDF / research text, one-column or two-column
 /// layout). Rendering is done with a canvas so it needs no extra package; the PDF embeds
 /// the rendered pages as Flate-compressed images (Arabic shaping stays correct).
+/// كاتب PNG بالتدفق: صفوف RGBA تُضغط تباعًا إلى مقاطع IDAT.
+class _PngStream {
+  final int w, h;
+  final _bb = BytesBuilder(copy: false);
+  late final Sink<List<int>> _z;
+  static final _crcT = () {
+    final t = List<int>.filled(256, 0);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) {
+        c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+      }
+      t[n] = c;
+    }
+    return t;
+  }();
+  _PngStream(this.w, this.h) {
+    _bb.add(const [137, 80, 78, 71, 13, 10, 26, 10]);
+    final ih = ByteData(13)..setUint32(0, w)..setUint32(4, h);
+    ih.setUint8(8, 8);
+    ih.setUint8(9, 6);
+    _chunk('IHDR', ih.buffer.asUint8List());
+    _z = ZLibEncoder(level: 6).startChunkedConversion(_IdatSink((d) => _chunk('IDAT', d)));
+  }
+  void _chunk(String type, List<int> data) {
+    final len = ByteData(4)..setUint32(0, data.length);
+    _bb.add(len.buffer.asUint8List());
+    final tb = type.codeUnits;
+    _bb.add(tb);
+    _bb.add(data);
+    var c = 0xFFFFFFFF;
+    for (final b in tb) {
+      c = _crcT[(c ^ b) & 0xFF] ^ (c >> 8);
+    }
+    for (final b in data) {
+      c = _crcT[(c ^ b) & 0xFF] ^ (c >> 8);
+    }
+    final crc = ByteData(4)..setUint32(0, c ^ 0xFFFFFFFF);
+    _bb.add(crc.buffer.asUint8List());
+  }
+
+  void addRows(Uint8List rgba, int rows) {
+    final stride = w * 4;
+    final line = Uint8List(1 + stride);
+    for (var r = 0; r < rows; r++) {
+      line.setRange(1, 1 + stride, rgba, r * stride);
+      _z.add(Uint8List.fromList(line));
+    }
+  }
+
+  Uint8List finish() {
+    _z.close();
+    _chunk('IEND', const []);
+    return _bb.takeBytes();
+  }
+}
+
+class _IdatSink implements Sink<List<int>> {
+  final void Function(List<int>) f;
+  _IdatSink(this.f);
+  @override
+  void add(List<int> d) => f(List<int>.of(d));
+  @override
+  void close() {}
+}
+
 class CompareExport {
+  /// معاينة مصغرة لآخر تصدير png (لنافذة النتيجة).
+  static Uint8List? lastPreview;
+
   static const _w = 1200.0, _margin = 48.0, _gap = 18.0, _pad = 22.0;
   static const _pageH = 1697.0; // A4 ratio at 1200 px wide
 
@@ -139,10 +208,12 @@ class CompareExport {
     return pages;
   }
 
-  static Future<ui.Image> _draw(List<_Row> rows, bool twoCols, double height, AsfarScheme scheme, {double scale = 1}) async {
+  static Future<ui.Image> _draw(List<_Row> rows, bool twoCols, double height, AsfarScheme scheme, {double scale = 1, int stripTopPx = 0, int? stripPx}) async {
     final rec = ui.PictureRecorder();
-    final c = Canvas(rec, Rect.fromLTWH(0, 0, _w * scale, height * scale));
+    final outH = stripPx ?? (height * scale).ceil();
+    final c = Canvas(rec, Rect.fromLTWH(0, 0, _w * scale, outH.toDouble()));
     if (scale != 1) c.scale(scale);
+    if (stripTopPx != 0) c.translate(0, -stripTopPx / scale);
     c.drawRect(Rect.fromLTWH(0, 0, _w, height), Paint()..color = scheme.card);
     final full = _w - _margin * 2;
     final colW = twoCols ? (full - _gap) / 2 : full;
@@ -163,23 +234,40 @@ class CompareExport {
       }
       y += r.height;
     }
-    return rec.endRecording().toImage((_w * scale).toInt(), (height * scale).ceil());
+    return rec.endRecording().toImage((_w * scale).round(), outH);
   }
 
   static Future<List<Uint8List>> png(List<ExportSection> secs, {required bool twoCols, AsfarScheme? scheme}) async {
     final sc = scheme ?? ThemeController.instance.scheme;
     final rows = _rows(secs, twoCols, sc);
     final total = rows.fold<double>(_margin * 2, (a, r) => a + r.height);
-    // صورة واحدة طويلة دائمًا. المقياس الأقصى ×3؛ وللجداول الطويلة يقلّ المقياس حتى لا يتجاوز ارتفاع الصورة ١٢٠٠٠px
-    // ولا مساحتها ٩٠ مليون بكسل (سقف الـGPU والذاكرة)، بدل تقسيمها.
+    // صورة واحدة طويلة بأعلى جودة (×٣) دائمًا: تُرسم شرائح متتابعة وتُكتب في ملف PNG واحد بالتدفق،
+    // فلا تُحمَّل الصورة كلها في الذاكرة مرة واحدة (شريحة واحدة + البيانات المضغوطة فقط).
+    const scale = 3.0;
+    final wPx = (_w * scale).round(), hPx = (total * scale).ceil();
     final out = <Uint8List>[];
-    var scale = 3.0;
-    scale = math.min(scale, 12000 / total);
-    scale = math.min(scale, math.sqrt(90e6 / (_w * total)));
-    scale = math.max(scale, 0.75);
-    final img = await _draw(rows, twoCols, total, sc, scale: scale);
-    final bd = await img.toByteData(format: ui.ImageByteFormat.png);
-    if (bd != null) out.add(bd.buffer.asUint8List());
+    final png = _PngStream(wPx, hPx);
+    const strip = 2400;
+    for (var top = 0; top < hPx; top += strip) {
+      final hh = math.min(strip, hPx - top);
+      final img = await _draw(rows, twoCols, total, sc, scale: scale, stripTopPx: top, stripPx: hh);
+      final bd = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      img.dispose();
+      if (bd == null) throw 'png';
+      png.addRows(bd.buffer.asUint8List(bd.offsetInBytes, bd.lengthInBytes), hh);
+      await Future<void>.delayed(Duration.zero);
+    }
+    out.add(png.finish());
+    // معاينة صغيرة للنافذة (الصورة الكاملة أكبر من أن تُفكّ للعرض).
+    try {
+      final ps = math.min(0.5, 4000 / total);
+      final pi = await _draw(rows, twoCols, total, sc, scale: ps);
+      final pb = await pi.toByteData(format: ui.ImageByteFormat.png);
+      pi.dispose();
+      lastPreview = pb?.buffer.asUint8List();
+    } catch (_) {
+      lastPreview = null;
+    }
     return out;
   }
 

@@ -731,7 +731,7 @@ class CompareScreenState extends State<CompareScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(saved == imgs.length ? 'تم حفظ الصورة في المعرض' : 'تعذر الحفظ في المعرض، يمكنك المشاركة', textAlign: TextAlign.center, style: TextStyle(color: AsfarPalette.text, fontSize: 15, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 12),
-                Flexible(child: SingleChildScrollView(child: Column(children: [for (final b in imgs) Padding(padding: const EdgeInsets.only(bottom: 8), child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(b)))]))),
+                Flexible(child: SingleChildScrollView(child: Column(children: [for (final b in imgs) Padding(padding: const EdgeInsets.only(bottom: 8), child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(imgs.length == 1 && CompareExport.lastPreview != null ? CompareExport.lastPreview! : b)))]))),
                 const SizedBox(height: 12),
                 Row(children: [
                   Expanded(child: TextButton(onPressed: () => Navigator.pop(d), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.text)))),
