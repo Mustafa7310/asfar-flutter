@@ -150,6 +150,7 @@ class TlMapView extends StatefulWidget {
 
 class _TlMapViewState extends State<TlMapView> with SingleTickerProviderStateMixin {
   final tc = TransformationController();
+  bool _initCam = false;
   late final AnimationController _anim = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
 
   void _zoomTo(Offset c, double target, double vw, double vh) {
@@ -204,6 +205,14 @@ class _TlMapViewState extends State<TlMapView> with SingleTickerProviderStateMix
   Widget build(BuildContext context) => LayoutBuilder(builder: (c, k) {
         final w = k.maxWidth, h = widget.height ?? w * tlMapAspect;
         final cw = w * 2.2, ch = cw * tlMapAspect;
+        if (!_initCam) {
+          // الكاميرا الابتدائية صريحة: الشرق الأوسط (خط عرض ٣٠، خط طول ٤٠) في منتصف العرض بدل أوروبا.
+          _initCam = true;
+          final cx = (40 - _lon0) / (_lon1 - _lon0) * cw;
+          final cy = (_yTop - _ym(30)) / (_yTop - _yBot) * ch;
+          final sc = 1.6;
+          tc.value = Matrix4.identity()..translate(w / 2 - sc * cx, h / 2 - sc * cy)..scale(sc);
+        }
         return ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: SizedBox(
