@@ -274,4 +274,19 @@ class CompareExport {
     }
     await Share.shareXFiles(xs, text: text);
   }
+
+  /// Saves images to the phone's gallery folder (Pictures/Asfar). Returns the saved count.
+  static Future<int> saveToGallery(List<Uint8List> files, String baseName) async {
+    var n = 0;
+    try {
+      final d = Directory('/storage/emulated/0/Pictures/Asfar');
+      if (!d.existsSync()) d.createSync(recursive: true);
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      for (var i = 0; i < files.length; i++) {
+        await File('${d.path}/${baseName}_${stamp}${files.length > 1 ? '_${i + 1}' : ''}.png').writeAsBytes(files[i]);
+        n++;
+      }
+    } catch (_) {}
+    return n;
+  }
 }

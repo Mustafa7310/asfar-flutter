@@ -716,7 +716,30 @@ class CompareScreenState extends State<CompareScreen> {
       final base = 'asfar_compare_${chapter}_$n';
       if (format == 'png') {
         _toast('جاري إنشاء الصورة…');
-        await CompareExport.shareBytes(await CompareExport.png([sec], twoCols: two, scheme: scheme), base, 'png', ref);
+        final imgs = await CompareExport.png([sec], twoCols: two, scheme: scheme);
+        final saved = await CompareExport.saveToGallery(imgs, base);
+        if (!mounted) return;
+        await showDialog<void>(
+          context: context,
+          builder: (d) => Dialog(
+            backgroundColor: AsfarPalette.card,
+            insetPadding: const EdgeInsets.all(20),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(saved == imgs.length ? 'تم حفظ الصورة في المعرض' : 'تعذر الحفظ في المعرض، يمكنك المشاركة', textAlign: TextAlign.center, style: TextStyle(color: AsfarPalette.text, fontSize: 15, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                Flexible(child: SingleChildScrollView(child: Column(children: [for (final b in imgs) Padding(padding: const EdgeInsets.only(bottom: 8), child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(b)))]))),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(child: TextButton(onPressed: () => Navigator.pop(d), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.text)))),
+                  Expanded(child: TextButton(onPressed: () => CompareExport.shareBytes(imgs, base, 'png', ref), child: Text('مشاركة', style: TextStyle(color: AsfarPalette.accentText, fontWeight: FontWeight.w800)))),
+                ]),
+              ]),
+            ),
+          ),
+        );
       } else if (format == 'pdf') {
         _toast('جاري إنشاء PDF…');
         await CompareExport.shareBytes([await CompareExport.pdf([sec], twoCols: two, scheme: scheme)], base, 'pdf', ref);
