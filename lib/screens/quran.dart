@@ -1141,6 +1141,10 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                 ),
               if (status.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(status, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
               const SizedBox(height: 8),
+              // الأيقونات لا تظهر إلا في وضع التعديل؛ في وضع العرض يظهر زر التعديل فقط.
+              if (hasNote && !editing)
+                Align(alignment: AlignmentDirectional.centerStart, child: _ic(Icons.edit_outlined, 'تعديل الملاحظة', () => setState(() => editing = true)))
+              else ...[
               // صف الإجراءات: حذف + حفظ برتقالي + ربط مواضع + ألوان التمييز (ضغطة ثانية تزيل).
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -1167,7 +1171,6 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                         ),
                       ),
                     ),
-                  if (hasNote && !editing) _ic(Icons.edit_outlined, 'تعديل الملاحظة', () => setState(() => editing = true)),
                 ]),
               ),
               const SizedBox(height: 8),
@@ -1180,6 +1183,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                 _ic(Icons.copy, 'نسخ', _copy),
                 _ic(Icons.insert_link, 'ربط شواهد وآيات', _witnesses),
               ]),
+              ],
               if (templatesOpen)
                 Container(
                   margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(8),

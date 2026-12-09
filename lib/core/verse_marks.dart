@@ -657,6 +657,10 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                         if (status != null)
                           Padding(padding: const EdgeInsets.only(top: 4), child: Text(status!, style: TextStyle(fontSize: 11, color: AsfarPalette.muted))),
                         const SizedBox(height: 8),
+                        // الأيقونات لا تظهر إلا في وضع التعديل؛ في وضع العرض يظهر زر التعديل فقط.
+                        if (widget.savedNote.isNotEmpty && !editing)
+                          Align(alignment: AlignmentDirectional.centerStart, child: _sqIcon(Icons.edit_outlined, () => setState(() => editing = true)))
+                        else
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(children: [
@@ -681,8 +685,6 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                                   ),
                                 ),
                               ),
-                            if (widget.savedNote.isNotEmpty && !editing)
-                              _sqIcon(Icons.edit_outlined, () => setState(() => editing = true)),
                           ]),
                         ),
                         const SizedBox(height: 8),
