@@ -170,31 +170,16 @@ class CompareExport {
     final sc = scheme ?? ThemeController.instance.scheme;
     final rows = _rows(secs, twoCols, sc);
     final total = rows.fold<double>(_margin * 2, (a, r) => a + r.height);
-    // أعلى جودة: الرسم بمقياس ×3 (٣٦٠٠px عرضًا)؛ الحد الأقصى للقطعة يبقى تحت سقف الـ GPU.
-    const scale = 3.0;
-    const maxH = 2400.0;
+    // صورة واحدة طويلة دائمًا. المقياس الأقصى ×3؛ وللجداول الطويلة يقلّ المقياس حتى لا يتجاوز ارتفاع الصورة ١٢٠٠٠px
+    // ولا مساحتها ٩٠ مليون بكسل (سقف الـGPU والذاكرة)، بدل تقسيمها.
     final out = <Uint8List>[];
-    // One tall image; split into chunks only if it would be too large for the GPU.
-    final parts = <List<_Row>>[[]];
-    var acc = _margin * 2;
-    if (total <= maxH) {
-      parts[0] = rows;
-    } else {
-      for (final r in rows) {
-        if (acc + r.height > maxH && parts.last.isNotEmpty) {
-          parts.add([]);
-          acc = _margin * 2;
-        }
-        parts.last.add(r);
-        acc += r.height;
-      }
-    }
-    for (final p in parts) {
-      final h = p.fold<double>(_margin * 2, (a, r) => a + r.height);
-      final img = await _draw(p, twoCols, h, sc, scale: scale);
-      final bd = await img.toByteData(format: ui.ImageByteFormat.png);
-      if (bd != null) out.add(bd.buffer.asUint8List());
-    }
+    var scale = 3.0;
+    scale = math.min(scale, 12000 / total);
+    scale = math.min(scale, math.sqrt(90e6 / (_w * total)));
+    scale = math.max(scale, 0.75);
+    final img = await _draw(rows, twoCols, total, sc, scale: scale);
+    final bd = await img.toByteData(format: ui.ImageByteFormat.png);
+    if (bd != null) out.add(bd.buffer.asUint8List());
     return out;
   }
 
