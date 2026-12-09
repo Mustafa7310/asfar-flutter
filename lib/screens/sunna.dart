@@ -340,20 +340,18 @@ class _SunnaScreenState extends State<SunnaScreen> {
                       },
                     )
                   : Text(h.text, style: TextStyle(fontSize: 16, height: 1.9, color: AsfarPalette.text)),
-              const SizedBox(height: 8),
-              Text(
-                h.g.isEmpty ? 'لا توجد درجة في هذا المصدر' : 'الدرجة: ${h.g.map((x) => '${x.$1}: ${x.$2}').join(' | ')}',
-                style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
-              ),
-              Text(
-                '${cur?.name ?? ''} رقم ${arabicDigits(h.n)}${h.k != null ? ' (${_label(h.k!).isEmpty ? 'كتاب ${h.k}' : _label(h.k!)}، حديث ${arabicDigits(h.n)})' : ''}',
-                style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
-              ),
+              const SizedBox(height: 10),
+              // بيانات الحديث على نمط الدرر السنية: المصدر، الكتاب والباب، الرقم، خلاصة حكم المحدث.
+              _meta('المصدر', '${cur?.name ?? ''}${hadithAuthors[cur?.id] != null ? ' — ${hadithAuthors[cur?.id]}' : ''}'),
+              if (h.k != null && _label(h.k!).isNotEmpty) _meta('الكتاب', _label(h.k!)),
+              if (_chapName(h).isNotEmpty) _meta('الباب', _chapName(h)),
+              _meta('رقم الحديث', arabicDigits(h.n)),
+              _meta('خلاصة حكم المحدث', h.g.isEmpty ? 'لا توجد درجة في هذا المصدر' : h.g.map((x) => '${x.$1}: ${x.$2}').join(' | ')),
               const SizedBox(height: 8),
               Row(children: [
                 _cardBtn('ملاحظة', () => _note(h)),
-                const SizedBox(width: 8),
-                _cardBtn('نسخ مع المرجع', () => _copy(h)),
+                const Spacer(),
+                _cardIcon(Icons.copy_outlined, 'نسخ الحديث مع المرجع', () => _copy(h)),
               ]),
             ]),
           ),
@@ -366,6 +364,38 @@ class _SunnaScreenState extends State<SunnaScreen> {
       ],
     ]);
   }
+
+  Widget _meta(String k, String v) => Padding(
+        padding: const EdgeInsets.only(bottom: 2),
+        child: Text.rich(
+          TextSpan(children: [
+            TextSpan(text: '$k: ', style: TextStyle(fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            TextSpan(text: v),
+          ]),
+          style: TextStyle(fontSize: 12, height: 1.6, color: AsfarPalette.muted),
+        ),
+      );
+
+  String _chapName(Hadith h) {
+    if (h.k == null || h.c == null) return '';
+    for (final x in (data?.chaps[h.k!] ?? const <(String, String)>[])) {
+      if (x.$1 == h.c) return x.$2;
+    }
+    return '';
+  }
+
+  Widget _cardIcon(IconData icon, String tip, VoidCallback f) => Tooltip(
+        message: tip,
+        child: GestureDetector(
+          onTap: f,
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            width: 34, height: 30, margin: const EdgeInsetsDirectional.only(start: 6), alignment: Alignment.center,
+            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, size: 17, color: AsfarPalette.text),
+          ),
+        ),
+      );
 
   Widget _cardBtn(String t, VoidCallback f) => GestureDetector(
         onTap: f,
