@@ -1,6 +1,14 @@
 package it.plus.asfar.asfar
 
+import android.Manifest
+import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -9,6 +17,20 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         BubblesChannel.register(this, flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "asfar/media").setMethodCallHandler { call, result ->
+            if (call.method == "saveImage") {
+                val path = call.argument<String>("path") ?: return@setMethodCallHandler result.error("args", "path", null)
+                val name = call.argument<String>("name") ?: "asfar.png"
+                Thread {
+                    try {
+                        val r = saveImageToGallery(path, name)
+                        runOnUiThread { result.success(r) }
+                    } catch (e: Throwable) {
+                        runOnUiThread { result.error("save", e.message ?: e.toString(), null) }
+                    }
+                }.start()
+            } else result.notImplemented()
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "asfar/update_worker").setMethodCallHandler { call, result ->
             if (call.method == "schedule") { UpdateCheckWorker.schedule(applicationContext); result.success(null) }
             else result.notImplemented()
@@ -27,5 +49,44 @@ class MainActivity : FlutterActivity() {
             BubblesChannel.onBubbleTap(it)
             intent.removeExtra("asfar_open")
         }
+    }
+
+    /// يحفظ PNG في المعرض: Android 10+ عبر MediaStore (IS_PENDING حتى اكتمال الكتابة)، وما قبله بملف في Pictures/Asfar ومسح الوسائط.
+    /// يعيد true فقط بعد التأكد أن السجل ظاهر في MediaStore وحجمه أكبر من صفر.
+    private fun saveImageToGallery(path: String, name: String): Boolean {
+        val src = File(path)
+        if (!src.exists() || src.length() == 0L) return false
+        if (Build.VERSION.SDK_INT >= 29) {
+            val cv = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Asfar")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val resolver = contentResolver
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv) ?: return false
+            try {
+                resolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out, 1 shl 16) } } ?: return false
+                val done = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+                resolver.update(uri, done, null, null)
+            } catch (e: Throwable) {
+                resolver.delete(uri, null, null)
+                throw e
+            }
+            resolver.query(uri, arrayOf(MediaStore.Images.Media.SIZE, MediaStore.Images.Media.IS_PENDING), null, null, null)?.use { c ->
+                if (c.moveToFirst()) return c.getLong(0) > 0 && c.getInt(1) == 0
+            }
+            return false
+        }
+        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 4411)
+            throw IllegalStateException("permission")
+        }
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Asfar")
+        if (!dir.exists()) dir.mkdirs()
+        val dst = File(dir, name)
+        src.copyTo(dst, true)
+        MediaScannerConnection.scanFile(applicationContext, arrayOf(dst.absolutePath), arrayOf("image/png"), null)
+        return dst.exists() && dst.length() > 0
     }
 }

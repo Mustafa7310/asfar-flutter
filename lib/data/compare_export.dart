@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -348,18 +349,31 @@ class CompareExport {
     await Share.shareXFiles(xs, text: text);
   }
 
-  /// Saves images to the phone's gallery folder (Pictures/Asfar). Returns the saved count.
+  static const _media = MethodChannel('asfar/media');
+  static String? lastSaveError;
+
+  /// يحفظ الصور في المعرض (Pictures/Asfar) عبر MediaStore ويعيد عدد ما ثبت ظهوره فعلًا.
   static Future<int> saveToGallery(List<Uint8List> files, String baseName) async {
     var n = 0;
+    lastSaveError = null;
     try {
-      final d = Directory('/storage/emulated/0/Pictures/Asfar');
-      if (!d.existsSync()) d.createSync(recursive: true);
+      final dir = await getTemporaryDirectory();
       final stamp = DateTime.now().millisecondsSinceEpoch;
       for (var i = 0; i < files.length; i++) {
-        await File('${d.path}/${baseName}_${stamp}${files.length > 1 ? '_${i + 1}' : ''}.png').writeAsBytes(files[i]);
-        n++;
+        final name = '${baseName}_$stamp${files.length > 1 ? '_${i + 1}' : ''}.png';
+        final f = File('${dir.path}/$name');
+        await f.writeAsBytes(files[i], flush: true);
+        try {
+          if (await _media.invokeMethod<bool>('saveImage', {'path': f.path, 'name': name}) == true) n++;
+        } finally {
+          try { await f.delete(); } catch (_) {}
+        }
       }
-    } catch (_) {}
+    } on PlatformException catch (e) {
+      lastSaveError = e.message;
+    } catch (e) {
+      lastSaveError = '$e';
+    }
     return n;
   }
 }

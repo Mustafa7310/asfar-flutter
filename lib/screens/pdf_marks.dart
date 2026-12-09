@@ -363,7 +363,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
         _toast('تعذر تجهيز الصفحة');
       } else {
         final n = await CompareExport.saveToGallery([b], 'asfar_page_$pn');
-        _toast(n > 0 ? 'حُفظت الصفحة في المعرض' : 'تعذر الحفظ في المعرض');
+        _toast(n > 0 ? 'حُفظت الصفحة في المعرض' : (CompareExport.lastSaveError == 'permission' ? 'اسمح بالتخزين ثم أعد المحاولة' : 'تعذر الحفظ في المعرض'));
       }
     } catch (_) {
       _toast('تعذر تجهيز الصفحة');
