@@ -56,7 +56,7 @@ class CompareExport {
 
   static TextPainter _tp(String t, double size, Color c, bool rtl, double w, {bool bold = false, double height = 1.7}) {
     final p = TextPainter(
-      text: TextSpan(text: t, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: size, height: height, color: c, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+      text: TextSpan(text: t, style: TextStyle(fontSize: size, height: height, color: c, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
     );
     p.layout(minWidth: w, maxWidth: w);
@@ -66,7 +66,7 @@ class CompareExport {
   /// نص الفقرة في التصدير مع تمييز الكلمات؛ الكلمات المتجاورة بنفس اللون تندمج في مدى واحد.
   static TextPainter _bodyPainter(ExportBlock blk, double w, AsfarScheme scheme) {
     if (blk.hlBg == null || blk.hlBg!.isEmpty) return _tp(blk.text, 30, scheme.text, blk.rtl, w);
-    final style = TextStyle(fontFamily: 'AsfarMessiri', fontSize: 30, height: 1.7, color: scheme.text);
+    final style = TextStyle(fontSize: 30, height: 1.7, color: scheme.text);
     final ws = blk.text.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
     final pieces = <(String, TextStyle)>[];
     var k = 0;
@@ -170,9 +170,9 @@ class CompareExport {
     final sc = scheme ?? ThemeController.instance.scheme;
     final rows = _rows(secs, twoCols, sc);
     final total = rows.fold<double>(_margin * 2, (a, r) => a + r.height);
-    // أعلى جودة: الرسم بمقياس ×2 (٢٤٠٠px عرضًا)؛ الحد الأقصى للقطعة يبقى تحت سقف الـ GPU.
-    const scale = 2.0;
-    const maxH = 7000.0;
+    // أعلى جودة: الرسم بمقياس ×3 (٣٦٠٠px عرضًا)؛ الحد الأقصى للقطعة يبقى تحت سقف الـ GPU.
+    const scale = 3.0;
+    const maxH = 2400.0;
     final out = <Uint8List>[];
     // One tall image; split into chunks only if it would be too large for the GPU.
     final parts = <List<_Row>>[[]];
