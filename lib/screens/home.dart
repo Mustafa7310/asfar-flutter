@@ -724,6 +724,31 @@ class _SearchSheetState extends State<_SearchSheet> {
     return Text.rich(TextSpan(children: spans), style: base);
   }
 
+  /// نص قصير يظهر كما هو؛ والطويل يُقتطع حول موضع كلمة البحث (نطاق قبلها وبعدها)
+  /// بدل أن يبدأ من أول النص فتغيب الكلمة عن البطاقة.
+  String _snippet(String text) {
+    const full = 400, before = 140, after = 200;
+    if (text.length <= full) return text;
+    final q = _input.text.trim();
+    RegExpMatch? m;
+    if (q.length >= 2) {
+      final re = buildHighlightRegex(q) ?? RegExp(RegExp.escape(q), caseSensitive: false);
+      m = re.firstMatch(text);
+    }
+    if (m == null) return '${text.substring(0, full)}…';
+    var a = (m.start - before).clamp(0, text.length);
+    var b = (m.end + after).clamp(0, text.length);
+    if (a > 0) {
+      final sp = text.indexOf(RegExp(r'\s'), a);
+      if (sp != -1 && sp < m.start) a = sp + 1;
+    }
+    if (b < text.length) {
+      final sp = text.lastIndexOf(RegExp(r'\s'), b);
+      if (sp > m.end) b = sp;
+    }
+    return '${a > 0 ? '…' : ''}${text.substring(a, b)}${b < text.length ? '…' : ''}';
+  }
+
   Widget _hitTile(SearchHit h) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -740,7 +765,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(h.where, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
                   const SizedBox(height: 4),
-                  _rich(h.text.length > 900 ? h.text.substring(0, 900) : h.text),
+                  _rich(_snippet(h.text)),
                 ]),
               ),
               if (h.target != null && const {'bible', 'quran', 'hadith'}.contains(h.target!.kind)) ...[
