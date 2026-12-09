@@ -422,10 +422,10 @@ class _ChurchReaderState extends State<ChurchReader> {
     final h = widget.hooks;
     final mark = showMarks ? h?.markColor?.call(e.id, part.id, p.id) : null;
     final style = p.type == 'heading'
-        ? TextStyle(fontSize: fs + 2, fontWeight: FontWeight.w800, height: 1.7, color: AsfarPalette.accentText)
+        ? TextStyle(fontSize: asfarBody(fs + 2), fontWeight: FontWeight.w800, height: 1.7, color: AsfarPalette.accentText)
         : p.type == 'footnote'
-            ? TextStyle(fontSize: fs - 3, height: 1.7, color: AsfarPalette.muted)
-            : TextStyle(fontSize: fs, height: 1.9, color: AsfarPalette.text);
+            ? TextStyle(fontSize: asfarBody(fs - 3), height: 1.7, color: AsfarPalette.muted)
+            : TextStyle(fontSize: asfarBody(fs), height: 1.9, color: AsfarPalette.text);
     final canAct = h?.onParagraphAction != null && p.type != 'footnote';
     return Container(
       margin: EdgeInsets.only(bottom: p.type == 'heading' ? 10 : 12, top: p.type == 'heading' ? 8 : 0),

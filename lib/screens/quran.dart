@@ -346,7 +346,7 @@ class _QuranScreenState extends State<QuranScreen> {
       final noteKey = 'quran|$surah|${riwaya?.key ?? 0}|${i + 1}';
       final hi = highlights[noteKey];
       final refLabel = 'سورة ${riwaya != null ? rSurahs[surah - 1].name : (surahs.isEmpty ? '' : surahs[surah - 1].name)} : ${i + 1}';
-      final base = TextStyle(fontFamily: rFamily, fontSize: fontSize, height: 2.4, color: AsfarPalette.text);
+      final base = TextStyle(fontFamily: rFamily, fontSize: asfarBody(fontSize), height: 2.4, color: AsfarPalette.text);
       if (lingCheck) {
         // وضع الفحص اللغوي: كل كلمة قابلة للنقر وتفتح البطاقة اللغوية (مثل asfar20 في الموقع).
         final toks = LexicalService.tokens(t);
@@ -383,7 +383,7 @@ class _QuranScreenState extends State<QuranScreen> {
       final noted = (notes[noteKey] ?? '').isNotEmpty;
       spans.add(TextSpan(
           text: '﴿${arabicDigits(i + 1)}﴾',
-          style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: fontSize * .78, height: 2.4 / .78, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
+          style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: asfarBody(fontSize * .78), height: 2.4 / .78, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
           recognizer: TapGestureRecognizer()..onTap = () => _verseSheet(noteKey, refLabel, t, i + 1)));
       spans.add(const WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: SizedBox(width: 3.76)));
       spans.add(TextSpan(text: ' ', style: base));

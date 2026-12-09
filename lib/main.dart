@@ -256,7 +256,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'downloads':
         return DownloadsScreen(onGo: go);
       case 'quran':
-        return asfarFixedTextScale(QuranScreen(onSourceBack: () => go('read')));
+        return QuranScreen(onSourceBack: () => go('read'));
       case 'library':
         return LibraryScreen(onBack: () => go('home'));
       case 'notes':
@@ -271,15 +271,15 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'sources':
         return const SourcesScreen();
       case 'compare':
-        return asfarFixedTextScale(CompareScreen(onSendToAbd: () => go('ai')));
+        return CompareScreen(onSendToAbd: () => go('ai'));
       case 'sunna':
         return SunnaScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'jewish':
-        return asfarFixedTextScale(JewishScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads')));
+        return JewishScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'tafsir_bible':
         return BTafsirScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'church':
-        return asfarFixedTextScale(ChurchScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads')));
+        return ChurchScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'parallels':
         return ParallelsScreen(openId: subId, onOpenRef: openRef, onOpenConcept: (t) { subId = t; go('concepts'); });
       case 'concepts':
@@ -291,7 +291,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'tafsir_quran':
         return QTafsirScreen(onSourceBack: () => go('read'));
       case 'bible':
-        return asfarFixedTextScale(BibleScreen(onSourceBack: () => go('read'), onDownloads: () { NavTarget.downloadsTab = 5; go('downloads'); }, onCompare: () => go('compare')));
+        return BibleScreen(onSourceBack: () => go('read'), onDownloads: () { NavTarget.downloadsTab = 5; go('downloads'); }, onCompare: () => go('compare'));
       default:
         return const SizedBox();
     }

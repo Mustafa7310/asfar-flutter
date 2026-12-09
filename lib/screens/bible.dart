@@ -436,12 +436,12 @@ class _BibleScreenState extends State<BibleScreen> {
                             ),
                             TextSpan(
                               text: '﴿${ver.rtl ? arabicDigits(e.key) : e.key}﴾ ',
-                              style: TextStyle(fontSize: fontSize * .78, height: 2.2, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
+                              style: TextStyle(fontSize: asfarBody(fontSize * .78), height: 2.2, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
                               recognizer: TapGestureRecognizer()..onTap = openActions,
                             ),
                             TextSpan(
                               text: e.value.endsWith(' ') ? e.value : '${e.value} ',
-                              style: TextStyle(fontSize: fontSize, height: 2.2, color: AsfarPalette.text, backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
+                              style: TextStyle(fontSize: asfarBody(fontSize), height: 2.2, color: AsfarPalette.text, backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
                             ),
                           ];
                     }(),

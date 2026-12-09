@@ -92,7 +92,7 @@ class _JewishScreenState extends State<JewishScreen> {
 
   Widget _markedText(JSeg s, {required bool hebrew, required bool rtl, double? size, Color? color}) => readerMarkText(
         text: s.text,
-        style: TextStyle(fontFamily: hebrew ? 'AsfarHebrew' : null, fontSize: size ?? fs, height: 1.9, color: color ?? AsfarPalette.text),
+        style: TextStyle(fontFamily: hebrew ? 'AsfarHebrew' : null, fontSize: asfarBody(size ?? fs), height: 1.9, color: color ?? AsfarPalette.text),
         passage: _passage(s),
         store: rmarks,
         highlightMode: hlMode,
@@ -420,7 +420,7 @@ class _JewishScreenState extends State<JewishScreen> {
                           padding: const EdgeInsets.only(top: 4),
                           child: Directionality(
                             textDirection: TextDirection.ltr,
-                            child: SizedBox(width: double.infinity, child: Text(segs2[i].text, style: TextStyle(fontSize: fs - 2, height: 1.8, color: AsfarPalette.muted))),
+                            child: SizedBox(width: double.infinity, child: Text(segs2[i].text, style: TextStyle(fontSize: asfarBody(fs - 2), height: 1.8, color: AsfarPalette.muted))),
                           ),
                         ),
                     ])),

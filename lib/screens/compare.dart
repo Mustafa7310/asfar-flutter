@@ -213,7 +213,7 @@ class CompareScreenState extends State<CompareScreen> {
   Widget _verseText(CmpV v, int n) {
     final raw = data[v.api]![n]!;
     final shown = hideTashkeel ? stripTashkeel(raw) : raw;
-    final style = TextStyle(fontSize: fontSize, height: 1.75, color: AsfarPalette.text);
+    final style = TextStyle(fontSize: asfarBody(fontSize), height: 1.75, color: AsfarPalette.text);
     var refId = refByLang[v.lang];
     // التحقق مثل الموقع: المرجع لازم يكون مختارًا وبنفس اللغة.
     if (refId != null && (!selected.contains(refId) || (_cat[refId]?.lang ?? _lang(refId)) != v.lang)) refId = null;
