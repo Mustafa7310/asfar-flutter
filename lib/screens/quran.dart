@@ -379,13 +379,15 @@ class _QuranScreenState extends State<QuranScreen> {
         spans.add(TextSpan(text: '$t ', style: base.copyWith(backgroundColor: hi != null ? VerseMarks.colors[hi] : null)));
       }
       // The page's number button has 2px side padding and the verse span 1.76px; the gap between spans is a normal space.
-      spans.add(const WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: SizedBox(width: 2)));
+      final hiBg = hi != null ? VerseMarks.colors[hi] : null;
+      // الفراغات حول رقم الآية نصوص بنفس خلفية التمييز (لا عناصر WidgetSpan) فلا تظهر فجوات في التظليل.
+      spans.add(TextSpan(text: '\u200A', style: base.copyWith(backgroundColor: hiBg, letterSpacing: 1)));
       final noted = (notes[noteKey] ?? '').isNotEmpty;
       spans.add(TextSpan(
           text: '﴿${arabicDigits(i + 1)}﴾',
-          style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: asfarBody(fontSize * .78), height: 2.4 / .78, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
+          style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: asfarBody(fontSize * .78), height: 2.4 / .78, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400, backgroundColor: hiBg),
           recognizer: TapGestureRecognizer()..onTap = () => _verseSheet(noteKey, refLabel, t, i + 1)));
-      spans.add(const WidgetSpan(alignment: PlaceholderAlignment.baseline, baseline: TextBaseline.alphabetic, child: SizedBox(width: 3.76)));
+      spans.add(TextSpan(text: '\u200A', style: base.copyWith(backgroundColor: hiBg, letterSpacing: 2.5)));
       spans.add(TextSpan(text: ' ', style: base));
     }
     return Stack(children: [
