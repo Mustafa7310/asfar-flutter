@@ -315,9 +315,9 @@ class _TimelineViewState extends State<TimelineView> {
       const SizedBox(height: 8),
       // بند ١٦: الأحجام ثابتة والتكبير يوسّع المسافات بين الأحداث فقط؛ أيقونة الشاشة الكاملة فوق الشمال.
       Row(children: [
-        _zoomBtn(Text('−', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)), () => setState(() => axisZoom = (axisZoom / 1.5).clamp(1.0, 12.0))),
+        _zoomBtn(Text('−', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)), () => setState(() => axisZoom = (axisZoom / 1.5).clamp(1.0, _kMaxZoom))),
         const SizedBox(width: 6),
-        _zoomBtn(Text('+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)), () => setState(() => axisZoom = (axisZoom * 1.5).clamp(1.0, 12.0))),
+        _zoomBtn(Text('+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text)), () => setState(() => axisZoom = (axisZoom * 1.5).clamp(1.0, _kMaxZoom))),
         const Spacer(),
         _zoomBtn(Icon(Icons.fullscreen, size: 20, color: AsfarPalette.text), () async {
           await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _FullAxis(items: sorted, zoom: axisZoom, event: (e) => _event(e))));
@@ -328,10 +328,10 @@ class _TimelineViewState extends State<TimelineView> {
       Container(
         decoration: pcCardDeco(),
         clipBehavior: Clip.hardEdge,
-        child: _AxisScroller(items: sorted, width: 2600.0 * axisZoom, height: 300, sel: selMerged, onSel: (i) => setState(() => selMerged = i)),
+        child: _AxisScroller(items: sorted, zoom: axisZoom, onZoom: (z) => setState(() => axisZoom = z), height: 300, sel: selMerged, onSel: (i) => setState(() => selMerged = i)),
       ),
       const SizedBox(height: 6),
-      Text('اسحب الخط يمينًا وشمالًا، كبّر بزر + لتتباعد الأحداث، واضغط على نقطة لعرضها. لون النقطة يدل على المصدر.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
+      Text('اسحب الخط يمينًا وشمالًا، كبّر بزر + أو بإصبعين لتتباعد الأحداث، واضغط على نقطة لعرضها. لون النقطة يدل على المصدر.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.8)),
       if (selMerged >= 0 && selMerged < sorted.length) Padding(padding: const EdgeInsets.only(top: 8), child: _event(sorted[selMerged])),
     ]);
   }
@@ -361,6 +361,31 @@ class _TimelineViewState extends State<TimelineView> {
   }
 }
 
+/// تخطيط النقاط والأسماء: كل نقطة تختار الجهة (فوق/تحت) ذات المساحة الأكبر، والاسم يُكتب فقط إن لم يزاحم اسمًا قبله
+/// في الجهة نفسها (الأسماء رأسية فعرضها نحو ١١px)؛ المزدحم يظهر نقطة بلا اسم حتى يُكبَّر الخط فيتباعد.
+class _AxisSlot {
+  final double x;
+  final bool up, labeled;
+  const _AxisSlot(this.x, this.up, this.labeled);
+}
+
+List<_AxisSlot> _axisLayout(List<TlItem> items, double w, int sel) {
+  const gap = 12.0;
+  var lastUp = -1e9, lastDown = -1e9;
+  final out = <_AxisSlot>[];
+  for (var i = 0; i < items.length; i++) {
+    final x = ((items[i].y1 - _min) / (_max - _min)) * (w - 80) + 40;
+    final up = lastUp <= lastDown; // الجهة التي آخر اسم فيها أبعد
+    final gapOnSide = x - (up ? lastUp : lastDown);
+    final labeled = gapOnSide >= gap || i == sel;
+    if (labeled) {
+      if (up) { lastUp = x; } else { lastDown = x; }
+    }
+    out.add(_AxisSlot(x, up, labeled));
+  }
+  return out;
+}
+
 class _AxisPainter extends CustomPainter {
   final List<TlItem> items;
   final int sel;
@@ -376,14 +401,16 @@ class _AxisPainter extends CustomPainter {
       final tp = TextPainter(text: TextSpan(text: _yr(y), style: TextStyle(fontSize: 9, color: AsfarPalette.muted)), textDirection: TextDirection.rtl)..layout();
       tp.paint(canvas, Offset(x - tp.width / 2, mid + 8));
     }
+    final slots = _axisLayout(items, s.width, sel);
     for (var i = 0; i < items.length; i++) {
       final e = items[i];
-      final x = ((e.y1 - _min) / (_max - _min)) * (s.width - 80) + 40;
-      final up = i.isEven;
+      final x = slots[i].x;
+      final up = slots[i].up;
       final y = mid + (up ? -34 : 34);
       final c = tlColorOf(e.src);
       canvas.drawLine(Offset(x, mid), Offset(x, y + (up ? 5 : -5)), Paint()..color = c..strokeWidth = 1);
       canvas.drawCircle(Offset(x, y), i == sel ? 6.5 : 4.5, Paint()..color = i == sel ? AsfarPalette.accent : c);
+      if (!slots[i].labeled) continue;
       final tp = TextPainter(
         text: TextSpan(text: e.name, style: TextStyle(fontSize: 9, color: i == sel ? AsfarPalette.accentText : AsfarPalette.text, fontWeight: i == sel ? FontWeight.w800 : FontWeight.w400)),
         textDirection: TextDirection.rtl, maxLines: 1, ellipsis: '…',
@@ -401,38 +428,106 @@ class _AxisPainter extends CustomPainter {
   bool shouldRepaint(_AxisPainter old) => old.sel != sel || old.items != items;
 }
 
-Offset _axisXy(TlItem e, double w, double h, int i) {
+Offset _axisXy(TlItem e, double w, double h, int i, [List<_AxisSlot>? slots]) {
   final x = ((e.y1 - _min) / (_max - _min)) * (w - 80) + 40;
-  final y = h / 2 + (i.isEven ? -34 : 34);
-  return Offset(x, y);
+  final up = slots != null ? slots[i].up : i.isEven;
+  return Offset(x, h / 2 + (up ? -34 : 34));
 }
 
-/// شريط الخط الزمني المدمج القابل للسحب أفقيًا (يبدأ من اليمين: الأقدم).
-class _AxisScroller extends StatelessWidget {
+/// شريط الخط الزمني المدمج: سحب بإصبع للتحريك، وضمّ/مباعدة إصبعين لتكبير حر حول موضع الأصابع (بلا سقف عملي)،
+/// والنقر على نقطة يحددها. أزرار +/− تبقى كما هي وتتشارك قيمة التكبير [zoom].
+class _AxisScroller extends StatefulWidget {
   final List<TlItem> items;
-  final double width, height;
+  final double zoom, height;
+  final ValueChanged<double> onZoom;
   final int sel;
   final void Function(int) onSel;
-  const _AxisScroller({required this.items, required this.width, required this.height, required this.sel, required this.onSel});
+  const _AxisScroller({required this.items, required this.zoom, required this.onZoom, required this.height, required this.sel, required this.onSel});
+  @override
+  State<_AxisScroller> createState() => _AxisScrollerState();
+}
+
+const _kBaseW = 2600.0, _kMaxZoom = 1000.0;
+
+class _AxisScrollerState extends State<_AxisScroller> {
+  final sc = ScrollController();
+  double _z0 = 1, _off0 = 0, _vw = 0;
+  Offset _f0 = Offset.zero;
+  double _lastZoom = 1;
+  double? _pendingOff;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        reverse: true,
-        child: GestureDetector(
-          onTapUp: (t) {
-            var best = -1;
-            var bd = 24.0;
-            for (var i = 0; i < items.length; i++) {
-              final o = _axisXy(items[i], width, height, i);
-              final dist = (o - t.localPosition).distance;
-              if (dist < bd) { bd = dist; best = i; }
-            }
-            if (best >= 0) onSel(best);
-          },
-          child: SizedBox(width: width, height: height, child: CustomPaint(painter: _AxisPainter(items, sel))),
+  void dispose() {
+    sc.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(_AxisScroller o) {
+    super.didUpdateWidget(o);
+    if (_pendingOff != null) {
+      final off = _pendingOff!;
+      _pendingOff = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (sc.hasClients) sc.jumpTo(off.clamp(0.0, sc.position.maxScrollExtent));
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = _kBaseW * widget.zoom;
+    final slots = _axisLayout(widget.items, width, widget.sel);
+    return LayoutBuilder(builder: (c, k) {
+      _vw = k.maxWidth;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onScaleStart: (d) {
+          _z0 = widget.zoom;
+          _off0 = sc.hasClients ? sc.offset : 0;
+          _f0 = d.localFocalPoint;
+        },
+        onScaleUpdate: (d) {
+          if (!sc.hasClients) return;
+          if (d.pointerCount >= 2 && (d.scale - 1).abs() > 0.01) {
+            final nz = (_z0 * d.scale).clamp(1.0, _kMaxZoom);
+            final r = nz / _z0;
+            // موضع الأصابع بالنسبة لحافة اليمين (الخط يبدأ من اليمين): نُبقي النقطة تحت الأصابع ثابتة.
+            final rx = _off0 + (_vw - _f0.dx);
+            _pendingOff = rx * r - (_vw - d.localFocalPoint.dx);
+            if (nz != widget.zoom) widget.onZoom(nz);
+          } else {
+            // تحريك بإصبع واحد: الخط معكوس (الأقدم يمينًا) فالسحب يمينًا يزيد الإزاحة.
+            sc.jumpTo((sc.offset + d.focalPointDelta.dx).clamp(0.0, sc.position.maxScrollExtent));
+          }
+        },
+        onTapUp: (t) {
+          final off = sc.hasClients ? sc.offset : 0.0;
+          // موضع اللمسة داخل المحتوى: المحتوى يبدأ من اليمين مع reverse.
+          final cx = width - (off + (_vw - t.localPosition.dx));
+          final cy = t.localPosition.dy;
+          var best = -1;
+          var bd = 24.0;
+          for (var i = 0; i < widget.items.length; i++) {
+            final o = _axisXy(widget.items[i], width, widget.height, i, slots);
+            final dist = (o - Offset(cx, cy)).distance;
+            if (dist < bd) { bd = dist; best = i; }
+          }
+          if (best >= 0) widget.onSel(best);
+        },
+        child: SizedBox(
+          height: widget.height,
+          child: SingleChildScrollView(
+            controller: sc,
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            physics: const NeverScrollableScrollPhysics(),
+            child: SizedBox(width: width, height: widget.height, child: CustomPaint(painter: _AxisPainter(widget.items, widget.sel))),
+          ),
         ),
       );
+    });
+  }
 }
 
 /// الشاشة الكاملة بالعرض: تدوّر الشاشة وتعرض الخط الزمني ملء الشاشة؛ الخروج يعيد الوضع الرأسي.
@@ -476,12 +571,12 @@ class _FullAxisState extends State<_FullAxis> {
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
               child: Row(children: [
                 GestureDetector(
-                  onTap: () => setState(() => zoom = (zoom / 1.5).clamp(1.0, 12.0)),
+                  onTap: () => setState(() => zoom = (zoom / 1.5).clamp(1.0, _kMaxZoom)),
                   child: Container(width: 36, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Text('−', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
                 ),
                 const SizedBox(width: 6),
                 GestureDetector(
-                  onTap: () => setState(() => zoom = (zoom * 1.5).clamp(1.0, 12.0)),
+                  onTap: () => setState(() => zoom = (zoom * 1.5).clamp(1.0, _kMaxZoom)),
                   child: Container(width: 36, height: 32, alignment: Alignment.center, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)), child: Text('+', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
                 ),
                 const Spacer(),
@@ -493,7 +588,7 @@ class _FullAxisState extends State<_FullAxis> {
             ),
             Expanded(
               child: Center(
-                child: _AxisScroller(items: widget.items, width: 2600.0 * zoom, height: (h * .85).clamp(250.0, 420.0), sel: sel, onSel: (i) => setState(() => sel = i)),
+                child: _AxisScroller(items: widget.items, zoom: zoom, onZoom: (z) => setState(() => zoom = z), height: (h * .85).clamp(250.0, 420.0), sel: sel, onSel: (i) => setState(() => sel = i)),
               ),
             ),
             if (sel >= 0 && sel < widget.items.length)
