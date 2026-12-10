@@ -15,6 +15,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/at_insert.dart';
 import '../core/bubbles.dart';
 import '../core/abd_inbound.dart';
+import '../core/account_sync.dart';
 import '../core/ai_markdown.dart';
 import '../core/nav_target.dart';
 import '../core/personal.dart';
@@ -37,6 +38,32 @@ const _kOldCfg = 'asfar_abd_cfg_v1'; // legacy app key, migrated once
 const _kOldChats = 'asfar_abd_chats_v1'; // legacy app key, migrated once
 
 const kAbdDefaultName = 'العبد العبراني';
+
+// ---- «العبد الافتراضي»: خدمة مجانية مشتركة داخل التطبيق (Cloudflare Worker) ----
+// المفتاح هنا معرّف عميل عام يُشحن مع التطبيق (مثل مفتاح Firebase)، وليس سرًّا؛
+// الحماية الحقيقية هي حدود الخادم: ٣ إجابات لكل حساب يوميًا و٣٠ للحساب كله.
+const String kAbdFreeId = 'abd-default-profile';
+const String kAbdFreeTitle = 'العبد الافتراضي';
+const String kAbdFreeHost = 'asfar-ai-default.m21884621-4e8.workers.dev';
+const String kAbdFreeEndpoint = 'https://$kAbdFreeHost/v1/chat/completions';
+const String kAbdFreeModel = 'abd-default';
+const String kAbdFreeKey = '8ea66c720197417e285fedc5b2bb4bc4';
+const String kAbdFreeNotice =
+    'العبد الافتراضي مجاني ومشترك ومحدود: ٣ إجابات في اليوم لكل حساب، وقد يتوقف في أي وقت دون إشعار. '
+    'قد يخطئ في التفاصيل ويخترع مراجع؛ راجع المصادر بنفسك. لا يقبل الصور أو المرفقات.';
+
+/// ملف الخدمة المجانية كما يُزرع في قائمة النماذج.
+AbdProfile abdFreeProfile() => AbdProfile(
+      id: kAbdFreeId,
+      name: kAbdFreeTitle,
+      endpoint: kAbdFreeEndpoint,
+      provider: 'openai',
+      model: kAbdFreeModel,
+      key: kAbdFreeKey,
+      remember: true,
+    );
+
+bool isAbdFreeProfile(AbdProfile p) => p.id == kAbdFreeId;
 
 /// A named connection profile (endpoint + model + key), like the web's model profiles.
 /// True inside the floating bubble window (its own engine).
@@ -116,7 +143,19 @@ class AbdConfig {
       }
       if (c.remember && c.key.isEmpty) c.key = p.getString(_kKey) ?? '';
     } catch (e) { quietCatch(e); }
+    if (c.ensureFreeProfile()) await c.save();
     return c;
+  }
+
+  /// «العبد الافتراضي» موجود دائمًا في قائمة النماذج ولا يُحذف. يُفعَّل تلقائيًا
+  /// لمن لا يملك أي نموذج، ومن اختار نموذجه يبقى عليه.
+  bool ensureFreeProfile() {
+    if (!profiles.any((p) => p.id == kAbdFreeId)) profiles.insert(0, abdFreeProfile());
+    if (endpoint.trim().isEmpty && model.trim().isEmpty && profiles.length == 1) {
+      activate(profiles.first);
+      return true; // أول تشغيل: نثبّت الاختيار مرة واحدة
+    }
+    return false;
   }
 
   Future<void> save() async {
@@ -414,9 +453,19 @@ class AbdClient {
 
   static final _dataUrl = RegExp(r'^data:([^;]+);base64,(.+)$', dotAll: true);
 
+  /// آخر عدد إجابات متبقٍ في «العبد الافتراضي» كما أعاده الخادم، أو null.
+  static int? lastRemaining;
+
+  static bool isFreeEndpoint(String e) => Uri.tryParse(e.trim())?.host == kAbdFreeHost;
+
   /// msgs: [{role, content(String|parts)}]; the system prompt is passed separately.
-  static Future<String> complete(AbdConfig c, String system, List<Map<String, dynamic>> msgs, {double temperature = .3, int? maxTokens}) async {
+  /// [asfarUser] اسم المستخدم المسجّل، يُرسل لخدمة «العبد الافتراضي» وحدها لحساب
+  /// حدّه اليومي (ترويسة X-Asfar-User وحقل user).
+  static Future<String> complete(AbdConfig c, String system, List<Map<String, dynamic>> msgs,
+      {double temperature = .3, int? maxTokens, String? asfarUser}) async {
     final provider = providerOf(c);
+    lastRemaining = null;
+    final freeUser = (isFreeEndpoint(c.endpoint) && asfarUser != null && asfarUser.trim().isNotEmpty) ? asfarUser.trim().toLowerCase() : null;
     var url = Uri.parse(c.endpoint.trim());
     final headers = <String, String>{'Content-Type': 'application/json'};
     late Map<String, dynamic> body;
@@ -510,8 +559,10 @@ class AbdClient {
         break;
       default:
         headers['Authorization'] = 'Bearer ${c.key}';
+        if (freeUser != null) headers['X-Asfar-User'] = freeUser;
         body = {
           'model': c.model, 'temperature': temperature, if (maxTokens != null) 'max_tokens': maxTokens,
+          if (freeUser != null) 'user': freeUser,
           'messages': [
             if (system.isNotEmpty) {'role': 'system', 'content': system},
             ...clean,
@@ -528,6 +579,9 @@ class AbdClient {
     if (r.statusCode < 200 || r.statusCode >= 300) {
       final e = j is Map ? (j['error'] is Map ? j['error']['message'] : (j['error'] ?? j['message'])) : null;
       throw Exception(e != null ? '$e' : 'HTTP ${r.statusCode}');
+    }
+    if (j is Map && j['asfar'] is Map && (j['asfar']['remaining_answers'] is num)) {
+      lastRemaining = (j['asfar']['remaining_answers'] as num).toInt();
     }
     String? answer;
     if (j is Map) {
@@ -968,14 +1022,23 @@ class _AbdScreenState extends State<AbdScreen> {
         {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(m['content'] is List ? (m['content'] as List).whereType<Map>().where((p) => p['type'] == 'text').map((p) => '${p['text'] ?? ''}').join('\n') : AiChat.textOf(m['content']), '${m['comparisonHTML']}') : _wireContent(m['content'])}
     ];
     try {
-      var a = await AbdClient.complete(cfg, sys, wire);
+      var a = await AbdClient.complete(cfg, sys, wire, asfarUser: AccountSync.instance?.account?.username);
       if (gen != _gen) return;
       if (prefs.readingSources && !RegExp('(مصادر لزيادة الاطلاع|قراءة/مشاهدة إضافية|قراءة إضافية|للاطلاع|لزيادة الإطلاع)').hasMatch(a)) {
         final links = RegExp(r'\[([^\]]+)\]\((https?://[^\s)]+)\)').allMatches(a).take(6).toList();
         a += '\n\n### مصادر لزيادة الاطلاع\n${links.isNotEmpty ? '${links.map((m) => '- [${m.group(1)}](${m.group(2)})').join('\n')}\n\nروابط وردت في الإجابة، لم يتحقق التطبيق من محتواها أو توفرها.' : 'لم تتوفر مراجع إضافية موثوقة يمكن عرضها في هذه الإجابة. التطبيق لا يجري بحث ويب تلقائيًا.'}';
       }
       msgs.add({'role': 'assistant', 'content': a});
-      status = 'متصل — ${cfg.model}';
+      if (AbdClient.isFreeEndpoint(cfg.endpoint)) {
+        final left = AbdClient.lastRemaining;
+        status = left == null
+            ? kAbdFreeTitle
+            : left <= 0
+                ? '$kAbdFreeTitle — انتهى حدّ اليوم المجاني (٣ إجابات)، يعود غدًا'
+                : '$kAbdFreeTitle — بقي لك $left من ٣ إجابات اليوم';
+      } else {
+        status = 'متصل — ${cfg.model}';
+      }
       await _saveHistory(_firstUserText());
     } catch (e) {
       if (gen != _gen) return;
@@ -1845,6 +1908,14 @@ class _SettingsState extends State<_Settings> {
 
   Future<void> _save() async {
     _apply();
+    if (widget.cfg.activeProfileId == kAbdFreeId) {
+      // الخدمة المجانية ملف ثابت: لا يُكتب فوقه من النموذج.
+      widget.onCfg();
+      setState(() => saved = true);
+      t?.cancel();
+      t = Timer(const Duration(seconds: 2), () { if (mounted) setState(() => saved = false); });
+      return;
+    }
     // Upsert the current connection as a named profile (web parity) and make it active.
     if (widget.cfg.model.isNotEmpty) {
       final n = profileName.text.trim().isEmpty ? widget.cfg.model : profileName.text.trim();
@@ -1876,6 +1947,7 @@ class _SettingsState extends State<_Settings> {
   }
 
   Future<void> _deleteProfile(AbdProfile pr) async {
+      if (isAbdFreeProfile(pr)) return; // لا يُحذف
       if (!await _confirm(context, 'حذف النموذج؟', 'سيُحذف ملف الاتصال فقط، دون حذف المحادثات.', 'حذف')) return;
       editingProfile = false;
       widget.cfg.profiles.removeWhere((x) => x.id == pr.id);
@@ -1908,6 +1980,7 @@ class _SettingsState extends State<_Settings> {
               GestureDetector(
                 onTap: () {
                   if (pr.id == widget.cfg.activeProfileId) {
+                    if (isAbdFreeProfile(pr)) return; // ملف الخدمة المجانية لا يُعدَّل
                     setState(() => editingProfile = !editingProfile);
                   } else {
                     editingProfile = false;
@@ -2051,11 +2124,12 @@ class _SettingsState extends State<_Settings> {
   Widget build(BuildContext context) {
     final p = widget.prefs;
     return ListView(padding: const EdgeInsets.all(14), children: [
-      _hint('يدعم OpenAI والمتوافق معه وGemini وAnthropic وOpenAI Responses وOllama. اختر صيغة الاتصال واكتب رابط API واسم النموذج المتاح في حسابك. أي مزود آخر يحتاج إحدى هذه الصيغ أو بوابة خاصة بك تحوّله لها. بعض الخدمات تمنع الاتصال المباشر. المفتاح يُرسل إلى الرابط الذي تكتبه فقط، وقد تُحاسب الخدمة على الاستخدام.'),
+      _hint('«العبد الافتراضي» نموذج مجاني جاهز داخل التطبيق بلا مفتاح. وما عداه: OpenAI والمتوافق معه وGemini وAnthropic وOpenAI Responses وOllama، برابط API واسم النموذج ومفتاحك. أي مزود آخر يحتاج إحدى هذه الصيغ أو بوابة خاصة بك تحوّله لها. بعض الخدمات تمنع الاتصال المباشر. المفتاح يُرسل إلى الرابط الذي تكتبه فقط، وقد تُحاسب الخدمة على الاستخدام.'),
       const SizedBox(height: 8),
       _box('الاتصال بمزود النموذج', [
         if (widget.cfg.profiles.isNotEmpty) _profilesRow(),
-        if (widget.cfg.profiles.isNotEmpty) _hint('اضغط على نموذج لتحديده، واضغط عليه مرة ثانية لتعديله. زر «نموذج جديد» يضيف آخر.'),
+        if (widget.cfg.profiles.isNotEmpty) _hint('اضغط على نموذج لتحديده، واضغط عليه مرة ثانية لتعديله. زر «نموذج جديد» يضيف آخر. «العبد الافتراضي» يبقى في القائمة ولا يُعدَّل.'),
+        if (widget.cfg.activeProfileId == kAbdFreeId) _hint(kAbdFreeNotice),
         if (widget.cfg.profiles.isEmpty || editingProfile) ...[
         _label('اسم العرض'),
         _field(profileName, hint: 'اسم يميّز هذا النموذج في قائمتك'),
@@ -2079,7 +2153,7 @@ class _SettingsState extends State<_Settings> {
         const SizedBox(height: 12),
         // الأزرار الثلاثة أصغر لتأتي في سطر واحد، وزر الحذف أصغرها (أيقونة فقط) ويظهر لنموذج محفوظ.
         Row(children: [
-          if (widget.cfg.profiles.any((x) => x.id == widget.cfg.activeProfileId)) ...[
+          if (widget.cfg.profiles.any((x) => x.id == widget.cfg.activeProfileId) && widget.cfg.activeProfileId != kAbdFreeId) ...[
             GestureDetector(
               onTap: () => _deleteProfile(widget.cfg.profiles.firstWhere((x) => x.id == widget.cfg.activeProfileId, orElse: () => widget.cfg.profiles.first)),
               child: Container(

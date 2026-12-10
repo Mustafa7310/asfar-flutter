@@ -34,6 +34,9 @@ import 'screens/qtafsir.dart';
 import 'core/reminders.dart';
 import 'screens/downloads.dart';
 import 'core/account_sync.dart';
+import 'core/drive_account.dart';
+import 'data/drive_sync.dart';
+import 'screens/drive_screen.dart';
 import 'core/personal.dart';
 import 'data/refs.dart';
 import 'data/sync_client.dart';
@@ -228,6 +231,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void _onHeaderSearch(String text, String scope, bool topic) => _headerSearchImpl(context, text, scope, topic, go, onOpenHit: _onOpenHit);
 
   AsfarSync? _sync;
+  DriveSync? _drive;
 
   @override
   void initState() {
@@ -245,6 +249,14 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     });
     Bubbles.init(onOpenNotebook: () => go('notes'), onOpenAbd: () => go('ai'));
     _wireAbdAttachments();
+    DriveAccount.open().then((d) {
+      if (!mounted) return;
+      setState(() => _drive = d);
+      d.dataChanged.listen((_) {
+        Personal.bump();
+        Bubbles.reloadFlags();
+      });
+    });
     AccountSync.open().then((s) {
       if (mounted) setState(() => _sync = s);
       // نافذة أول تشغيل: حساب أو دخول أو متابعة كضيف (مرة واحدة فقط).
@@ -267,7 +279,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) Reminders.plan();
-    if (state == AppLifecycleState.resumed) { Reminders.markOpened(); Bubbles.onAppResumed(); _sync?.syncNow(); }
+    if (state == AppLifecycleState.resumed) { Reminders.markOpened(); Bubbles.onAppResumed(); _sync?.syncNow(); _drive?.syncNow(); }
   }
 
   final _key = GlobalKey<ScaffoldState>();
@@ -283,7 +295,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   static final _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني', 'database': 'قاعدة البيانات',
-    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الملف الشخصي', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
+    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الملف الشخصي', 'drive': 'المزامنة عبر Google Drive', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
   };
 
   void go(String p) => setState(() { page = p; });
@@ -306,7 +318,14 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return  SavedScreen(onOpenCompare: () => go('compare'));
       case 'account':
         final s = _sync;
-        return s == null ? const Center(child: CircularProgressIndicator()) : AccountScreen(sync: s, onGuest: () => go('home'));
+        return s == null
+            ? const Center(child: CircularProgressIndicator())
+            : AccountScreen(sync: s, onGuest: () => go('home'), onOpenDrive: () => go('drive'));
+      case 'drive':
+        final d = _drive;
+        return d == null
+            ? const Center(child: CircularProgressIndicator())
+            : DriveScreen(drive: d, workerSignedIn: _sync?.signedIn ?? false);
       case 'guide':
         return const GuideScreen();
       case 'sources':

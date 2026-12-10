@@ -1,5 +1,6 @@
 import '../data/sync_client.dart';
 import '../data/sync_prefs.dart';
+import 'drive_account.dart';
 
 /// The app's single AsfarSync instance (account + encrypted sync, web 0.11.0 protocol).
 /// Opened once at startup; screens call [poke] after writing a synced key and listen
@@ -20,5 +21,8 @@ class AccountSync {
   }
 
   /// Call after any local write to a synced key (debounced 1.8s like the page).
-  static void poke() => instance?.scheduleSync();
+  static void poke() {
+    instance?.scheduleSync();
+    DriveAccount.poke();
+  }
 }

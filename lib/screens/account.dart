@@ -15,13 +15,16 @@ import '../core/log.dart';
 
 /// Account + sync screen. Pass the app's single [AsfarSync] instance.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.sync, this.onGuest, this.initialRegister = false});
+  const AccountScreen({super.key, required this.sync, this.onGuest, this.initialRegister = false, this.onOpenDrive});
   final AsfarSync sync;
 
   /// تفتح النموذج على «إنشاء حساب» بدل «تسجيل الدخول» (نافذة أول تشغيل).
   final bool initialRegister;
   /// "استخدام التطبيق كضيف": called after the guest choice (main returns to the home page).
   final VoidCallback? onGuest;
+
+  /// فتح شاشة المزامنة عبر Google Drive (اختيارية).
+  final VoidCallback? onOpenDrive;
   @override
   State<AccountScreen> createState() => _AccountScreenState();
 }
@@ -227,6 +230,21 @@ class _AccountScreenState extends State<AccountScreen> {
           padding: const EdgeInsets.only(top: 12),
           child: Text(_status, style: TextStyle(fontSize: 12.5, height: 1.6, color: _statusError ? const Color(0xFFEF6B6B) : AsfarPalette.muted)),
         ),
+      if (widget.onOpenDrive != null) ...[
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('المزامنة عبر Google Drive', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            const SizedBox(height: 6),
+            Text('نسخة مشفّرة داخل حسابك على Google، بديل عن حساب أسفر. تعمل مع حساب أسفر أو بدونه.',
+                style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.muted)),
+            const SizedBox(height: 10),
+            _outlined('فتح إعداد Google Drive', accent, _busy ? null : widget.onOpenDrive!),
+          ]),
+        ),
+      ],
     ]);
   }
 
