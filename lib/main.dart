@@ -29,6 +29,7 @@ import 'screens/concepts.dart';
 import 'core/bubbles.dart';
 import 'screens/database.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/qtafsir.dart';
 import 'core/reminders.dart';
 import 'screens/downloads.dart';
@@ -37,6 +38,7 @@ import 'core/personal.dart';
 import 'data/refs.dart';
 import 'data/sync_client.dart';
 import 'screens/account.dart';
+import 'screens/welcome.dart';
 import 'screens/guide.dart';
 import 'core/log.dart';
 import 'core/temp_clean.dart';
@@ -233,11 +235,22 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     Reminders.markOpened();
     scheduleBackgroundUpdateCheck();
-    WidgetsBinding.instance.addPostFrameCallback((_) => offerUpdateOnLaunch(context));
+    // نافذة أول تشغيل تأخذ الأولوية على عرض التحديث، فلا تتراكم نافذتان.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final p = await SharedPreferences.getInstance();
+        if (p.getBool(kFirstRunKey) != true) return;
+      } catch (_) {}
+      if (mounted) await offerUpdateOnLaunch(context);
+    });
     Bubbles.init(onOpenNotebook: () => go('notes'), onOpenAbd: () => go('ai'));
     _wireAbdAttachments();
     AccountSync.open().then((s) {
       if (mounted) setState(() => _sync = s);
+      // نافذة أول تشغيل: حساب أو دخول أو متابعة كضيف (مرة واحدة فقط).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showWelcomeIfFirstRun(context, s);
+      });
       s.dataChanged.listen((_) {
         Personal.bump();
         Bubbles.reloadFlags();

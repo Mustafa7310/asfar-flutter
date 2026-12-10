@@ -24,7 +24,9 @@ const _secretHints = ['api_key', 'apikey', 'token', 'secret', 'password', 'passw
 const _maxImportBytes = 100 * 1024 * 1024;
 
 bool _isCache(String k) => _cachePrefixes.any(k.startsWith);
-bool _isSecret(String k) => _secretHints.any(k.toLowerCase().contains);
+/// مفتاح الذكاء الاصطناعي الخام: يُستثنى من النسخ صراحةً (اسمه لا يطابق أي بادئة سرّية).
+const _secretExact = {'asfar_ai_key_v1'};
+bool _isSecret(String k) => _secretExact.contains(k) || _secretHints.any(k.toLowerCase().contains);
 
 
 /// Sections the user can include in a backup / restore (the page's p101 dialog, without the
@@ -226,6 +228,13 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       if (_isCache(k) || _isSecret(k) || !_allowedKey(k)) continue;
       data[k] = p.get(k);
     }
+    // مفاتيح النماذج تُصدَّر بلا حقل المفتاح: المفتاح يبقى على الجهاز، والنسخة
+    // قد تُشارك، فلا يجوز أن تحمل مفتاح المستخدم.
+    final aiCfg = data['asfar_ai_config_v2'];
+    if (aiCfg is String) {
+      final clean = _stripAiKeys(aiCfg);
+      if (clean != null) data['asfar_ai_config_v2'] = clean;
+    }
     return {
       'app': 'asfar-android',
       'version': 1,
@@ -233,6 +242,26 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       'prefs': data,
       'files': await _filesSnapshot(),
     };
+  }
+
+  /// يزيل حقل key من نماذج العبد العبراني في نسخة JSON (وعند التصدير فقط).
+  static String? _stripAiKeys(String raw) {
+    try {
+      final j = jsonDecode(raw);
+      if (j is! Map) return null;
+      final out = Map<String, dynamic>.from(j);
+      out.remove('key');
+      final pr = out['profiles'];
+      if (pr is List) {
+        out['profiles'] = [
+          for (final e in pr) if (e is Map) (Map<String, dynamic>.from(e)..remove('key')) else e
+        ];
+      }
+      return jsonEncode(out);
+    } catch (e) {
+      quietCatch(e);
+      return null;
+    }
   }
 
   /// ملفات بيانات المستخدم على الجهاز (تعليقات PDF لكل كتاب) داخل النسخة،

@@ -15,8 +15,11 @@ import '../core/log.dart';
 
 /// Account + sync screen. Pass the app's single [AsfarSync] instance.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.sync, this.onGuest});
+  const AccountScreen({super.key, required this.sync, this.onGuest, this.initialRegister = false});
   final AsfarSync sync;
+
+  /// تفتح النموذج على «إنشاء حساب» بدل «تسجيل الدخول» (نافذة أول تشغيل).
+  final bool initialRegister;
   /// "استخدام التطبيق كضيف": called after the guest choice (main returns to the home page).
   final VoidCallback? onGuest;
   @override
@@ -39,6 +42,7 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   void initState() {
     super.initState();
+    _register = widget.initialRegister;
     _loadPhoto();
     _sub = s.states.listen((st) {
       if (!mounted) return;
