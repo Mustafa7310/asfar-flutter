@@ -1194,8 +1194,6 @@ class _AbdScreenState extends State<AbdScreen> {
 
   Widget _thinking() => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('جارٍ التفكير…', style: TextStyle(color: AsfarPalette.muted, fontSize: 14)));
 
-  static String _noDiacritics(String s) => s.replaceAll(RegExp('[\u064B-\u0670\u06D6-\u06ED]'), '');
-
   /// بيانات مرفقات رسالة مستخدم مخزنة في `atts` (بند: الصور شبكة، الملفات رأسية، تُفتح داخل التطبيق).
   List<Map<String, dynamic>> _msgAtts(Map m) => [
         for (final a in (m['atts'] as List?) ?? const [])
@@ -1453,15 +1451,6 @@ class _AbdScreenState extends State<AbdScreen> {
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: AsfarPalette.border)),
             child: Icon(i, size: 16, color: AsfarPalette.muted),
           ),
-        ),
-      );
-
-  Widget _act(String t, VoidCallback f) => GestureDetector(
-        onTap: f,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: AsfarPalette.border)),
-          child: Text(t, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
         ),
       );
 

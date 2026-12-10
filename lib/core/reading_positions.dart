@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -14,19 +15,46 @@ class ReadingPositions {
   static const _key = 'asfar_reading_positions_v1';
   static const _lastKey = 'asfar_last_reading_section_v1';
 
+  /// نسخة في الذاكرة + كتابة مؤجّلة: التمرير يستدعي save مرات كثيرة، وكل
+  /// كتابة كانت تعيد قراءة الملف كله وترميزه من جديد.
+  static Map<String, dynamic>? _cache;
+  static Timer? _timer;
+  static var _dirty = false;
+  static String _last = '';
+
   static Future<Map<String, dynamic>> _all() async {
+    final c = _cache;
+    if (c != null) return c;
     try {
       final p = await SharedPreferences.getInstance();
-      return Map<String, dynamic>.from(jsonDecode(p.getString(_key) ?? '{}') as Map);
+      return _cache = Map<String, dynamic>.from(jsonDecode(p.getString(_key) ?? '{}') as Map);
     } catch (_) {
-      return {};
+      return _cache = {};
     }
+  }
+
+  static Future<void> _flush() async {
+    if (!_dirty) return;
+    _dirty = false;
+    final c = _cache;
+    if (c == null) return;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(_key, jsonEncode(c));
+      if (_last.isNotEmpty) await p.setString(_lastKey, _last);
+    } catch (e) { quietCatch(e); }
+  }
+
+  /// يكتب ما تراكم الآن (عند إغلاق الشاشة أو خروج التطبيق).
+  static Future<void> flushNow() async {
+    _timer?.cancel();
+    _timer = null;
+    await _flush();
   }
 
   /// يسجل موضع القسم الحالي ويحدّث «آخر قسم مفتوح».
   static Future<void> save(String section, {required String label, required double offset, String anchor = '', Map<String, dynamic> state = const {}}) async {
     try {
-      final p = await SharedPreferences.getInstance();
       final all = await _all();
       all[section] = {
         'label': label,
@@ -35,8 +63,10 @@ class ReadingPositions {
         'state': state,
         'at': DateTime.now().toIso8601String(),
       };
-      await p.setString(_key, jsonEncode(all));
-      await p.setString(_lastKey, section);
+      _last = section;
+      _dirty = true;
+      _timer?.cancel();
+      _timer = Timer(const Duration(milliseconds: 900), _flush);
     } catch (e) { quietCatch(e); }
   }
 
@@ -96,6 +126,6 @@ class ReadingPositionSaver {
 
   void dispose() {
     _disposed = true;
-    saveNow();
+    saveNow().then((_) => ReadingPositions.flushNow());
   }
 }

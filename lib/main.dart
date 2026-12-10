@@ -39,6 +39,7 @@ import 'data/sync_client.dart';
 import 'screens/account.dart';
 import 'screens/guide.dart';
 import 'core/log.dart';
+import 'core/temp_clean.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,6 +52,7 @@ void main() async {
   Future.microtask(() async {
     try {
       await DiskCache.migrateLegacyPrefs();
+      await cleanTempExports();
     } catch (e) { quietCatch(e); }
   });
 }

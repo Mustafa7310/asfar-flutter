@@ -3,7 +3,6 @@ import '../core/light_menu.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../core/theme.dart';
 import '../core/hl_match.dart';
-import '../data/dl_catalog.dart';
 import '../data/dl_service.dart';
 import '../data/refs.dart';
 import '../data/search_engine.dart';

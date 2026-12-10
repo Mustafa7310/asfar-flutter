@@ -20,7 +20,7 @@ class NotebookExport {
 
   static String fileName(String title, String ext) {
     final t = title.trim().isEmpty ? 'بحث' : title.trim();
-    return '${t.replaceAll(RegExp(r'[\\/:*?"<>|]+'), '-')}.$ext';
+    return 'asfar_tmp_${t.replaceAll(RegExp(r'[\\/:*?"<>|]+'), '-')}.$ext';
   }
 
   /// PDF بمقاس A4: كل صفحة تُرسم على لوحة بخط المستند ثم تُضمّن كصورة عالية الدقة.

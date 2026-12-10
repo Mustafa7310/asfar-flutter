@@ -594,14 +594,6 @@ String _normAr(String s) => stripTashkeel(s)
     .replaceAll('ى', 'ي')
     .replaceAll('ة', 'ه');
 
-/// Plain-text version of the note for the preview (witness tokens shown as links' labels, ==x== and > quotes kept readable).
-String _renderNote(String v) {
-  var t = v.replaceAllMapped(RegExp(r'\[\[QURAN\|(\d+)\|(\d+)\|([^\]]+)\]\]'), (m) => '${m[3]} : ${arabicDigits((int.tryParse(m[2]!) ?? 0))}');
-  t = t.replaceAllMapped(RegExp(r'\[\[WITNESS\|([^|]+)\|(\d+)\|(\d+)\|(\d+)\|([^\]]+)\]\]'), (m) => 'سفر ${m[2]} ${arabicDigits((int.tryParse(m[3]!) ?? 0))} : ${arabicDigits((int.tryParse(m[4]!) ?? 0))} ${m[5]}');
-  t = t.replaceAllMapped(RegExp(r'==([^=\n]+)=='), (m) => m[1]!);
-  t = t.replaceAllMapped(RegExp(r'(^|\n)> ([^\n]+)'), (m) => '${m[1]}❝ ${m[2]}');
-  return t;
-}
 
 class _PanelMeta {
   Map<String, dynamic> drafts = {}, history = {}, topics = {}, groups = {};

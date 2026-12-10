@@ -343,7 +343,7 @@ class CompareExport {
     final dir = await getTemporaryDirectory();
     final xs = <XFile>[];
     for (var i = 0; i < files.length; i++) {
-      final f = File('${dir.path}/$baseName${files.length > 1 ? '_${i + 1}' : ''}.$ext');
+      final f = File('${dir.path}/asfar_tmp_$baseName${files.length > 1 ? '_${i + 1}' : ''}.$ext');
       await f.writeAsBytes(files[i]);
       xs.add(XFile(f.path));
     }

@@ -158,12 +158,6 @@ class VerseMarks {
     await _putMeta(meta);
   }
 
-  static Future<void> _dropDraft(String key) async {
-    final meta = await _meta();
-    (meta['drafts'] as Map).remove(key);
-    await _putMeta(meta);
-  }
-
   /// The page's template menu (notes46-templates).
   static const noteTemplates = <List<String>>[
     ['اقتباس', '> نص الشاهد\n'],

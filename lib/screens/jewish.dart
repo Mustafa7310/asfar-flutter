@@ -167,28 +167,7 @@ class _JewishScreenState extends State<JewishScreen> {
   }
 
   /// The page's default edition per language: the source (he/arc) edition for عبري, the first English one for إنجليزي.
-  JVersion? _verFor(String lang) {
-    if (lang == 'he') {
-      for (final x in vers) { if (x.isSource && (x.lang == 'he' || x.lang == 'arc')) return x; }
-      for (final x in vers) { if (x.lang == 'he' || x.lang == 'arc') return x; }
-      return null;
-    }
-    for (final x in vers) { if (x.lang == 'en') return x; }
-    return null;
-  }
 
-  Future<void> _setLangMode(String m) async {
-    if (m == langMode) return;
-    setState(() {
-      langMode = m;
-      if (m == 'he') { ver = _verFor('he') ?? ver; ver2 = null; segs2 = []; }
-      if (m == 'en') { ver = _verFor('en') ?? ver; ver2 = null; segs2 = []; }
-      if (m == 'both') { ver = _verFor('he') ?? ver; ver2 = _verFor('en'); }
-    });
-    final p = await SharedPreferences.getInstance();
-    await p.setString('asfar_jewish_lang', m);
-    _loadText();
-  }
 
   Future<void> _loadText() async {
     final l = leaf, v = ver;

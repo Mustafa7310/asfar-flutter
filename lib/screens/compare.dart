@@ -525,18 +525,6 @@ class CompareScreenState extends State<CompareScreen> {
 
   String get _bookName => books.isEmpty ? '' : books[bookIdx].name;
 
-  /// The verse table for one verse (or the whole chapter when [only] is null),
-  /// same markdown shape the page hands to the assistant.
-  String _table(int? only) {
-    final vs = _ordered;
-    final ns = <int>{for (final e in data.values) ...e.keys}.toList()..sort();
-    final b = StringBuffer('| العدد | ${vs.map((v) => v.shortName).join(' | ')} |\n|---|${vs.map((_) => '---').join('|')}|\n');
-    for (final n in ns) {
-      if (only != null && n != only) continue;
-      b.writeln('| $_bookName $chapter:$n | ${vs.map((v) => (data[v.api]?[n] ?? '').replaceAll('|', '/')).join(' | ')} |');
-    }
-    return b.toString();
-  }
 
   void _toast(String t) {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t), duration: const Duration(seconds: 1)));

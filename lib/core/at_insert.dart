@@ -364,18 +364,15 @@ class AtInsert {
     if (kind == 'CHAT' || kind == 'ASFAI' || kind == 'LINK29') return;
     final (label, source) = _label(kind, m[2]!);
     var text = '';
-    var license = '';
     if (kind == 'QUOTE28') {
       try {
         final j = jsonDecode(Uri.decodeComponent(m[2]!));
         text = decodeEntities('${j['text'] ?? ''}');
-        license = '${j['license'] ?? ''}';
       } catch (e) { quietCatch(e); }
     } else {
       try {
         text = await WitnessPicker.resolveTokenText(token);
       } catch (e) { quietCatch(e); }
-      license = kind == 'QURAN' ? 'النص القرآني (quran-uthmani) عبر AlQuran Cloud' : sourceName(token);
     }
     if (!context.mounted) return;
     await showDialog(

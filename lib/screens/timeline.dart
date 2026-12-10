@@ -453,7 +453,6 @@ class _AxisScrollerState extends State<_AxisScroller> {
   final sc = ScrollController();
   double _z0 = 1, _off0 = 0, _vw = 0;
   Offset _f0 = Offset.zero;
-  double _lastZoom = 1;
   double? _pendingOff;
 
   @override
