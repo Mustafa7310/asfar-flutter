@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'theme.dart';
+import '../core/log.dart';
 
 /// شكل إشعارات أسفار: تصميم موحد مع هوية التطبيق الداكنة وتمييزها البرتقالي.
 /// لون التمييز يتبع الثيم الحالي، أيقونة خطية واحدة (ic_notification)،
@@ -60,7 +61,7 @@ class Notify {
               AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
       _ready = true;
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// الضغط على الإشعار أو على زر «فتح أسفار» يعيد فتح التطبيق.

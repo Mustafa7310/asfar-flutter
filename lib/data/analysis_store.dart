@@ -19,7 +19,8 @@ const tbeshFile = AnalysisFile(
 );
 
 List<AnalysisFile> originalPackFiles() => [
-      for (final id in originalPackIds) ...analysisPacks.firstWhere((p) => p.id == id).files,
+      for (final id in originalPackIds)
+        for (final p in analysisPacks.where((p) => p.id == id)) ...p.files,
       tbeshFile,
     ];
 

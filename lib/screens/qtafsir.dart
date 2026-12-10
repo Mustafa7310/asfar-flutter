@@ -11,6 +11,7 @@ import '../data/qtafsir.g.dart';
 import '../data/qtafsir_repo.dart';
 import '../data/quran_repo.dart';
 import 'home.dart' show svgIcon;
+import '../core/log.dart';
 
 class QTafsirScreen extends StatefulWidget {
   final VoidCallback onSourceBack;
@@ -63,7 +64,7 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
     if (off <= 0) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
-      try { _scroll.jumpTo(off.clamp(0, _scroll.position.maxScrollExtent)); } catch (_) {}
+      try { _scroll.jumpTo(off.clamp(0, _scroll.position.maxScrollExtent)); } catch (e) { quietCatch(e); }
     });
   }
 
@@ -173,7 +174,7 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final book = qTafsirBooks.firstWhere((b) => b.$1 == slug);
+    final book = qTafsirBooks.firstWhere((b) => b.$1 == slug, orElse: () => qTafsirBooks.first);
     final cur = surahs.isEmpty ? null : surahs[s - 1];
     return ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
       if (!focusMode) ...[

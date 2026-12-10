@@ -160,7 +160,7 @@ HadithData parseOpenITI(String text, bool ahmad) {
     }
     final m = rx.firstMatch(line);
     if (m != null) {
-      final n = int.parse(m.group(1)!);
+      final n = (int.tryParse(m.group(1)!) ?? 0);
       if (n - last > 0 && n - last <= j) {
         flush();
         curN = n; curP = [line.replaceFirst(rx, '')]; curK = book; curC = chap; last = n;

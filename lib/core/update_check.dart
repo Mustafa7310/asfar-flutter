@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'theme.dart';
+import '../core/log.dart';
 
 /// App version, loaded once from the platform (pubspec). Fallback only if the lookup fails.
 String appVersion = '0.13.0';
@@ -18,10 +19,10 @@ Future<void> _ensureVersion() async {
   try {
     final v = (await PackageInfo.fromPlatform()).version;
     if (v.isNotEmpty) appVersion = v;
-  } catch (_) {}
+  } catch (e) { quietCatch(e); }
 }
 
-List<int> _v(String s) => RegExp(r'\d+').allMatches(s).map((m) => int.parse(m.group(0)!)).toList();
+List<int> _v(String s) => RegExp(r'\d+').allMatches(s).map((m) => (int.tryParse(m.group(0)!) ?? 0)).toList();
 
 bool isNewer(String tag, String cur) {
   final a = _v(tag), b = _v(cur);
@@ -174,5 +175,5 @@ Future<void> scheduleBackgroundUpdateCheck() async {
   if (!Platform.isAndroid) return;
   try {
     await _workerChannel.invokeMethod<void>('schedule');
-  } catch (_) {}
+  } catch (e) { quietCatch(e); }
 }

@@ -6,6 +6,7 @@ import '../screens/abd.dart';
 import 'account_sync.dart';
 import 'theme.dart';
 import '../screens/notebook.dart' show NotebookStore;
+import '../core/log.dart';
 
 /// Floating bubbles (notebook + Abd) shown over other apps through the native
 /// foreground service in android/.../BubbleOverlayService.kt. A tap opens a
@@ -65,6 +66,7 @@ class Bubbles {
 
   static bool _loaded = false;
   static bool _observing = false;
+  static bool _themeHooked = false;
   static VoidCallback? _onOpenNotebook;
   static VoidCallback? _onOpenAbd;
   static bool _pendingNotebook = false, _pendingAbd = false;
@@ -94,13 +96,17 @@ class Bubbles {
     }
     await _ensureLoaded();
     // Bubbles and their window follow every theme change of the app.
-    ThemeController.instance.addListener(() { Future<void>.delayed(const Duration(milliseconds: 300), sync); });
+    // مرة واحدة فقط: init قد تُستدعى من أكثر من مدخل، والتكرار كان يراكم مستمعين دائمين.
+    if (!_themeHooked) {
+      _themeHooked = true;
+      ThemeController.instance.addListener(() { Future<void>.delayed(const Duration(milliseconds: 300), sync); });
+    }
     await _push();
     try {
       final open = await _ch.invokeMethod<String>('getInitialOpen');
       if (open == 'notebook') _onOpenNotebook?.call();
       if (open == 'ai') _onOpenAbd?.call();
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// Loads the saved toggles once, so every entry point (side menu, section
@@ -193,14 +199,14 @@ class Bubbles {
   static Future<void> abdHidden(bool hidden) async {
     try {
       await _ch.invokeMethod('abdHidden', {'hidden': hidden});
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// Opens the system "display over other apps" settings screen for this app.
   static Future<void> requestOverlayPermission() async {
     try {
       await _ch.invokeMethod('requestOverlayPermission');
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// Opens the app's permission page: MIUI's own permission editor on Xiaomi /
@@ -208,7 +214,7 @@ class Bubbles {
   static Future<void> openOemSettings() async {
     try {
       await _ch.invokeMethod('openOemSettings');
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// Pushes the current toggle state and theme accent to the native bubbles.
@@ -239,7 +245,7 @@ class Bubbles {
       await Future<void>.delayed(const Duration(milliseconds: 700));
       try {
         status = await _ch.invokeMethod<String>('status');
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     BubbleProblem? found = switch (status) {
       'no_overlay' => BubbleProblem.noOverlay,
@@ -253,7 +259,7 @@ class Bubbles {
         if (await _ch.invokeMethod<String>('miuiBackgroundPopup') == 'denied') {
           found = BubbleProblem.miuiBackground;
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     nativeActive.value = any && found == null;
     _report(found, userInitiated: userInitiated);
@@ -331,7 +337,7 @@ void _runWindow({required bool ai}) {
 Future<void> _closeWindow() async {
   try {
     await _windowCh.invokeMethod('close');
-  } catch (_) {}
+  } catch (e) { quietCatch(e); }
 }
 
 /// The content of the floating window: the real Abd or Notebook screen with the

@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/theme.dart';
+import '../core/log.dart';
 
 /// One translation's text inside an exported verse card.
 class ExportBlock {
@@ -366,7 +367,7 @@ class CompareExport {
         try {
           if (await _media.invokeMethod<bool>('saveImage', {'path': f.path, 'name': name}) == true) n++;
         } finally {
-          try { await f.delete(); } catch (_) {}
+          try { await f.delete(); } catch (e) { quietCatch(e); }
         }
       }
     } on PlatformException catch (e) {

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/log.dart';
 
 /// The web 0.11.0 ready themes (ثيمات جاهزة): p2 ذهبي, p3 برتقالي (default), p4 عنابي, p5 زمردي.
 /// Colors measured from the page's data-palette blocks (light = body:not(.dark-mode), dark = body.dark-mode).
@@ -90,7 +91,7 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
       final pal = p.getString(_kPalette) ?? 'p3';
       palette = AsfarPalettes.order.contains(pal) ? pal : 'p3';
       uiFontSize = ((p.getInt('asfar_ui_font_size_v1') ?? 16)).clamp(13, 21);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     notifyListeners();
   }
 
@@ -105,7 +106,7 @@ class ThemeController extends ChangeNotifier with WidgetsBindingObserver {
       final pal = p.getString(_kPalette) ?? 'p3';
       palette = AsfarPalettes.order.contains(pal) ? pal : 'p3';
       uiFontSize = ((p.getInt('asfar_ui_font_size_v1') ?? 16)).clamp(13, 21);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     notifyListeners();
   }
 

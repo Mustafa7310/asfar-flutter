@@ -113,7 +113,7 @@ class SourceAdapters {
         final m = RegExp(r'(\d+):(\d+)\s*$').firstMatch(lines.first);
         if (m == null) continue;
         final t = _ntvmrText(lines.sublist(1).join('\n'));
-        if (t.isNotEmpty) (chapters[int.parse(m[1]!)] ??= {})[int.parse(m[2]!)] = t;
+        if (t.isNotEmpty) (chapters[(int.tryParse(m[1]!) ?? 0)] ??= {})[(int.tryParse(m[2]!) ?? 0)] = t;
       }
       return chapters;
     });

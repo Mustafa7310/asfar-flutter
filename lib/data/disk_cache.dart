@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/log.dart';
 
 /// كاش المصادر (أصحاحات التوراة، سور التفسير والقرآن، نصوص bolls) على القرص
 /// بدل SharedPreferences: كل SharedPreferences يُقرأ كاملًا عند الإقلاع ويُعاد
@@ -64,7 +65,7 @@ class DiskCache {
       final d = await _ensureDir();
       await File('${d.path}/${fileName(key)}').writeAsString(value);
       if (++_writes % 20 == 0) await prune(d);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   static Future<void> prune([Directory? dir]) async {
@@ -80,16 +81,16 @@ class DiskCache {
         final f = e as File;
         try {
           stamped.add(((await f.stat()).modified, f));
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
       stamped.sort((a, b) => a.$1.compareTo(b.$1));
       final drop = files.length - maxFiles + _pruneBatch;
       for (var i = 0; i < drop && i < stamped.length; i++) {
         try {
           await stamped[i].$2.delete();
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// عدد الملفات التي يبدأ اسمها ببادئة المفتاح [prefix] (لعدّ السور المنزّلة).
@@ -116,10 +117,10 @@ class DiskCache {
         if (e is File && e.uri.pathSegments.last.startsWith(head)) {
           try {
             await e.delete();
-          } catch (_) {}
+          } catch (e) { quietCatch(e); }
         }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// نقل مفاتيح الكاش القديمة من SharedPreferences إلى الملفات مرة واحدة.
@@ -140,7 +141,7 @@ class DiskCache {
           moved++;
         }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     return moved;
   }
 }

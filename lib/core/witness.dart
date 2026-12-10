@@ -35,12 +35,12 @@ class WitnessPicker extends StatefulWidget {
     final p = m[2]!.split('|');
     if (m[1] == 'QURAN') {
       if (p.length < 2) throw const FormatException('bad quran token');
-      final ay = await QuranRepo().ayahs(int.parse(p[0]));
-      final a = int.parse(p[1]);
+      final ay = await QuranRepo().ayahs((int.tryParse(p[0]) ?? 0));
+      final a = (int.tryParse(p[1]) ?? 0);
       return (a >= 1 && a <= ay.length) ? ay[a - 1] : '';
     }
     if (p.length < 4) throw const FormatException('bad witness token');
-    final b = int.parse(p[1]), ch = int.parse(p[2]), v = int.parse(p[3]);
+    final b = (int.tryParse(p[1]) ?? 0), ch = (int.tryParse(p[2]) ?? 0), v = (int.tryParse(p[3]) ?? 0);
     if (b < 1 || b > 66) throw const FormatException('bad book');
     final Map<int, String> verses = p[0].contains('_')
         ? await BibleRepo().chapter(p[0], _usfm[b - 1], ch)
@@ -204,24 +204,24 @@ class _WitnessPickerState extends State<WitnessPicker> {
               verse = 1;
             }),
             _select('السفر', '$book', [for (var b = 1; b <= 66; b++) ('$b', d.bookNames[b - 1])], (v) {
-              book = int.parse(v);
+              book = (int.tryParse(v) ?? 0);
               chapter = 1;
               verse = 1;
             }),
             Row(children: [
               Expanded(child: _select('الإصحاح', '$chapter', [for (var c = 1; c <= _chapters[book - 1]; c++) ('$c', Personal.arNum(c))], (v) {
-                chapter = int.parse(v);
+                chapter = (int.tryParse(v) ?? 0);
                 verse = 1;
               })),
               const SizedBox(width: 8),
-              Expanded(child: _select('العدد', '$verse', [for (final n in verseNums) ('$n', Personal.arNum(n))], (v) => verse = int.parse(v))),
+              Expanded(child: _select('العدد', '$verse', [for (final n in verseNums) ('$n', Personal.arNum(n))], (v) => verse = (int.tryParse(v) ?? 0))),
             ]),
           ] else ...[
             _select('السورة', '$surah', [for (var s = 1; s <= 114; s++) ('$s', d.surahs[s - 1])], (v) {
-              surah = int.parse(v);
+              surah = (int.tryParse(v) ?? 0);
               ayah = 1;
             }),
-            _select('الآية', '$ayah', [for (var a = 1; a <= ayahs.length; a++) ('$a', Personal.arNum(a))], (v) => ayah = int.parse(v)),
+            _select('الآية', '$ayah', [for (var a = 1; a <= ayahs.length; a++) ('$a', Personal.arNum(a))], (v) => ayah = (int.tryParse(v) ?? 0)),
           ],
           Align(alignment: Alignment.centerRight, child: Text('معاينة النص قبل الإضافة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
           const SizedBox(height: 4),

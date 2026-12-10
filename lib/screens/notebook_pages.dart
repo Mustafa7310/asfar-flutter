@@ -482,7 +482,7 @@ class NbLayout {
     if (hex == null) return null;
     final m = RegExp(r'^#([0-9a-fA-F]{6})$').firstMatch(hex);
     if (m == null) return null;
-    return Color(int.parse('FF${m.group(1)}', radix: 16));
+    return Color((int.tryParse('FF${m.group(1)}', radix: 16) ?? 0));
   }
 }
 
@@ -563,7 +563,7 @@ Color? _hex(String? v) {
   if (v == null) return null;
   final m = RegExp(r'^#([0-9a-fA-F]{6})$').firstMatch(v.trim());
   if (m == null) return null;
-  return Color(int.parse('FF${m.group(1)}', radix: 16));
+  return Color((int.tryParse('FF${m.group(1)}', radix: 16) ?? 0));
 }
 
 /// لوحة رسم صفحة واحدة.

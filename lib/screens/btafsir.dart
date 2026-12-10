@@ -17,6 +17,7 @@ import '../data/btafsir_repo.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'dl_ui.dart';
 import 'home.dart' show svgIcon;
+import '../core/log.dart';
 
 final _supported = btafsirBooks;
 
@@ -113,7 +114,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
           final bb = await BibleRepo().books('arb_gna');
           names = {for (final x in bb) x.id.toUpperCase(): x.name};
           chapCount = {for (final x in bb) x.id.toUpperCase(): x.chapters};
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
       final b = isHtmlItem(com.id)
           ? [for (final c in canonBooks) BBook(c, 1, chapCount[c] ?? 1, '')]
@@ -124,7 +125,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
         book = b.first.code;
         ch = b.first.first;
       }
-      final cur = b.firstWhere((x) => x.code == book);
+      final cur = b.firstWhere((x) => x.code == book, orElse: () => b.first);
       if (ch < cur.first || ch > cur.last) ch = cur.first;
       await _load();
     } catch (_) {
@@ -252,7 +253,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
             Expanded(child: _field(_name(book), () async {
               if (books.isEmpty) return;
               final v = await _sheet<String>([for (final b in books) (_name(b.code), b.code)]);
-              if (v != null) { book = v; ch = books.firstWhere((x) => x.code == v).first; _load(); }
+              if (v != null) { book = v; ch = books.firstWhere((x) => x.code == v, orElse: () => books.first).first; _load(); }
             })),
             const SizedBox(width: 10),
             _field('إصحاح ${arabicDigits(ch)}', () async {

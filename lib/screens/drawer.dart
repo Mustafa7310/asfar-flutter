@@ -21,6 +21,7 @@ import '../data/qtafsir_repo.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import '../data/riwayat.g.dart';
 import '../data/translation_store.dart';
+import '../core/log.dart';
 
 class _Item {
   final String id, icon, label;
@@ -43,7 +44,7 @@ class DrawerCounts {
     _busy = true;
     try {
       downloads.value = await totalCount();
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     _busy = false;
   }
 
@@ -51,20 +52,20 @@ class DrawerCounts {
   /// التقليد الكنسي، تفاسير الكتاب، التقليد اليهودي، التحليل اللغوي.
   static Future<int> totalCount() async {
     var n = 0;
-    try { n += (await TranslationStore.downloadedIds()).length; } catch (_) {}
+    try { n += (await TranslationStore.downloadedIds()).length; } catch (e) { quietCatch(e); }
     try {
       final dl = Downloader();
       for (final r in riwayat) { if (await dl.exists('riwaya_${r.key}.nested.json.gz')) n++; }
-    } catch (_) {}
-    try { for (final b in hadithBooks) { if (await HadithStore.has(b)) n++; } } catch (_) {}
+    } catch (e) { quietCatch(e); }
+    try { for (final b in hadithBooks) { if (await HadithStore.has(b)) n++; } } catch (e) { quietCatch(e); }
     try {
       final q = QTafsirRepo();
       for (final t in qTafsirBooks) { if (await q.cachedSurahCount(t.$1) >= 114) n++; }
-    } catch (_) {}
-    try { n += (await ChurchStore.saved()).length; } catch (_) {}
-    try { for (final b in btafsirBooks) { if (await BTafsirRepo.has(b.id)) n++; } } catch (_) {}
-    try { n += (await JewishRepo.saved()).length; } catch (_) {}
-    try { if (await AnalysisStore.hasFiles(originalPackFiles())) n++; } catch (_) {}
+    } catch (e) { quietCatch(e); }
+    try { n += (await ChurchStore.saved()).length; } catch (e) { quietCatch(e); }
+    try { for (final b in btafsirBooks) { if (await BTafsirRepo.has(b.id)) n++; } } catch (e) { quietCatch(e); }
+    try { n += (await JewishRepo.saved()).length; } catch (e) { quietCatch(e); }
+    try { if (await AnalysisStore.hasFiles(originalPackFiles())) n++; } catch (e) { quietCatch(e); }
     return n;
   }
 
@@ -115,7 +116,7 @@ class _AsfarDrawerState extends State<AsfarDrawer> {
       final p = await SharedPreferences.getInstance();
       final v = p.getString('asfar_profile_photo_v1');
       if (v != null && v.startsWith('data:image/') && v.contains(',')) photo = base64Decode(v.substring(v.indexOf(',') + 1));
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     if (mounted) setState(() { _name = name; _notes = notes; _saved = saved; _dl = dl; _photo = photo; });
   }
 

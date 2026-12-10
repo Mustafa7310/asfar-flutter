@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'disk_cache.dart';
 import 'qtafsir.g.dart';
+import '../core/log.dart';
 
 /// Quran tafsir, fetched per surah like the page does (spa5k/tafsir_api at a pinned commit, QuranEnc for two books,
 /// OpenITI raw texts verified by SHA-256 for the oi: books).
@@ -29,7 +30,7 @@ class QTafsirRepo {
       final hx = h.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
       if (hx != o.sha) throw Exception('فشل التحقق من بصمة الملف، لم يُعرض النص');
       raw = utf8.decode(r.bodyBytes);
-      try { await f.writeAsString(raw); } catch (_) {}
+      try { await f.writeAsString(raw); } catch (e) { quietCatch(e); }
     }
     return _oiMem[slug] = raw;
   }
@@ -77,7 +78,7 @@ class QTafsirRepo {
       raw = jsonEncode(rows);
       await DiskCache.write(key, raw);
     }
-    return {for (final r in jsonDecode(raw) as List) int.parse('${r[0]}'): '${r[1] ?? ''}'};
+    return {for (final r in jsonDecode(raw) as List) (int.tryParse('${r[0]}') ?? 0): '${r[1] ?? ''}'};
   }
 
   /// Text for an ayah; when the source groups ayat, falls back to the nearest earlier comment (same as the page).

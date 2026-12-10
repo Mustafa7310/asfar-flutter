@@ -13,6 +13,7 @@ import '../data/library_store.dart' show LibraryStore, ArchiveResult;
 import '../data/sync_client.dart';
 import '../data/web_backup.dart';
 import 'pc_widgets.dart' show PcField, pcSheet;
+import '../core/log.dart';
 
 /// "قاعدة البيانات" page: full local backup, import (replace or merge), Dropbox link import.
 /// Personal data lives in SharedPreferences. Cached source texts and secrets are not exported.
@@ -246,9 +247,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         if (!name.startsWith('asfar_pdfmarks_') || !name.endsWith('.json')) continue;
         try {
           out[name] = await e.readAsString();
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     return out;
   }
 
@@ -267,9 +268,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         try {
           await File('${dir.path}/$name').writeAsString(v);
           n++;
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     return n;
   }
 
@@ -298,9 +299,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       for (var i = 0; i < drop; i++) {
         try {
           await files[i].delete();
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   Future<void> _export() async {
@@ -485,7 +486,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       try {
         final c = await Clipboard.getData('text/plain');
         pasted.text = c?.text ?? '';
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     if (pasted.text.trim().isEmpty) { _say('اختر ملف نسخة أو الصق محتواه.'); return; }
     await _import(pasted.text.trim());
@@ -512,7 +513,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         await _import(t);
         return;
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     // أرشيف مضغوط؟ (كل الصيغ التي يدعمها قارئ المكتبة)
     try {
       final ArchiveResult a = await LibraryStore.readArchive(bytes, name, RegExp(r'.*'));

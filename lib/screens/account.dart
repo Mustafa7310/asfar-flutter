@@ -11,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import '../core/theme.dart';
 import '../data/sync_client.dart';
 import '../data/sync_crypto.dart' show SyncDecryptError;
+import '../core/log.dart';
 
 /// Account + sync screen. Pass the app's single [AsfarSync] instance.
 class AccountScreen extends StatefulWidget {
@@ -144,7 +145,7 @@ class _AccountScreenState extends State<AccountScreen> {
         final b = base64Decode(v.substring(v.indexOf(',') + 1));
         if (mounted) setState(() => _photo = b);
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// اختبار الاتصال بالخادم: same texts as the page (cloud-conn-test).

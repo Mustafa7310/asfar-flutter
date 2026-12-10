@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import '../core/log.dart';
 
 /// جدول فروق القراءات للروايات العشرين (quranpedia.net qiraat.json.gz) —
 /// فروق الكلمات ومن يقرأ بها، وليس نص الرواية كاملاً. يطابق سكربت p96 في الويب.
@@ -128,6 +129,6 @@ class QiraatStore {
     try {
       final f = await _file();
       if (f.existsSync()) await f.delete();
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 }

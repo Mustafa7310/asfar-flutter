@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'sync_crypto.dart';
 import 'sync_merge.dart';
+import '../core/log.dart';
 
 /// Worker used by the web app (free Cloudflare Workers + D1). Same value as API_BASE in index.html.
 const String kAsfarApiBase = 'https://asfar-auth-staging.m21884621-4e8.workers.dev';
@@ -133,7 +134,7 @@ class AsfarSync {
     try {
       final d = jsonDecode(utf8.decode(res.bodyBytes));
       if (d is Map<String, dynamic>) data = d;
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     if (res.statusCode < 200 || res.statusCode >= 300) {
       const msgs = {
         401: 'بيانات الدخول غير صحيحة أو انتهت الجلسة.',
@@ -263,7 +264,7 @@ class AsfarSync {
       } else {
         _emit(SyncPhase.idle, 'ستُستعاد جلسة حسابك عند توفر الاتصال.');
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   Future<void> logout() async {
@@ -272,7 +273,7 @@ class AsfarSync {
     final a = account;
     try {
       if (_token != null) await _api('POST', '/v1/logout', {});
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     if (a != null) {
       await _stashCurrent(a.id);
       await _clearLive();

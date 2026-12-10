@@ -10,6 +10,7 @@ import '../data/search_engine.dart';
 import '../data/translation_store.dart';
 import 'home_tiles.g.dart';
 import '../core/resume_card.dart';
+import '../core/log.dart';
 
 Widget svgIcon(String name, Color color, double size) => SvgPicture.asset(
       'assets/icons/$name.svg',
@@ -127,7 +128,7 @@ class _AsfarHeaderState extends State<AsfarHeader> {
         if (!seenIds.add(d.id)) continue;
         vers.add((id: d.id, name: d.name, group: d.group, dl: dlIds.contains(d.id)));
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     for (final id in dlIds) {
       if (seenIds.add(id)) {
         final r = await TranslationStore.record(id);

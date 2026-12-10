@@ -38,19 +38,20 @@ import 'data/refs.dart';
 import 'data/sync_client.dart';
 import 'screens/account.dart';
 import 'screens/guide.dart';
+import 'core/log.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await pdfrxFlutterInitialize();
-  } catch (_) {}
+  } catch (e) { quietCatch(e); }
   runApp(const AsfarApp());
   // بعد أول إطار: نقل كاش المصادر القديم من SharedPreferences إلى ملفات
   // (asfar_cache) مرة واحدة، فلا يبقى في التفضيلات ما يُبطئ الإقلاع والنسخ.
   Future.microtask(() async {
     try {
       await DiskCache.migrateLegacyPrefs();
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   });
 }
 

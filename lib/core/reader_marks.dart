@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'verse_marks.dart';
+import '../core/log.dart';
 
 /// مخزن تمييزات قسم واحد: مفتاح الموضع (توفره الصفحة) إلى {فهرس الكلمة: اللون}.
 class ReaderMarks {
@@ -40,11 +41,11 @@ class ReaderMarks {
               if (e.value is Map)
                 '${e.key}': {
                   for (final w in (e.value as Map).entries)
-                    if (int.tryParse('${w.key}') != null) int.parse('${w.key}'): '${w.value}',
+                    if (int.tryParse('${w.key}') != null) (int.tryParse('${w.key}') ?? 0): '${w.value}',
                 },
           });
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   Future<void> _save() async {

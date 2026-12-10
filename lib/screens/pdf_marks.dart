@@ -9,6 +9,7 @@ import 'package:pdfrx/pdfrx.dart';
 import '../core/theme.dart';
 import '../data/compare_export.dart';
 import 'home.dart' show svgIcon;
+import '../core/log.dart';
 
 /// علامات صفحة PDF: خطوط قلم وتظليل كلمات، بإحداثيات نسبية (٠..١) فتتبع تكبير الصفحة.
 class _Stroke {
@@ -148,17 +149,17 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
         for (final h in (v['h'] as List)) {
           m.hls.add(_Hl.fromJson(h as Map));
         }
-        marks[int.parse(k)] = m;
+        marks[(int.tryParse(k) ?? 0)] = m;
       });
       if (mounted) setState(() => rev++);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   Future<void> _saveMarks() async {
     try {
       final j = {for (final e in marks.entries) if (e.value.strokes.isNotEmpty || e.value.hls.isNotEmpty) '${e.key}': {'s': [for (final s in e.value.strokes) s.toJson()], 'h': [for (final h in e.value.hls) h.toJson()]}};
       await (await _mf()).writeAsString(jsonEncode(j));
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   _PageMarks _m(int p) => marks.putIfAbsent(p, () => _PageMarks());
@@ -168,7 +169,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     PdfPageText? t;
     try {
       t = await page.loadStructuredText();
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     texts[page.pageNumber] = t;
     return t;
   }

@@ -25,6 +25,7 @@ import '../data/bolls_repo.dart';
 import '../data/compare_export.dart';
 import '../data/quran_repo.dart';
 import 'notebook.dart' show NotebookStore;
+import '../core/log.dart';
 
 // ---- storage keys: identical to the web (localStorage names) so account sync carries them ----
 const _kCfg = 'asfar_ai_config_v2'; // {endpoint, model, remember, provider37}
@@ -114,7 +115,7 @@ class AbdConfig {
         if (c.remember && c.key.isEmpty) c.key = active.first.key;
       }
       if (c.remember && c.key.isEmpty) c.key = p.getString(_kKey) ?? '';
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     return c;
   }
 
@@ -161,15 +162,15 @@ class AbdPrefs {
         final c = '${j['customInstructions'] ?? ''}';
         r.customInstructions = c.length > 3000 ? c.substring(0, 3000) : c;
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     try {
       final t = jsonDecode(p.getString(_kTools) ?? '{}') as Map;
       if (t['ai-islamic-toggle'] is bool) r.islamic = t['ai-islamic-toggle'];
       if (t['ai-citation-toggle'] is bool) r.citation = t['ai-citation-toggle'];
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     try {
       r.channels = [for (final x in (jsonDecode(p.getString(_kYt) ?? '[]') as List)) '$x'].where((e) => e.trim().isNotEmpty).toList();
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     return r;
   }
 
@@ -191,7 +192,7 @@ class AbdPrefs {
     Map<String, dynamic> t = {};
     try {
       t = Map<String, dynamic>.from(jsonDecode(p.getString(_kTools) ?? '{}') as Map);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     t['ai-islamic-toggle'] = islamic;
     t['ai-citation-toggle'] = citation;
     await p.setString(_kTools, jsonEncode(t));
@@ -739,7 +740,7 @@ class _AbdScreenState extends State<AbdScreen> {
           history = [AiChat(id: 'chat-${DateTime.now().millisecondsSinceEpoch}-mig', title: AiHistory.deriveTitle('${first['content']}'), messages: m, updated: DateTime.now().toUtc().toIso8601String())];
           await AiHistory.save(history);
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
       await p.remove(_kOldChats);
     }
     loaded = true;
@@ -846,7 +847,7 @@ class _AbdScreenState extends State<AbdScreen> {
           recTimer?.cancel();
         }
         if (mounted) setState(() => recPaused = !recPaused);
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
       return;
     }
     try {
@@ -869,9 +870,9 @@ class _AbdScreenState extends State<AbdScreen> {
 
   Future<void> _cancelRecording() async {
     recTimer?.cancel();
-    try { await stt.stop(); } catch (_) {}
+    try { await stt.stop(); } catch (e) { quietCatch(e); }
     final p = recPath;
-    if (p != null) { try { await File(p).delete(); } catch (_) {} }
+    if (p != null) { try { await File(p).delete(); } catch (e) { quietCatch(e); } }
     recPath = null;
     if (mounted) setState(() { recording = false; recPaused = false; recSecs = 0; });
   }
@@ -879,12 +880,12 @@ class _AbdScreenState extends State<AbdScreen> {
   Future<void> _finishRecording() async {
     recTimer?.cancel();
     String? path;
-    try { path = await stt.stop(); } catch (_) {}
+    try { path = await stt.stop(); } catch (e) { quietCatch(e); }
     path ??= recPath;
     recPath = null;
     if (mounted) setState(() { recording = false; recPaused = false; });
     if (path == null || recSecs < 1) {
-      if (path != null) { try { await File(path).delete(); } catch (_) {} }
+      if (path != null) { try { await File(path).delete(); } catch (e) { quietCatch(e); } }
       if (mounted) setState(() => recSecs = 0);
       return;
     }
@@ -916,7 +917,7 @@ class _AbdScreenState extends State<AbdScreen> {
       if (f.type == 'voice') {
         // رسالة صوتية حقيقية: Gemini يسمعها ويجيب كأنها نص؛ غيره لا يستقبل الصوت فنخبره صراحة.
         String? b64;
-        try { b64 = base64Encode(await File(f.dataUrl ?? '').readAsBytes()); } catch (_) {}
+        try { b64 = base64Encode(await File(f.dataUrl ?? '').readAsBytes()); } catch (e) { quietCatch(e); }
         if (b64 != null && AbdClient.providerOf(cfg) == 'gemini') {
           parts.add({'type': 'audio', 'audio': {'url': 'data:audio/wav;base64,$b64'}});
           parts.add({'type': 'text', 'hidden': true, 'text': 'هذه رسالة صوتية من المستخدم. استمع إليها وأجب عنها كأنها رسالة نصية عادية.'});
@@ -1260,10 +1261,10 @@ class _AbdScreenState extends State<AbdScreen> {
     final (kind, p) = parsed;
     try {
       if (kind == 'QURAN') {
-        final ay = await QuranRepo().ayahs(int.parse(p[0]));
-        return '${ay[int.parse(p[1]) - 1]}\n\n${p[2]} : ${p[1]}';
+        final ay = await QuranRepo().ayahs((int.tryParse(p[0]) ?? 0));
+        return '${ay[(int.tryParse(p[1]) ?? 0) - 1]}\n\n${p[2]} : ${p[1]}';
       }
-      final version = p[0], book = int.parse(p[1]), chapter = int.parse(p[2]), verse = int.parse(p[3]);
+      final version = p[0], book = (int.tryParse(p[1]) ?? 0), chapter = (int.tryParse(p[2]) ?? 0), verse = (int.tryParse(p[3]) ?? 0);
       final map = version.contains('_')
           ? await BibleRepo().chapter(version, _usfmAt(book), chapter)
           : await BollsRepo().chapter(version, book, chapter);
@@ -2091,7 +2092,7 @@ class _SettingsState extends State<_Settings> {
         Row(children: [
           if (widget.cfg.profiles.any((x) => x.id == widget.cfg.activeProfileId)) ...[
             GestureDetector(
-              onTap: () => _deleteProfile(widget.cfg.profiles.firstWhere((x) => x.id == widget.cfg.activeProfileId)),
+              onTap: () => _deleteProfile(widget.cfg.profiles.firstWhere((x) => x.id == widget.cfg.activeProfileId, orElse: () => widget.cfg.profiles.first)),
               child: Container(
                 width: 40, height: 38, alignment: Alignment.center,
                 decoration: BoxDecoration(color: const Color(0xFFD64545), borderRadius: BorderRadius.circular(12)),
@@ -2438,7 +2439,7 @@ class _VoicePlayerState extends State<_VoicePlayer> {
             if (playing) {
               await player.pause();
             } else {
-              try { await player.play(DeviceFileSource(widget.path)); } catch (_) {}
+              try { await player.play(DeviceFileSource(widget.path)); } catch (e) { quietCatch(e); }
             }
           },
           child: CircleAvatar(radius: 15, backgroundColor: widget.me ? AsfarPalette.onAccent.withValues(alpha: .2) : AsfarPalette.accent, child: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 19, color: widget.me ? AsfarPalette.onAccent : Colors.white)),

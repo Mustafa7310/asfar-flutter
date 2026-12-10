@@ -12,6 +12,7 @@ import '../data/sync_merge.dart' show kNotebookKey;
 import 'notebook_editor.dart';
 import 'notebook_projects.dart';
 import 'notebook_reader.dart';
+import '../core/log.dart';
 
 /// Notebook notes (web النوتة) in the page's account-sync mirror format:
 /// asfar_notebook_sync_v1 = { noteId: { title, mode: note|research, tags: [], author, pages: [html...],
@@ -58,7 +59,7 @@ class NotebookStore {
             if (e is Map) list.add(Map<String, dynamic>.from(e));
           }
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     if (list.isNotEmpty && '${list.first['raw'] ?? ''}' == raw) return;
     list.insert(0, {'at': nowIso(), 'raw': raw});
@@ -89,7 +90,7 @@ class NotebookStore {
           }
         ));
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     return out;
   }
 
@@ -118,7 +119,7 @@ class NotebookStore {
     if (prev != null && prev != raw) {
       try {
         await _backup(prev);
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     await sp.setString(kNotebookKey, raw);
     Personal.bump();
@@ -240,7 +241,7 @@ class _NotebookSectionState extends State<NotebookSection> {
 
   Color _col(Map<String, dynamic> n) {
     final m = RegExp(r'^#([0-9a-fA-F]{6})$').firstMatch('${n['color'] ?? ''}');
-    return m == null ? const Color(0xFF6876CD) : Color(int.parse('FF${m.group(1)}', radix: 16));
+    return m == null ? const Color(0xFF6876CD) : Color((int.tryParse('FF${m.group(1)}', radix: 16) ?? 0));
   }
 
   String _fmtDate(String iso) {

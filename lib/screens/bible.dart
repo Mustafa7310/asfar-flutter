@@ -32,7 +32,7 @@ class BibleScreen extends StatefulWidget {
 
 class _BibleScreenState extends State<BibleScreen> {
   final repo = BibleRepo();
-  BibleVersion ver = bibleVersions.firstWhere((v) => v.api == 'arb_gna');
+  BibleVersion ver = bibleVersions.firstWhere((v) => v.api == 'arb_gna', orElse: () => bibleVersions.first);
   List<BibleBook> books = [];
   int bookIdx = 0;
   int chapter = 1;

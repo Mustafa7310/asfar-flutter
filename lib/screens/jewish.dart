@@ -15,11 +15,12 @@ import '../data/jewish_repo.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'church.dart' show asfarFocusMode, focusButton, focusScope;
 import 'home.dart' show svgIcon;
+import '../core/log.dart';
 
 const _langNames = {'he': 'العبرية', 'en': 'الإنجليزية', 'ar': 'العربية', 'arc': 'الآرامية', 'de': 'الألمانية', 'fr': 'الفرنسية', 'es': 'الإسبانية', 'ru': 'الروسية', 'yi': 'اليديشية', 'la': 'اللاتينية', 'grc': 'اليونانية'};
 String _lang(String c) => _langNames[c] ?? c;
 
-String _num(String s) => s.split('').map((c) => RegExp(r'\d').hasMatch(c) ? arabicDigits(int.parse(c)) : c.replaceAll('.', '٫')).join();
+String _num(String s) => s.split('').map((c) => RegExp(r'\d').hasMatch(c) ? arabicDigits((int.tryParse(c) ?? 0)) : c.replaceAll('.', '٫')).join();
 String _bytesLabel(int b) => b < 1048576 ? '${arabicDigits((b / 1024).round())} ك.ب' : '${_num((b / 1048576).toStringAsFixed(1))} م.ب';
 
 List<JewishWork> _inGroup(String g) => [for (final w in jewishWorks) if (w.group == g) w];
@@ -126,7 +127,7 @@ class _JewishScreenState extends State<JewishScreen> {
         await _openWork(wantLeaf: m['l'] as String?, wantVer: m['v'] as String?, wantSec: (m['s'] as num?)?.toInt());
         return;
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     await _openWork();
   }
 

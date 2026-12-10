@@ -58,7 +58,7 @@ class ParallelsStore {
     final ids = {for (final u in user) u['id'].toString()};
     return [
       for (final c in cur)
-        if (ids.contains(c['id'])) ParallelSet.fromJson(user.firstWhere((u) => u['id'] == c['id']), curated: true, edited: true) else ParallelSet.fromJson(c, curated: true),
+        if (ids.contains(c['id'])) ParallelSet.fromJson(user.firstWhere((u) => u['id'] == c['id'], orElse: () => c), curated: true, edited: true) else ParallelSet.fromJson(c, curated: true),
       for (final u in user)
         if (!cur.any((c) => c['id'] == u['id'])) ParallelSet.fromJson(u),
     ];

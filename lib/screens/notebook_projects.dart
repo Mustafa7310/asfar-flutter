@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/theme.dart';
 import '../core/verse_marks.dart';
+import '../core/log.dart';
 
 /// المشاريع البحثية وبطاقات المراجعة بنفس مفاتيح الموقع (asfar_projects_v1 / asfar_srs_v1)
 /// حتى تدخل في النسخة الاحتياطية المشتركة: مشروع = {id,title,question,evidence:[{ref,text}],
@@ -259,7 +260,7 @@ Future<void> _shareText(BuildContext context, String name, String data) async {
     final f = File('${dir.path}/$name');
     await f.writeAsString(data);
     await Share.shareXFiles([XFile(f.path, name: name)]);
-  } catch (_) {}
+  } catch (e) { quietCatch(e); }
 }
 
 String _safeName(String s) => s.replaceAll(RegExp(r'[\\/:*?"<>|]+'), '-');

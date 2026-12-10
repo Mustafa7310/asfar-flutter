@@ -10,6 +10,7 @@ import 'quote_pickers.dart';
 import 'theme.dart';
 import '../screens/home.dart' show svgIcon;
 import 'witness.dart';
+import '../core/log.dart';
 
 /// The site's quote28 «@» insertion: typing @ at a line start or after a space opens
 /// the source menu; picking a source inserts a colored reference token into the text.
@@ -243,7 +244,7 @@ class AtInsert {
     try {
       final raw = (await SharedPreferences.getInstance()).getString('asfar_ai_history_v1');
       if (raw != null) chats = jsonDecode(raw) as List;
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     if (!context.mounted) return null;
     if (chats.isEmpty) {
       await _message(context, 'إدراج محادثة من السجل', 'لا توجد محادثات محفوظة في السجل بعد.');
@@ -344,8 +345,8 @@ class AtInsert {
   /// فك كيانات HTML الشائعة — الموقع يعرض النص الخام (&#39;)، والتطبيق يعرض نصًا نظيفًا.
   static String decodeEntities(String s) {
     return s
-        .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)))
-        .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m[1]!)))
+        .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) => String.fromCharCode((int.tryParse(m[1]!, radix: 16) ?? 0)))
+        .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode((int.tryParse(m[1]!) ?? 0)))
         .replaceAll('&nbsp;', ' ')
         .replaceAll('&quot;', '"')
         .replaceAll('&apos;', "'")
@@ -369,11 +370,11 @@ class AtInsert {
         final j = jsonDecode(Uri.decodeComponent(m[2]!));
         text = decodeEntities('${j['text'] ?? ''}');
         license = '${j['license'] ?? ''}';
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     } else {
       try {
         text = await WitnessPicker.resolveTokenText(token);
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
       license = kind == 'QURAN' ? 'النص القرآني (quran-uthmani) عبر AlQuran Cloud' : sourceName(token);
     }
     if (!context.mounted) return;

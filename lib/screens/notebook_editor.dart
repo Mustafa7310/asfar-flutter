@@ -517,7 +517,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
                     child: Container(
                       width: 34, height: 34,
                       decoration: BoxDecoration(
-                        color: Color(int.parse('FF${c.substring(1)}', radix: 16)),
+                        color: Color((int.tryParse('FF${c.substring(1)}', radix: 16) ?? 0)),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AsfarPalette.border),
                       ),
@@ -685,7 +685,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
                       margin: const EdgeInsetsDirectional.only(end: 6),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Color(int.parse('FF${c.substring(1)}', radix: 16)),
+                        color: Color((int.tryParse('FF${c.substring(1)}', radix: 16) ?? 0)),
                         border: Border.all(color: color == c ? AsfarPalette.text : Colors.transparent, width: 3),
                       ),
                     ),

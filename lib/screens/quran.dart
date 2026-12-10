@@ -20,6 +20,7 @@ import '../data/qtafsir.g.dart';
 import '../data/qtafsir_repo.dart';
 import 'home.dart' show svgIcon;
 import 'lexical_card.dart';
+import '../core/log.dart';
 
 /// Stroke icons drawn from the page's own SVG paths (24x24 box): chevrons and the focus-mode corners.
 class AsfarGlyph extends StatelessWidget {
@@ -110,12 +111,12 @@ class _QuranScreenState extends State<QuranScreen> {
       if (n == surah && riwaya == null) {
         a = ayahs;
       } else if (p.getString('asfar_quran_hafs_$n') != null) {
-        try { a = await repo.ayahs(n); } catch (_) {}
+        try { a = await repo.ayahs(n); } catch (e) { quietCatch(e); }
       }
       if (a == null) continue;
       final name = surahs[n - 1].name;
       for (var i = 0; i < a.length; i++) {
-        if (n == surah && i + 1 == int.parse(curKey.split('|').last)) continue;
+        if (n == surah && i + 1 == (int.tryParse(curKey.split('|').last) ?? 0)) continue;
         final token = '[[QURAN|$n|${i + 1}|$name]]';
         if (seen.add(token)) out.add({'text': a[i], 'label': '$name ${i + 1}', 'token': token});
       }
@@ -595,8 +596,8 @@ String _normAr(String s) => stripTashkeel(s)
 
 /// Plain-text version of the note for the preview (witness tokens shown as links' labels, ==x== and > quotes kept readable).
 String _renderNote(String v) {
-  var t = v.replaceAllMapped(RegExp(r'\[\[QURAN\|(\d+)\|(\d+)\|([^\]]+)\]\]'), (m) => '${m[3]} : ${arabicDigits(int.parse(m[2]!))}');
-  t = t.replaceAllMapped(RegExp(r'\[\[WITNESS\|([^|]+)\|(\d+)\|(\d+)\|(\d+)\|([^\]]+)\]\]'), (m) => 'سفر ${m[2]} ${arabicDigits(int.parse(m[3]!))} : ${arabicDigits(int.parse(m[4]!))} ${m[5]}');
+  var t = v.replaceAllMapped(RegExp(r'\[\[QURAN\|(\d+)\|(\d+)\|([^\]]+)\]\]'), (m) => '${m[3]} : ${arabicDigits((int.tryParse(m[2]!) ?? 0))}');
+  t = t.replaceAllMapped(RegExp(r'\[\[WITNESS\|([^|]+)\|(\d+)\|(\d+)\|(\d+)\|([^\]]+)\]\]'), (m) => 'سفر ${m[2]} ${arabicDigits((int.tryParse(m[3]!) ?? 0))} : ${arabicDigits((int.tryParse(m[4]!) ?? 0))} ${m[5]}');
   t = t.replaceAllMapped(RegExp(r'==([^=\n]+)=='), (m) => m[1]!);
   t = t.replaceAllMapped(RegExp(r'(^|\n)> ([^\n]+)'), (m) => '${m[1]}❝ ${m[2]}');
   return t;
@@ -646,9 +647,9 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
 
   Future<void> _init() async {
     final p = await SharedPreferences.getInstance();
-    try { meta = _PanelMeta.from(Map<String, dynamic>.from(jsonDecode(p.getString(_kMetaKey) ?? '{}'))); } catch (_) {}
-    try { topics = Map<String, String>.from(jsonDecode(p.getString(_kTopicsKey) ?? '{}')); } catch (_) {}
-    try { custom = List<String>.from(jsonDecode(p.getString(_kCustomTopicsKey) ?? '[]')); } catch (_) {}
+    try { meta = _PanelMeta.from(Map<String, dynamic>.from(jsonDecode(p.getString(_kMetaKey) ?? '{}'))); } catch (e) { quietCatch(e); }
+    try { topics = Map<String, String>.from(jsonDecode(p.getString(_kTopicsKey) ?? '{}')); } catch (e) { quietCatch(e); }
+    try { custom = List<String>.from(jsonDecode(p.getString(_kCustomTopicsKey) ?? '[]')); } catch (e) { quietCatch(e); }
     notes = await VerseMarks.notes();
     highlights = await VerseMarks.highlights();
     savedText = notes[k] ?? '';
@@ -714,7 +715,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
     _remember(k, savedText);
     for (final r in linked.where((r) => r != k)) _remember(r, notes[r] ?? '');
     final dates = <String, dynamic>{};
-    try { dates.addAll(Map<String, dynamic>.from(jsonDecode(p.getString(_kDatesKey) ?? '{}'))); } catch (_) {}
+    try { dates.addAll(Map<String, dynamic>.from(jsonDecode(p.getString(_kDatesKey) ?? '{}'))); } catch (e) { quietCatch(e); }
     final tags = _tags;
     for (final r in linked) {
       await VerseMarks.setNote(r, text.isEmpty ? null : text);
@@ -976,7 +977,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                   set(() { body = 'لا يوجد تعليق على هذه الآية في هذا الكتاب.'; });
                 } else {
                   List<String>? prev;
-                  for (final r in rows) { if (int.parse(r[0]) < a && r[1].trim().isNotEmpty) prev = r; }
+                  for (final r in rows) { if ((int.tryParse(r[0]) ?? 0) < a && r[1].trim().isNotEmpty) prev = r; }
                   set(() {
                     body = prev?[1] ?? 'لا يوجد تعليق على هذه الآية في هذا الكتاب.';
                     note = prev == null ? '' : 'هذا التعليق مشترك مع الآية ${prev[0]} (المصدر يجمع عدة آيات في تعليق واحد).';

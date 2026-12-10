@@ -23,6 +23,7 @@ import 'ling_online.dart';
 import 'original_lang.dart';
 import 'refs.dart';
 import 'translation_store.dart';
+import '../core/log.dart';
 
 /// محرك البحث الشامل — منقول عن searchAll و executeUnifiedSearch في asfar011.html (0.11.0).
 ///
@@ -389,7 +390,7 @@ class SearchEngine {
             if (a is! Map) continue;
             _add(out, seen, m, 'القرآن الكريم', '${a['text'] ?? ''}', 'سورة $sid $n', SearchTarget.quran(sid, n));
           }
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
     }
   }
@@ -489,7 +490,7 @@ class SearchEngine {
               try {
                 final m = await repo.chapter(v.api, b, ch);
                 if (m.isNotEmpty) { out[b]![ch] = m; any = true; }
-              } catch (_) {}
+              } catch (e) { quietCatch(e); }
             }
           }
         }
@@ -583,7 +584,7 @@ class SearchEngine {
         for (final d in await DlCatalogService.all()) {
           if (d.id == id) name = d.name;
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
       final nm = arVersionName(id, name);
       corpus.forEach((b, chs) {
         chs.forEach((ch, verses) {
@@ -627,7 +628,7 @@ class SearchEngine {
         for (final r in jsonDecode(raw) as List) {
           _add(out, seen, m, 'تفاسير القرآن الكريم', '${r[1] ?? ''}', '${names[slug] ?? slug} · سورة $surah : ${r[0]}', null);
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
   }
 
@@ -646,9 +647,9 @@ class SearchEngine {
               _add(out, seen, m, 'التقليد الكنسي', para.text, '${e.title} · ${part.title}', null);
             }
           }
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// التقليد اليهودي: الأعمال المنزَّلة من سفاريا.
@@ -662,9 +663,9 @@ class SearchEngine {
           for (final seg in flattenSection(j)) {
             _add(out, seen, m, 'التقليد اليهودي', seg.text, '${s.title} ${seg.n}'.trim(), null);
           }
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// تفاسير الكتاب المقدس المنزَّلة (ملفات الأسفار ذات الفصول).
@@ -689,10 +690,10 @@ class SearchEngine {
                 _add(out, seen, m, 'تفاسير الكتاب المقدس', v.value, '$id · $book ${ch.key}:${v.key}', null);
               }
             }
-          } catch (_) {}
+          } catch (e) { quietCatch(e); }
         }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   static Future<void> _searchNotes(SearchOutcome out, Set<String> seen, _Matcher m) async {
@@ -707,7 +708,7 @@ class SearchEngine {
           });
         }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     try {
       final raw = p.getString('asfar_lexical_notes_v1');
       if (raw != null) {
@@ -721,7 +722,7 @@ class SearchEngine {
           }
         }
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// الوضع الموضوعي: شواهد المفاهيم المطابقة من فهرس refs/parallels.
@@ -781,20 +782,20 @@ class SearchEngine {
         final pa = a.split('.'), pb = b.split('.');
         final ca = bookCodes.indexOf(pa[0]), cb = bookCodes.indexOf(pb[0]);
         if (ca != cb) return ca.compareTo(cb);
-        final x = int.parse(pa[1]).compareTo(int.parse(pb[1]));
-        return x != 0 ? x : int.parse(pa[2]).compareTo(int.parse(pb[2]));
+        final x = (int.tryParse(pa[1]) ?? 0).compareTo((int.tryParse(pb[1]) ?? 0));
+        return x != 0 ? x : (int.tryParse(pa[2]) ?? 0).compareTo((int.tryParse(pb[2]) ?? 0));
       });
     refs.removeRange(refs.length > 40 ? 40 : refs.length, refs.length);
     // 2) النص الأصلي لكل موضع: WLC للعهد القديم، TCG للجديد.
-    final wlc = bibleVersions.firstWhere((v) => v.api == 'hbo_wlc');
-    final tcg = bibleVersions.firstWhere((v) => v.api == 'grc_tcg');
+    final wlc = bibleVersions.firstWhere((v) => v.api == 'hbo_wlc', orElse: () => bibleVersions.first);
+    final tcg = bibleVersions.firstWhere((v) => v.api == 'grc_tcg', orElse: () => bibleVersions.first);
     final repo = BibleRepo();
     final seen = <String>{};
     final always = _Always();
     for (final ref in refs) {
       final m = RegExp(r'^([0-9A-Za-z]{3})\.(\d+)\.(\d+)$').firstMatch(ref);
       if (m == null) continue;
-      final code = m[1]!, ch = int.parse(m[2]!), vn = int.parse(m[3]!);
+      final code = m[1]!, ch = (int.tryParse(m[2]!) ?? 0), vn = (int.tryParse(m[3]!) ?? 0);
       final bi = bookCodes.indexOf(code);
       if (bi < 0) continue;
       final strongs = found[ref]!.toList()..sort();
@@ -919,7 +920,7 @@ class SearchEngine {
         hadSources = true;
         scored.addAll(extra);
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     out.sourcesEmpty = !hadSources;
     if (m.tt != null) {
       scored.sort((a, b) => b.score.compareTo(a.score));
@@ -971,7 +972,7 @@ class SearchEngine {
           out.quranWarning = 'تعذر الاتصال بخدمة البحث القرآني؛ النتائج من المتن المحفوظ محليًا.';
           return out;
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
       out.error = e is Exception ? e.toString().replaceFirst('Exception: ', '') : '$e';
       return out;
     }

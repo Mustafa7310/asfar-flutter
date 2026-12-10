@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/log.dart';
 
 /// حفظ موضع القراءة لكل الأقسام (قراره، دفعة ٢ بند ٧) بنفس مفاتيح الموقع
 /// (asfar_reading_positions_v1 / asfar_last_reading_section_v1) حتى تدخل في
@@ -36,7 +37,7 @@ class ReadingPositions {
       };
       await p.setString(_key, jsonEncode(all));
       await p.setString(_lastKey, section);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// يقرأ الموضع المحفوظ لقسم، أو null.
@@ -84,7 +85,7 @@ class ReadingPositionSaver {
       if (_disposed || !controller.hasClients) return;
       try {
         controller.jumpTo(off.clamp(0, controller.position.maxScrollExtent));
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     });
   }
 

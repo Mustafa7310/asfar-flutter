@@ -15,6 +15,7 @@ import '../core/witness.dart';
 import '../data/refs.dart';
 import 'lexical_card.dart';
 import 'notebook.dart';
+import '../core/log.dart';
 
 Widget _btn(String t, VoidCallback f, {bool accent = false, double h = 40}) => GestureDetector(
       onTap: f,
@@ -103,11 +104,11 @@ class _NotesScreenState extends State<NotesScreen> {
             final key = 'AI|0|$at|1';
             map[key] = '${m['text']}';
             dates[key] = at;
-          } catch (_) {}
+          } catch (e) { quietCatch(e); }
         }
         await p.setString(Personal.notesKey, jsonEncode(map));
         await p.setString(Personal.noteDatesKey, jsonEncode(dates));
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
       await p.remove(_legacyKey);
     }
     final map = <String, String>{};
@@ -115,14 +116,14 @@ class _NotesScreenState extends State<NotesScreen> {
     if (rawNew != null) {
       try {
         map.addAll({for (final e in (jsonDecode(rawNew) as Map).entries) e.key as String: '${e.value}'});
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     final dates = <String, int>{};
     final rawDates = p.getString(Personal.noteDatesKey);
     if (rawDates != null) {
       try {
         dates.addAll({for (final e in (jsonDecode(rawDates) as Map).entries) e.key as String: (e.value as num).toInt()});
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     // النوع الصريح dynamic ضروري: لو استُنتج Map<String, Object> تنكسر orElse في firstWhere وقت التشغيل.
     final list = [for (final e in map.entries) <String, dynamic>{'key': e.key, 'text': e.value, 'at': dates[e.key] ?? 0}];
@@ -173,7 +174,7 @@ class _NotesScreenState extends State<NotesScreen> {
       for (final e in ((meta['history'] ?? {}) as Map).entries) {
         try {
           h['${e.key}'] = [for (final x in (e.value as List)) Map<String, dynamic>.from(x as Map)];
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
       history = h;
     } catch (_) {
@@ -784,7 +785,7 @@ class _NotesScreenState extends State<NotesScreen> {
           Container(
             margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
-            child: _dropRow('ترتيب حسب', '$sortMode', [('0', 'الأحدث إضافة'), ('1', 'الأقدم إضافة'), ('2', 'ترتيب الكتاب المقدس')], (v) => sortMode = int.parse(v)),
+            child: _dropRow('ترتيب حسب', '$sortMode', [('0', 'الأحدث إضافة'), ('1', 'الأقدم إضافة'), ('2', 'ترتيب الكتاب المقدس')], (v) => sortMode = (int.tryParse(v) ?? 0)),
           ),
         if (filterOpen)
           Container(
@@ -891,7 +892,7 @@ class _SavedScreenState extends State<SavedScreen> {
       if (j['folders'] is! List || j['lists'] is! List) return;
       j['items'] = j['items'] is List ? j['items'] : <dynamic>[];
       setState(() => d = Map<String, dynamic>.from(j as Map));
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   Future<void> _save() async {

@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'btafsir_html.dart';
 import 'btafsir_parse.dart';
+import '../core/log.dart';
 
 const _upstream = 'https://bible.helloao.org/api';
 const _mirror = 'https://mustafa7310.github.io/asfar-content/api';
@@ -133,7 +134,7 @@ class BTafsirRepo {
         try {
           final r = await http.get(Uri.parse('${await _base(id)}/c/${Uri.encodeComponent(id)}/${p.$1.code}/${p.$2}.json')).timeout(const Duration(seconds: 25));
           if (r.statusCode == 200) { bytes += r.bodyBytes.length; n++; }
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
       }
       if (n == 0) return null;
       return _est[id] = (bytes / n * total).round();

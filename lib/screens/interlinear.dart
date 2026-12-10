@@ -206,12 +206,12 @@ class _WordSheetState extends State<_WordSheet> {
                   onTap: () {
                     final p = k.split('|');
                     final cv = p[1].split(':');
-                    widget.onGo(p[0], int.parse(cv[0]), int.parse(cv[1]));
+                    widget.onGo(p[0], (int.tryParse(cv[0]) ?? 0), (int.tryParse(cv[1]) ?? 0));
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                    child: Text('${bookNamesAr[bookCodes.indexOf(k.split('|').first)]} ${arabicDigits(int.parse(k.split('|')[1].split(':')[0]))}:${arabicDigits(int.parse(k.split('|')[1].split(':')[1]))}', style: TextStyle(fontSize: 12, color: acc)),
+                    child: Text('${bookNamesAr[bookCodes.indexOf(k.split('|').first)]} ${arabicDigits((int.tryParse(k.split('|')[1].split(':')[0]) ?? 0))}:${arabicDigits((int.tryParse(k.split('|')[1].split(':')[1]) ?? 0))}', style: TextStyle(fontSize: 12, color: acc)),
                   ),
                 ),
             ]),

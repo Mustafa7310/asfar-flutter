@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/light_menu.dart';
 import '../core/theme.dart';
 import '../data/timeline_data.dart';
+import '../core/log.dart';
 
 // حدود الخريطة (خط الطول -10..70 والعرض 10..53: تشمل إسبانيا والمغرب والحبشة والهند الغربية) بإسقاط Web Mercator لتطابق البلاطات.
 const _lon0 = -10.0, _lon1 = 70.0, _lat0 = 10.0, _lat1 = 53.0, _tzBase = 4, _tzMax = 10;
@@ -51,7 +52,7 @@ class TileCache {
         total -= f.lengthSync();
         f.deleteSync();
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// OpenTopoMap أساسي ثم OpenStreetMap بديل؛ null عند عدم توفر إنترنت.
@@ -67,9 +68,9 @@ class TileCache {
                 await f.writeAsBytes(r.bodyBytes);
                 return f;
               }
-            } catch (_) {}
+            } catch (e) { quietCatch(e); }
           }
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
         _mem.remove('$z/$x/$y');
         return null;
       });

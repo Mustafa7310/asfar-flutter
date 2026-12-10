@@ -289,7 +289,7 @@ class _TimelineViewState extends State<TimelineView> {
             padding: const EdgeInsets.only(top: 10),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
               for (final r in e.refs) PcBtn('افتح ${r.replaceFirst(RegExp(r'^q '), 'قرآن ').replaceAllMapped(RegExp(r'(\d):(\d)'), (m) => '${m[1]} : ${m[2]}')}', () => _ref(r)),
-              if (e.extra != null) PcBtn('افتح في قارئ الحديث', () => widget.onOpenRef?.call(Ref('hadith', bi: int.parse(e.extra!.split(':')[1]), n: 1, label: hadithNames[int.parse(e.extra!.split(':')[1])]))),
+              if (e.extra != null) PcBtn('افتح في قارئ الحديث', () => widget.onOpenRef?.call(Ref('hadith', bi: (int.tryParse(e.extra!.split(':')[1]) ?? 0), n: 1, label: hadithNames[(int.tryParse(e.extra!.split(':')[1]) ?? 0)]))),
             ]),
           ),
       ]),

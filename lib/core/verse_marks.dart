@@ -10,6 +10,7 @@ import 'account_sync.dart';
 import 'personal.dart';
 import 'theme.dart';
 import 'light_menu.dart';
+import '../core/log.dart';
 
 /// Verse highlights and notes in the web's 0.11.0 formats so account sync carries them:
 /// asfar_verse_highlights_v1 {noteKey: color}, asfar_verse_notes_v1 {noteKey: text},
@@ -87,7 +88,7 @@ class VerseMarks {
     if (rawD != null) {
       try {
         dates.addAll({for (final e in (jsonDecode(rawD) as Map).entries) e.key as String: (e.value as num).toInt()});
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     if (text == null || text.trim().isEmpty) {
       notesMap.remove(key);
@@ -111,7 +112,7 @@ class VerseMarks {
       try {
         final d = jsonDecode(raw);
         if (d is Map) m = Map<String, dynamic>.from(d);
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     for (final k in ['drafts', 'history', 'topics', 'groups']) {
       if (m[k] is! Map) m[k] = <String, dynamic>{};
@@ -238,7 +239,7 @@ class VerseMarks {
 
   static String arabicNum(String n) {
     const ar = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-    return n.split('').map((c) => int.tryParse(c) != null ? ar[int.parse(c)] : c).join();
+    return n.split('').map((c) => int.tryParse(c) != null ? ar[(int.tryParse(c) ?? 0)] : c).join();
   }
 }
 

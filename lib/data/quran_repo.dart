@@ -39,7 +39,7 @@ class QuranRepo {
   }
 }
 
-String arabicDigits(int n) => n.toString().split('').map((c) => String.fromCharCode(0x0660 + int.parse(c))).join();
+String arabicDigits(int n) => n.toString().split('').map((c) => String.fromCharCode(0x0660 + (int.tryParse(c) ?? 0))).join();
 
 final _tashkeel = RegExp('[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]');
 String stripTashkeel(String s) => s.replaceAll(_tashkeel, '');

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/theme.dart';
 import '../data/lexical.dart';
 import 'abd.dart' show AbdBridge;
+import '../core/log.dart';
 
 /// يحسب فهرس الكلمة المنقورة داخل LexicalService.tokens(fullText):
 /// نرتّب ظهور الكلمة بين الكلمات المعروضة ثم نأخذ الظهور الموازي له بين الرموز.
@@ -182,7 +183,7 @@ class _LexicalNotesSectionState extends State<LexicalNotesSection> {
     try {
       final n = await LexicalService.loadNotes();
       if (mounted) setState(() => notes = n);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   @override

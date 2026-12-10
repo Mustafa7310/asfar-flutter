@@ -29,6 +29,7 @@ import '../data/translation_store.dart';
 import 'lexical_card.dart';
 import '../data/original_lang.dart' show bookCodes;
 import '../data/quran_repo.dart' show arabicDigits, stripTashkeel;
+import '../core/log.dart';
 
 /// A translation entry in the comparison: the installed BibleVersion when the app has one,
 /// otherwise a live-catalog (HelloAO) edition fetched straight from the API.
@@ -87,7 +88,7 @@ class CompareScreenState extends State<CompareScreen> {
             }
             list.add(CmpV(id, d.name, d.shortName ?? id, g, lang, bv?.rtl ?? (lang == 'ar' || lang == 'he'), bv: bv, helloId: id.startsWith('HELLOAO_') ? id.substring(8) : null));
           }
-        } catch (_) {}
+        } catch (e) { quietCatch(e); }
         for (final b in bibleVersions) {
           if (!list.any((x) => x.api == b.api)) list.add(_fromBible(b));
         }
@@ -406,7 +407,7 @@ class CompareScreenState extends State<CompareScreen> {
       try {
         final ids = await TranslationStore.downloadedIds();
         if (mounted) setState(() => downloaded = ids);
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
       try {
         final p = await SharedPreferences.getInstance();
         // One-time reset: a manual order saved by an earlier build must not hide the picker order.
@@ -428,12 +429,12 @@ class CompareScreenState extends State<CompareScreen> {
             refByLang
               ..clear()
               ..addEntries([for (final e in rbl.entries) MapEntry('${e.key}', '${e.value}')]);
-          } catch (_) {}
+          } catch (e) { quietCatch(e); }
           highlightColor = hlColors.containsKey(c) ? c : 'yellow';
           fontSize = (p.getDouble('asfar_compare_font_size_v1') ?? 19).clamp(12, 32);
           highlights = {for (final e in h.entries) e.key as String: {for (final x in (e.value as Map).entries) int.tryParse(x.key as String) ?? -1: x.value as String}..remove(-1)};
         });
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     });
   }
 
@@ -497,7 +498,7 @@ class CompareScreenState extends State<CompareScreen> {
         if (dv != null) {
           try {
             m = await TranslationStore.chapter(v, bookIdx + 1, chapter);
-          } catch (_) {}
+          } catch (e) { quietCatch(e); }
           m ??= await SourceAdapters.fetch(dv, bookIdx + 1, chapter);
         }
         data[v] = m ?? {};
@@ -1106,12 +1107,16 @@ class CompareScreenState extends State<CompareScreen> {
     if (v == 'del') {
       final d = await showLightMenu<String>(anchor, [for (var i = 0; i < all.length; i++) ('حذف: ${all[i]['name']}', 'd$i')]);
       if (d == null) return;
-      all.removeAt(int.parse(d.substring(1)));
+      final di = int.tryParse(d.substring(1));
+      if (di == null || di < 0 || di >= all.length) return;
+      all.removeAt(di);
       await _putSavedLists(all);
       _toast('تم حذف القائمة.');
       return;
     }
-    final item = all[int.parse(v.substring(1))];
+    final vi = int.tryParse(v.substring(1));
+    if (vi == null || vi < 0 || vi >= all.length) return;
+    final item = all[vi];
     final known = {for (final c in catalog) c.api};
     final ids = [for (final x in item['ids'] as List) '$x'].where(known.contains).toList();
     if (ids.isEmpty) {
@@ -1294,7 +1299,7 @@ class CompareScreenState extends State<CompareScreen> {
                   Builder(builder: (ctx) {
                     final opts = [for (final v in _ordered.where((x) => x.lang == lang)) (v.name, v.api)];
                     if (opts.length < 2) return const SizedBox.shrink();
-                    final group = _ordered.firstWhere((x) => x.lang == lang).group;
+                    final group = _ordered.firstWhere((x) => x.lang == lang, orElse: () => _ordered.first).group;
                     final cur = refByLang[lang];
                     final curName = cur == null ? 'بدون مرجع' : (_byId(cur)?.name ?? cur);
                     return Padding(

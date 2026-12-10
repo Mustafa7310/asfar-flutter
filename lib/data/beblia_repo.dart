@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import '../core/log.dart';
 
 /// Beblia Holy-Bible-XML-Format source, the same files the page (0.11.0) uses:
 /// https://raw.githubusercontent.com/Beblia/Holy-Bible-XML-Format/master/<file>
@@ -23,7 +24,7 @@ class BebliaRepo {
     final raw = utf8.decode(r.bodyBytes);
     try {
       await f.writeAsString(raw);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     return _mem[file] = raw;
   }
 
@@ -47,15 +48,15 @@ class BebliaRepo {
   static Map<int, Map<int, Map<int, String>>> parseAll(String doc) {
     final out = <int, Map<int, Map<int, String>>>{};
     for (final bm in _bookRe.allMatches(doc)) {
-      final b = int.parse(bm.group(2)!);
+      final b = (int.tryParse(bm.group(2)!) ?? 0);
       final chs = <int, Map<int, String>>{};
       for (final cm in _chRe.allMatches(bm.group(3)!)) {
         final vs = <int, String>{};
         for (final vm in _vRe.allMatches(cm.group(3)!)) {
           final t = _unescape(vm.group(3)!.replaceAll(RegExp(r'<[^>]+>'), '')).replaceAll(RegExp(r'\s+'), ' ').trim();
-          if (t.isNotEmpty) vs[int.parse(vm.group(2)!)] = t;
+          if (t.isNotEmpty) vs[(int.tryParse(vm.group(2)!) ?? 0)] = t;
         }
-        if (vs.isNotEmpty) chs[int.parse(cm.group(2)!)] = vs;
+        if (vs.isNotEmpty) chs[(int.tryParse(cm.group(2)!) ?? 0)] = vs;
       }
       if (chs.isNotEmpty) out[b] = chs;
     }
@@ -72,7 +73,7 @@ class BebliaRepo {
     final out = <int, String>{};
     for (final m in _vRe.allMatches(cm.group(1)!)) {
       final t = _unescape(m.group(3)!.replaceAll(RegExp(r'<[^>]+>'), '')).replaceAll(RegExp(r'\s+'), ' ').trim();
-      if (t.isNotEmpty) out[int.parse(m.group(2)!)] = t;
+      if (t.isNotEmpty) out[(int.tryParse(m.group(2)!) ?? 0)] = t;
     }
     return out;
   }

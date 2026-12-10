@@ -77,7 +77,7 @@ class ParallelsData {
 }
 
 const _ad = '٠١٢٣٤٥٦٧٨٩';
-String arNum(int n) => n.toString().split('').map((c) => _ad[int.parse(c)]).join();
+String arNum(int n) => n.toString().split('').map((c) => _ad[(int.tryParse(c) ?? 0)]).join();
 String toLatinDigits(String s) {
   final b = StringBuffer();
   for (final r in s.runes) {
@@ -120,7 +120,7 @@ List<_Ix> _bookIndex() {
   }
   d.aliases.forEach((id, list) {
     for (final a in list) {
-      out.add((normAr(a), int.parse(id), 1));
+      out.add((normAr(a), (int.tryParse(id) ?? 0), 1));
     }
   });
   return out;
@@ -147,7 +147,7 @@ Ref? parseRef(String raw) {
   if (hm != null) {
     final k = hm[1]!.trim().replaceFirst(RegExp('^ال'), '');
     for (final h in _hb) {
-      if (h.$1 == k) return Ref('hadith', bi: h.$2, n: int.parse(hm[2]!), label: '${hadithNames[h.$2]} ${hm[2]}');
+      if (h.$1 == k) return Ref('hadith', bi: h.$2, n: (int.tryParse(hm[2]!) ?? 0), label: '${hadithNames[h.$2]} ${hm[2]}');
     }
   }
   final sef = RegExp(r'^(?:sefaria|سفاريا)\s*[:：]\s*(.+)$', caseSensitive: false).firstMatch(text);
@@ -155,7 +155,7 @@ Ref? parseRef(String raw) {
   if (RegExp(r"^[A-Za-z][A-Za-z' .-]+\d").hasMatch(text) && !RegExp(r'^q\s', caseSensitive: false).hasMatch(text)) return Ref('sefaria', ref: text, label: text);
   final qn = RegExp(r'^(?:q|ق|سورة|سوره)\s*(\d{1,3})\s*[:：.]\s*(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?$', caseSensitive: false).firstMatch(text);
   if (qn != null) {
-    final s = int.parse(qn[1]!), a1 = int.parse(qn[2]!), a2 = int.parse(qn[3] ?? qn[2]!);
+    final s = (int.tryParse(qn[1]!) ?? 0), a1 = (int.tryParse(qn[2]!) ?? 0), a2 = (int.tryParse(qn[3] ?? qn[2]!) ?? 0);
     return (s >= 1 && s <= 114) ? Ref('quran', s: s, a1: a1, a2: a2 < a1 ? a1 : a2) : null;
   }
   final nt = normAr(text);
@@ -163,9 +163,9 @@ Ref? parseRef(String raw) {
   final m = RegExp(r'^(\d?\s*[^\d]+?)\s*(\d+)(?:\s*[:：.]\s*(\d+))?(?:\s*[-–]\s*(\d+))?\s*$').firstMatch(nt);
   if (m == null) return null;
   final name = m[1]!.replaceAll(RegExp(r'[:：.,،\s]+$'), '').trim();
-  final n1 = int.parse(m[2]!);
-  final n2 = m[3] == null ? null : int.parse(m[3]!);
-  final n3 = m[4] == null ? null : int.parse(m[4]!);
+  final n1 = (int.tryParse(m[2]!) ?? 0);
+  final n2 = m[3] == null ? null : (int.tryParse(m[3]!) ?? 0);
+  final n3 = m[4] == null ? null : (int.tryParse(m[4]!) ?? 0);
   final books = forceQuran ? <_Ix>[] : _bookIndex();
   final surahs = _surahIndex();
   int? pick(List<_Ix> l, int minScore) {

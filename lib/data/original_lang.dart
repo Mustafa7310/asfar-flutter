@@ -43,8 +43,8 @@ bool isNt(String code) => bookCodes.indexOf(code) >= 39;
 // Index remap so _fileFor can use book order above.
 AnalysisFile _fileForBook(String code) {
   final i = bookCodes.indexOf(code);
-  final hp = analysisPacks.firstWhere((p) => p.id == 'hebrew-positions').files;
-  final gp = analysisPacks.firstWhere((p) => p.id == 'greek-positions').files;
+  final hp = analysisPacks.firstWhere((p) => p.id == 'hebrew-positions', orElse: () => analysisPacks.first).files;
+  final gp = analysisPacks.firstWhere((p) => p.id == 'greek-positions', orElse: () => analysisPacks.first).files;
   if (i < 0) throw ArgumentError(code);
   if (i < 5) return hp[0];
   if (i < 17) return hp[3];
@@ -109,7 +109,7 @@ class OriginalLang {
         if (m == null) continue;
         seen = true;
         final w = parseOrigLine(line, nt);
-        if (w != null) (out[int.parse(m.group(3)!)] ??= []).add(w);
+        if (w != null) (out[(int.tryParse(m.group(3)!) ?? 0)] ??= []).add(w);
       } else if (seen && _lineRe.hasMatch(line)) {
         break; // past the chapter; verses are in order
       }
@@ -123,7 +123,7 @@ class OriginalLang {
     final have = _lex;
     if (have != null) return have;
     final lex = <String, LexEntry>{};
-    final greek = analysisPacks.firstWhere((p) => p.id == 'greek').files.first;
+    final greek = analysisPacks.firstWhere((p) => p.id == 'greek', orElse: () => analysisPacks.first).files.first;
     for (final f in [greek, tbeshFile]) {
       final file = await _file(f);
       if (!await file.exists()) continue;
@@ -208,7 +208,7 @@ class OriginalLang {
     if (!await ready()) return _occurrencesOnline(base, onProgress);
     final hebrew = base.startsWith('H');
     final dir = await getApplicationSupportDirectory();
-    final pack = analysisPacks.firstWhere((p) => p.id == (hebrew ? 'hebrew-positions' : 'greek-positions'));
+    final pack = analysisPacks.firstWhere((p) => p.id == (hebrew ? 'hebrew-positions' : 'greek-positions'), orElse: () => analysisPacks.first);
     final paths = [for (final f in pack.files) '${dir.path}/downloads/${analysisFileName(f)}'];
     return Isolate.run(() => scanStrong(paths, base, !hebrew));
   }
@@ -271,8 +271,8 @@ List<String> sortVerseKeys(List<String> order) {
     final ca = bookCodes.indexOf(a.split('|').first), cb = bookCodes.indexOf(b.split('|').first);
     if (ca != cb) return ca.compareTo(cb);
     final ra = a.split('|').last.split(':'), rb = b.split('|').last.split(':');
-    final x = int.parse(ra[0]).compareTo(int.parse(rb[0]));
-    return x != 0 ? x : int.parse(ra[1]).compareTo(int.parse(rb[1]));
+    final x = (int.tryParse(ra[0]) ?? 0).compareTo((int.tryParse(rb[0]) ?? 0));
+    return x != 0 ? x : (int.tryParse(ra[1]) ?? 0).compareTo((int.tryParse(rb[1]) ?? 0));
   });
   return order;
 }
@@ -305,8 +305,8 @@ List<String> scanStrong(List<String> paths, String base, bool nt) {
     final ca = bookCodes.indexOf(a.split('|').first), cb = bookCodes.indexOf(b.split('|').first);
     if (ca != cb) return ca.compareTo(cb);
     final ra = a.split('|').last.split(':'), rb = b.split('|').last.split(':');
-    final x = int.parse(ra[0]).compareTo(int.parse(rb[0]));
-    return x != 0 ? x : int.parse(ra[1]).compareTo(int.parse(rb[1]));
+    final x = (int.tryParse(ra[0]) ?? 0).compareTo((int.tryParse(rb[0]) ?? 0));
+    return x != 0 ? x : (int.tryParse(ra[1]) ?? 0).compareTo((int.tryParse(rb[1]) ?? 0));
   });
   return order;
 }

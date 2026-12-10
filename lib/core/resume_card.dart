@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'reading_positions.dart';
 import 'theme.dart';
 import '../screens/home.dart' show svgIcon;
+import '../core/log.dart';
 
 /// آخر كتاب فُتح في المكتبة وصفحته (يُستعاد من بطاقة «كمّل من حيث وقفت»).
 class LibraryLast {
@@ -10,7 +11,7 @@ class LibraryLast {
   static Future<void> save(String id, String name, int page) async {
     try {
       (await SharedPreferences.getInstance()).setString(_k, '$id\u0001$name\u0001$page');
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   /// (id, name, page) أو null.

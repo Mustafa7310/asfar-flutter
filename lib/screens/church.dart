@@ -193,14 +193,14 @@ class _ChurchScreenState extends State<ChurchScreen> {
     // 0.11.0 parity: every catalogue work opens here; unsaved ones are fetched online (kept in memory only).
     final all = cat?.items.toList() ?? [];
     if (all.isEmpty) return;
-    final e = all.where((x) => x.id == id).isEmpty ? (all..sort(_cmp)).first : all.firstWhere((x) => x.id == id);
+    final e = all.where((x) => x.id == id).isEmpty ? (all..sort(_cmp)).first : all.firstWhere((x) => x.id == id, orElse: () => all.first);
     if (mounted) setState(() => open = e);
   }
 
   Future<void> _pickWork(List<ChEdition> list) async {
     final v = await _sheet<String>(context, [for (final e in list) (saved.contains(e.id) ? e.title : '${e.title} · عبر الإنترنت', e.id)], open?.id);
     if (v == null) return;
-    _select(list.firstWhere((e) => e.id == v));
+    _select(list.firstWhere((e) => e.id == v, orElse: () => list.first));
   }
 
   Future<void> _select(ChEdition e) async {
@@ -250,7 +250,7 @@ class _ChurchScreenState extends State<ChurchScreen> {
           height: 32,
           child: ListView(controller: _srcStripCtl, scrollDirection: Axis.horizontal, children: [
             for (final sc in sources) ...[
-              _chip(chSourceNames[sc] ?? sc, on: sc == src, tap: () => _select(savedItems.firstWhere((e) => e.source == sc))),
+              _chip(chSourceNames[sc] ?? sc, on: sc == src, tap: () => _select(savedItems.firstWhere((e) => e.source == sc, orElse: () => savedItems.first))),
               const SizedBox(width: 8),
             ],
           ]),
@@ -260,7 +260,7 @@ class _ChurchScreenState extends State<ChurchScreen> {
         const SizedBox(height: 10),
         _dd(edLabel(open!), () async {
           final v = await _sheet<String>(context, [for (final e in editions) (edLabel(e), e.id)], open!.id);
-          if (v != null) _select(editions.firstWhere((e) => e.id == v));
+          if (v != null) _select(editions.firstWhere((e) => e.id == v, orElse: () => editions.first));
         }),
       ];
       final langChips = <Widget>[
@@ -271,7 +271,7 @@ class _ChurchScreenState extends State<ChurchScreen> {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             for (final l in langs.where((l) => l != 'en'))
               GestureDetector(
-                onTap: () => _select(savedItems.firstWhere((e) => e.card == open!.card && e.lang == l)),
+                onTap: () => _select(savedItems.firstWhere((e) => e.card == open!.card && e.lang == l, orElse: () => savedItems.first)),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   alignment: Alignment.center,

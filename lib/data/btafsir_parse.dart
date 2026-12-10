@@ -13,7 +13,7 @@ class BChapter {
   const BChapter(this.intro, this.verses);
   Map<String, dynamic> toJson() => {'i': intro, 'v': {for (final e in verses.entries) '${e.key}': e.value}};
   static BChapter fromJson(Map<String, dynamic> m) =>
-      BChapter('${m['i'] ?? ''}', {for (final e in (m['v'] as Map).entries) int.parse('${e.key}'): '${e.value}'});
+      BChapter('${m['i'] ?? ''}', {for (final e in (m['v'] as Map).entries) (int.tryParse('${e.key}') ?? 0): '${e.value}'});
 }
 
 BChapter parseChapter(dynamic j) {

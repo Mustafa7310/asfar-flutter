@@ -113,7 +113,7 @@ class RiwayaStore {
       final su = j['surahs']['$i'];
       final ay = <(int, String)>[];
       (su['ayahs'] as Map).forEach((k, v) {
-        ay.add((k == 'basmalah' ? 0 : int.parse(k), (v['words'] as List).map((w) => w['text']).join(' ')));
+        ay.add((k == 'basmalah' ? 0 : (int.tryParse(k) ?? 0), (v['words'] as List).map((w) => w['text']).join(' ')));
       });
       out.add(RiwayaSurah(su['name_ar'], ay));
     }

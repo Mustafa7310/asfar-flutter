@@ -261,7 +261,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         else if (w.$2 == null)
           DlUnavailable(rawiTitle(w.$1, qari), 'لا يوجد نص كامل بترخيص واضح')
         else
-          _rCard(riwayat.firstWhere((e) => e.key == w.$2)),
+          _rCard(riwayat.firstWhere((e) => e.key == w.$2, orElse: () => riwayat.first)),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(

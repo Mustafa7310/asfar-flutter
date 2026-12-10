@@ -15,6 +15,8 @@ import '../core/light_menu.dart';
 import '../core/theme.dart';
 import '../core/resume_card.dart';
 import '../data/library_store.dart';
+import '../core/iter.dart';
+import '../core/log.dart';
 
 /// المكتبة: كتبي (nested folders of files), فيديوهاتي (links with title/thumbnail), اقتباساتي (image folders).
 /// Mirrors the web "p99" library. Data keys: asfar_library_v1 / asfar_videos_v1 / asfar_quotes_v1 (see LibraryStore).
@@ -104,7 +106,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   List<Map<String, dynamic>> _l(dynamic x) => (x as List).cast<Map<String, dynamic>>();
-  Color _hex(String h) => Color(int.parse('FF${h.substring(1)}', radix: 16));
+  Color _hex(String h) => Color((int.tryParse('FF${h.substring(1)}', radix: 16) ?? 0));
   void _say(String m) => setState(() => msg = m);
 
   // ---------- shared widgets ----------
@@ -275,7 +277,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           await LibraryStore.putBlob('bthumb', id, t);
           rec['th'] = true;
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     } else if (LibraryStore.ext(name) == 'pdf') {
       // مصغّرة PDF: الصفحة الأولى مرسومة محليًا (pdfrx)
       final t = await pdfThumb(await LibraryStore.blobFile('book', id));
@@ -298,7 +300,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       try {
         await _addBook(lf, f.name, path: f.path);
         n++;
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     await LibraryStore.writeLibrary(ld);
     busy = false;
@@ -411,7 +413,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _bookOptions(String id) async {
-    final f = _l(ld['folders']).firstWhere((x) => x['id'] == id);
+    final f = _l(ld['folders']).where((x) => x['id'] == id).firstOrNullX;
+    if (f == null) return;
     final isLib = (f['parent'] ?? '').toString().isEmpty;
     final name = TextEditingController(text: f['name']), cat = TextEditingController(text: _cats(f).join('، '));
     var col = (f['color'] ?? '').toString();
@@ -508,7 +511,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _move(String kind, String id) async {
-    final item = kind == 'f' ? _l(ld['folders']).firstWhere((x) => x['id'] == id) : _l(ld['files']).firstWhere((x) => x['id'] == id);
+    final item = (kind == 'f' ? _l(ld['folders']) : _l(ld['files'])).where((x) => x['id'] == id).firstOrNullX;
+    if (item == null) return;
     final blocked = kind == 'f' ? _descend(id) : <String>[];
     final to = await showDialog<String>(
       context: context,
@@ -685,13 +689,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
     var m = (title: '', thumbUrl: '', meta: false, viaMicrolink: false);
     try {
       m = await LibraryStore.videoMeta(u);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     it['title'] = m.title;
     it['thumbUrl'] = m.thumbUrl;
     if (m.thumbUrl.isNotEmpty) {
       try {
         await LibraryStore.saveVideoThumb(id, m.thumbUrl);
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     if ((it['title'] as String).isEmpty) it['title'] = '${it['src']} · ${DateTime.now().toString().substring(0, 10)}';
     (vd['items'] as List).add(it);
@@ -766,7 +770,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 if (pend != null) {
                   try {
                     await LibraryStore.putBlob('thumb', it['id'], await LibraryStore.shrinkImage(await pend!.readAsBytes(), 480));
-                  } catch (_) {}
+                  } catch (e) { quietCatch(e); }
                 } else if (link.isNotEmpty) {
                   try {
                     await LibraryStore.saveVideoThumb(it['id'], link);
@@ -820,7 +824,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
           padding: const EdgeInsets.only(top: 8),
           child: Wrap(spacing: 8, runSpacing: 8, children: [
             _btn('إعادة تسمية', () async {
-              final f = folders.firstWhere((x) => x['id'] == vf);
+              final f = folders.where((x) => x['id'] == vf).firstOrNullX;
+              if (f == null) return;
               final n = await _ask('اسم المجلد', initial: f['name']);
               if (n == null) return;
               f['name'] = n;

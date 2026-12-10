@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import '../core/log.dart';
 
 /// Reminder rules from the user's Nov 30 decision (built in, no settings screen):
 /// - resume reading, naming the last position
@@ -18,7 +19,7 @@ class Reminders {
     try {
       final p = await SharedPreferences.getInstance();
       await p.setInt('asfar_last_open_v1', DateTime.now().millisecondsSinceEpoch);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   static Future<void> setLastReading(String label) async =>
@@ -58,6 +59,6 @@ class Reminders {
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         );
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 }

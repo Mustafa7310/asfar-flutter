@@ -52,6 +52,6 @@ class Personal {
   /// Eastern Arabic digits, like the page's toArNum.
   static String arNum(int n) {
     const d = '٠١٢٣٤٥٦٧٨٩';
-    return n.toString().split('').map((c) => int.tryParse(c) != null ? d[int.parse(c)] : c).join();
+    return n.toString().split('').map((c) => int.tryParse(c) != null ? d[(int.tryParse(c) ?? 0)] : c).join();
   }
 }

@@ -4,6 +4,7 @@ import '../data/btafsir.g.dart';
 import '../data/btafsir_html.dart';
 import '../data/btafsir_parse.dart';
 import '../data/btafsir_repo.dart';
+import '../core/log.dart';
 
 /// One Jewish-tradition record that has text for the verse (the page's `jewish:<catalogId>:<lang>`
 /// options: verse-anchored records only). The caller supplies them through [JewishCommentaryLoader]
@@ -105,7 +106,7 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
           final direct = d.verses[widget.verse];
           if (direct != null && direct.trim().isNotEmpty) found.add(_Avail(b, const [], direct, d.intro, ''));
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }));
     found.sort((a, b) => btafsirBooks.indexOf(a.def!).compareTo(btafsirBooks.indexOf(b.def!)));
     // The page appends verse-anchored Jewish records after the commentaries (the «التقليد اليهودي» group).
@@ -115,7 +116,7 @@ class _CommentaryPanelState extends State<CommentaryPanel> {
         for (final e in await jl(widget.bookNo, widget.chapter, widget.verse)) {
           if (e.html.trim().isNotEmpty) found.add(_Avail.jewish(e));
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     if (!mounted) return;
     setState(() {

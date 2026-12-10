@@ -19,7 +19,7 @@ final _ref = RegExp(r'^(\d{2})(\d{3})(\d{3})(?:-(\d{2})(\d{3})(\d{3}))?$');
 (int, int, int, int, int, int)? parseAquiferReference(String value) {
   final m = _ref.firstMatch(value.trim());
   if (m == null) return null;
-  int g(int i) => int.parse(m.group(i)!);
+  int g(int i) => (int.tryParse(m.group(i)!) ?? 0);
   final b1 = g(1), c1 = g(2), v1 = g(3);
   final b2 = m.group(4) == null ? b1 : g(4), c2 = m.group(5) == null ? c1 : g(5), v2 = m.group(6) == null ? v1 : g(6);
   if (b1 == 0 || c1 == 0 || v1 == 0 || b2 == 0 || c2 == 0 || v2 == 0) return null;
@@ -65,7 +65,7 @@ String _entities(String s) => s
     .replaceAll('&apos;', "'")
     .replaceAll('&lt;', '<')
     .replaceAll('&gt;', '>')
-    .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m.group(1)!)))
+    .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode((int.tryParse(m.group(1)!) ?? 0)))
     .replaceAll('&amp;', '&');
 
 /// HTML to paragraphs of styled runs. Keeps bold and italic, turns list items into bullets, drops scripts and unknown tags.

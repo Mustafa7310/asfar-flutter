@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'analysis_catalog.g.dart';
 import 'ling_online.dart';
 import 'original_lang.dart';
+import '../core/log.dart';
 
 /// البطاقة اللغوية (the web's asfar20 inspector): word + language + position + root/morph/meaning
 /// from the positional layers (MAQAM / فاندايك الموسومة / TAHOT / TAGNT), the lexicons, or online dictionaries
@@ -128,8 +129,8 @@ class LexicalService {
   }
 
   static String _entities(String s) => s
-      .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)))
-      .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m[1]!)))
+      .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) => String.fromCharCode((int.tryParse(m[1]!, radix: 16) ?? 0)))
+      .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode((int.tryParse(m[1]!) ?? 0)))
       .replaceAll('&nbsp;', ' ')
       .replaceAll('&lt;', '<')
       .replaceAll('&gt;', '>')
@@ -398,7 +399,7 @@ class LexicalService {
     String dic = '';
     try {
       dic = await _rowsDictionaries(ids, e.word, e.language, refs);
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     if (dic.isNotEmpty) source.addAll(refs);
     // Offline fallback: the downloaded original pack lexicon, like the page's asfar22Lex data().
     if (ids.isNotEmpty && dic.isEmpty) {

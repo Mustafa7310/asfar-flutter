@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/log.dart';
 
 /// Storage and helpers for المكتبة, mirroring the web page's "p99" script (asfar011.html).
 /// Metadata lives in SharedPreferences under the SAME keys as the web localStorage:
@@ -35,7 +36,7 @@ class LibraryStore {
       try {
         final v = jsonDecode(raw);
         if (v is Map) d = Map<String, dynamic>.from(v);
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     for (final l in lists) {
       d[l] = [for (final x in (d[l] is List ? d[l] as List : const [])) if (x is Map) Map<String, dynamic>.from(x)];
@@ -63,7 +64,7 @@ class LibraryStore {
           items.add({'id': uid(), 'url': url, 'src': srcName(url), 'title': (x['title'] ?? '').toString(), 'thumbUrl': '', 'folder': '', 'cat': '', 'at': DateTime.now().millisecondsSinceEpoch + n++});
         }
         await _write(videosKey, {'folders': [], 'items': items});
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     return _read(videosKey, ['folders', 'items']);
   }
@@ -96,7 +97,7 @@ class LibraryStore {
     try {
       final f = await blobFile(store, id);
       if (await f.exists()) await f.delete();
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
   }
 
   // ---------- small helpers (same logic as the page) ----------
@@ -115,7 +116,7 @@ class LibraryStore {
         final m = RegExp(r'/(?:shorts|embed|live)/([\w-]{6,})').firstMatch(x.path);
         return m?.group(1) ?? '';
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     return '';
   }
 
@@ -126,7 +127,7 @@ class LibraryStore {
         final l = x.queryParameters['list'] ?? '';
         if (l.isNotEmpty && !RegExp(r'^RD', caseSensitive: false).hasMatch(l)) return l;
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     return '';
   }
 
@@ -187,7 +188,7 @@ class LibraryStore {
           if (thumb.isEmpty) thumb = (j['thumbnail_url'] ?? '').toString();
           if (title.isNotEmpty && thumb.isNotEmpty) break;
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     var micro = false;
     if (thumb.isEmpty || title.isEmpty) {
@@ -199,7 +200,7 @@ class LibraryStore {
           if (thumb.isEmpty) thumb = ((x['image'] is Map ? x['image']['url'] : null) ?? (x['logo'] is Map ? x['logo']['url'] : null) ?? '').toString();
           micro = true;
         }
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     return (title: title, thumbUrl: thumb, meta: false, viaMicrolink: micro);
   }
@@ -251,7 +252,7 @@ class LibraryStore {
         final q = Map<String, String>.from(x.queryParameters)..['dl'] = '1'..['raw'] = '1';
         return x.replace(queryParameters: q).toString();
       }
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     return u;
   }
 
@@ -275,7 +276,7 @@ class LibraryStore {
       try {
         final segs = Uri.parse(u).pathSegments.where((s) => s.isNotEmpty);
         if (segs.isNotEmpty) name = Uri.decodeComponent(segs.last);
-      } catch (_) {}
+      } catch (e) { quietCatch(e); }
     }
     return (bytes: r.bodyBytes, name: name.isEmpty ? 'ملف' : name, type: type);
   }

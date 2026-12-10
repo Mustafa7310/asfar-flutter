@@ -209,7 +209,7 @@ class NbDoc {
         case NbKind.h4:
         case NbKind.h5:
         case NbKind.h6:
-          final level = int.parse(blk.kind.name.substring(1));
+          final level = (int.tryParse(blk.kind.name.substring(1)) ?? 0);
           b.write('${'#' * level} ${_md(blk.spans)}\n\n');
         case NbKind.quote:
           b.write('${_md(blk.spans).split('\n').map((l) => '> $l').join('\n')}\n\n');
@@ -482,7 +482,7 @@ class NbDoc {
         case 'h5':
         case 'h6':
           final blk = NbBlock(
-            kind: NbKind.values.firstWhere((k) => k.name == tag),
+            kind: NbKind.values.firstWhere((k) => k.name == tag, orElse: () => NbKind.paragraph),
             spans: _merge(_inline(n.kids, NbStyle.none)),
             raw: raw,
             align: _alignOf(n.attrs),
@@ -729,7 +729,7 @@ class NbDoc {
     }
     final m = RegExp(r'rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)').firstMatch(t);
     if (m != null) {
-      final r = int.parse(m[1]!).clamp(0, 255), g = int.parse(m[2]!).clamp(0, 255), b = int.parse(m[3]!).clamp(0, 255);
+      final r = (int.tryParse(m[1]!) ?? 0).clamp(0, 255), g = (int.tryParse(m[2]!) ?? 0).clamp(0, 255), b = (int.tryParse(m[3]!) ?? 0).clamp(0, 255);
       return '#${r.toRadixString(16).padLeft(2, '0')}${g.toRadixString(16).padLeft(2, '0')}${b.toRadixString(16).padLeft(2, '0')}';
     }
     return t;
@@ -738,8 +738,8 @@ class NbDoc {
   static String _unescape(String s) {
     if (!s.contains('&')) return s;
     return s
-        .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)))
-        .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m[1]!)))
+        .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) => String.fromCharCode((int.tryParse(m[1]!, radix: 16) ?? 0)))
+        .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode((int.tryParse(m[1]!) ?? 0)))
         .replaceAll('&nbsp;', ' ')
         .replaceAll('&quot;', '"')
         .replaceAll('&apos;', "'")

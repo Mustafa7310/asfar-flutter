@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../core/theme.dart';
 import '../screens/notebook_pages.dart';
 import 'notebook_doc.dart';
+import '../core/log.dart';
 
 /// تصدير البحث كما في الموقع: PDF بصفحات A4، وMarkdown، وJSON يحمل الصفحات كاملة.
 /// ملف PDF يُكتب تدريجيًا صفحةً صفحة (لا يُجمع كل شيء في الذاكرة).
@@ -143,7 +144,7 @@ class NotebookExport {
     int size = 0;
     try {
       size = await file.length();
-    } catch (_) {}
+    } catch (e) { quietCatch(e); }
     if (!context.mounted) return;
     final msg = saved
         ? 'تم حفظ $kind في Documents/Asfar'
