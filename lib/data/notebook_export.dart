@@ -3,10 +3,12 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/painting.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/theme.dart';
 import '../screens/notebook_pages.dart';
 import 'notebook_doc.dart';
 
@@ -21,7 +23,7 @@ class NotebookExport {
   }
 
   /// PDF بمقاس A4: كل صفحة تُرسم على لوحة بخط المستند ثم تُضمّن كصورة عالية الدقة.
-  static Future<File> pdf({
+  static Future<(File, int)> pdf({
     required NbDoc doc,
     required String title,
     required String author,
@@ -51,6 +53,7 @@ class NotebookExport {
     final f = File('${dir.path}/${fileName(title, 'pdf')}');
     final sink = f.openWrite();
     final pdf = _PdfStream(sink);
+    final pageCount = layout.pages.length;
     try {
       for (final page in layout.pages) {
         final rec = ui.PictureRecorder();
@@ -70,7 +73,7 @@ class NotebookExport {
       await sink.close();
       layout.dispose();
     }
-    return f;
+    return (f, pageCount);
   }
 
   static Future<File> markdown({required NbDoc doc, required String title, required String author}) async {
@@ -101,6 +104,92 @@ class NotebookExport {
 
   static Future<void> share(File f, {String? text}) async {
     await Share.shareXFiles([XFile(f.path, name: f.uri.pathSegments.last)], text: text);
+  }
+
+  static const _media = MethodChannel('asfar/media');
+  static String? lastSaveError;
+
+  static String humanSize(int bytes) {
+    if (bytes < 1024) return '$bytes بايت';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).round()} كيلوبايت';
+    return '${(bytes / 1048576).toStringAsFixed(1)} ميجابايت';
+  }
+
+  /// يحفظ الملف في ذاكرة الهاتف (Documents/Asfar) عبر MediaStore، كما في تصدير المقارنة.
+  static Future<bool> saveToDevice(File f, {required String mime}) async {
+    lastSaveError = null;
+    try {
+      final name = f.path.split('/').last;
+      final ok = await _media.invokeMethod<bool>('saveFile', {'path': f.path, 'name': name, 'mime': mime});
+      return ok == true;
+    } on PlatformException catch (e) {
+      lastSaveError = e.message;
+      return false;
+    } catch (e) {
+      lastSaveError = '$e';
+      return false;
+    }
+  }
+
+  /// نافذة بعد التصدير: إغلاق أو مشاركة (لا مشاركة وحدها).
+  static Future<void> showSavedDialog(
+    BuildContext context, {
+    required File file,
+    required String kind,
+    required bool saved,
+    int? pages,
+  }) async {
+    final name = file.path.split('/').last;
+    int size = 0;
+    try {
+      size = await file.length();
+    } catch (_) {}
+    if (!context.mounted) return;
+    final msg = saved
+        ? 'تم حفظ $kind في Documents/Asfar'
+        : (lastSaveError == 'permission'
+            ? 'اسمح بالتخزين ثم أعد التصدير، أو شارك الملف'
+            : 'تعذر الحفظ في ذاكرة الهاتف، يمكنك المشاركة');
+    await showDialog<void>(
+      context: context,
+      builder: (d) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Dialog(
+          backgroundColor: AsfarPalette.card,
+          insetPadding: const EdgeInsets.all(20),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AsfarPalette.border)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(msg, textAlign: TextAlign.center, style: TextStyle(color: AsfarPalette.text, fontSize: 15, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                  const SizedBox(height: 4),
+                  Text(
+                    [if (size > 0) humanSize(size), if (pages != null) '${pages} صفحة A4'].join(' · '),
+                    style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: TextButton(onPressed: () => Navigator.pop(d), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.text)))),
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => share(file, text: '$kind — $name'),
+                    child: Text('مشاركة', style: TextStyle(color: AsfarPalette.accentText, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 }
 

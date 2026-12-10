@@ -29,6 +29,18 @@ class MainActivity : FlutterActivity() {
                         runOnUiThread { result.error("save", e.message ?: e.toString(), null) }
                     }
                 }.start()
+            } else if (call.method == "saveFile") {
+                val path = call.argument<String>("path") ?: return@setMethodCallHandler result.error("args", "path", null)
+                val name = call.argument<String>("name") ?: "asfar"
+                val mime = call.argument<String>("mime") ?: "application/octet-stream"
+                Thread {
+                    try {
+                        val r = saveFileToDocuments(path, name, mime)
+                        runOnUiThread { result.success(r) }
+                    } catch (e: Throwable) {
+                        runOnUiThread { result.error("save", e.message ?: e.toString(), null) }
+                    }
+                }.start()
             } else result.notImplemented()
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "asfar/update_worker").setMethodCallHandler { call, result ->
@@ -49,6 +61,44 @@ class MainActivity : FlutterActivity() {
             BubblesChannel.onBubbleTap(it)
             intent.removeExtra("asfar_open")
         }
+    }
+
+    /// يحفظ ملفًا (PDF / Markdown / JSON) في Documents/Asfar: MediaStore على Android 10+،
+    /// وما قبله ملف مباشر مع مسح الوسائط. يعيد true فقط بعد التأكد أن السجل ظاهر وحجمه أكبر من صفر.
+    private fun saveFileToDocuments(path: String, name: String, mime: String): Boolean {
+        val src = File(path)
+        if (!src.exists() || src.length() == 0L) return false
+        if (Build.VERSION.SDK_INT >= 29) {
+            val cv = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.MIME_TYPE, mime)
+                put(MediaStore.Downloads.RELATIVE_PATH, "Documents/Asfar")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val resolver = contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: return false
+            try {
+                resolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out, 1 shl 16) } } ?: return false
+                resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            } catch (e: Throwable) {
+                resolver.delete(uri, null, null)
+                throw e
+            }
+            resolver.query(uri, arrayOf(MediaStore.Downloads.SIZE, MediaStore.Downloads.IS_PENDING), null, null, null)?.use { c ->
+                if (c.moveToFirst()) return c.getLong(0) > 0 && c.getInt(1) == 0
+            }
+            return false
+        }
+        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 4411)
+            throw IllegalStateException("permission")
+        }
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Asfar")
+        if (!dir.exists()) dir.mkdirs()
+        val dst = File(dir, name)
+        src.copyTo(dst, true)
+        MediaScannerConnection.scanFile(applicationContext, arrayOf(dst.absolutePath), arrayOf(mime), null)
+        return dst.exists() && dst.length() > 0
     }
 
     /// يحفظ PNG في المعرض: Android 10+ عبر MediaStore (IS_PENDING حتى اكتمال الكتابة)، وما قبله بملف في Pictures/Asfar ومسح الوسائط.

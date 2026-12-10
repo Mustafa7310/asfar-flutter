@@ -170,7 +170,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
     setState(() => _busy = true);
     try {
       if (kind == 'pdf') {
-        final f = await NotebookExport.pdf(
+        final (f, pages) = await NotebookExport.pdf(
           doc: doc,
           title: title.text,
           author: author.text,
@@ -178,17 +178,22 @@ class _NotebookEditorState extends State<NotebookEditor> {
           numbers: numbers,
           base: base,
         );
-        await NotebookExport.share(f, text: 'PDF — ${title.text.trim()}');
+        final saved = await NotebookExport.saveToDevice(f, mime: 'application/pdf');
+        if (!mounted) return;
+        await NotebookExport.showSavedDialog(context, file: f, kind: 'PDF', saved: saved, pages: pages);
       } else if (kind == 'md') {
         final f = await NotebookExport.markdown(doc: doc, title: title.text, author: author.text);
-        await NotebookExport.share(f, text: 'Markdown — ${title.text.trim()}');
+        final saved = await NotebookExport.saveToDevice(f, mime: 'text/markdown');
+        if (!mounted) return;
+        await NotebookExport.showSavedDialog(context, file: f, kind: 'Markdown', saved: saved);
       } else {
         final all = await NotebookStore.load();
         final note = _id == null ? <String, dynamic>{'title': title.text} : (all[_id!] ?? <String, dynamic>{'title': title.text});
         final f = await NotebookExport.json(note: note, doc: doc);
-        await NotebookExport.share(f, text: 'JSON — ${title.text.trim()}');
+        final saved = await NotebookExport.saveToDevice(f, mime: 'application/json');
+        if (!mounted) return;
+        await NotebookExport.showSavedDialog(context, file: f, kind: 'JSON', saved: saved);
       }
-      _msg('تم تجهيز الملف.');
     } catch (e) {
       _msg('تعذّر التصدير: $e');
     } finally {

@@ -127,9 +127,8 @@ class _NotebookReaderState extends State<NotebookReader> {
     if (v == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      late final String name;
       if (v == 'pdf') {
-        final f = await NotebookExport.pdf(
+        final (f, pages) = await NotebookExport.pdf(
           doc: doc,
           title: '${n['title'] ?? ''}',
           author: '${n['author'] ?? ''}',
@@ -137,19 +136,20 @@ class _NotebookReaderState extends State<NotebookReader> {
           numbers: numbers,
           base: base,
         );
-        name = f.path.split('/').last;
-        await NotebookExport.share(f, text: 'PDF — ${n['title'] ?? ''}');
+        final saved = await NotebookExport.saveToDevice(f, mime: 'application/pdf');
+        if (!mounted) return;
+        await NotebookExport.showSavedDialog(context, file: f, kind: 'PDF', saved: saved, pages: pages);
       } else if (v == 'md') {
         final f = await NotebookExport.markdown(doc: doc, title: '${n['title'] ?? ''}', author: '${n['author'] ?? ''}');
-        name = f.path.split('/').last;
-        await NotebookExport.share(f, text: 'Markdown — ${n['title'] ?? ''}');
+        final saved = await NotebookExport.saveToDevice(f, mime: 'text/markdown');
+        if (!mounted) return;
+        await NotebookExport.showSavedDialog(context, file: f, kind: 'Markdown', saved: saved);
       } else {
         final f = await NotebookExport.json(note: n, doc: doc);
-        name = f.path.split('/').last;
-        await NotebookExport.share(f, text: 'JSON — ${n['title'] ?? ''}');
+        final saved = await NotebookExport.saveToDevice(f, mime: 'application/json');
+        if (!mounted) return;
+        await NotebookExport.showSavedDialog(context, file: f, kind: 'JSON', saved: saved);
       }
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم تجهيز $name')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذّر التصدير: $e')));
