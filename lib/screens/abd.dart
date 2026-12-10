@@ -49,8 +49,8 @@ const String kAbdFreeEndpoint = 'https://$kAbdFreeHost/v1/chat/completions';
 const String kAbdFreeModel = 'abd-default';
 const String kAbdFreeKey = '8ea66c720197417e285fedc5b2bb4bc4';
 const String kAbdFreeNotice =
-    'العبد الافتراضي مجاني ومشترك ومحدود: ٣ إجابات في اليوم لكل حساب، وقد يتوقف في أي وقت دون إشعار. '
-    'قد يخطئ في التفاصيل ويخترع مراجع؛ راجع المصادر بنفسك. لا يقبل الصور أو المرفقات.';
+    'العبد الافتراضي مجاني ومشترك ومحدود بعدد إجابات يومي لكل حساب يظهر لك في المحادثة، وقد يتوقف في أي وقت دون إشعار. '
+    'قد يخطئ في التفاصيل ويخترع مراجع؛ راجع المصادر بنفسك. لا يقبل الصور ولا المرفقات.';
 
 /// ملف الخدمة المجانية كما يُزرع في قائمة النماذج.
 AbdProfile abdFreeProfile() => AbdProfile(
@@ -456,6 +456,9 @@ class AbdClient {
   /// آخر عدد إجابات متبقٍ في «العبد الافتراضي» كما أعاده الخادم، أو null.
   static int? lastRemaining;
 
+  /// حدّ اليوم الذي أعلنه الخادم (daily_cap)، أو null. لا نثبّت رقمًا في الكود.
+  static int? lastCap;
+
   static bool isFreeEndpoint(String e) => Uri.tryParse(e.trim())?.host == kAbdFreeHost;
 
   /// msgs: [{role, content(String|parts)}]; the system prompt is passed separately.
@@ -465,6 +468,7 @@ class AbdClient {
       {double temperature = .3, int? maxTokens, String? asfarUser}) async {
     final provider = providerOf(c);
     lastRemaining = null;
+    lastCap = null;
     final freeUser = (isFreeEndpoint(c.endpoint) && asfarUser != null && asfarUser.trim().isNotEmpty) ? asfarUser.trim().toLowerCase() : null;
     var url = Uri.parse(c.endpoint.trim());
     final headers = <String, String>{'Content-Type': 'application/json'};
@@ -580,8 +584,10 @@ class AbdClient {
       final e = j is Map ? (j['error'] is Map ? j['error']['message'] : (j['error'] ?? j['message'])) : null;
       throw Exception(e != null ? '$e' : 'HTTP ${r.statusCode}');
     }
-    if (j is Map && j['asfar'] is Map && (j['asfar']['remaining_answers'] is num)) {
-      lastRemaining = (j['asfar']['remaining_answers'] as num).toInt();
+    if (j is Map && j['asfar'] is Map) {
+      final a = j['asfar'];
+      if (a['remaining_answers'] is num) lastRemaining = (a['remaining_answers'] as num).toInt();
+      if (a['daily_cap'] is num) lastCap = (a['daily_cap'] as num).toInt();
     }
     String? answer;
     if (j is Map) {
@@ -1030,12 +1036,12 @@ class _AbdScreenState extends State<AbdScreen> {
       }
       msgs.add({'role': 'assistant', 'content': a});
       if (AbdClient.isFreeEndpoint(cfg.endpoint)) {
-        final left = AbdClient.lastRemaining;
+        final left = AbdClient.lastRemaining, cap = AbdClient.lastCap;
         status = left == null
             ? kAbdFreeTitle
             : left <= 0
-                ? '$kAbdFreeTitle — انتهى حدّ اليوم المجاني (٣ إجابات)، يعود غدًا'
-                : '$kAbdFreeTitle — بقي لك $left من ٣ إجابات اليوم';
+                ? '$kAbdFreeTitle — انتهى حدّ اليوم المجاني${cap == null ? '' : ' ($cap إجابات)'}، يعود غدًا'
+                : '$kAbdFreeTitle — بقي لك $left${cap == null ? '' : ' من $cap'} إجابة اليوم';
       } else {
         status = 'متصل — ${cfg.model}';
       }
