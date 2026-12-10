@@ -1,9 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/account_sync.dart';
 import '../core/at_insert.dart';
@@ -12,7 +9,9 @@ import '../core/light_menu.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/sync_merge.dart' show kNotebookKey;
+import 'notebook_editor.dart';
 import 'notebook_projects.dart';
+import 'notebook_reader.dart';
 
 /// Notebook notes (web النوتة) in the page's account-sync mirror format:
 /// asfar_notebook_sync_v1 = { noteId: { title, mode: note|research, tags: [], author, pages: [html...],
@@ -35,17 +34,93 @@ class NotebookStore {
       if (j is! Map) return {};
       return {
         for (final e in j.entries)
-          if (e.value is Map) '${e.key}': Map<String, dynamic>.from(e.value as Map)
+          if (e.value is Map) '${e.key}': normalize(Map<String, dynamic>.from(e.value as Map))
       };
     } catch (_) {
       return {};
     }
   }
 
+  /// نسخة أمان محلية قبل كل حفظ (آخر خمس نسخ): لا يضيع بحث المستخدم لو أخطأ
+  /// المحرّر في التحويل. النسخ لا تُزامن ولا تُرفع، تبقى على الجهاز.
+  static const backupKey = 'asfar_notebook_backup_v1';
+
+  static Future<void> _backup(String raw) async {
+    if (raw.trim().isEmpty) return;
+    final sp = await SharedPreferences.getInstance();
+    final list = <Map<String, dynamic>>[];
+    final old = sp.getString(backupKey);
+    if (old != null) {
+      try {
+        final j = jsonDecode(old);
+        if (j is List) {
+          for (final e in j) {
+            if (e is Map) list.add(Map<String, dynamic>.from(e));
+          }
+        }
+      } catch (_) {}
+    }
+    if (list.isNotEmpty && '${list.first['raw'] ?? ''}' == raw) return;
+    list.insert(0, {'at': nowIso(), 'raw': raw});
+    while (list.length > 5) {
+      list.removeLast();
+    }
+    await sp.setString(backupKey, jsonEncode(list));
+  }
+
+  /// آخر نسخة أمان (أحدث أولًا) — للاسترداد من إعدادات النوتة.
+  static Future<List<(String, Map<String, Map<String, dynamic>>)>> backups() async {
+    final sp = await SharedPreferences.getInstance();
+    final out = <(String, Map<String, Map<String, dynamic>>)>[];
+    final raw = sp.getString(backupKey);
+    if (raw == null) return out;
+    try {
+      final j = jsonDecode(raw);
+      if (j is! List) return out;
+      for (final e in j) {
+        if (e is! Map) continue;
+        final body = jsonDecode('${e['raw'] ?? '{}'}');
+        if (body is! Map) continue;
+        out.add((
+          '${e['at'] ?? ''}',
+          {
+            for (final x in body.entries)
+              if (x.value is Map) '${x.key}': Map<String, dynamic>.from(x.value as Map)
+          }
+        ));
+      }
+    } catch (_) {}
+    return out;
+  }
+
   static Future<void> save(Map<String, Map<String, dynamic>> m) async {
-    (await SharedPreferences.getInstance()).setString(kNotebookKey, jsonEncode(m));
+    final sp = await SharedPreferences.getInstance();
+    await sp.reload();
+    final raw = jsonEncode(m);
+    final prev = sp.getString(kNotebookKey);
+    if (prev != null && prev != raw) {
+      try {
+        await _backup(prev);
+      } catch (_) {}
+    }
+    await sp.setString(kNotebookKey, raw);
     Personal.bump();
     AccountSync.poke();
+  }
+
+  /// الحقول التي يضيفها الموقع لبحث جديد: تُكمَّل في الذاكرة فقط ولا تُغيّر أي صفحة.
+  static Map<String, dynamic> normalize(Map<String, dynamic> n) {
+    final mode = '${n['mode'] ?? 'note'}';
+    return {
+      'author': '',
+      'authorPlace': 'below',
+      'tags': <String>[],
+      'color': '#6876cd',
+      'paged': mode == 'research',
+      'numbers': true,
+      'shared': false,
+      ...n,
+    };
   }
 
   static String htmlToText(String h) {
@@ -156,13 +231,18 @@ class _NotebookSectionState extends State<NotebookSection> {
     return dt == null ? '' : '${Personal.arNum(dt.day)}/${Personal.arNum(dt.month)}/${Personal.arNum(dt.year)}';
   }
 
+  /// البطاقة تفتح شاشة القراءة كما في الموقع، والتحرير من زر التعديل داخلها.
   Future<void> _edit(String? id, [String mode = 'note']) async {
     final all = await NotebookStore.load();
     if (!mounted) return;
+    final note = id == null ? null : all[id];
+    if (id != null && note == null) return;
     final res = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => Directionality(
         textDirection: TextDirection.rtl,
-        child: NotebookEditor(id: id, note: id == null ? null : all[id], initialMode: mode),
+        child: id == null
+            ? NotebookEditor(initialMode: mode)
+            : NotebookReader(id: id, note: note!),
       ),
     ));
     if (res == true) _load();
@@ -196,6 +276,13 @@ class _NotebookSectionState extends State<NotebookSection> {
                 Navigator.pop(ctx);
                 _restoreJson();
               }, accent: true),
+              const SizedBox(height: 6),
+              _pillBtn('استرداد آخر نسخة أمان', () {
+                Navigator.pop(ctx);
+                _restoreBackup();
+              }),
+              const SizedBox(height: 4),
+              Text('نسخة أمان محلية تُحفظ قبل كل تعديل (آخر خمس نسخ).', style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
               const SizedBox(height: 6),
               Text('يُضاف البحث المسترد إلى أبحاثي/مقالاتي بوسم مُشارك، للقراءة فقط.', style: TextStyle(fontSize: 12, height: 1.6, color: AsfarPalette.muted)),
               const SizedBox(height: 12),
@@ -275,6 +362,41 @@ class _NotebookSectionState extends State<NotebookSection> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ملف المفكرة غير صالح أو نسخته غير مدعومة.')));
     }
+  }
+
+  /// استرداد آخر نسخة أمان (تُحفظ تلقائيًا قبل كل تعديل): يحلّ محل المفكرة الحالية.
+  Future<void> _restoreBackup() async {
+    final list = await NotebookStore.backups();
+    if (list.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد نسخة أمان بعد.')));
+      return;
+    }
+    final (at, notes) = list.first;
+    final dt = DateTime.tryParse(at)?.toLocal();
+    final when = dt == null ? at : '${Personal.arNum(dt.day)}/${Personal.arNum(dt.month)}/${Personal.arNum(dt.year)} ${Personal.arNum(dt.hour)}:${Personal.arNum(dt.minute)}';
+    if (!mounted) return;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('استرداد نسخة $when؟', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+          content: Text('ستحلّ هذه النسخة (${Personal.arNum(notes.length)} بطاقة) محل المفكرة الحالية. النسخة الحالية تُحفظ أولًا في نسخ الأمان.',
+              style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('استرداد')),
+          ],
+        ),
+      ),
+    );
+    if (yes != true) return;
+    await NotebookStore.save(notes);
+    _load();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم استرداد نسخة الأمان.')));
   }
 
   /// نموذج المهمة كما في الموقع: عنوان رئيسي + مهمات فرعية متعددة + ملاحظات بسيطة.
@@ -611,179 +733,3 @@ Future<bool> _confirmDlg(BuildContext context, String title, String body) async 
   return r == true;
 }
 
-class NotebookEditor extends StatefulWidget {
-  final String? id;
-  final Map<String, dynamic>? note;
-  final String initialMode;
-  const NotebookEditor({super.key, this.id, this.note, this.initialMode = 'note'});
-  @override
-  State<NotebookEditor> createState() => _NotebookEditorState();
-}
-
-class _NotebookEditorState extends State<NotebookEditor> {
-  late final TextEditingController title, tags, author;
-  late final List<TextEditingController> pages;
-  TextEditingController? _active;
-
-  void _wrap(String m) {
-    final c = _active ?? pages.first;
-    final sel = c.selection;
-    if (!sel.isValid || sel.isCollapsed) return;
-    final t = c.text;
-    final inner = t.substring(sel.start, sel.end);
-    final wrapped = inner.startsWith(m) && inner.endsWith(m) && inner.length >= m.length * 2 ? inner.substring(m.length, inner.length - m.length) : '$m$inner$m';
-    c.value = TextEditingValue(text: t.replaceRange(sel.start, sel.end, wrapped), selection: TextSelection(baseOffset: sel.start, extentOffset: sel.start + wrapped.length));
-  }
-  late final List<String> origHtml;
-  late String mode, color;
-
-  static const _colors = ['#6876cd', '#4b9c7b', '#f97316', '#ef4444', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'];
-
-  @override
-  void initState() {
-    super.initState();
-    final n = widget.note ?? {};
-    title = TextEditingController(text: '${n['title'] ?? ''}');
-    mode = widget.note == null ? (widget.initialMode == 'research' ? 'research' : 'note') : (n['mode'] == 'research' ? 'research' : 'note');
-    color = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch('${n['color'] ?? ''}') ? '${n['color']}' : '#6876cd';
-    tags = TextEditingController(text: (n['tags'] is List ? (n['tags'] as List).join('، ') : ''));
-    author = TextEditingController(text: '${n['author'] ?? ''}');
-    final ps = n['pages'] is List && (n['pages'] as List).isNotEmpty ? [for (final p in n['pages'] as List) '$p'] : ['<p><br></p>'];
-    origHtml = ps;
-    pages = [for (final p in ps) TextEditingController(text: NotebookStore.htmlToEditText(p))];
-  }
-
-  Future<void> _save() async {
-    final all = await NotebookStore.load();
-    final id = widget.id ?? 'nb_${DateTime.now().millisecondsSinceEpoch}';
-    final now = NotebookStore.nowIso();
-    // Start from the stored note so fields this screen does not edit survive unchanged.
-    final n = Map<String, dynamic>.from(all[id] ?? {
-      'id': id, 'authorPlace': 'below', 'paged': mode == 'research', 'numbers': true, 'shared': false, 'created': now,
-    });
-    n['title'] = title.text;
-    n['mode'] = mode;
-    n['color'] = color;
-    n['author'] = author.text.trim();
-    n['tags'] = tags.text.split(RegExp(r'[,،]')).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
-    n['pages'] = [
-      for (var i = 0; i < pages.length; i++)
-        (i < origHtml.length && pages[i].text.trim() == NotebookStore.htmlToEditText(origHtml[i])) ? origHtml[i] : NotebookStore.textToHtml(pages[i].text.trim()),
-    ];
-    n['updated'] = now;
-    all[id] = n;
-    await NotebookStore.save(all);
-    if (mounted) Navigator.pop(context, true);
-  }
-
-  Future<void> _delete() async {
-    final id = widget.id;
-    if (id != null) {
-      final all = await NotebookStore.load();
-      all.remove(id);
-      await NotebookStore.save(all);
-    }
-    if (mounted) Navigator.pop(context, true);
-  }
-
-  /// تنزيل البحث/المقال كملف ماركداون (العنوان ثم المؤلف ثم المتن).
-  Future<void> _download() async {
-    try {
-      final md = StringBuffer('# ${title.text.trim()}\n\n');
-      if (author.text.trim().isNotEmpty) md.writeln('المؤلف: ${author.text.trim()}\n');
-      for (final c in pages) {
-        md.writeln(c.text.trim());
-        md.writeln();
-      }
-      final dir = await getTemporaryDirectory();
-      final name = (title.text.trim().isEmpty ? 'بحث' : title.text.trim()).replaceAll(RegExp(r'[\\/:*?"<>|]+'), '-');
-      final f = File('${dir.path}/$name.md');
-      await f.writeAsString(md.toString());
-      await Share.shareXFiles([XFile(f.path, name: '$name.md')]);
-    } catch (_) {}
-  }
-
-  InputDecoration _dec(String hint) => InputDecoration(
-        hintText: hint, hintStyle: TextStyle(color: AsfarPalette.muted, fontSize: 13),
-        filled: true, fillColor: AsfarPalette.inset, contentPadding: const EdgeInsets.all(12),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AsfarPalette.border)),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AsfarPalette.bg,
-        title: const Text('الكتابة', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17)),
-        actions: [
-          if (mode == 'research') IconButton(onPressed: _download, icon: const Icon(Icons.download_outlined), tooltip: 'تنزيل'),
-          if (widget.id != null) IconButton(onPressed: _delete, icon: const Icon(Icons.delete_outline)),
-          TextButton(onPressed: _save, child: const Text('حفظ')),
-        ],
-      ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        TextField(controller: title, style: TextStyle(color: AsfarPalette.text), decoration: _dec('عنوان الملاحظة أو البحث')),
-        const SizedBox(height: 10),
-        Row(children: [
-          ChoiceChip(label: const Text('ملاحظة'), selected: mode == 'note', onSelected: (_) => setState(() => mode = 'note')),
-          const SizedBox(width: 8),
-          ChoiceChip(label: const Text('بحث / مقال'), selected: mode == 'research', onSelected: (_) => setState(() => mode = 'research')),
-        ]),
-        const SizedBox(height: 12),
-        Text('لون الحواف', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
-        const SizedBox(height: 6),
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final c in _colors)
-            GestureDetector(
-              onTap: () => setState(() => color = c),
-              child: Container(
-                width: 32, height: 32,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(int.parse('FF${c.substring(1)}', radix: 16)),
-                  border: Border.all(color: color == c ? AsfarPalette.text : Colors.transparent, width: 3),
-                ),
-              ),
-            ),
-        ]),
-        const SizedBox(height: 10),
-        if (mode == 'research') ...[
-          TextField(controller: author, style: TextStyle(color: AsfarPalette.text), decoration: _dec('المؤلف — يظهر في صفحة البحث')),
-          const SizedBox(height: 10),
-        ],
-        TextField(controller: tags, style: TextStyle(color: AsfarPalette.text), decoration: _dec('التصنيف — مثال: أفكار، دراسة')),
-        const SizedBox(height: 10),
-        Row(children: [
-          for (final e in [('B', '**', 'عريض'), ('I', '__', 'مائل')])
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: Tooltip(
-                message: e.$3,
-                child: GestureDetector(
-                  onTap: () => _wrap(e.$2),
-                  child: Container(
-                    width: 36, height: 36, alignment: Alignment.center,
-                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-                    child: Text(e.$1, style: TextStyle(fontSize: 15, fontWeight: e.$1 == 'B' ? FontWeight.w900 : FontWeight.w500, fontStyle: e.$1 == 'I' ? FontStyle.italic : FontStyle.normal, color: AsfarPalette.text)),
-                  ),
-                ),
-              ),
-            ),
-        ]),
-        const SizedBox(height: 8),
-        for (final c in pages) ...[
-          Focus(onFocusChange: (f) { if (f) _active = c; }, child: AtInsertField(controller: c, maxLines: null, minLines: 6, style: TextStyle(color: AsfarPalette.text, height: 1.7), decoration: _dec('اكتب هنا — اكتب @ لإدراج شاهد أو مصدر'))),
-          const SizedBox(height: 10),
-        ],
-        TextButton(
-          onPressed: () => setState(() {
-            pages.add(TextEditingController());
-            origHtml.add('');
-          }),
-          child: const Text('+ صفحة'),
-        ),
-      ]),
-    );
-  }
-}
