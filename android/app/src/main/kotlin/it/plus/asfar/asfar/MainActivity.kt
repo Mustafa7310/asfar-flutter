@@ -35,7 +35,7 @@ class MainActivity : FlutterActivity() {
                 val mime = call.argument<String>("mime") ?: "application/octet-stream"
                 Thread {
                     try {
-                        val r = saveFileToDocuments(path, name, mime)
+                        val r = saveFileToDownloads(path, name, mime)
                         runOnUiThread { result.success(r) }
                     } catch (e: Throwable) {
                         runOnUiThread { result.error("save", e.message ?: e.toString(), null) }
@@ -63,16 +63,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /// يحفظ ملفًا (PDF / Markdown / JSON) في Documents/Asfar: MediaStore على Android 10+،
+    /// يحفظ ملفًا (PDF / Markdown / JSON) في Download/Asfar: MediaStore على Android 10+،
     /// وما قبله ملف مباشر مع مسح الوسائط. يعيد true فقط بعد التأكد أن السجل ظاهر وحجمه أكبر من صفر.
-    private fun saveFileToDocuments(path: String, name: String, mime: String): Boolean {
+    /// مجموعة Downloads في MediaProvider ترفض أي مسار لا يبدأ بـ Download/ (استثناء IllegalArgumentException)،
+    /// فالمسار هنا Download/Asfar لا Documents/Asfar.
+    private fun saveFileToDownloads(path: String, name: String, mime: String): Boolean {
         val src = File(path)
         if (!src.exists() || src.length() == 0L) return false
         if (Build.VERSION.SDK_INT >= 29) {
             val cv = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)
                 put(MediaStore.Downloads.MIME_TYPE, mime)
-                put(MediaStore.Downloads.RELATIVE_PATH, "Documents/Asfar")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Asfar")
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
             val resolver = contentResolver
@@ -93,7 +95,7 @@ class MainActivity : FlutterActivity() {
             requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 4411)
             throw IllegalStateException("permission")
         }
-        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "Asfar")
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Asfar")
         if (!dir.exists()) dir.mkdirs()
         val dst = File(dir, name)
         src.copyTo(dst, true)

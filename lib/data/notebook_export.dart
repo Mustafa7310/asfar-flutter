@@ -116,7 +116,7 @@ class NotebookExport {
     return '${(bytes / 1048576).toStringAsFixed(1)} ميجابايت';
   }
 
-  /// يحفظ الملف في ذاكرة الهاتف (Documents/Asfar) عبر MediaStore، كما في تصدير المقارنة.
+  /// يحفظ الملف في ذاكرة الهاتف (Download/Asfar) عبر MediaStore، كما في تصدير المقارنة.
   static Future<bool> saveToDevice(File f, {required String mime}) async {
     lastSaveError = null;
     try {
@@ -147,7 +147,7 @@ class NotebookExport {
     } catch (e) { quietCatch(e); }
     if (!context.mounted) return;
     final msg = saved
-        ? 'تم حفظ $kind في Documents/Asfar'
+        ? 'تم حفظ $kind في مجلد Download/Asfar'
         : (lastSaveError == 'permission'
             ? 'اسمح بالتخزين ثم أعد التصدير، أو شارك الملف'
             : 'تعذر الحفظ في ذاكرة الهاتف، يمكنك المشاركة');
