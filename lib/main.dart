@@ -99,16 +99,35 @@ class _AsfarAppState extends State<AsfarApp> {
   }
 }
 
-void _headerSearchImpl(BuildContext context, String text, String scope, bool topic, void Function(String page) go) {
+void _headerSearchImpl(BuildContext context, String text, String scope, bool topic, void Function(String page) go, {void Function(SearchHit hit)? onOpenHit}) {
   final r = parseRef(text);
   if (r == null) {
+    // نطاقا التقليد اليهودي والكنسي: لا فهرس نصي كامل لهما في التطبيق بعد.
+    // لا نُهدر ما كتبه المستخدم: نعرض عليه البحث الشامل في الكتاب والقرآن.
+    final section = scope == 'jewish' ? 'التقليد اليهودي' : (scope == 'church' ? 'التقليد الكنسي' : '');
     showDialog(
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: AsfarPalette.card,
         title: Text('البحث', style: TextStyle(color: AsfarPalette.text)),
-        content: Text('البحث النصي الكامل غير متاح في التطبيق بعد. اكتب إحالة مثل «تكوين 1:1» أو «ق 2:255» للانتقال إليها.', style: TextStyle(color: AsfarPalette.muted, height: 1.7)),
-        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('حسناً'))],
+        content: Text(
+          (section.isEmpty
+                  ? 'لم أتعرّف على إحالة في ما كتبت.'
+                  : 'البحث النصي الكامل داخل $section غير متاح في التطبيق بعد.') +
+              ' البحث النصي الكامل متاح في الكتاب المقدس والقرآن. '
+              'ويمكنك كتابة إحالة مثل «تكوين 1:1» أو «ق 2:255» للانتقال إليها.',
+          style: TextStyle(color: AsfarPalette.muted, height: 1.7),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(d);
+              showSearchResults(context, query: text, scope: 'all', topical: topic, onOpenHit: onOpenHit);
+            },
+            child: Text('بحث شامل في الكتاب والقرآن', style: TextStyle(color: AsfarPalette.accentText, fontWeight: FontWeight.w800)),
+          ),
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق')),
+        ],
       ),
     );
     return;
@@ -204,7 +223,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     };
   }
 
-  void _onHeaderSearch(String text, String scope, bool topic) => _headerSearchImpl(context, text, scope, topic, go);
+  void _onHeaderSearch(String text, String scope, bool topic) => _headerSearchImpl(context, text, scope, topic, go, onOpenHit: _onOpenHit);
 
   AsfarSync? _sync;
 
