@@ -6,9 +6,10 @@ import 'drive_types.dart';
 import 'sync_client.dart' show SyncException;
 import '../core/log.dart';
 
-/// معرّف عميل الويب (serverClientId) من Google Cloud. يُملأ عند وصول إعدادات
-/// المرحلة ٠؛ اتركه فارغًا حتى ذلك الحين (يعمل الدخول بدون idToken).
-const String kGoogleServerClientId = '';
+/// معرّف عميل الويب (serverClientId) من Google Cloud — مشروع 294413080222.
+/// عميل Android المسجَّل للحزمة it.plus.asfar.asfar (بصمة SHA-1 من keystore
+/// GitHub Actions) لا يُكتب هنا: Google يطابق الحزمة والبصمة تلقائيًا.
+const String kGoogleServerClientId = '294413080222-6dch9avv6dnugdkfb1eiam19ajmq4pbm.apps.googleusercontent.com';
 
 /// تسجيل دخول Google الحقيقي عبر حزمة google_sign_in ٧.
 /// يفصلها هذا الملف عن محرّك المزامنة حتى يُختبر المحرّك بدون جهاز.
