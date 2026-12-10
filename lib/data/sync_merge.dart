@@ -9,6 +9,8 @@ class _Missing {
 }
 
 const kNotebookKey = 'asfar_notebook_sync_v1';
+
+String _normWs(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
 const _bubbleKeys = {'/asfar_notebook_bubble41', '/asfar_assistant_bubble39'};
 final _stampPath = RegExp(r'/(updatedAt|updated|createdAt|savedAt|modifiedAt|lastModified)$');
 final _nbStampPath = RegExp(r'/(updated|created|date)$');
@@ -87,6 +89,10 @@ Object? mergeSync(Object? base, Object? local, Object? remote, List<String> conf
       if (_nbStampPath.hasMatch(path)) return local.compareTo(remote) > 0 ? local : remote;
       if (local.contains(remote)) return local;
       if (remote.contains(local)) return remote;
+      // نفس النص بفروق مسافات/أسطر فقط: لا معنى للصق نسخة ثانية.
+      final nl = _normWs(local), nr = _normWs(remote);
+      if (nl.contains(nr)) return local;
+      if (nr.contains(nl)) return remote;
       final html = (local + remote).contains('<');
       if (local.length < 40 && !html) return local;
       final sep = html ? '<hr>' : '\n\n';

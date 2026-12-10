@@ -66,6 +66,18 @@ class AiHistory {
     }
   }
 
+  /// حجم السجل المخزَّن بالبايت، لعرضه والتحذير قبل أن يتجاوز حد المزامنة.
+  static Future<int> bytes() async {
+    try {
+      return (await SharedPreferences.getInstance()).getString(key)?.length ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// حدّ تقريبي يترك مجالًا لبقية البيانات داخل الحزمة المشفّرة (١ م.ب).
+  static const int syncBudget = 600 * 1024;
+
   static Future<bool> save(List<AiChat> list) async {
     try {
       return await (await SharedPreferences.getInstance()).setString(key, jsonEncode([for (final c in list) c.toJson()]));

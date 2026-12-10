@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
@@ -160,6 +161,27 @@ class _NotebookEditorState extends State<NotebookEditor> {
     n['pages'] = doc.toPagesHtml();
     n['updated'] = now;
     all[id] = n;
+    // تحذير صريح قبل أن يكبر الدفتر فوق حد المزامنة (لا قصّ ولا تصغير تلقائي).
+    final projected = utf8.encode(jsonEncode(all)).length;
+    if (projected > NotebookStore.syncBudget && mounted) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('الدفتر أكبر من حد المزامنة', style: TextStyle(color: AsfarPalette.text, fontSize: 15)),
+          content: Text(
+            'حجم الدفتر ${NotebookStore.kb(projected)} وأعلى ما تقبله المزامنة ${NotebookStore.kb(NotebookStore.syncBudget)}. '
+            'سيُحفظ على جهازك كما هو، لكن حفظه في حسابك سيتوقف حتى تحذف صورًا أو نصوصًا.',
+            style: TextStyle(color: AsfarPalette.muted, height: 1.7, fontSize: 13),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('رجوع للتعديل')),
+            TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('حفظ على الجهاز')),
+          ],
+        ),
+      );
+      if (go != true) return;
+    }
     await NotebookStore.save(all);
     if (close && mounted) Navigator.pop(context, true);
   }
@@ -326,6 +348,51 @@ class _NotebookEditorState extends State<NotebookEditor> {
     setState(() {});
   }
 
+  /// ترميز الصورة PNG بعرض أقصى [width]، وإرجاع البايتات والعرض الفعلي.
+  static Future<(Uint8List, double)?> _encodePng(Uint8List bytes, int width) async {
+    try {
+      var codec = await ui.instantiateImageCodec(bytes);
+      var frame = await codec.getNextFrame();
+      if (frame.image.width > width) {
+        frame.image.dispose();
+        codec.dispose();
+        codec = await ui.instantiateImageCodec(bytes, targetWidth: width);
+        frame = await codec.getNextFrame();
+      }
+      final img = frame.image;
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      final w = img.width.toDouble();
+      img.dispose();
+      codec.dispose();
+      if (png == null) return null;
+      return (png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes), w);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// الصورة تُكبر الدفتر فوق حد المزامنة: نسأل صراحةً ولا نصغّر بلا إذن.
+  Future<String?> _askBigImage(int addBytes, int projected) {
+    return showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('الصورة تكبّر الدفتر', style: TextStyle(color: AsfarPalette.text, fontSize: 15)),
+        content: Text(
+          'تُضيف ${NotebookStore.kb(addBytes)}، فيصبح حجم دفترك ${NotebookStore.kb(projected)} '
+          'وأعلى ما تقبله المزامنة ${NotebookStore.kb(NotebookStore.syncBudget)}. '
+          'إن أضفتها كما هي فسيتوقف حفظ الدفتر في حسابك حتى تحذف صورًا.',
+          style: TextStyle(color: AsfarPalette.muted, height: 1.7, fontSize: 13),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, 'shrink'), child: const Text('تصغير الصورة')),
+          TextButton(onPressed: () => Navigator.pop(d, 'keep'), child: const Text('إضافة كما هي')),
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
+        ],
+      ),
+    );
+  }
+
   Future<void> _addImage() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -334,39 +401,51 @@ class _NotebookEditorState extends State<NotebookEditor> {
       final f = res == null || res.files.isEmpty ? null : res.files.first;
       final bytes = f?.bytes;
       if (bytes == null || bytes.isEmpty) return;
-      var codec = await ui.instantiateImageCodec(bytes);
-      var frame = await codec.getNextFrame();
-      if (frame.image.width > 1200) {
-        frame.image.dispose();
-        codec.dispose();
-        codec = await ui.instantiateImageCodec(bytes, targetWidth: 1200);
-        frame = await codec.getNextFrame();
-      }
-      final img = frame.image;
-      final png = await img.toByteData(format: ui.ImageByteFormat.png);
-      codec.dispose();
-      if (png == null) {
-        _msg('تعذّر تحويل الصورة.');
+      var width = 1200;
+      String? src;
+      double? pct;
+      while (true) {
+        final enc = await _encodePng(bytes, width);
+        if (enc == null) {
+          _msg('تعذّر تحويل الصورة.');
+          return;
+        }
+        final raw = enc.$1;
+        if (raw.length > 3200000) {
+          _msg('الصورة كبيرة على الحفظ داخل البحث. صغّرها أو صدّرها JPEG أولًا.');
+          return;
+        }
+        final cand = 'data:image/png;base64,${base64Encode(raw)}';
+        final cur = await NotebookStore.currentBytes();
+        final projected = cur + cand.length;
+        if (projected <= NotebookStore.syncBudget) {
+          src = cand;
+          pct = (enc.$2 / 700 * 100).clamp(10.0, 100.0);
+          break;
+        }
+        final pick = await _askBigImage(cand.length, projected);
+        if (pick == 'shrink' && width > 700) {
+          width = 800;
+          continue;
+        }
+        if (pick == 'keep') {
+          src = cand;
+          pct = (enc.$2 / 700 * 100).clamp(10.0, 100.0);
+          break;
+        }
         return;
       }
-      final raw = png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
-      if (raw.length > 3200000) {
-        _msg('الصورة كبيرة على الحفظ داخل البحث. صغّرها أو صدّرها JPEG أولًا.');
-        return;
-      }
-      final src = 'data:image/png;base64,${base64Encode(raw)}';
-      final w = img.width.toDouble();
-      img.dispose();
-      final pct = (w / 700 * 100).clamp(10.0, 100.0);
+      final finalSrc = src;
+      if (finalSrc == null) return;
       final block = NbBlock(kind: NbKind.image, dirty: true)
-        ..image = NbImage(src: src, alt: f?.name ?? '', widthPct: pct, align: 'center', wrap: false);
+        ..image = NbImage(src: finalSrc, alt: f?.name ?? '', widthPct: pct ?? 100, align: 'center', wrap: false);
       _snap();
       final at = (_active ?? doc.blocks.length - 1) + 1;
       setState(() {
         doc.blocks.insert(at.clamp(0, doc.blocks.length), block);
         _selImage = doc.blocks.indexOf(block);
       });
-      await NbImages.ensure(src);
+      await NbImages.ensure(finalSrc);
       if (mounted) setState(() {});
     } catch (e) {
       _msg('تعذّر إضافة الصورة: $e');

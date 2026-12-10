@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'bolls_repo.dart';
+import 'disk_cache.dart';
 import 'translation_store.dart';
 import 'beblia_repo.dart';
 
@@ -51,13 +51,12 @@ class BibleRepo {
   static const base = 'https://bible.helloao.org/api';
 
   Future<String> _get(String url, String cacheKey) async {
-    final p = await SharedPreferences.getInstance();
-    final c = p.getString(cacheKey);
+    final c = await DiskCache.read(cacheKey);
     if (c != null) return c;
     final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 25));
     if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
     final raw = utf8.decode(r.bodyBytes);
-    await p.setString(cacheKey, raw);
+    await DiskCache.write(cacheKey, raw);
     return raw;
   }
 

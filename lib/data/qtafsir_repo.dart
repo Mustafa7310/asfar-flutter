@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:cryptography/cryptography.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'disk_cache.dart';
 import 'qtafsir.g.dart';
 
 /// Quran tafsir, fetched per surah like the page does (spa5k/tafsir_api at a pinned commit, QuranEnc for two books,
@@ -61,9 +61,8 @@ class QTafsirRepo {
     return {for (final e in by.entries) e.key: e.value.join('\n\n')};
   }
   Future<Map<int, String>> surah(String slug, int n) async {
-    final p = await SharedPreferences.getInstance();
     final key = 'asfar_qtafsir_${slug}_$n';
-    var raw = p.getString(key);
+    var raw = await DiskCache.read(key);
     if (raw == null) {
       if (slug.startsWith('oi:')) return _oiSurah(slug, n);
       final url = slug.startsWith('qe:')
@@ -76,7 +75,7 @@ class QTafsirRepo {
           ? [for (final x in j['result'] as List) [x['aya'], x['translation']]]
           : [for (final x in (j is Map ? j['ayahs'] ?? j : j) as List) [x['ayah'], x['text']]];
       raw = jsonEncode(rows);
-      await p.setString(key, raw);
+      await DiskCache.write(key, raw);
     }
     return {for (final r in jsonDecode(raw) as List) int.parse('${r[0]}'): '${r[1] ?? ''}'};
   }
@@ -99,12 +98,7 @@ class QTafsirRepo {
       final dir = await getApplicationDocumentsDirectory();
       return await File('${dir.path}/asfar_oi_${slug.replaceAll(':', '_')}.txt').exists() ? 114 : 0;
     }
-    final p = await SharedPreferences.getInstance();
-    var n = 0;
-    for (var s = 1; s <= 114; s++) {
-      if (p.containsKey('asfar_qtafsir_${slug}_$s')) n++;
-    }
-    return n;
+    return DiskCache.countPrefix('asfar_qtafsir_${slug}_');
   }
 
   /// Downloads all 114 surahs (the page's full-book download from the downloads tab).
@@ -130,9 +124,6 @@ class QTafsirRepo {
       _oiMem.remove(slug);
       return;
     }
-    final p = await SharedPreferences.getInstance();
-    for (var s = 1; s <= 114; s++) {
-      await p.remove('asfar_qtafsir_${slug}_$s');
-    }
+    await DiskCache.removePrefix('asfar_qtafsir_${slug}_');
   }
 }

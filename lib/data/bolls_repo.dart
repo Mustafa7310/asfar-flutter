@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'disk_cache.dart';
 
 /// bolls.life text source the page uses for SVD (Van Dyck) and other translations (VERSIONS source "bolls").
 /// Book ids are the page's 1..66, same as ctx.BOOKS. Chapters are cached per chapter.
@@ -9,16 +9,15 @@ class BollsRepo {
 
   /// Version id as the page names it, e.g. SVD, KJV.
   Future<Map<int, String>> chapter(String version, int book, int chapter) async {
-    final p = await SharedPreferences.getInstance();
     final key = 'asfar_bolls_${version}_${book}_$chapter';
-    var raw = p.getString(key);
+    var raw = await DiskCache.read(key);
     if (raw == null) {
       final r = await http.get(Uri.parse('$base/$version/$book/$chapter/')).timeout(const Duration(seconds: 25));
       if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
       raw = utf8.decode(r.bodyBytes);
       final map = parse(raw);
       if (map.isEmpty) throw Exception('empty');
-      await p.setString(key, raw);
+      await DiskCache.write(key, raw);
       return map;
     }
     return parse(raw);

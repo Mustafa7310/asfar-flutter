@@ -16,7 +16,9 @@ import 'pc_widgets.dart' show PcField, pcSheet;
 
 /// "قاعدة البيانات" page: full local backup, import (replace or merge), Dropbox link import.
 /// Personal data lives in SharedPreferences. Cached source texts and secrets are not exported.
-const _cachePrefixes = ['asfar_quran_surahs', 'asfar_bible_cache', 'asfar_qtafsir_cache'];
+/// بادئات كاش المصادر (لم تعد تُحفظ في SharedPreferences بعد نقلها إلى ملفات
+/// DiskCache؛ تبقى هنا احتياطًا حتى تُنقل المفاتيح القديمة).
+const _cachePrefixes = ['asfar_quran_surahs', 'asfar_quran_hafs_', 'asfar_bible_', 'asfar_bolls_', 'asfar_qtafsir_', 'asfar_helloao_catalog'];
 const _secretHints = ['api_key', 'apikey', 'token', 'secret', 'password', 'passwd'];
 const _maxImportBytes = 100 * 1024 * 1024;
 
@@ -29,7 +31,10 @@ bool _isSecret(String k) => _secretHints.any(k.toLowerCase().contains);
 class _Grp {
   final String id, label, detail;
   final List<String> keys;
-  const _Grp(this.id, this.label, this.detail, this.keys);
+
+  /// مفاتيح متغيّرة (مثل `asfar_rmarks_<section>_v1`) تُنسب للمجموعة ببادئتها.
+  final List<String> prefixes;
+  const _Grp(this.id, this.label, this.detail, this.keys, {this.prefixes = const []});
 }
 
 const _groups = [
@@ -44,6 +49,8 @@ const _groups = [
   _Grp('par', 'المواضع المتوازية والمفاهيم والمراجعة', 'ما أضفته للتوازيات والمشاريع وبطاقات المراجعة', ['asfar_parallels_user_v1', 'asfar_concepts_user_v1', 'asfar_projects_v1', 'asfar_srs_v1']),
   _Grp('lex', 'ملاحظات المعاجم', 'ملاحظاتك على الألفاظ', ['asfar_lexical_notes_v1']),
   _Grp('lib', 'المكتبة (القوائم)', 'الفيديوهات والاقتباسات وقوائم الكتب', ['asfar_videos_v1', 'asfar_quotes_v1', 'asfar_library_v1']),
+  _Grp('nb', 'الدفتر والعلامات', 'صفحات النوتة ونسخها، علامات الكتب وقارئ PDF، آخر عنصر في المكتبة',
+      ['asfar_notebook_sync_v1', 'asfar_notebook_backup_v1', 'asfar_library_last_v1'], prefixes: ['asfar_rmarks_']),
   _Grp('church', 'ملاحظات التقليد الكنسي القديمة', 'تعليقات قديمة تم ترحيلها', ['asfar_church_legacy_annotations_v1', 'asfar_church_migrated_annotations_v1']),
   _Grp('voice', 'الصوت وفقاعة النوتة', 'إعدادات القراءة الصوتية وفقاعتا النوتة والعبد', ['asfar_tts_v1', 'asfar_nb_bubble_v1', 'asfar_notebook_bubble41', 'asfar_assistant_bubble39']),
 ];
@@ -52,7 +59,10 @@ const _otherGrp = _Grp('other', 'إعدادات أخرى', 'أي بيانات أ
 final _sessionKeyRe = RegExp(r'^(asfar_cloud_account|asfar_account_workspaces|asfar_personal_owner|asfar_sync_meta|asfar_cloud_session)');
 bool _allowedKey(String k) => k.startsWith('asfar_') && !_sessionKeyRe.hasMatch(k);
 String _groupOf(String k) {
-  for (final g in _groups) { if (g.keys.contains(k)) return g.id; }
+  for (final g in _groups) {
+    if (g.keys.contains(k)) return g.id;
+    if (g.prefixes.any(k.startsWith)) return g.id;
+  }
   return _otherGrp.id;
 }
 
@@ -215,7 +225,52 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       if (_isCache(k) || _isSecret(k) || !_allowedKey(k)) continue;
       data[k] = p.get(k);
     }
-    return {'app': 'asfar-android', 'version': 1, 'at': DateTime.now().toUtc().toIso8601String(), 'prefs': data};
+    return {
+      'app': 'asfar-android',
+      'version': 1,
+      'at': DateTime.now().toUtc().toIso8601String(),
+      'prefs': data,
+      'files': await _filesSnapshot(),
+    };
+  }
+
+  /// ملفات بيانات المستخدم على الجهاز (تعليقات PDF لكل كتاب) داخل النسخة،
+  /// لأنها ليست مفاتيح SharedPreferences فلا تدخلها تلقائيًا.
+  static Future<Map<String, String>> _filesSnapshot() async {
+    final out = <String, String>{};
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      await for (final e in dir.list()) {
+        if (e is! File) continue;
+        final name = e.uri.pathSegments.last;
+        if (!name.startsWith('asfar_pdfmarks_') || !name.endsWith('.json')) continue;
+        try {
+          out[name] = await e.readAsString();
+        } catch (_) {}
+      }
+    } catch (_) {}
+    return out;
+  }
+
+  /// كتابة ملفات التعليقات المستعادة؛ تقبل فقط أسماء `asfar_pdfmarks_*.json`
+  /// حتى لا يُكتب أي مسار آخر من محتوى ملف خارجي.
+  static Future<int> _writeFiles(Object? files) async {
+    if (files is! Map) return 0;
+    var n = 0;
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      for (final e in files.entries) {
+        final name = '${e.key}';
+        final v = e.value;
+        if (v is! String) continue;
+        if (!name.startsWith('asfar_pdfmarks_') || !name.endsWith('.json') || name.contains('/')) continue;
+        try {
+          await File('${dir.path}/$name').writeAsString(v);
+          n++;
+        } catch (_) {}
+      }
+    } catch (_) {}
+    return n;
   }
 
   Future<File> _writeBackup(Map<String, dynamic> snap, String prefix) async {
@@ -223,7 +278,29 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     final stamp = DateTime.now().toIso8601String().replaceAll(RegExp(r'[:.]'), '-');
     final f = File('${dir.path}/$prefix$stamp.json');
     await f.writeAsString(jsonEncode(snap));
+    await _pruneBackups(dir, prefix);
     return f;
+  }
+
+  /// يحتفظ بآخر [_keepBackups] نسخة داخلية فقط: النسخ القديمة كانت تتراكم بلا حد
+  /// في مجلد المستندات (كل واحدة قد تبلغ ميجابايتات).
+  static const int _keepBackups = 3;
+
+  static Future<void> _pruneBackups(Directory dir, String prefix) async {
+    try {
+      final files = <File>[];
+      await for (final e in dir.list()) {
+        if (e is File && e.uri.pathSegments.last.startsWith(prefix) && e.path.endsWith('.json')) files.add(e);
+      }
+      if (files.length <= _keepBackups) return;
+      files.sort((a, b) => a.path.compareTo(b.path)); // الاسم يحمل التوقيت
+      final drop = files.length - _keepBackups;
+      for (var i = 0; i < drop; i++) {
+        try {
+          await files[i].delete();
+        } catch (_) {}
+      }
+    } catch (_) {}
   }
 
   Future<void> _export() async {
@@ -236,6 +313,7 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       if (sel == null) { if (mounted) setState(() => busy = false); return; }
       all.removeWhere((k, _) => !sel.contains(_groupOf(k)));
       snap['prefs'] = all;
+      if (!sel.contains('nb')) snap.remove('files');
       snap['partial'] = true;
       final f = await _writeBackup(snap, 'asfar_backup_');
       // أولًا نافذة «حفظ باسم» النظامية (SAF) لتنزيل النسخة مباشرة حيث يشاء؛ إن لم تُدعم
@@ -285,12 +363,12 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     try {
       final p = await SharedPreferences.getInstance();
       if (mode == 'replace') {
+        // نسخة أمان قبل أي كتابة. لا نحذف مفاتيح ليست في الملف: نسخة ويب قديمة
+        // لا تعرف المفاتيح الجديدة (الدفتر وعلامات الكتب)، وحذفها كان يُفقدها.
         await _writeBackup(await _snapshot(p), 'asfar_auto_backup_');
-        // Replace only the chosen sections; everything else stays as it is.
-        for (final k in webPersonalKeys) { if (sel.contains(_groupOf(k))) await p.remove(k); }
       }
       final n = await WebBackup.apply(keys, replace: false);
-      _say('استُوردت $n عنصرًا من نسخة الويب (الملاحظات والتظليل والمحفوظات والإعدادات). الترجمات المنزّلة والتقليد الكنسي والنوتة لا تُستورد من هذا الملف؛ نزّلها من التنزيلات. مفاتيح API لا تُستورد. أعد فتح التطبيق لتظهر البيانات.');
+      _say('استُوردت $n عنصرًا من نسخة الويب (الملاحظات والتظليل والمحفوظات والإعدادات). الاستبدال يستبدل القيم الموجودة في الملف فقط ولا يمس ما ليس فيه. الترجمات المنزّلة والتقليد الكنسي لا تُستورد من هذا الملف؛ نزّلها من التنزيلات. مفاتيح API لا تُستورد. أعد فتح التطبيق لتظهر البيانات.');
     } catch (e) {
       _say('تعذر الاستيراد: $e');
     }
@@ -304,10 +382,12 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       return;
     }
     Map<String, dynamic> prefs;
+    Object? files;
     try {
       final j = jsonDecode(raw);
       if (j is! Map || j['app'] != 'asfar-android' || j['prefs'] is! Map) throw const FormatException();
       prefs = Map<String, dynamic>.from(j['prefs'] as Map);
+      files = j['files'];
     } catch (_) {
       _say('الملف ليس نسخة أسفار صالحة. لم يتغير شيء.');
       return;
@@ -336,9 +416,13 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         else if (v is String) { await p.setString(e.key, v); }
         else if (v is List) { await p.setStringList(e.key, v.map((x) => x.toString()).toList()); }
       }
-      _say(mode == 'replace'
-          ? 'تم الاستبدال (${prefs.length} عنصرًا) بعد حفظ نسخة تلقائية على جهازك. أعد فتح التطبيق لتظهر كل البيانات.'
-          : 'تمت إضافة ${prefs.length} عنصرًا إلى بياناتك الحالية. أعد فتح التطبيق لتظهر كل البيانات.');
+      final nFiles = await _writeFiles(files);
+      final extra = nFiles > 0 ? ' ومعها $nFiles ملف تعليقات PDF.' : '';
+      _say((mode == 'replace'
+              ? 'تم الاستبدال (${prefs.length} عنصرًا) بعد حفظ نسخة تلقائية على جهازك.'
+              : 'تمت إضافة ${prefs.length} عنصرًا إلى بياناتك الحالية.') +
+          extra +
+          ' أعد فتح التطبيق لتظهر كل البيانات.');
     } catch (_) {
       _say('تعذر الاستيراد.');
     }

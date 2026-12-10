@@ -420,6 +420,33 @@ class AsfarSync {
     if (changed) _changedCtl.add(null);
   }
 
+  /// أسماء مفهومة للمفاتيح الكبيرة، لتقول الرسالة أي بيانات تجاوزت الحد.
+  static const _friendly = {
+    'asfar_notebook_sync_v1': 'الدفتر',
+    'asfar_ai_history_v1': 'سجل المحادثات',
+    'asfar_verse_notes_v1': 'الملاحظات',
+    'asfar_saved_v1': 'المحفوظات',
+    'asfar_projects_v1': 'المشاريع',
+    'asfar_reading_positions_v1': 'مواضع القراءة',
+    'asfar_notes_meta_v45': 'تصنيفات الملاحظات',
+    'asfar_verse_highlights_v1': 'التظليل',
+  };
+
+  static String _biggestKey(Map<String, String> m) {
+    var best = '';
+    var size = 0;
+    for (final e in m.entries) {
+      final n = utf8.encode(e.value).length;
+      if (n > size) {
+        size = n;
+        best = e.key;
+      }
+    }
+    if (best.isEmpty) return 'غير معروف';
+    final label = _friendly[best] ?? best;
+    return '$label ${(size / 1024).round()} ك.ب';
+  }
+
   /// Uploads the merged set. Keys this client does not know stay exactly as the account has them.
   Future<void> _upload(AccountInfo a, Uint8List key, Map<String, dynamic> remote, Map<String, String> remoteStrings, Map<String, String> mergedStrings, Map<String, dynamic> meta) async {
     var revision = (remote['revision'] as num?)?.toInt() ?? 0;
@@ -434,8 +461,11 @@ class AsfarSync {
     }
     if (!same) {
       final env = await buildEnvelope(a.id, key, full);
-      if (utf8.encode(jsonEncode(env)).length > kMaxEnvelopeBytes) {
-        throw SyncException('تجاوزت البيانات الشخصية ١ ميجابايت بعد التشفير. لم تُحذف بياناتك الأصلية. احذف نصوصًا كبيرة أو صورًا.');
+      final envSize = utf8.encode(jsonEncode(env)).length;
+      if (envSize > kMaxEnvelopeBytes) {
+        throw SyncException(
+            'تجاوزت البيانات الشخصية ١ ميجابايت بعد التشفير (${(envSize / 1024).round()} ك.ب، أكبرها: ${_biggestKey(full)}). '
+            'لم تُحذف بياناتك الأصلية. قلّل الصور أو النصوص الكبيرة ثم أعد المحاولة.');
       }
       final saved = await _api('POST', '/v2/sync', {'revision': revision, 'payload': env});
       revision = (saved['revision'] as num?)?.toInt() ?? revision + 1;

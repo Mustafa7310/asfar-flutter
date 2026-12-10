@@ -17,11 +17,10 @@ import 'screens/abd.dart';
 import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
+import 'data/disk_cache.dart';
 import 'data/search_engine.dart';
 import 'core/nav_target.dart';
 import 'core/update_check.dart';
-import 'core/witness.dart';
-import 'data/refs.dart';
 import 'screens/church.dart';
 import 'screens/jewish.dart';
 import 'screens/btafsir.dart';
@@ -46,6 +45,13 @@ void main() async {
     await pdfrxFlutterInitialize();
   } catch (_) {}
   runApp(const AsfarApp());
+  // بعد أول إطار: نقل كاش المصادر القديم من SharedPreferences إلى ملفات
+  // (asfar_cache) مرة واحدة، فلا يبقى في التفضيلات ما يُبطئ الإقلاع والنسخ.
+  Future.microtask(() async {
+    try {
+      await DiskCache.migrateLegacyPrefs();
+    } catch (_) {}
+  });
 }
 
 class AsfarApp extends StatefulWidget {

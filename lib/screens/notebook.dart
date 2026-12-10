@@ -93,6 +93,23 @@ class NotebookStore {
     return out;
   }
 
+  /// أعلى حجم آمن للدفتر داخل الحزمة المشفّرة (الحد ١ م.ب للحزمة كلها مع
+  /// الملاحظات والتظليل وسجل المحادثات).
+  static const int syncBudget = 900 * 1024;
+
+  /// الحجم الحالي المخزَّن للدفتر بالبايت (base64 وترميز JSON كلها ASCII).
+  static Future<int> currentBytes() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.reload();
+      return sp.getString(kNotebookKey)?.length ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  static String kb(int n) => '${(n / 1024).round()} ك.ب';
+
   static Future<void> save(Map<String, Map<String, dynamic>> m) async {
     final sp = await SharedPreferences.getInstance();
     await sp.reload();

@@ -1706,6 +1706,15 @@ class _AbdScreenState extends State<AbdScreen> {
                   _icon(Icons.close, () => setState(() => histOpen = false)),
                 ]),
               ),
+              if (jsonEncode([for (final c in history) c.toJson()]).length > AiHistory.syncBudget)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                  child: Text(
+                    'السجل كبير (${((jsonEncode([for (final c in history) c.toJson()]).length) / 1024).round()} ك.ب) وأعلى ما تقبله المزامنة '
+                    '${(AiHistory.syncBudget / 1024).round()} ك.ب؛ احذف محادثات قديمة ليعود حفظه في حسابك.',
+                    style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 child: Container(

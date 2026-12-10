@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'disk_cache.dart';
 
 class Surah {
   final int number;
@@ -14,27 +14,25 @@ class QuranRepo {
   static const _base = 'https://api.alquran.cloud/v1';
 
   Future<List<Surah>> surahs() async {
-    final p = await SharedPreferences.getInstance();
-    var raw = p.getString('asfar_quran_surahs_v1');
+    var raw = await DiskCache.read('asfar_quran_surahs_v1');
     if (raw == null) {
       final r = await http.get(Uri.parse('$_base/surah')).timeout(const Duration(seconds: 25));
       if (r.statusCode != 200) throw Exception('surah list ${r.statusCode}');
       raw = utf8.decode(r.bodyBytes);
-      await p.setString('asfar_quran_surahs_v1', raw);
+      await DiskCache.write('asfar_quran_surahs_v1', raw);
     }
     final d = jsonDecode(raw)['data'] as List;
     return [for (final s in d) Surah(s['number'], s['name'], s['numberOfAyahs'])];
   }
 
   Future<List<String>> ayahs(int surah) async {
-    final p = await SharedPreferences.getInstance();
     final key = 'asfar_quran_hafs_$surah';
-    var raw = p.getString(key);
+    var raw = await DiskCache.read(key);
     if (raw == null) {
       final r = await http.get(Uri.parse('$_base/surah/$surah/quran-uthmani')).timeout(const Duration(seconds: 25));
       if (r.statusCode != 200) throw Exception('surah $surah ${r.statusCode}');
       raw = utf8.decode(r.bodyBytes);
-      await p.setString(key, raw);
+      await DiskCache.write(key, raw);
     }
     final a = jsonDecode(raw)['data']['ayahs'] as List;
     return [for (final x in a) x['text'] as String];
