@@ -114,6 +114,8 @@ class QTafsirRepo {
       await surah(slug, s);
       onProgress?.call(s);
     }
+    // تنزيل صريح: لا يُقلَّم مع الكاش العادي.
+    await DiskCache.pinPrefix('asfar_qtafsir_${slug}_');
   }
 
   /// Removes every cached surah of [slug].
@@ -125,6 +127,7 @@ class QTafsirRepo {
       _oiMem.remove(slug);
       return;
     }
+    await DiskCache.unpinPrefix('asfar_qtafsir_${slug}_');
     await DiskCache.removePrefix('asfar_qtafsir_${slug}_');
   }
 }

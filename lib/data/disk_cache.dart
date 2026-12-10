@@ -28,6 +28,34 @@ class DiskCache {
   static Directory? _dir;
   static int _writes = 0;
 
+  /// بادئات محميّة: ما نزّله المستخدم صراحةً (كتاب تفسير كامل) لا يُقلَّم.
+  static const _pinKey = 'asfar_cache_pin_v1';
+
+  static Future<Set<String>> pins() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      return (p.getStringList(_pinKey) ?? const <String>[]).toSet();
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  static Future<void> pinPrefix(String prefix) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final s = (p.getStringList(_pinKey) ?? const <String>[]).toSet()..add(prefix);
+      await p.setStringList(_pinKey, s.toList());
+    } catch (_) {}
+  }
+
+  static Future<void> unpinPrefix(String prefix) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final s = (p.getStringList(_pinKey) ?? const <String>[]).toSet()..remove(prefix);
+      await p.setStringList(_pinKey, s.toList());
+    } catch (_) {}
+  }
+
   static Future<Directory> _ensureDir() async {
     final c = _dir;
     if (c != null) return c;
@@ -71,9 +99,13 @@ class DiskCache {
   static Future<void> prune([Directory? dir]) async {
     try {
       final d = dir ?? await _ensureDir();
+      final pinned = [for (final k in await pins()) fileName(k)];
       final files = <FileSystemEntity>[];
       await for (final e in d.list()) {
-        if (e is File) files.add(e);
+        if (e is! File) continue;
+        final n = e.uri.pathSegments.last;
+        if (pinned.any(n.startsWith)) continue; // تنزيل صريح من المستخدم
+        files.add(e);
       }
       if (files.length <= maxFiles) return;
       final stamped = <(DateTime, File)>[];

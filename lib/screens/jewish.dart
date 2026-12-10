@@ -166,9 +166,6 @@ class _JewishScreenState extends State<JewishScreen> {
     }
   }
 
-  /// The page's default edition per language: the source (he/arc) edition for عبري, the first English one for إنجليزي.
-
-
   Future<void> _loadText() async {
     final l = leaf, v = ver;
     if (l == null || v == null) return;

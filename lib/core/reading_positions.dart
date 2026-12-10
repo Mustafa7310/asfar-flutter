@@ -40,7 +40,17 @@ class ReadingPositions {
     if (c == null) return;
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString(_key, jsonEncode(c));
+      // نقرأ الطازج من التخزين أولًا (قد تكون المزامنة جلبت أقسامًا أخرى)،
+      // ثم تُطبَّق مواضع هذا الجهاز فوقه فلا يضيع ما جاء من حسابك.
+      Map<String, dynamic> fresh;
+      try {
+        fresh = Map<String, dynamic>.from(jsonDecode(p.getString(_key) ?? '{}') as Map);
+      } catch (_) {
+        fresh = <String, dynamic>{};
+      }
+      fresh.addAll(c);
+      _cache = fresh;
+      await p.setString(_key, jsonEncode(fresh));
       if (_last.isNotEmpty) await p.setString(_lastKey, _last);
     } catch (e) { quietCatch(e); }
   }
