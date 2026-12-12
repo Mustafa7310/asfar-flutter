@@ -24,6 +24,7 @@ import '../data/ai_history.dart';
 import '../data/bible_repo.dart';
 import '../data/bolls_repo.dart';
 import '../data/compare_export.dart';
+import '../data/packs.dart';
 import '../data/quran_repo.dart';
 import 'notebook.dart' show NotebookStore;
 import '../core/log.dart';
@@ -757,6 +758,7 @@ class _AbdScreenState extends State<AbdScreen> {
   void initState() {
     super.initState();
     input.addListener(() { if (mounted) setState(() {}); });
+    PackStore.instance.ensureLoaded().then((_) { if (mounted) setState(() {}); }).catchError((_) {});
     if (!kInBubbleWindow) {
       // The section is open: hide the Abd bubble; show it again when the app is left.
       Bubbles.abdHidden(true);
@@ -1022,7 +1024,7 @@ class _AbdScreenState extends State<AbdScreen> {
     setState(() { busy = true; error = null; status = null; });
     _toBottom();
     final lastUser = msgs.lastWhere((m) => m['role'] == 'user', orElse: () => {});
-    final sys = abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}');
+    final sys = PackStore.instance.injectPrompt(abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}'), track: '${lastUser['track44'] ?? 'general'}');
     final wire = <Map<String, dynamic>>[
       for (final m in msgs)
         {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(m['content'] is List ? (m['content'] as List).whereType<Map>().where((p) => p['type'] == 'text').map((p) => '${p['text'] ?? ''}').join('\n') : AiChat.textOf(m['content']), '${m['comparisonHTML']}') : _wireContent(m['content'])}
@@ -1163,15 +1165,35 @@ class _AbdScreenState extends State<AbdScreen> {
                 _icon(Icons.arrow_forward, widget.onBack),
                 _icon(Icons.menu, () => setState(() => histOpen = true)),
                 const Spacer(),
-                Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(prefs.displayName, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-                  const SizedBox(height: 3),
-                  Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(prefs.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    const SizedBox(height: 3),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
                     _pill('باحث متخصص', AsfarPalette.accent),
                     const SizedBox(width: 6),
                     _pill('تجريبي', AsfarPalette.text),
-                  ]),
-                ]),
+                    ValueListenableBuilder<int>(
+                      valueListenable: PackStore.instance.version,
+                      builder: (_, __, ___) {
+                        final n = PackStore.instance.enabledCount;
+                        if (n == 0) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 6),
+                          child: GestureDetector(
+                            onTap: _packsSheet,
+                            child: _pill('$n ${n == 1 ? 'إضافة' : 'إضافات'}', AsfarPalette.accent),
+                          ),
+                        );
+                      },
+                    ),
+                    ]),
+                    ),
+                  ],
+                ),
+                ),
                 const Spacer(),
                 _icon(Icons.edit_outlined, _newChat),
                 _icon(Icons.settings_outlined, () => setState(() => settings = true)),
@@ -1183,6 +1205,44 @@ class _AbdScreenState extends State<AbdScreen> {
         decoration: BoxDecoration(color: c.withValues(alpha: .14), borderRadius: BorderRadius.circular(999)),
         child: Text(t, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c)),
       );
+
+  /// كبسولة الإضافات: تعرض المفعّل وتتيح إيقافه من هنا دون مغادرة المحادثة.
+  void _packsSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      builder: (d) => StatefulBuilder(builder: (ctx, set) {
+        final packs = PackStore.instance.packs;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('الإضافات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              const SizedBox(height: 6),
+              Text('الحزم المفعّلة تُضاف لتعليمات العبد بعد شخصيته. الإدارة الكاملة (إنشاء واستيراد وتصدير وحذف) في التنزيلات ← الإضافات.',
+                  style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.muted)),
+              const SizedBox(height: 8),
+              if (packs.isEmpty)
+                Text('مفيش حزم مثبتة.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted))
+              else
+                for (final p in packs)
+                  Row(children: [
+                    Expanded(child: Text(p.title, style: TextStyle(fontSize: 13.5, color: AsfarPalette.text))),
+                    Switch(
+                      value: p.enabled,
+                      onChanged: (v) async {
+                        await PackStore.instance.setEnabled(p.id, v);
+                        set(() {});
+                        if (mounted) setState(() {});
+                      },
+                    ),
+                  ]),
+            ]),
+          ),
+        );
+      }),
+    );
+  }
 
   Widget _icon(IconData i, VoidCallback f) => GestureDetector(
       onTap: f, behavior: HitTestBehavior.opaque, child: SizedBox(width: 40, height: 40, child: Icon(i, size: 22, color: AsfarPalette.text)));
@@ -2136,6 +2196,10 @@ class _SettingsState extends State<_Settings> {
         if (widget.cfg.profiles.isNotEmpty) _profilesRow(),
         if (widget.cfg.profiles.isNotEmpty) _hint('اضغط على نموذج لتحديده، واضغط عليه مرة ثانية لتعديله. زر «نموذج جديد» يضيف آخر. «العبد الافتراضي» يبقى في القائمة ولا يُعدَّل.'),
         if (widget.cfg.activeProfileId == kAbdFreeId) _hint(kAbdFreeNotice),
+        ValueListenableBuilder<int>(
+          valueListenable: PackStore.instance.version,
+          builder: (_, __, ___) => _hint(PackStore.instance.summaryLine()),
+        ),
         if (widget.cfg.profiles.isEmpty || editingProfile) ...[
         _label('اسم العرض'),
         _field(profileName, hint: 'اسم يميّز هذا النموذج في قائمتك'),

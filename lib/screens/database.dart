@@ -51,6 +51,7 @@ const _groups = [
   _Grp('ai', 'العبد العبراني: المحادثات والتفضيلات', 'سجل البحث وتفضيلات النموذج والأدوات', ['asfar_ai_history_v1', 'asfar_ai_preferences', 'asfar_ai_model_profiles_v1', 'asfar_ai_tools_v1', 'asfar_ai_yt_channels_v1']),
   _Grp('par', 'المواضع المتوازية والمفاهيم والمراجعة', 'ما أضفته للتوازيات والمشاريع وبطاقات المراجعة', ['asfar_parallels_user_v1', 'asfar_concepts_user_v1', 'asfar_projects_v1', 'asfar_srs_v1']),
   _Grp('lex', 'ملاحظات المعاجم', 'ملاحظاتك على الألفاظ', ['asfar_lexical_notes_v1']),
+  _Grp('packs', 'الإضافات (حزم التعليمات)', 'الحزم المثبتة وتعليماتها وحالة التفعيل', ['asfar_packs_v1']),
   _Grp('lib', 'المكتبة (القوائم)', 'الفيديوهات والاقتباسات وقوائم الكتب', ['asfar_videos_v1', 'asfar_quotes_v1', 'asfar_library_v1']),
   _Grp('nb', 'الدفتر والعلامات', 'صفحات النوتة ونسخها، علامات الكتب وقارئ PDF، آخر عنصر في المكتبة',
       ['asfar_notebook_sync_v1', 'asfar_notebook_backup_v1', 'asfar_library_last_v1'], prefixes: ['asfar_rmarks_']),

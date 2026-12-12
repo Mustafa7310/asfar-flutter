@@ -22,8 +22,9 @@ import 'qiraat_table.dart';
 import 'dl_translations.dart';
 import 'jewish.dart';
 import 'btafsir.dart';
+import 'packs_tab.dart';
 
-const downloadTabs = ['القراءات', 'السنة النبوية', 'تفاسير القرآن الكريم', 'الترجمات', 'التقليد الكنسي', 'تفاسير الكتاب المقدس', 'التقليد اليهودي', 'التحليل اللغوي'];
+const downloadTabs = ['القراءات', 'السنة النبوية', 'تفاسير القرآن الكريم', 'الترجمات', 'التقليد الكنسي', 'تفاسير الكتاب المقدس', 'التقليد اليهودي', 'التحليل اللغوي', 'الإضافات'];
 
 /// The ten qaris of the page's القراءات tab, in order, each with its two rawis.
 /// A null key marks a riwaya with no full text (the page's faded card).
@@ -205,7 +206,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           else if (tab == 6)
             const JewishDownloadsTab()
           else if (tab == 7)
-            const AnalysisTab(),
+            const AnalysisTab()
+          else if (tab == 8)
+            const PacksTab(),
         ]),
       ),
     ]);

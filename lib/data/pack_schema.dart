@@ -1,0 +1,161 @@
+import 'dart:convert';
+
+/// منطق حزم الإضافات النقي (بلا Flutter): يُختبر بـ`dart run tool/pack_check.dart`
+/// ويستعمله مخزن الحزم في packs.dart. لا استيراد لأي حزمة Flutter هنا.
+
+/// مسارات العبد المعروفة (نسخة من abdTracks في abd.dart؛ يتحقق منها الاختبار).
+const kPackTracks = <String>['general', 'analysis', 'discussion', 'variants', 'compare', 'canon', 'sources', 'roots'];
+
+/// صيغة الحزمة.
+const kPackSchema = 'asfar.pack/1';
+
+/// أقصى طول لتعليمات حزمة واحدة، وأقصى ما يُرسل منها للنموذج في الطلب الواحد.
+const kPackMaxChars = 6000;
+const kPackPromptBudget = 4000;
+
+class AbdPack {
+  String id, title, summary, instructions, version, minApp;
+  List<String> tracks;
+  bool enabled;
+  String source; // catalog / import / manual
+  String addedAt;
+
+  AbdPack({
+    required this.id,
+    required this.title,
+    required this.instructions,
+    this.summary = '',
+    this.version = '',
+    this.minApp = '',
+    List<String>? tracks,
+    this.enabled = true,
+    this.source = 'import',
+    this.addedAt = '',
+  }) : tracks = tracks ?? const [];
+
+  Map<String, dynamic> toJson() => {
+        'schema': kPackSchema,
+        'id': id,
+        'title': title,
+        if (summary.isNotEmpty) 'summary': summary,
+        'instructions': instructions,
+        if (version.isNotEmpty) 'version': version,
+        if (minApp.isNotEmpty) 'minApp': minApp,
+        if (tracks.isNotEmpty) 'tracks': tracks,
+        'enabled': enabled,
+        'source': source,
+        if (addedAt.isNotEmpty) 'addedAt': addedAt,
+      };
+
+  /// نص الملف الذي يشاركه المستخدم أو يلصقه في تطبيق آخر.
+  String exportText() {
+    final j = toJson()
+      ..remove('enabled')
+      ..remove('source')
+      ..remove('addedAt');
+    return const JsonEncoder.withIndent('  ').convert(j);
+  }
+}
+
+class PackParse {
+  final AbdPack? pack;
+  final String? error;
+  const PackParse.ok(this.pack) : error = null;
+  const PackParse.fail(this.error) : pack = null;
+}
+
+final _idRe = RegExp(r'^[a-z0-9][a-z0-9_-]{2,39}$');
+final _verRe = RegExp(r'^\d+(\.\d+){0,2}$');
+
+/// مقارنة نسخ من نوع 0.16.1: هل [have] تساوي [need] أو أحدث منها.
+bool versionAtLeast(String have, String need) {
+  List<int> p(String s) => [for (final x in s.split('.')) int.tryParse(x.trim()) ?? 0];
+  final a = p(have), b = p(need);
+  for (var i = 0; i < 3; i++) {
+    final x = i < a.length ? a[i] : 0, y = i < b.length ? b[i] : 0;
+    if (x != y) return x > y;
+  }
+  return true;
+}
+
+/// يقرأ حزمة من JSON ويتحقق منها. كل خطأ يُقال بالعربية ويحدد الحقل.
+/// [appVersion] نسخة التطبيق الحالية لفحص minApp؛ إن كانت فارغة لا يُفحص.
+PackParse parsePack(Object? raw, {String source = 'import', String appVersion = ''}) {
+  Object? j = raw;
+  if (j is String) {
+    try {
+      j = jsonDecode(j);
+    } catch (_) {
+      return const PackParse.fail('النص ليس JSON صالحًا');
+    }
+  }
+  if (j is! Map) return const PackParse.fail('الملف لازم يكون كائن JSON واحد');
+  final m = Map<String, dynamic>.from(j);
+  final schema = '${m['schema'] ?? ''}'.trim();
+  if (schema != kPackSchema) {
+    return PackParse.fail(schema.isEmpty ? 'الحزمة بلا حقل schema (المطلوب $kPackSchema)' : 'صيغة غير مدعومة: $schema (المطلوب $kPackSchema)');
+  }
+  final id = '${m['id'] ?? ''}'.trim();
+  if (!_idRe.hasMatch(id)) {
+    return const PackParse.fail('المعرف id لازم يكون حروفًا إنجليزية صغيرة وأرقامًا و«-» أو «_»، من ٣ إلى ٤٠ حرفًا');
+  }
+  final title = '${m['title'] ?? ''}'.trim();
+  if (title.length < 2 || title.length > 80) return const PackParse.fail('العنوان title لازم يكون من ٢ إلى ٨٠ حرفًا');
+  final body = '${m['instructions'] ?? ''}'.trim();
+  if (body.length < 20) return const PackParse.fail('التعليمات instructions قصيرة جدًا (٢٠ حرفًا على الأقل)');
+  if (body.length > kPackMaxChars) {
+    return PackParse.fail('التعليمات أطول من المسموح (${body.length} حرفًا، والحد $kPackMaxChars)');
+  }
+  final version = '${m['version'] ?? ''}'.trim();
+  if (version.isNotEmpty && !_verRe.hasMatch(version)) return const PackParse.fail('النسخة version لازم تكون مثل 1 أو 1.2 أو 1.2.3');
+  final minApp = '${m['minApp'] ?? ''}'.trim();
+  if (minApp.isNotEmpty && !_verRe.hasMatch(minApp)) return const PackParse.fail('minApp لازم تكون رقم نسخة مثل 0.16.1');
+  if (minApp.isNotEmpty && appVersion.isNotEmpty && !versionAtLeast(appVersion, minApp)) {
+    return PackParse.fail('الحزمة تحتاج نسخة أحدث من التطبيق ($minApp)، ونسختك $appVersion');
+  }
+  final tracks = <String>[];
+  final t = m['tracks'];
+  if (t != null) {
+    if (t is! List) return const PackParse.fail('المسارات tracks لازم تكون قائمة');
+    for (final e in t) {
+      final s = '$e'.trim();
+      if (!kPackTracks.contains(s)) return PackParse.fail('مسار غير معروف: $s');
+      if (!tracks.contains(s)) tracks.add(s);
+    }
+  }
+  final summary = '${m['summary'] ?? ''}'.trim();
+  if (summary.length > 200) return const PackParse.fail('الملخص summary أطول من ٢٠٠ حرف');
+  return PackParse.ok(AbdPack(
+    id: id,
+    title: title,
+    instructions: body,
+    summary: summary,
+    version: version,
+    minApp: minApp,
+    tracks: tracks,
+    enabled: m['enabled'] != false,
+    source: source,
+    addedAt: '${m['addedAt'] ?? ''}',
+  ));
+}
+
+/// يبني تعليمات العبد مع الحزم المفعّلة المطابقة للمسار، بحدّ أقصى للطول.
+String buildPackPrompt(String system, List<AbdPack> packs, {required String track}) {
+  final on = [for (final p in packs) if (p.enabled && (p.tracks.isEmpty || p.tracks.contains(track))) p];
+  if (on.isEmpty) return system;
+  final b = StringBuffer(system);
+  b.write('\n\n# إضافات مفعّلة (تعليمات من المستخدم)\n');
+  b.write('هذه تعليمات أضافها المستخدم من حزم ثبّتها في التطبيق. التزم بها ما دامت لا تخالف قواعدك الأساسية، ولو تعارضت معها فاتبع قواعدك وقل للمستخدم إن الحزمة تتعارض معها.\n');
+  var used = 0;
+  for (final p in on) {
+    final head = '\n## ${p.title}\n';
+    final room = kPackPromptBudget - used - head.length;
+    if (room < 60) break;
+    final body = p.instructions.length > room ? p.instructions.substring(0, room) : p.instructions;
+    b.write(head);
+    b.write(body);
+    used += head.length + body.length;
+    if (body.length < p.instructions.length) b.write('\n[باقي تعليمات هذه الحزمة لم يُرسل لضيق الحدّ]');
+  }
+  return b.toString();
+}
