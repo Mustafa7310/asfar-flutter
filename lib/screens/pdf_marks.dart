@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,6 +28,14 @@ class _Hl {
   _Hl(this.color, this.rects);
   Map<String, dynamic> toJson() => {'c': color, 'r': [for (final r in rects) [r.left, r.top, r.right, r.bottom]]};
   static _Hl fromJson(Map j) => _Hl(j['c'] as int, [for (final r in j['r'] as List) Rect.fromLTRB((r[0] as num).toDouble(), (r[1] as num).toDouble(), (r[2] as num).toDouble(), (r[3] as num).toDouble())]);
+}
+
+/// سطر أعيد بناؤه من طبقة نص الملف: مستطيله النسبي (٠..١) ونصه واتجاهه.
+class _TextLine {
+  final Rect rect;
+  final String text;
+  final bool rtl;
+  const _TextLine(this.rect, this.text, this.rtl);
 }
 
 class _PageMarks {
@@ -139,6 +148,8 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   bool textMode = false, textBusy = false;
   int textPage = 1, textTotal = 0;
   String textBody = '', textNote = '';
+  PdfPageText? textStructured;
+  PdfPage? textPageObj;
 
   File? _file;
   @override
@@ -408,9 +419,11 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     setState(() { textPage = pn; textTotal = total; textBusy = true; textNote = ''; });
     var body = '';
     var note = '';
+    PdfPageText? t;
+    PdfPage? page;
     try {
-      final page = ctrl.document.pages[pn - 1];
-      final t = await _text(page);
+      page = ctrl.document.pages[pn - 1];
+      t = await _text(page);
       body = (t?.fullText ?? '').trim();
       if (body.isEmpty) note = 'الصفحة دي مش فيها طبقة نص، يعني مصوّرة. النص بيتقرا من الملفات اللي فيها نص حقيقي بس.';
     } catch (e) {
@@ -418,7 +431,13 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
       note = 'تعذر قراءة نص الصفحة';
     }
     if (!mounted) return;
-    setState(() { textBody = body; textNote = note; textBusy = false; });
+    setState(() {
+      textBody = body;
+      textNote = note;
+      textBusy = false;
+      textStructured = t;
+      textPageObj = page;
+    });
   }
 
   int _safePage() {
@@ -463,8 +482,115 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
         ),
       );
 
+  /// سطور الصفحة من طبقة النص: كل شظية لها مستطيلها في إحداثيات الصفحة،
+  /// فنجمع الشظايا المتشاركة في السطر ثم نرتّبها بحسب اتجاه الكتابة.
+  List<_TextLine> _textLines(PdfPageText t, PdfPage page) {
+    final frags = [
+      for (final f in t.fragments)
+        if (f.length > 0 && f.bounds.isNotEmpty) f
+    ]..sort((a, b) => b.bounds.top.compareTo(a.bounds.top));
+    final rows = <List<PdfPageTextFragment>>[];
+    double? rowTop, rowBottom;
+    for (final f in frags) {
+      if (rows.isNotEmpty && rowTop != null && rowBottom != null) {
+        final ov = math.min(rowTop, f.bounds.top) - math.max(rowBottom, f.bounds.bottom);
+        final h = math.min(rowTop - rowBottom, f.bounds.height);
+        if (h > 0 && ov / h > .4) {
+          rows.last.add(f);
+          rowTop = math.max(rowTop, f.bounds.top);
+          rowBottom = math.min(rowBottom, f.bounds.bottom);
+          continue;
+        }
+      }
+      rows.add([f]);
+      rowTop = f.bounds.top;
+      rowBottom = f.bounds.bottom;
+    }
+    String txt(PdfPageTextFragment f) => f.index + f.length <= t.fullText.length ? t.fullText.substring(f.index, f.index + f.length) : '';
+    final out = <_TextLine>[];
+    for (final row in rows) {
+      final rtl = _arabicRatio(row.map(txt).join(' ')) >= .3;
+      row.sort((a, b) => rtl ? b.bounds.right.compareTo(a.bounds.right) : a.bounds.left.compareTo(b.bounds.left));
+      final text = row.map(txt).join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (text.isEmpty) continue;
+      var l = row.first.bounds.left, r = row.first.bounds.right, tp = row.first.bounds.top, bt = row.first.bounds.bottom;
+      for (final f in row) {
+        l = math.min(l, f.bounds.left);
+        r = math.max(r, f.bounds.right);
+        tp = math.max(tp, f.bounds.top);
+        bt = math.min(bt, f.bounds.bottom);
+      }
+      if (r <= l || tp <= bt || page.width <= 0 || page.height <= 0) continue;
+      out.add(_TextLine(
+        Rect.fromLTRB(l / page.width, 1 - tp / page.height, r / page.width, 1 - bt / page.height),
+        text,
+        rtl,
+      ));
+    }
+    return out;
+  }
+
+  /// عرض الصفحة كنص حقيقي في مواضعه: تخطيط الصفحة محفوظ (موضع كل سطر وحجمه)،
+  /// والنص قابل للتحديد والنسخ. الخط ولونه من التطبيق لأن ملف PDF لا يعطيهما،
+  /// وزر «صفحة» يعرض الأصل كما هو للمقارنة.
+  Widget _pageLikeView() {
+    final t = textStructured;
+    final page = textPageObj;
+    final lines = (t != null && page != null) ? _textLines(t, page) : const <_TextLine>[];
+    if (t == null || page == null || lines.isEmpty) {
+      final rtl = _arabicRatio(textBody) >= .3;
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 40),
+        child: SelectableText(
+          textBody,
+          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+          textAlign: rtl ? TextAlign.right : TextAlign.left,
+          style: TextStyle(fontSize: 16, height: 1.95, color: AsfarPalette.text),
+        ),
+      );
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 40),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        AspectRatio(
+          aspectRatio: page.width / page.height,
+          child: Container(
+            decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(6), border: Border.all(color: AsfarPalette.border)),
+            clipBehavior: Clip.antiAlias,
+            child: SelectionArea(
+              child: LayoutBuilder(builder: (c, cons) => Stack(children: [
+                    for (final ln in lines)
+                      Positioned(
+                        left: ln.rect.left * cons.maxWidth,
+                        top: ln.rect.top * cons.maxHeight,
+                        width: math.max(1, ln.rect.width * cons.maxWidth),
+                        height: math.max(1, ln.rect.height * cons.maxHeight),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: ln.rtl ? Alignment.centerRight : Alignment.centerLeft,
+                          child: Text(
+                            ln.text,
+                            maxLines: 1,
+                            softWrap: false,
+                            textDirection: ln.rtl ? TextDirection.rtl : TextDirection.ltr,
+                            style: TextStyle(fontSize: ln.rect.height * cons.maxHeight * .8, height: 1.15, color: AsfarPalette.text),
+                          ),
+                        ),
+                      ),
+                  ])),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'التخطيط من طبقة نص الملف نفسه: موضع كل سطر وحجمه محفوظان، والنص حقيقي قابل للتحديد والنسخ. الخط ولون النص من التطبيق لأن ملف PDF لا يعطيهما، و«صفحة» تعرض الأصل كما هو.',
+          style: TextStyle(fontSize: 11.5, height: 1.7, color: AsfarPalette.muted),
+        ),
+      ]),
+    );
+  }
+
   Widget _textPane() {
-    final rtl = _arabicRatio(textBody) >= .3;
     return Container(
       color: AsfarPalette.bg,
       child: SafeArea(
@@ -497,15 +623,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
                 ? const Center(child: CircularProgressIndicator())
                 : (textNote.isNotEmpty
                     ? Center(child: Padding(padding: const EdgeInsets.all(28), child: Text(textNote, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.muted))))
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 40),
-                        child: SelectableText(
-                          textBody,
-                          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-                          textAlign: rtl ? TextAlign.right : TextAlign.left,
-                          style: TextStyle(fontSize: 16, height: 1.95, color: AsfarPalette.text),
-                        ),
-                      )),
+                    : _pageLikeView()),
           ),
         ]),
       ),
