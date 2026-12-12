@@ -3,14 +3,16 @@
 التطبيق يقرأ الكَاتَالُوج من عنوان ثابت في `lib/data/packs.dart`:
 
 ```
-https://mustafa7310.github.io/asfar-web/packs/catalog.json
+https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/catalog.json
 ```
 
-## خطوات النشر (على مستودع الموقع)
+المستودع `Mustafa7310/asfar-flutter` عام، فلا يحتاج الملف أي خدمة إضافية ولا GitHub Pages، ولا يُمسّ مستودع الموقع `asfar-web`.
 
-1. أنشئ مجلدًا باسم `packs` في جذر مستودع الموقع.
-2. انسخ `catalog.json` إليه.
-3. لكل حزمة: ملف JSON منفصل داخل `packs`، مثل `packs/usul-tafsir.json`، وأضف سطرًا لها في `catalog.json`:
+## خطوات النشر
+
+1. أنشئ مجلدًا باسم `packs` في جذر فرع `main` من `asfar-flutter`.
+2. ضع فيه `catalog.json` (هذا الملف) وملفًا لكل حزمة، مثل `packs/usul-tafsir.json`.
+3. أضف سطرًا لكل حزمة في `catalog.json`، بعنوانها الخام:
 
 ```json
 {
@@ -23,13 +25,20 @@ https://mustafa7310.github.io/asfar-web/packs/catalog.json
       "version": "1.0",
       "minApp": "0.16.1",
       "tracks": ["general", "analysis"],
-      "url": "https://mustafa7310.github.io/asfar-web/packs/usul-tafsir.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/usul-tafsir.json"
     }
   ]
 }
 ```
 
-4. ارفع التغيير. GitHub Pages ينشر تلقائيًا، وبعد دقائق يظهر في التطبيق عند «حدّث الكَاتَالُوج».
+4. ارفع التغيير. بعد دقائق يظهر في التطبيق عند «حدّث الكَاتَالُوج».
+
+تنبيه: أي دفعة إلى `main` تشغّل `build-apk` في GitHub Actions. فالأفضل أن يُنشر الكَاتَالُوج مع أول دفعة بناء مسموح بها، لا وحده.
+لو أردت النشر الآن بلا بناء: أنشئ فرعًا باسم `data` وضع فيه `packs/catalog.json`، والفرع `data` غير مذكور في مشغّلات `build.yml` فلا يبني. ساعتها يتغيّر سطر واحد في `lib/data/packs.dart`:
+
+```dart
+const kPacksCatalogUrl = 'https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/data/packs/catalog.json';
+```
 
 ## صيغة الحزمة (asfar.pack/1)
 
@@ -48,6 +57,7 @@ https://mustafa7310.github.io/asfar-web/packs/catalog.json
 
 ## ملاحظات
 
-- التعليمات تُرسل مع كل طلب، فالحزمة الطويلة تستهلك من حدّ اليوم المجاني أو من رصيد مفتاح المستخدم. الحد المرسل في الطلب الواحد ٤٠٠٠ حرف، وما زاد يُقطع ويُذكر ذلك في الطلب.
+- التعليمات تُرسل مع كل طلب، فالحزمة الطويلة تستهلك من حدّ اليوم المجاني أو من رصيد مفتاح المستخدم. المرسل في الطلب الواحد ٤٠٠٠ حرف كحد أقصى، وما زاد يُقطع ويُذكر ذلك في الطلب.
 - الحزم تُخزَّن في الجهاز وتدخل النسخة الاحتياطية، ولا كود فيها ولا صلاحيات.
 - ملف `example-pack.json` هنا للتوضيح فقط؛ استبدل عنوانه وتعليماته أو احذفه.
+- `tool/pack_check.dart` يفحص المنطق، ويمكن فحص أي ملف حزمة قبل نشره بنفس الدالة `parsePack`.

@@ -15,8 +15,10 @@ export 'pack_schema.dart';
 /// فيبقى كل شيء داخل التطبيق ومجانًا، والتعليمات الطويلة تستهلك من حدّ الخدمة المجانية.
 /// المنطق النقي (التحقق والحقن) في pack_schema.dart ليُختبر بلا Flutter.
 
-/// عنوان كَاتَالُوج الإضافات. الملف يُنشر في مستودع الموقع، والتطبيق يقرأه فقط.
-const kPacksCatalogUrl = 'https://mustafa7310.github.io/asfar-web/packs/catalog.json';
+/// عنوان كَاتَالُوج الإضافات: ملف يُنشر في مستودع التطبيق العام (asfar-flutter) في المسار
+/// packs/catalog.json على الفرع main، والتطبيق يقرأه فقط ولا يكتب فيه.
+/// تغيير الفرع أو المسار هنا وبس لو تغيّر مكان النشر.
+const kPacksCatalogUrl = 'https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/catalog.json';
 
 /// حزمة مخزَّنة في الجهاز + حالتها.
 class PackStore {
