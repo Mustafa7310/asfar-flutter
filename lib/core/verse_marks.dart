@@ -194,7 +194,6 @@ class VerseMarks {
     VoidCallback? onQuranTafsir,
     VoidCallback? onParallelSet,
     VoidCallback? onDiffTable,
-    VoidCallback? onSpeakVerse,
     VoidCallback? onPlayChapter,
     String? headerTitle,
     bool showHighlight = true,
@@ -228,7 +227,6 @@ class VerseMarks {
         onQuranTafsir: onQuranTafsir,
         onParallelSet: onParallelSet,
         onDiffTable: onDiffTable,
-        onSpeakVerse: onSpeakVerse,
         onPlayChapter: onPlayChapter,
         headerTitle: headerTitle,
         showHighlight: showHighlight,
@@ -246,7 +244,7 @@ class _VerseActionCard extends StatefulWidget {
   final String noteKey, refLabel, verseNo, savedNote;
   final String? highlight, draftText, headerTitle;
   final bool showHighlight;
-  final VoidCallback? onChanged, onCommentary, onInterlinear, onWitnesses, onRelatedRefs, onQuranTafsir, onParallelSet, onDiffTable, onSpeakVerse, onPlayChapter;
+  final VoidCallback? onChanged, onCommentary, onInterlinear, onWitnesses, onRelatedRefs, onQuranTafsir, onParallelSet, onDiffTable, onPlayChapter;
   const _VerseActionCard({
     required this.noteKey,
     required this.refLabel,
@@ -262,7 +260,6 @@ class _VerseActionCard extends StatefulWidget {
     this.onQuranTafsir,
     this.onParallelSet,
     this.onDiffTable,
-    this.onSpeakVerse,
     this.onPlayChapter,
     this.headerTitle,
     this.showHighlight = true,
@@ -692,12 +689,6 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                         const SizedBox(height: 8),
                         Wrap(spacing: 6, runSpacing: 6, children: [
                           _btn(tags.isEmpty ? 'التصنيف ▾' : 'التصنيف (${tags.length}) ▾', _topics),
-                          if (widget.onSpeakVerse != null)
-                            _btn('اقرأ الآية (تجريبي)', () {
-                              widget.onSpeakVerse!();
-                              final s = VerseAudio.instance.state.value;
-                              setState(() => status = s.error ?? (s.credit.isEmpty ? 'جارٍ القراءة…' : s.credit));
-                            }, icon: Icons.volume_up_outlined),
                           if (widget.onPlayChapter != null)
                             _btn('صوت الإصحاح', () {
                               widget.onPlayChapter!();

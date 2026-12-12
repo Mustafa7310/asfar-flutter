@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/audio_sources.dart';
@@ -12,10 +11,10 @@ import 'log.dart';
 /// تشغيل الصوت في التطبيق:
 /// - القرآن: تلاوة الآية بالبث.
 /// - الكتاب المقدس: صوت الإصحاح كاملًا من أوله بالبث (أو من الملف المنزَّل)،
-///   وقراءة الآية نفسها بجهاز المستخدم موسومة «تجريبي». لا قفز إلى حدّ آية محسوب.
-/// - الحديث والسنة والتقليدان: قراءة بجهاز المستخدم، «تجريبي».
+///   لا قفز إلى حدّ آية محسوب ولا قصّ، ولا صوت جهاز في أي مكان.
+/// - الحديث والسنة والتقليدان: لا صوت. لا تسجيل مرخّص لها، ولا صوت جهاز.
 
-enum VerseAudioKind { none, quran, bible, tts }
+enum VerseAudioKind { none, quran, bible }
 
 class VerseAudioState {
   final VerseAudioKind kind;
@@ -46,11 +45,9 @@ class VerseAudio {
   static final instance = VerseAudio._();
 
   final _player = AudioPlayer();
-  final _tts = FlutterTts();
   final state = ValueNotifier<VerseAudioState>(const VerseAudioState());
 
   BibleAudioIndex? _index;
-  Timer? _ttsTimer;
 
   Future<Directory> _dir() async {
     final d = await getApplicationDocumentsDirectory();
@@ -148,34 +145,7 @@ class VerseAudio {
     );
   }
 
-  /// قراءة نص بجهاز المستخدم (آية من الكتاب المقدس، حديث، سنة، تقليد).
-  /// موسومة «تجريبي» لأنها صوت الجهاز لا تسجيلًا.
-  Future<void> speak(String text, {String label = 'قراءة صوتية'}) async {
-    final t = text.trim();
-    if (t.isEmpty) {
-      state.value = const VerseAudioState(error: 'مفيش نص للقراءة.');
-      return;
-    }
-    await stop();
-    state.value = VerseAudioState(kind: VerseAudioKind.tts, label: '$label — تجريبي', credit: 'قراءة بجهازك، بلا إنترنت وبلا تنزيل.', loading: true);
-    try {
-      await _tts.setLanguage('ar-SA');
-      await _tts.setSpeechRate(.45);
-      await _tts.awaitSpeakCompletion(true);
-      state.value = state.value.copy(loading: false, playing: true);
-      await _tts.speak(t);
-      state.value = state.value.copy(playing: false);
-    } catch (e) {
-      quietCatch(e);
-      state.value = state.value.copy(loading: false, playing: false, error: 'القراءة الصوتية غير متاحة على هذا الجهاز.');
-    }
-  }
-
   Future<void> toggle() async {
-    if (state.value.kind == VerseAudioKind.tts) {
-      await stop();
-      return;
-    }
     if (state.value.playing) {
       await _player.pause();
       state.value = state.value.copy(playing: false);
@@ -188,7 +158,6 @@ class VerseAudio {
   Future<void> stop() async {
     try {
       await _player.stop();
-      await _tts.stop();
     } catch (e) {
       quietCatch(e);
     }
@@ -196,7 +165,6 @@ class VerseAudio {
   }
 
   void dispose() {
-    _ttsTimer?.cancel();
     _player.dispose();
   }
 }

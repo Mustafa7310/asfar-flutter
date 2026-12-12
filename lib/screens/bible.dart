@@ -418,7 +418,6 @@ class _BibleScreenState extends State<BibleScreen> {
                                 builder: (_) => WitnessesScreen(bookIdx: bookIdx, osis: books[bookIdx].id, bookName: books[bookIdx].name, chapter: chapter, verse: e.key))),
                             onRelatedRefs: () => _showRelatedRefs(bookIdx + 1, chapter, e.key),
                             onParallelSet: () => showParallelSetEditor(context, refEditorText(Ref('bible', b: bookIdx + 1, ch: chapter, v1: e.key))),
-                            onSpeakVerse: () => VerseAudio.instance.speak('${e.value}', label: refLabel),
                             onPlayChapter: () => VerseAudio.instance.playBibleChapter(bookCodes[bookIdx], chapter),
                             onDiffTable: widget.onCompare == null ? null : () {
                               NavTarget.compareBook = bookIdx;
