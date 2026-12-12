@@ -28,6 +28,8 @@ dependencies:
   record: ^7.2.0
   audioplayers: ^6.8.1
   google_sign_in: ^7.2.0
+  pdfium_dart: ^0.4.4
+  ffi: ^2.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

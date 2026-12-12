@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 import '../core/theme.dart';
 import '../data/compare_export.dart';
+import '../data/pdf_text_layer.dart';
 import 'home.dart' show svgIcon;
 import '../core/log.dart';
 
@@ -150,6 +151,8 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   String textBody = '', textNote = '';
   PdfPageText? textStructured;
   PdfPage? textPageObj;
+  /// خصائص الصفحة الحقيقية من الملف (لون وحجم وخط كل سطر). null يعني استعمال الطريق الاحتياطي.
+  PdfPageTextLayer? richLayer;
 
   File? _file;
   @override
@@ -431,12 +434,16 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
       note = 'تعذر قراءة نص الصفحة';
     }
     if (!mounted) return;
+    PdfPageTextLayer? rich;
+    if (body.isNotEmpty) rich = await readPageTextLayer(widget.path, pn);
+    if (!mounted) return;
     setState(() {
       textBody = body;
       textNote = note;
       textBusy = false;
       textStructured = t;
       textPageObj = page;
+      richLayer = rich;
     });
   }
 
@@ -530,10 +537,68 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     return out;
   }
 
+  /// عرض الصفحة بخصائصها الحقيقية: لون كل سطر وحجمه وخطه من الملف نفسه.
+  Widget _richPageView(PdfPageTextLayer lyr) {
+    final bg = AsfarPalette.card;
+    final fonts = lyr.fonts.where((f) => f.isNotEmpty).toList();
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 40),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        AspectRatio(
+          aspectRatio: lyr.widthPt / lyr.heightPt,
+          child: Container(
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6), border: Border.all(color: AsfarPalette.border)),
+            clipBehavior: Clip.antiAlias,
+            child: SelectionArea(
+              child: LayoutBuilder(builder: (c, cons) {
+                final k = cons.maxWidth / lyr.widthPt;
+                return Stack(children: [
+                  for (final ln in lyr.lines)
+                    Positioned(
+                      left: ln.left * k,
+                      top: (lyr.heightPt - ln.top) * k,
+                      width: math.max(1, ln.width * k),
+                      height: math.max(1, ln.height * k),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          ln.text,
+                          maxLines: 1,
+                          softWrap: false,
+                          textDirection: ln.text.codeUnits.any((u) => u >= 0x0600 && u <= 0x06FF) ? TextDirection.rtl : TextDirection.ltr,
+                          style: TextStyle(
+                            fontSize: math.max(1, ln.sizePt * k),
+                            height: 1.05,
+                            color: pdfTextColor(ln.color, bg),
+                            fontFamily: pdfFontFamily(ln.font),
+                            fontWeight: ln.bold ? FontWeight.w700 : FontWeight.w400,
+                            fontStyle: ln.italic ? FontStyle.italic : FontStyle.normal,
+                          ),
+                        ),
+                      ),
+                    ),
+                ]);
+              }),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'اللون والحجم والموضع من ملف PDF نفسه (${fonts.isEmpty ? 'خط غير مسمّى' : 'الخطوط في الملف: ${fonts.take(4).join('، ')}'}). '
+          'اسم الخط يُطابق بأقرب عائلة على الجهاز، ولو مش موجودة يُستعمل خط التطبيق؛ و«صفحة» تعرض الأصل كما هو.',
+          style: TextStyle(fontSize: 11.5, height: 1.7, color: AsfarPalette.muted),
+        ),
+      ]),
+    );
+  }
+
   /// عرض الصفحة كنص حقيقي في مواضعه: تخطيط الصفحة محفوظ (موضع كل سطر وحجمه)،
   /// والنص قابل للتحديد والنسخ. الخط ولونه من التطبيق لأن ملف PDF لا يعطيهما،
   /// وزر «صفحة» يعرض الأصل كما هو للمقارنة.
   Widget _pageLikeView() {
+    final rich = richLayer;
+    if (rich != null && rich.lines.isNotEmpty) return _richPageView(rich);
     final t = textStructured;
     final page = textPageObj;
     final lines = (t != null && page != null) ? _textLines(t, page) : const <_TextLine>[];
