@@ -35,11 +35,35 @@ class _PageMarks {
 }
 
 void _paintMarks(Canvas c, Size s, _PageMarks m, {_Stroke? live, _Hl? liveHl}) {
-  void hl(_Hl h) {
-    final p = Paint()..color = Color(h.color);
+  /// التظليل: كل المستطيلات التي لها نفس الشفافية تُرسم داخل طبقة واحدة،
+  /// والطبقة تُركَّب بمعامل الشفافية مرة واحدة. فتكرار التمييز فوق الكلمة نفسها
+  /// أو تراكب تظليلين لا يجعل اللون أغمق ولا يغيّر الشفافية.
+  final groups = <int, List<(int, Rect)>>{};
+  void collect(_Hl h) {
+    final a = (h.color >> 24) & 0xFF;
     for (final r in h.rects) {
-      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(r.left * s.width, r.top * s.height, r.right * s.width, r.bottom * s.height), Radius.circular(s.width * .004 + 1.5)), p);
+      groups.putIfAbsent(a, () => []).add((h.color, r));
     }
+  }
+  for (final h in m.hls) {
+    collect(h);
+  }
+  if (liveHl != null) collect(liveHl);
+  for (final g in groups.entries) {
+    if (g.value.isEmpty) continue;
+    final rects = [
+      for (final e in g.value) Rect.fromLTRB(e.$2.left * s.width, e.$2.top * s.height, e.$2.right * s.width, e.$2.bottom * s.height)
+    ];
+    var bounds = rects.first;
+    for (final r in rects) {
+      bounds = bounds.expandToInclude(r);
+    }
+    c.saveLayer(bounds.inflate(2), Paint()..color = Color.fromARGB(g.key, 0, 0, 0));
+    for (var i = 0; i < rects.length; i++) {
+      // داخل الطبقة يُرسم اللون معتمًا تمامًا، فلا تتراكم العتامة مع التكرار.
+      c.drawRRect(RRect.fromRectAndRadius(rects[i], Radius.circular(s.width * .004 + 1.5)), Paint()..color = Color(g.value[i].$1 | 0xFF000000));
+    }
+    c.restore();
   }
 
   void st(_Stroke k) {
@@ -64,10 +88,6 @@ void _paintMarks(Canvas c, Size s, _PageMarks m, {_Stroke? live, _Hl? liveHl}) {
     c.drawPath(path, p);
   }
 
-  for (final h in m.hls) {
-    hl(h);
-  }
-  if (liveHl != null) hl(liveHl);
   for (final k in m.strokes) {
     st(k);
   }
@@ -611,21 +631,29 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
       if (!textMode)
       Positioned(
         left: 16, bottom: 24,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _roundBtn(Icon(Icons.article_outlined, color: AsfarPalette.text), _toggleText),
-          if (showPanel) Padding(padding: const EdgeInsets.only(bottom: 4), child: _panel()),
-          if (open) ...[
-            _roundBtn(Icon(Icons.undo, color: undo.isEmpty ? AsfarPalette.muted : AsfarPalette.text), _undo, dim: undo.isEmpty),
-            _roundBtn(Icon(Icons.auto_fix_normal, color: tool == 'er' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() { tool = tool == 'er' ? '' : 'er'; panel = false; }), on: tool == 'er'),
-            _roundBtn(Icon(Icons.highlight, color: tool == 'hl' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() {
+        // الأزرار تفضل على الشمال، ولوحة اللون والشفافية تفتح على يمينها في نفس المستوى.
+        child: Row(
+          textDirection: TextDirection.ltr,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _roundBtn(Icon(Icons.article_outlined, color: AsfarPalette.text), _toggleText),
+              if (open) ...[
+                _roundBtn(Icon(Icons.undo, color: undo.isEmpty ? AsfarPalette.muted : AsfarPalette.text), _undo, dim: undo.isEmpty),
+                _roundBtn(Icon(Icons.auto_fix_normal, color: tool == 'er' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() { tool = tool == 'er' ? '' : 'er'; panel = false; }), on: tool == 'er'),
+                _roundBtn(Icon(Icons.highlight, color: tool == 'hl' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() {
                   if (tool == 'hl') { panel = !panel; } else { tool = 'hl'; panel = true; }
                 }), on: tool == 'hl'),
-            _roundBtn(Icon(Icons.edit, color: tool == 'pen' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() {
+                _roundBtn(Icon(Icons.edit, color: tool == 'pen' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() {
                   if (tool == 'pen') { panel = !panel; } else { tool = 'pen'; panel = true; }
                 }), on: tool == 'pen'),
+              ],
+              _roundBtn(Icon(open ? Icons.close : Icons.draw, color: AsfarPalette.accentText), () => setState(() { open = !open; if (!open) { tool = ''; panel = false; } })),
+            ]),
+            if (showPanel) ...[const SizedBox(width: 10), _panel()],
           ],
-          _roundBtn(Icon(open ? Icons.close : Icons.draw, color: AsfarPalette.accentText), () => setState(() { open = !open; if (!open) { tool = ''; panel = false; } })),
-        ]),
+        ),
       ),
     ]);
   }
