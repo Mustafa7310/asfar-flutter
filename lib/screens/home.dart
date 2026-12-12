@@ -778,15 +778,17 @@ class _SearchSheetState extends State<_SearchSheet> {
               if (h.target != null && const {'bible', 'quran', 'hadith'}.contains(h.target!.kind)) ...[
                 const SizedBox(width: 8),
                 Row(mainAxisSize: MainAxisSize.min, children: [
+                  // أيقونتا الفتح في المقارنة والقراءة: الرسمة بنصف الحجم (١١ بدل ٢٢)
+                  // مع إبقاء مساحة لمس ٣٦×٣٦ حتى تبقى الضغطة سهلة.
                   GestureDetector(
                     onTap: () => _openHit(h),
                     behavior: HitTestBehavior.opaque,
-                    child: Padding(padding: const EdgeInsets.all(6), child: svgIcon('home_compare', AsfarPalette.accent, 22)),
+                    child: SizedBox(width: 36, height: 36, child: Center(child: svgIcon('home_compare', AsfarPalette.accent, 11))),
                   ),
                   GestureDetector(
                     onTap: () => _openHit(h, read: true),
                     behavior: HitTestBehavior.opaque,
-                    child: Padding(padding: const EdgeInsets.all(6), child: svgIcon('home_read', AsfarPalette.accent, 22)),
+                    child: SizedBox(width: 36, height: 36, child: Center(child: svgIcon('home_read', AsfarPalette.accent, 11))),
                   ),
                 ]),
               ],
