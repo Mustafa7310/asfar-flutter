@@ -376,10 +376,15 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   /// يقرأ نص صفحة واحدة من طبقة النص في الملف. لو الصفحة مصوّرة (بلا طبقة نص) يقولها بصراحة.
   Future<void> _loadText([int? p]) async {
     var total = textTotal;
-    try {
-      total = ctrl.document.pages.length;
-    } catch (e) { quietCatch(e); }
-    final pn = (p ?? (textMode ? textPage : (ctrl.pageNumber ?? curPage))).clamp(1, total <= 0 ? 1 : total);
+    for (var i = 0; i < 3 && total <= 0; i++) {
+      try {
+        total = ctrl.document.pages.length;
+      } catch (e) {
+        quietCatch(e);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    }
+    final pn = (p ?? (textMode ? textPage : _safePage())).clamp(1, total <= 0 ? 1 : total);
     setState(() { textPage = pn; textTotal = total; textBusy = true; textNote = ''; });
     var body = '';
     var note = '';
@@ -396,12 +401,21 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     setState(() { textBody = body; textNote = note; textBusy = false; });
   }
 
+  int _safePage() {
+    try {
+      return ctrl.pageNumber ?? curPage;
+    } catch (e) {
+      quietCatch(e);
+      return curPage;
+    }
+  }
+
   void _toggleText() {
     if (textMode) {
       setState(() => textMode = false);
       try { ctrl.goToPage(pageNumber: textPage, duration: Duration.zero); } catch (e) { quietCatch(e); }
     } else {
-      setState(() { textMode = true; textBody = ''; textNote = ''; textPage = ctrl.pageNumber ?? curPage; });
+      setState(() { textMode = true; textBody = ''; textNote = ''; textPage = _safePage(); });
       _loadText(textPage);
     }
   }
