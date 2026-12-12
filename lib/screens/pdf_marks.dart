@@ -44,21 +44,20 @@ class _PageMarks {
   final hls = <_Hl>[];
 }
 
-void _paintMarks(Canvas c, Size s, _PageMarks m, {_Stroke? live, _Hl? liveHl}) {
-  /// التظليل: كل المستطيلات التي لها نفس الشفافية تُرسم داخل طبقة واحدة،
-  /// والطبقة تُركَّب بمعامل الشفافية مرة واحدة. فتكرار التمييز فوق الكلمة نفسها
-  /// أو تراكب تظليلين لا يجعل اللون أغمق ولا يغيّر الشفافية.
+/// رسم التظليل وحده. [blend] = multiply فوق صفحة مرسومة يجعل التظليل تحت
+/// حبر النص: الضرب بلون فاتح يفتّح الورق الأبيض ويترك الحروف الداكنة كما هي،
+/// فلا تُعتَّم الحروف ولا تُغطّى. وفي وضع النص يُرسم بلا معامل فوق خلفية الصفحة
+/// وتحت النصوص.
+void _paintHighlights(Canvas c, Size s, Iterable<_Hl> hls, {BlendMode blend = BlendMode.srcOver}) {
+  /// كل المستطيلات التي لها نفس الشفافية تُرسم داخل طبقة واحدة، والطبقة تُركَّب
+  /// بمعامل الشفافية مرة واحدة، فتكرار التمييز أو تراكب تظليلين لا يغمّق اللون.
   final groups = <int, List<(int, Rect)>>{};
-  void collect(_Hl h) {
+  for (final h in hls) {
     final a = (h.color >> 24) & 0xFF;
     for (final r in h.rects) {
       groups.putIfAbsent(a, () => []).add((h.color, r));
     }
   }
-  for (final h in m.hls) {
-    collect(h);
-  }
-  if (liveHl != null) collect(liveHl);
   for (final g in groups.entries) {
     if (g.value.isEmpty) continue;
     final rects = [
@@ -68,13 +67,18 @@ void _paintMarks(Canvas c, Size s, _PageMarks m, {_Stroke? live, _Hl? liveHl}) {
     for (final r in rects) {
       bounds = bounds.expandToInclude(r);
     }
-    c.saveLayer(bounds.inflate(2), Paint()..color = Color.fromARGB(g.key, 0, 0, 0));
+    c.saveLayer(bounds.inflate(2), Paint()
+      ..color = Color.fromARGB(g.key, 0, 0, 0)
+      ..blendMode = blend);
     for (var i = 0; i < rects.length; i++) {
-      // داخل الطبقة يُرسم اللون معتمًا تمامًا، فلا تتراكم العتامة مع التكرار.
       c.drawRRect(RRect.fromRectAndRadius(rects[i], Radius.circular(s.width * .004 + 1.5)), Paint()..color = Color(g.value[i].$1 | 0xFF000000));
     }
     c.restore();
   }
+}
+
+void _paintMarks(Canvas c, Size s, _PageMarks m, {_Stroke? live, _Hl? liveHl}) {
+  _paintHighlights(c, s, [...m.hls, if (liveHl != null) liveHl], blend: BlendMode.multiply);
 
   void st(_Stroke k) {
     if (k.pts.isEmpty) return;
@@ -102,6 +106,23 @@ void _paintMarks(Canvas c, Size s, _PageMarks m, {_Stroke? live, _Hl? liveHl}) {
     st(k);
   }
   if (live != null) st(live);
+}
+
+/// طبقة التظليل في وضع النص: تُرسم قبل النصوص فتكون تحتها.
+class _HlLayer extends StatelessWidget {
+  final List<_Hl> hls;
+  const _HlLayer(this.hls);
+  @override
+  Widget build(BuildContext context) => CustomPaint(painter: _HlPainter(hls));
+}
+
+class _HlPainter extends CustomPainter {
+  final List<_Hl> hls;
+  _HlPainter(this.hls);
+  @override
+  void paint(Canvas c, Size s) => _paintHighlights(c, s, hls);
+  @override
+  bool shouldRepaint(_HlPainter o) => true;
 }
 
 class _MarksPainter extends CustomPainter {
@@ -553,6 +574,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
               child: LayoutBuilder(builder: (c, cons) {
                 final k = cons.maxWidth / lyr.widthPt;
                 return Stack(children: [
+                  Positioned.fill(child: _HlLayer(marks[textPage]?.hls ?? const [])),
                   for (final ln in lyr.lines)
                     Positioned(
                       left: ln.left * k,
@@ -624,6 +646,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
             clipBehavior: Clip.antiAlias,
             child: SelectionArea(
               child: LayoutBuilder(builder: (c, cons) => Stack(children: [
+                    Positioned.fill(child: _HlLayer(marks[textPage]?.hls ?? const [])),
                     for (final ln in lines)
                       Positioned(
                         left: ln.rect.left * cons.maxWidth,
