@@ -540,7 +540,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   /// عرض الصفحة بخصائصها الحقيقية: لون كل سطر وحجمه وخطه من الملف نفسه.
   Widget _richPageView(PdfPageTextLayer lyr) {
     final bg = AsfarPalette.card;
-    final fonts = lyr.fonts.where((f) => f.isNotEmpty).toList();
+    final fonts = lyr.fonts.where((f) => f.name.isNotEmpty).toList();
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 40),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -571,7 +571,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
                             fontSize: math.max(1, ln.sizePt * k),
                             height: 1.05,
                             color: pdfTextColor(ln.color, bg),
-                            fontFamily: pdfFontFamily(ln.font),
+                            fontFamily: ln.face.family,
                             fontWeight: ln.bold ? FontWeight.w700 : FontWeight.w400,
                             fontStyle: ln.italic ? FontStyle.italic : FontStyle.normal,
                           ),
@@ -585,8 +585,8 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
         ),
         const SizedBox(height: 10),
         Text(
-          'اللون والحجم والموضع من ملف PDF نفسه (${fonts.isEmpty ? 'خط غير مسمّى' : 'الخطوط في الملف: ${fonts.take(4).join('، ')}'}). '
-          'اسم الخط يُطابق بأقرب عائلة على الجهاز، ولو مش موجودة يُستعمل خط التطبيق؛ و«صفحة» تعرض الأصل كما هو.',
+          'اللون والحجم والموضع من ملف PDF نفسه. ${fonts.isEmpty ? 'الخط غير مسمّى في الملف.' : 'الخطوط: ${fonts.take(4).map((f) => '${f.name} (${f.note})').join('، ')}'}. '
+          '«صفحة» تعرض الأصل كما هو.',
           style: TextStyle(fontSize: 11.5, height: 1.7, color: AsfarPalette.muted),
         ),
       ]),
