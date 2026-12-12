@@ -22,15 +22,20 @@ const kQuranAudioCredit = 'الصوت: عبد الباسط عبد الصمد —
 String quranAyahUrl(int surah, int ayah, {bool mujawwad = false}) =>
     '$kQuranAudioBase/${mujawwad ? 'Mujawwad' : 'Murattal'}/mp3/${surah.toString().padLeft(3, '0')}${ayah.toString().padLeft(3, '0')}.mp3';
 
-/// أصل ملفات صوت الكتاب المقدس: إصدار audio-nt-v1 في مستودع التطبيق (٢٦٠ إصحاحًا،
-/// ٢٧ سفرًا، ٦٥٤ ميجا). الأصول تُخدم بنوع application/octet-stream، فالتعويل على
-/// امتداد .mp3 لا على نوع المحتوى.
+/// ⚠️ مكان عنوان الصوت الوحيد في التطبيق.
+/// أصل ملفات صوت الكتاب المقدس (٢٦٠ إصحاحًا، ٢٧ سفرًا، ٦٥٤ ميجا)، ونوع المحتوى
+/// application/octet-stream فالتعويل على امتداد .mp3 لا على النوع.
+///
+/// قاعدة ثابتة: هذا الملف وحده يعرف المضيف. لا يُبنى رابط أصل في أي مكان آخر،
+/// ولا تُستنتج أسماء الملفات: التطبيق يقرأ `url` من الفهرس كما هو. فلو انتقل
+/// الاستضافة (مثلًا لو صار مستودع التطبيق خاصًا) يتغيّر هذا السطر وحده.
 const kBibleAudioBase = 'https://github.com/Mustafa7310/asfar-flutter/releases/download/audio-nt-v1';
 
 const kBibleAudioTranslation = 'Biblica® Open New Arabic Version 2012 — نسخة صوتية';
 const kBibleAudioCredit = 'الصوت: Biblica® — حقوق التسجيل Biblica وDavar Partners International — رخصة CC BY-SA 4.0. '
     'حوّله أسفار إلى MP3 بجودة 64 kbps أحادي القناة، فالمقاطع ليست ملف الناشر الأصلي.';
 const kBibleAudioSourceUrl = 'https://open.bible/bibles/biblica-open-new-arabic-version-audio-version';
+/// مشتق من الأصل أعلاه، لا عنوان ثانٍ يُحرَّر يدويًا.
 const kBibleAudioIndexUrl = '$kBibleAudioBase/index.json';
 
 /// هل الصوت منشور أصلًا؟ الأزرار تعتمد على هذا بدل ما توعد بشيء غير موجود.
@@ -110,6 +115,9 @@ Future<IndexFetch> fetchBibleAudioIndex({http.Client? client}) async {
   final c = client ?? http.Client();
   try {
     final r = await c.get(Uri.parse(kBibleAudioIndexUrl)).timeout(const Duration(seconds: 20));
+    if (r.statusCode == 404 || r.statusCode == 403) {
+      return IndexFetch(error: 'فهرس الصوت مش متاح من مصدره الحالي (رمز ${r.statusCode}) — غالبًا المصدر اتغيّر مكانه.');
+    }
     if (r.statusCode != 200) return IndexFetch(error: 'تعذر تنزيل فهرس الصوت (رمز ${r.statusCode}).');
     final text = utf8.decode(r.bodyBytes);
     final idx = BibleAudioIndex.parse(text);

@@ -11,10 +11,10 @@ const _real = '''
   "translation": "Biblica Open New Arabic Version 2012 (Arabic audio edition)",
   "attribution": {"publisher": "Biblica, Inc.", "license": "CC BY-SA 4.0", "modified": true},
   "books": [
-    {"book": "PHM", "chapters": [{"chapter": 1, "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/audio-nt-v1/PHM-001.mp3", "duration": 230.64, "bytes": 1845549}]},
+    {"book": "PHM", "chapters": [{"chapter": 1, "url": "https://cdn.example.org/audio/PHM-001.mp3", "duration": 230.64, "bytes": 1845549}]},
     {"book": "MAT", "chapters": [
-      {"chapter": 1, "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/audio-nt-v1/MAT-001.mp3", "duration": 230.64, "bytes": 1845549},
-      {"chapter": 2, "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/audio-nt-v1/MAT-002.mp3", "duration": 200.1, "bytes": 1600000}
+      {"chapter": 1, "url": "https://cdn.example.org/audio/MAT-001.mp3", "duration": 230.64, "bytes": 1845549},
+      {"chapter": 2, "url": "https://cdn.example.org/audio/MAT-002.mp3", "duration": 200.1, "bytes": 1600000}
     ]}
   ]
 }
@@ -55,9 +55,10 @@ void main() {
     expect(quranAyahUrl(1, 1, mujawwad: true), 'https://verses.quran.com/AbdulBaset/Mujawwad/mp3/001001.mp3');
   });
 
-  test('أصل صوت الكتاب المقدس منشور ولا شيء يعتمد على نوع المحتوى', () {
+  test('عنوان الصوت من مصدر واحد: الفهرس مشتق من الأصل ولا مضيف ثانٍ', () {
     expect(bibleAudioReady, isTrue);
-    expect(kBibleAudioBase.contains('/releases/download/audio-nt-v1'), isTrue);
-    expect(kBibleAudioIndexUrl.endsWith('/index.json'), isTrue);
+    expect(kBibleAudioIndexUrl, '${kBibleAudioBase}/index.json');
+    expect(kBibleAudioBase.startsWith('https://'), isTrue);
+    expect(kBibleAudioBase.endsWith('/'), isFalse, reason: 'بلا شرطة أخيرة حتى لا يتكرر الشرطة في الروابط');
   });
 }
