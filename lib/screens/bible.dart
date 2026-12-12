@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/nav_target.dart';
 import '../core/reading_positions.dart';
 import '../core/verse_marks.dart';
+import '../core/verse_audio.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
@@ -417,6 +418,7 @@ class _BibleScreenState extends State<BibleScreen> {
                                 builder: (_) => WitnessesScreen(bookIdx: bookIdx, osis: books[bookIdx].id, bookName: books[bookIdx].name, chapter: chapter, verse: e.key))),
                             onRelatedRefs: () => _showRelatedRefs(bookIdx + 1, chapter, e.key),
                             onParallelSet: () => showParallelSetEditor(context, refEditorText(Ref('bible', b: bookIdx + 1, ch: chapter, v1: e.key))),
+                            onSpeak: () => VerseAudio.instance.playBibleVerse(bookCodes[bookIdx], chapter, e.key),
                             onDiffTable: widget.onCompare == null ? null : () {
                               NavTarget.compareBook = bookIdx;
                               NavTarget.compareChapter = chapter;
