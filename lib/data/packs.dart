@@ -106,11 +106,38 @@ class PackStore {
   String injectPrompt(String system, {required String track}) => buildPackPrompt(system, packs, track: track);
 }
 
-/// سطر في كَاتَالُوج الموقع.
+/// سطر في كَاتَالُوج الموقع. حقول العرض (author/icon/featured/curated/rank)
+/// هي ما يجعل الشاشة تعمل كمتجر: التصنيفات والترتيب والناشر.
 class PackCatalogEntry {
-  final String id, title, summary, version, minApp, url;
+  final String id, title, summary, version, minApp, url, author, icon;
   final List<String> tracks;
-  const PackCatalogEntry({required this.id, required this.title, this.summary = '', this.version = '', this.minApp = '', required this.url, this.tracks = const []});
+  final bool featured, curated;
+  final int rank;
+  const PackCatalogEntry({
+    required this.id,
+    required this.title,
+    this.summary = '',
+    this.version = '',
+    this.minApp = '',
+    required this.url,
+    this.tracks = const [],
+    this.author = '',
+    this.icon = '',
+    this.featured = false,
+    this.curated = false,
+    this.rank = 9999,
+  });
+
+  /// ينسخ بيانات المتجر إلى الحزمة عند التثبيت.
+  AbdPack merge(AbdPack p) {
+    if (author.isNotEmpty) p.author = author;
+    if (icon.isNotEmpty) p.icon = icon;
+    p.featured = featured;
+    p.curated = curated;
+    p.rank = rank;
+    if (summary.isNotEmpty && p.summary.isEmpty) p.summary = summary;
+    return p;
+  }
 }
 
 class CatalogResult {
@@ -137,6 +164,7 @@ Future<CatalogResult> fetchPackCatalog({http.Client? client}) async {
       final title = '${e['title'] ?? ''}'.trim();
       final url = '${e['url'] ?? ''}'.trim();
       if (!_idRe.hasMatch(id) || title.isEmpty || !(url.startsWith('https://') || url.startsWith('http://'))) continue;
+      final rankRaw = e['rank'];
       out.add(PackCatalogEntry(
         id: id,
         title: title,
@@ -145,6 +173,11 @@ Future<CatalogResult> fetchPackCatalog({http.Client? client}) async {
         minApp: '${e['minApp'] ?? ''}'.trim(),
         url: url,
         tracks: [for (final t in (e['tracks'] is List ? e['tracks'] as List : const [])) if (kPackTracks.contains('$t')) '$t'],
+        author: '${e['author'] ?? ''}'.trim(),
+        icon: '${e['icon'] ?? ''}'.trim(),
+        featured: e['featured'] == true,
+        curated: e['curated'] == true,
+        rank: rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999),
       ));
     }
     return CatalogResult(out, null);

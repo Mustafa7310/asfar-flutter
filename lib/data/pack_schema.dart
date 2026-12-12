@@ -20,6 +20,13 @@ class AbdPack {
   String source; // catalog / import / manual
   String addedAt;
 
+  /// بيانات العرض في المتجر (اختيارية، ولا تدخل تعليمات العبد):
+  /// author اسم الناشر، icon إيموجي أو رابط صورة، featured/curated للتصنيف،
+  /// rank ترتيب الظهور في «الرائجة» (الأصغر أولًا).
+  String author, icon;
+  bool featured, curated;
+  int rank;
+
   AbdPack({
     required this.id,
     required this.title,
@@ -31,6 +38,11 @@ class AbdPack {
     this.enabled = true,
     this.source = 'import',
     this.addedAt = '',
+    this.author = '',
+    this.icon = '',
+    this.featured = false,
+    this.curated = false,
+    this.rank = 9999,
   }) : tracks = tracks ?? const [];
 
   Map<String, dynamic> toJson() => {
@@ -42,6 +54,11 @@ class AbdPack {
         if (version.isNotEmpty) 'version': version,
         if (minApp.isNotEmpty) 'minApp': minApp,
         if (tracks.isNotEmpty) 'tracks': tracks,
+        if (author.isNotEmpty) 'author': author,
+        if (icon.isNotEmpty) 'icon': icon,
+        if (featured) 'featured': true,
+        if (curated) 'curated': true,
+        if (rank != 9999) 'rank': rank,
         'enabled': enabled,
         'source': source,
         if (addedAt.isNotEmpty) 'addedAt': addedAt,
@@ -125,6 +142,16 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
   }
   final summary = '${m['summary'] ?? ''}'.trim();
   if (summary.length > 200) return const PackParse.fail('الملخص summary أطول من ٢٠٠ حرف');
+  final author = '${m['author'] ?? ''}'.trim();
+  if (author.length > 60) return const PackParse.fail('اسم الناشر author أطول من ٦٠ حرفًا');
+  final icon = '${m['icon'] ?? ''}'.trim();
+  if (icon.isNotEmpty && icon.length > 200) return const PackParse.fail('الأيقونة icon طويلة جدًا');
+  if (icon.isNotEmpty && !(icon.startsWith('http://') || icon.startsWith('https://')) && icon.runes.length > 4) {
+    return const PackParse.fail('الأيقونة icon إما إيموجي واحد أو رابط صورة https');
+  }
+  final rankRaw = m['rank'];
+  final rank = rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999);
+  if (rank < 0 || rank > 9999) return const PackParse.fail('الترتيب rank لازم يكون من ٠ إلى ٩٩٩٩');
   return PackParse.ok(AbdPack(
     id: id,
     title: title,
@@ -136,6 +163,11 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
     enabled: m['enabled'] != false,
     source: source,
     addedAt: '${m['addedAt'] ?? ''}',
+    author: author,
+    icon: icon,
+    featured: m['featured'] == true,
+    curated: m['curated'] == true,
+    rank: rank,
   ));
 }
 

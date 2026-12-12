@@ -6,27 +6,51 @@
       "id": "naqd-nassi-steps",
       "title": "خطوات النقد النصي",
       "summary": "ترتيب ثابت لفحص قراءة أو مخطوط: الموضع، الشهود، الأسباب المحتملة، ثم الخلاصة.",
+      "icon": "📜",
+      "author": "أسفار",
+      "featured": true,
+      "curated": true,
+      "rank": 1,
       "version": "1.0",
       "minApp": "0.16.1",
-      "tracks": ["variants", "analysis"],
+      "tracks": [
+        "variants",
+        "analysis"
+      ],
       "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/naqd-nassi-steps.json"
     },
     {
       "id": "farq-tarjamaat",
       "title": "عرض فرق الترجمات",
       "summary": "قالب عرض الاختلاف بين الترجمات: النص كما هو، نوع الاختلاف، السبب المحتمل، والمصدر.",
+      "icon": "🔀",
+      "author": "أسفار",
+      "featured": true,
+      "curated": true,
+      "rank": 2,
       "version": "1.0",
       "minApp": "0.16.1",
-      "tracks": ["compare", "general"],
+      "tracks": [
+        "compare",
+        "general"
+      ],
       "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/farq-tarjamaat.json"
     },
     {
       "id": "haykal-radd",
       "title": "هيكل الرد على شبهة",
       "summary": "ترتيب بناء الرد: تحرير الشبهة، النصوص، الشواهد من الطرفين، الاحتمالات، ثم الخلاصة.",
+      "icon": "🧭",
+      "author": "أسفار",
+      "featured": true,
+      "curated": true,
+      "rank": 3,
       "version": "1.0",
       "minApp": "0.16.1",
-      "tracks": ["discussion", "general"],
+      "tracks": [
+        "discussion",
+        "general"
+      ],
       "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/haykal-radd.json"
     }
   ]

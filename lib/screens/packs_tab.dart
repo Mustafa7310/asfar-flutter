@@ -23,7 +23,8 @@ const packTrackLabels = <String, String>{
   'roots': 'التشريح الجذري والسامي',
 };
 
-/// تبويب «الإضافات»: حزم تعليمات للعبد، تثبيت وحذف واستيراد وتحرير وتصدير.
+/// تبويب «الإضافات»: متجر حزم تعليمات على نمط متجر النماذج — بحث، تصنيفات،
+/// كروت بأيقونة واسم ووصف وناشر، وقائمة مرتّبة مرقّمة، وصفحة تفاصيل، وقسم للمثبّت.
 class PacksTab extends StatefulWidget {
   const PacksTab({super.key});
   @override
@@ -32,25 +33,60 @@ class PacksTab extends StatefulWidget {
 
 class _PacksTabState extends State<PacksTab> {
   final store = PackStore.instance;
+  final search = TextEditingController();
   bool busy = false;
   String? msg;
   List<PackCatalogEntry> catalog = const [];
   String? catalogErr;
   bool catalogTried = false;
+  int tab = 0;
+  int shown = 6;
+
+  static const tabs = ['أفضل الاختيارات', 'مميزة', 'الرائجة', 'بقلم أسفار', 'المثبتة'];
 
   @override
   void initState() {
     super.initState();
-    store.ensureLoaded().then((_) { if (mounted) setState(() {}); }).catchError((_) {});
+    store.ensureLoaded().then((_) {
+      if (!mounted) return;
+      setState(() {});
+      _refreshCatalog();
+    }).catchError((_) {});
+    search.addListener(() { if (mounted) setState(() {}); });
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
   }
 
   void _say(String s) => setState(() => msg = s);
+
+  bool _installed(String id) => store.packs.any((p) => p.id == id);
+
+  Future<void> _refreshCatalog() async {
+    if (busy) return;
+    setState(() { busy = true; catalogErr = null; });
+    final r = await fetchPackCatalog();
+    if (!mounted) return;
+    setState(() { catalog = r.entries; catalogErr = r.error; catalogTried = true; busy = false; });
+  }
 
   Future<void> _install(AbdPack p) async {
     final err = await store.install(p);
     if (!mounted) return;
     setState(() {});
-    _say(err ?? 'ثُبّتت الحزمة «${p.title}».');
+    _say(err ?? 'ثُبّتت «${p.title}».');
+  }
+
+  Future<void> _installFromCatalog(PackCatalogEntry e) async {
+    setState(() => busy = true);
+    final (p, err) = await fetchPackFromUrl(e.url);
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (p == null) return _say('تعذر تثبيت «${e.title}»: $err');
+    await _install(e.merge(p));
   }
 
   Future<void> _remove(AbdPack p) async {
@@ -59,7 +95,8 @@ class _PacksTabState extends State<PacksTab> {
       builder: (d) => AlertDialog(
         backgroundColor: AsfarPalette.card,
         title: Text('حذف «${p.title}»؟', style: TextStyle(fontSize: 16, color: AsfarPalette.text)),
-        content: Text('هتتشال الحزمة وتعليماتها من الجهاز. لو كانت في نسخة احتياطية قديمة ترجع مع الاستيراد.', style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
+        content: Text('هتتشال الحزمة وتعليماتها من الجهاز. لو كانت في نسخة احتياطية قديمة ترجع مع الاستيراد.',
+            style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
           TextButton(onPressed: () => Navigator.pop(d, true), child: Text('حذف', style: TextStyle(color: AsfarPalette.accentText))),
@@ -84,11 +121,6 @@ class _PacksTabState extends State<PacksTab> {
     }
   }
 
-  Future<void> _copyJson(AbdPack p) async {
-    await Clipboard.setData(ClipboardData(text: p.exportText()));
-    if (mounted) _say('اتنسخ JSON الحزمة.');
-  }
-
   Future<void> _importPaste() async {
     final c = TextEditingController();
     final text = await showDialog<String>(
@@ -98,12 +130,7 @@ class _PacksTabState extends State<PacksTab> {
         title: Text('استيراد حزمة', style: TextStyle(fontSize: 16, color: AsfarPalette.text)),
         content: SizedBox(
           width: 520,
-          child: TextField(
-            controller: c,
-            maxLines: 10,
-            style: const TextStyle(fontSize: 12, height: 1.6),
-            decoration: const InputDecoration(hintText: 'الصق JSON الحزمة هنا'),
-          ),
+          child: TextField(controller: c, maxLines: 10, style: const TextStyle(fontSize: 12, height: 1.6), decoration: const InputDecoration(hintText: 'الصق JSON الحزمة هنا')),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
@@ -132,51 +159,340 @@ class _PacksTabState extends State<PacksTab> {
     }
   }
 
-  Future<void> _refreshCatalog() async {
-    setState(() { busy = true; catalogErr = null; });
-    final r = await fetchPackCatalog();
-    if (!mounted) return;
-    setState(() { catalog = r.entries; catalogErr = r.error; catalogTried = true; busy = false; });
-  }
-
-  Future<void> _installFromCatalog(PackCatalogEntry e) async {
-    setState(() => busy = true);
-    final (p, err) = await fetchPackFromUrl(e.url);
-    if (!mounted) return;
-    setState(() => busy = false);
-    if (p == null) return _say('تعذر تثبيت «${e.title}»: $err');
-    await _install(p);
-  }
-
   Future<void> _edit([AbdPack? p]) async {
     final made = await showDialog<AbdPack>(context: context, builder: (d) => _PackEditor(pack: p));
     if (made == null) return;
     await _install(made);
   }
 
+  // ------------------------------------------------------------------ بيانات المتجر
+
+  /// الحزم المعروضة في المتجر: من الكَاتَالُوج، ومعها المثبّتة غير الموجودة فيه.
+  List<AbdPack> get _storeItems {
+    final out = <AbdPack>[];
+    final seen = <String>{};
+    for (final e in catalog) {
+      final local = store.packs.where((p) => p.id == e.id).firstOrNull;
+      final p = local ??
+          AbdPack(id: e.id, title: e.title, instructions: '', summary: e.summary, version: e.version, minApp: e.minApp, tracks: e.tracks, author: e.author, icon: e.icon, featured: e.featured, curated: e.curated, rank: e.rank);
+      if (local != null) {
+        if (p.icon.isEmpty) p.icon = e.icon;
+        if (p.author.isEmpty) p.author = e.author;
+      }
+      seen.add(p.id);
+      out.add(p);
+    }
+    for (final p in store.packs) {
+      if (!seen.contains(p.id)) out.add(p);
+    }
+    return out;
+  }
+
+  List<AbdPack> _filtered(List<AbdPack> items) {
+    final q = search.text.trim();
+    if (q.isEmpty) return items;
+    final n = q.toLowerCase();
+    return [
+      for (final p in items)
+        if (p.title.toLowerCase().contains(n) || p.summary.toLowerCase().contains(n) || p.author.toLowerCase().contains(n) || p.id.contains(n)) p
+    ];
+  }
+
+  List<AbdPack> get _featured => _filtered(_storeItems.where((p) => p.featured || p.curated).toList());
+  List<AbdPack> get _curated => _filtered(_storeItems.where((p) => p.curated).toList());
+  List<AbdPack> get _ranked => _filtered(_storeItems)..sort((a, b) => a.rank.compareTo(b.rank));
+  List<AbdPack> get _ours => _filtered(_storeItems.where((p) => p.author.trim() == 'أسفار').toList());
+  List<AbdPack> get _installedList => _filtered(store.packs);
+
+  // ------------------------------------------------------------------ الواجهة
+
   @override
   Widget build(BuildContext context) {
-    final packs = store.packs;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      DlIntro('الإضافات', [
-        dlPara('الإضافة هنا حزمة تعليمات: ملف JSON فيه عنوان ونص تعليمات يُضاف لتعليمات العبد بعد شخصيته، فتضبط أسلوبه أو تخصصه (أصول التفسير، النقد النصي، الرد على شبهة بعينها…) بدون كود ولا صلاحيات.'),
-        dlPara('التعليمات بتتحسب ضمن طلبك، فالحزمة الطويلة بتاكل من حدّ اليوم المجاني أو من رصيد مفتاحك. خلّيها قصيرة ومركّزة.'),
-        Wrap(spacing: 8, runSpacing: 8, children: [dlBadge('${packs.length} حزمة مثبتة'), dlBadge('${store.enabledCount} مفعّلة', accent: true)]),
-      ]),
-      const SizedBox(height: 12),
+      _searchBar(),
+      const SizedBox(height: 10),
+      _tabsRow(),
+      if (msg != null) ...[const SizedBox(height: 10), DlCard(title: const [TextSpan(text: 'الحالة')], lines: [dlLine(msg!)])],
+      if (busy) ...[const SizedBox(height: 10), dlProgress(null)],
+      const SizedBox(height: 14),
+      if (search.text.trim().isNotEmpty) _searchResults() else _body(),
+      const SizedBox(height: 24),
+    ]);
+  }
+
+  Widget _searchBar() => Container(
+        height: 44,
+        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(22), border: Border.all(color: AsfarPalette.border)),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Row(children: [
+          Icon(Icons.search, size: 20, color: AsfarPalette.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: search,
+              style: TextStyle(fontSize: 14, color: AsfarPalette.text),
+              decoration: InputDecoration(
+                border: InputBorder.none,
+                isDense: true,
+                hintText: 'ابحث في الإضافات',
+                hintStyle: TextStyle(fontSize: 14, color: AsfarPalette.muted),
+              ),
+            ),
+          ),
+          if (search.text.isNotEmpty)
+            GestureDetector(onTap: () => search.clear(), child: Icon(Icons.close, size: 18, color: AsfarPalette.muted)),
+        ]),
+      );
+
+  Widget _tabsRow() => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          for (var i = 0; i < tabs.length; i++) ...[
+            GestureDetector(
+              onTap: () => setState(() { tab = i; shown = 6; }),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: tab == i ? AsfarPalette.card : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: tab == i ? AsfarPalette.border : Colors.transparent),
+                ),
+                child: Text(tabs[i], style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: tab == i ? AsfarPalette.text : AsfarPalette.muted)),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+        ]),
+      );
+
+  Widget _head(String title, String sub) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+          const SizedBox(height: 2),
+          Text(sub, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        ]),
+      );
+
+  Widget _body() {
+    if (tab == 4) return _installedTab();
+    final items = switch (tab) { 0 => _featured, 1 => _curated, 2 => _ranked, _ => _ours };
+    if (!catalogTried) {
+      return DlCard(
+        title: const [TextSpan(text: 'المتجر')],
+        lines: [dlLine('جارٍ تحديث المتجر… لو مفيش إنترنت، تقدر تستورد حزمة من نص أو من ملف.')],
+        actions: [DlBtn('حدّث المتجر', accent: true, onTap: _refreshCatalog)],
+      );
+    }
+    if (items.isEmpty) {
+      return DlCard(
+        title: const [TextSpan(text: 'مفيش حزم في هذا التصنيف')],
+        lines: [
+          dlLine(catalogErr ?? (tab == 4 ? '' : 'لو المتجر مش منشور بعد، تقدر تستورد حزمة من نص أو من ملف، أو تنشئ حزمة جديدة.')),
+        ],
+        actions: [
+          DlBtn('حدّث المتجر', onTap: _refreshCatalog),
+          DlBtn('استيراد من نص', onTap: _importPaste),
+        ],
+      );
+    }
+    if (tab == 2) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _head('الرائجة', 'الحزم بترتيب المتجر'),
+        for (var i = 0; i < items.length && i < shown; i++) _rankRow(i + 1, items[i]),
+        if (items.length > shown) _more(items.length - shown, () => setState(() => shown += 6)),
+      ]);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _head(tab == 0 ? 'مميزة' : (tab == 1 ? 'مميزة' : 'بقلم أسفار'), tab == 0 ? 'حزم مختارة لهذا الأسبوع' : (tab == 1 ? 'حزم منتقاة' : 'حزم كتبناها كبداية تراجعها وتعدّلها')),
+      for (final p in items) _storeCard(p),
+    ]);
+  }
+
+  Widget _more(int left, VoidCallback f) => Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 8),
+        child: GestureDetector(
+          onTap: f,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            alignment: Alignment.center,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('عرض المزيد', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              const SizedBox(width: 6),
+              Icon(Icons.keyboard_arrow_down, size: 20, color: AsfarPalette.text),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _searchResults() {
+    final hits = _filtered(_storeItems);
+    if (hits.isEmpty) return DlCard(title: const [TextSpan(text: 'مفيش نتائج')], lines: [dlLine('جرّب كلمة تانية من الاسم أو الوصف أو اسم الناشر.')]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _head('نتائج البحث', '${hits.length} حزمة'),
+      for (final p in hits) _storeCard(p),
+    ]);
+  }
+
+  /// كارت المتجر: الأيقونة على اليمين والاسم والوصف والناشر.
+  Widget _storeCard(AbdPack p) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: GestureDetector(
+          onTap: () => _openSheet(p),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: dlCardDeco(),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                  if (p.summary.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(p.summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
+                  ],
+                  const SizedBox(height: 6),
+                  Text('بقلم ${p.author.isEmpty ? 'مستخدم' : p.author}', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              _iconTile(p),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _rankRow(int n, AbdPack p) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        SizedBox(width: 26, child: Text('$n', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
+        Expanded(child: _storeCard(p)),
+      ]);
+
+  Widget _iconTile(AbdPack p) {
+    const size = 56.0;
+    if (p.icon.startsWith('http://') || p.icon.startsWith('https://')) {
+      return ClipOval(
+        child: Image.network(p.icon, width: size, height: size, fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _letterTile(p, size)),
+      );
+    }
+    if (p.icon.trim().isNotEmpty) {
+      return Container(
+        width: size, height: size, alignment: Alignment.center,
+        decoration: BoxDecoration(color: AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
+        child: Text(p.icon, style: const TextStyle(fontSize: 26)),
+      );
+    }
+    return _letterTile(p, size);
+  }
+
+  Widget _letterTile(AbdPack p, double size) {
+    final hue = (p.id.hashCode.abs() % 6);
+    final colors = [0xFF3F51B5, 0xFF00897B, 0xFF8E24AA, 0xFFE53935, 0xFFFB8C00, 0xFF43A047];
+    final c = Color(colors[hue]);
+    final ch = p.title.trim().isEmpty ? 'إ' : p.title.trim().characters.first;
+    return Container(
+      width: size, height: size, alignment: Alignment.center,
+      decoration: BoxDecoration(color: c.withValues(alpha: .22), shape: BoxShape.circle, border: Border.all(color: c.withValues(alpha: .5))),
+      child: Text(ch, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+    );
+  }
+
+  /// صفحة الحزمة: تفاصيل كاملة وتثبيت أو إزالة.
+  void _openSheet(AbdPack p) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (d) => StatefulBuilder(builder: (ctx, set) {
+        final local = store.packs.where((x) => x.id == p.id).firstOrNull;
+        final on = local != null;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+            child: SingleChildScrollView(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AsfarPalette.border, borderRadius: BorderRadius.circular(2)))),
+                const SizedBox(height: 14),
+                Row(children: [
+                  _iconTile(p),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(p.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                      const SizedBox(height: 4),
+                      Text('بقلم ${p.author.isEmpty ? 'مستخدم' : p.author}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                    ]),
+                  ),
+                ]),
+                if (p.summary.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(p.summary, style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
+                ],
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  dlBadge(p.tracks.isEmpty ? 'كل المسارات' : p.tracks.map((t) => packTrackLabels[t] ?? t).join('، ')),
+                  if (p.version.isNotEmpty) dlBadge('إصدار ${p.version}'),
+                  if (p.minApp.isNotEmpty) dlBadge('يحتاج ${p.minApp}+'),
+                  if (local != null) dlBadge('${local.instructions.length} حرفًا'),
+                ]),
+                if (local != null) ...[
+                  const SizedBox(height: 12),
+                  Text(local.instructions, maxLines: 10, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.muted)),
+                ],
+                const SizedBox(height: 16),
+                Row(children: [
+                  if (!on)
+                    Expanded(child: DlBtn('ثبّت', accent: true, onTap: () async {
+                      final e = catalog.where((x) => x.id == p.id).firstOrNull;
+                      if (e != null) {
+                        Navigator.pop(d);
+                        await _installFromCatalog(e);
+                      } else {
+                        await _install(p);
+                        if (d.mounted) Navigator.pop(d);
+                      }
+                    }))
+                  else ...[
+                    Expanded(
+                      child: DlBtn('إزالة', onTap: () {
+                        Navigator.pop(d);
+                        _remove(local);
+                      }),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DlBtn(local.enabled ? 'إيقاف' : 'تفعيل', onTap: () async {
+                        await store.setEnabled(local.id, !local.enabled);
+                        set(() {});
+                        if (mounted) setState(() {});
+                      }),
+                    ),
+                  ],
+                ]),
+              ]),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  /// تبويب المثبتة: التفعيل والإدارة والإنشاء والاستيراد.
+  Widget _installedTab() {
+    final list = _installedList;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Wrap(spacing: 8, runSpacing: 8, children: [
         DlBtn('حزمة جديدة', onTap: () => _edit()),
         DlBtn('استيراد من نص', onTap: _importPaste),
         DlBtn('استيراد من ملف', onTap: _importFile),
-        DlBtn('حدّث الكَاتَالُوج', onTap: busy ? null : _refreshCatalog),
+        DlBtn('حدّث المتجر', onTap: busy ? null : _refreshCatalog),
       ]),
-      if (msg != null) ...[const SizedBox(height: 10), DlCard(title: const [TextSpan(text: 'الحالة')], lines: [dlLine(msg!)]), ],
-      if (busy) ...[const SizedBox(height: 10), dlProgress(null)],
       const SizedBox(height: 14),
-      if (packs.isEmpty)
-        DlCard(title: const [TextSpan(text: 'مفيش إضافات مثبتة')], lines: [dlLine('ابدأ بحزمة جديدة، أو الصق JSON حزمة جاهزة، أو حدّث الكَاتَالُوج ونزّل منه.')])
+      _head('المثبتة عندك', '${list.length} حزمة، ${store.enabledCount} مفعّلة'),
+      if (list.isEmpty)
+        DlCard(title: const [TextSpan(text: 'مفيش حزم مثبتة')], lines: [dlLine('اختر حزمة من المتجر، أو استورد حزمة من نص أو من ملف.')])
       else
-        for (final p in packs) ...[
+        for (final p in list) ...[
           DlCard(
             title: [
               TextSpan(text: p.title),
@@ -187,13 +503,6 @@ class _PacksTabState extends State<PacksTab> {
               if (p.summary.isNotEmpty) dlLine(p.summary),
               dlLine(p.tracks.isEmpty ? 'تعمل في كل المسارات' : 'المسارات: ${p.tracks.map((t) => packTrackLabels[t] ?? t).join('، ')}'),
               dlLine('${p.instructions.length} حرفًا من $kPackMaxChars'),
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  p.instructions.length > 240 ? '${p.instructions.substring(0, 240)}…' : p.instructions,
-                  style: TextStyle(fontSize: 12.5, height: 1.75, color: AsfarPalette.text),
-                ),
-              ),
             ],
             extra: Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -205,42 +514,15 @@ class _PacksTabState extends State<PacksTab> {
             actions: [
               DlBtn('تعديل', onTap: () => _edit(p)),
               DlBtn('تصدير', onTap: () => _export(p)),
-              DlBtn('انسخ JSON', onTap: () => _copyJson(p)),
+              DlBtn('انسخ JSON', onTap: () async {
+                await Clipboard.setData(ClipboardData(text: p.exportText()));
+                if (mounted) _say('اتنسخ JSON الحزمة.');
+              }),
               DlBtn('حذف', onTap: () => _remove(p)),
             ],
           ),
           const SizedBox(height: 10),
         ],
-      const SizedBox(height: 6),
-      DlIntro('الكَاتَالُوج', [
-        dlPara(catalogTried
-            ? (catalogErr ?? (catalog.isEmpty ? 'الكَاتَالُوج فاضي.' : '${catalog.length} حزمة متاحة.'))
-            : 'اضغط «حدّث الكَاتَالُوج» لعرض الحزم المنشورة.'),
-        if (catalogErr != null) dlPara('لو الكَاتَالُوج مش منشور بعد، تقدر تستورد حزمة من نص أو من ملف في أي وقت.'),
-      ]),
-      const SizedBox(height: 10),
-      for (final e in catalog) ...[
-        DlCard(
-          title: [
-            TextSpan(text: e.title),
-            if (e.version.isNotEmpty) dlTagSpan('v${e.version}'),
-            if (store.packs.any((p) => p.id == e.id)) dlTagSpan('مثبتة'),
-          ],
-          lines: [
-            if (e.summary.isNotEmpty) dlLine(e.summary),
-            dlLine(e.tracks.isEmpty ? 'كل المسارات' : e.tracks.map((t) => packTrackLabels[t] ?? t).join('، ')),
-          ],
-          actions: [
-            DlBtn(
-              store.packs.any((p) => p.id == e.id) ? 'إعادة تنزيل' : 'ثبّت',
-              accent: true,
-              onTap: busy ? null : () => _installFromCatalog(e),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-      ],
-      const SizedBox(height: 24),
     ]);
   }
 }
@@ -258,6 +540,8 @@ class _PackEditorState extends State<_PackEditor> {
   late final id = TextEditingController(text: widget.pack?.id ?? '');
   late final summary = TextEditingController(text: widget.pack?.summary ?? '');
   late final body = TextEditingController(text: widget.pack?.instructions ?? '');
+  late final icon = TextEditingController(text: widget.pack?.icon ?? '');
+  late final author = TextEditingController(text: widget.pack?.author ?? '');
   late final tracks = [...?widget.pack?.tracks];
   String? err;
 
@@ -267,10 +551,11 @@ class _PackEditorState extends State<_PackEditor> {
     id.dispose();
     summary.dispose();
     body.dispose();
+    icon.dispose();
+    author.dispose();
     super.dispose();
   }
 
-  /// معرف من العنوان: حروف لاتينية صغيرة وأرقام و«-».
   String _slug(String s) {
     final b = StringBuffer();
     for (final ch in s.toLowerCase().split('')) {
@@ -294,6 +579,8 @@ class _PackEditorState extends State<_PackEditor> {
       'title': title.text.trim(),
       'summary': summary.text.trim(),
       'instructions': body.text.trim(),
+      if (icon.text.trim().isNotEmpty) 'icon': icon.text.trim(),
+      if (author.text.trim().isNotEmpty) 'author': author.text.trim(),
       if (tracks.isNotEmpty) 'tracks': tracks,
     };
     final r = parsePack(j, source: widget.pack?.source ?? 'manual');
@@ -314,6 +601,12 @@ class _PackEditorState extends State<_PackEditor> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               TextField(controller: title, decoration: const InputDecoration(labelText: 'العنوان'), style: const TextStyle(fontSize: 14)),
               const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: TextField(controller: icon, decoration: const InputDecoration(labelText: 'أيقونة (إيموجي أو رابط صورة)'), style: const TextStyle(fontSize: 13))),
+                const SizedBox(width: 8),
+                Expanded(child: TextField(controller: author, decoration: const InputDecoration(labelText: 'الناشر (بقلم …)'), style: const TextStyle(fontSize: 13))),
+              ]),
+              const SizedBox(height: 8),
               TextField(controller: id, decoration: const InputDecoration(labelText: 'المعرف (اختياري، حروف إنجليزية)', hintText: 'usul-tafsir'), style: const TextStyle(fontSize: 12), textDirection: TextDirection.ltr),
               const SizedBox(height: 8),
               TextField(controller: summary, decoration: const InputDecoration(labelText: 'ملخص قصير (اختياري)'), style: const TextStyle(fontSize: 13)),
@@ -326,7 +619,11 @@ class _PackEditorState extends State<_PackEditor> {
                 style: const TextStyle(fontSize: 13, height: 1.7),
               ),
               const SizedBox(height: 4),
-              ValueListenableBuilder(valueListenable: body, builder: (_, v, __) => Text('${v.text.trim().length} / $kPackMaxChars حرفًا', style: TextStyle(fontSize: 11, color: v.text.trim().length > kPackMaxChars ? Colors.redAccent : AsfarPalette.muted))),
+              ValueListenableBuilder(
+                valueListenable: body,
+                builder: (_, v, __) => Text('${v.text.trim().length} / $kPackMaxChars حرفًا',
+                    style: TextStyle(fontSize: 11, color: v.text.trim().length > kPackMaxChars ? Colors.redAccent : AsfarPalette.muted)),
+              ),
               const SizedBox(height: 8),
               Text('المسارات (بلا اختيار = كل المسارات)', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
               const SizedBox(height: 6),
