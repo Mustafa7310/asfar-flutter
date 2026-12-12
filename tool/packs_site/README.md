@@ -33,12 +33,7 @@ https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/catalog.j
 
 4. ارفع التغيير. بعد دقائق يظهر في التطبيق عند «حدّث الكَاتَالُوج».
 
-تنبيه: أي دفعة إلى `main` تشغّل `build-apk` في GitHub Actions. فالأفضل أن يُنشر الكَاتَالُوج مع أول دفعة بناء مسموح بها، لا وحده.
-لو أردت النشر الآن بلا بناء: أنشئ فرعًا باسم `data` وضع فيه `packs/catalog.json`، والفرع `data` غير مذكور في مشغّلات `build.yml` فلا يبني. ساعتها يتغيّر سطر واحد في `lib/data/packs.dart`:
-
-```dart
-const kPacksCatalogUrl = 'https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/data/packs/catalog.json';
-```
+تنبيه: أي دفعة إلى `main` تشغّل `build-apk` في GitHub Actions. فالقرار المتَّخذ أن يُنشر الكَاتَالُوج مع أول دفعة بناء يسمح بها المستخدم، لا وحده، ولا يُنشأ فرع منفصل للكَاتَالُوج. الملفات هنا تبقى جاهزة لتُرْفع في نفس تلك الدفعة.
 
 ## صيغة الحزمة (asfar.pack/1)
 
