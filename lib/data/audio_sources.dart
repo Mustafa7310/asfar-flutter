@@ -22,18 +22,22 @@ const kQuranAudioCredit = 'الصوت: عبد الباسط عبد الصمد —
 String quranAyahUrl(int surah, int ayah, {bool mujawwad = false}) =>
     '$kQuranAudioBase/${mujawwad ? 'Mujawwad' : 'Murattal'}/mp3/${surah.toString().padLeft(3, '0')}${ayah.toString().padLeft(3, '0')}.mp3';
 
-/// أصل ملفات صوت الكتاب المقدس (بلا شرطة أخيرة). يُملأ عند إنشاء الـrelease،
-/// وبلا قيمة يقول زر الاستماع بصراحة إن الصوت لسه مش منشور.
-const kBibleAudioBase = '';
+/// أصل ملفات صوت الكتاب المقدس: إصدار audio-nt-v1 في مستودع التطبيق (٢٦٠ إصحاحًا،
+/// ٢٧ سفرًا، ٦٥٤ ميجا). الأصول تُخدم بنوع application/octet-stream، فالتعويل على
+/// امتداد .mp3 لا على نوع المحتوى.
+const kBibleAudioBase = 'https://github.com/Mustafa7310/asfar-flutter/releases/download/audio-nt-v1';
 
 const kBibleAudioTranslation = 'Biblica® Open New Arabic Version 2012 — نسخة صوتية';
-const kBibleAudioCredit = 'الصوت: Biblica® — حقوق التسجيل Davar Audio Bibles — رخصة CC BY-SA 4.0. '
-    'حُوّل الملف إلى 64 kbps أحادي القناة، فالمقاطع ليست ملف الناشر الأصلي.';
+const kBibleAudioCredit = 'الصوت: Biblica® — حقوق التسجيل Biblica وDavar Partners International — رخصة CC BY-SA 4.0. '
+    'حوّله أسفار إلى MP3 بجودة 64 kbps أحادي القناة، فالمقاطع ليست ملف الناشر الأصلي.';
 const kBibleAudioSourceUrl = 'https://open.bible/bibles/biblica-open-new-arabic-version-audio-version';
 const kBibleAudioIndexUrl = '$kBibleAudioBase/index.json';
 
 /// هل الصوت منشور أصلًا؟ الأزرار تعتمد على هذا بدل ما توعد بشيء غير موجود.
 bool get bibleAudioReady => kBibleAudioBase.trim().isNotEmpty;
+
+/// اسم ملف الإصحاح المنزَّل (نفس الاسم في التنزيلات وفي التشغيل).
+String audioFileName(String book, int chapter) => 'audio_${book}_$chapter.mp3';
 
 class BibleChapterAudio {
   final String book;

@@ -77,6 +77,12 @@ class Downloader {
     }
   }
 
+  /// مسار الملف المحفوظ بالاسم نفسه الذي يستعمله [fetch] (بلا تنزيل).
+  Future<String> pathOf(String name) async {
+    final dir = await getApplicationSupportDirectory();
+    return '${dir.path}/downloads/$name';
+  }
+
   Future<bool> exists(String name) async {
     try {
       final dir = await getApplicationSupportDirectory();

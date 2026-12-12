@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/audio_sources.dart';
+import '../data/downloader.dart';
 import 'log.dart';
 
 /// تشغيل الصوت في التطبيق:
@@ -85,11 +86,11 @@ class VerseAudio {
   /// يعرض فهرس الصوت لقسم التنزيلات (بلا تشغيل).
   Future<BibleAudioIndex?> index() => _ensureIndex();
 
+  /// ملف الإصحاح المنزَّل من قسم الصوت في التنزيلات (نفس ماكينة التنزيل).
   Future<String?> _localChapter(String book, int chapter) async {
     try {
-      final dir = await _dir();
-      final f = File('${dir.path}/${book}_$chapter.mp3');
-      return await f.exists() ? f.path : null;
+      final path = await Downloader().pathOf(audioFileName(book, chapter));
+      return await File(path).exists() ? path : null;
     } catch (e) {
       quietCatch(e);
       return null;

@@ -8,13 +8,17 @@
 
 ## مكان الملفات في الـrelease
 
+المنشور فعلًا (إصدار audio-nt-v1، ٢٧ سفرًا و٢٦٠ إصحاحًا و٦٥٣٬٩٤٠٬٠٨٤ بايت):
+
 ```
-<base>/index.json          فهرس الإصحاحات (يُقرأ مرة ويُحفظ في الجهاز)
-<base>/PHM/1.mp3           صوت إصحاح ١ من فيلمون
-<base>/MAT/1.mp3 …         لكل إصحاح ملف
+<base>/index.json      https://github.com/Mustafa7310/asfar-flutter/releases/download/audio-nt-v1/index.json
+<base>/PHM-001.mp3     أسماء مسطحة BOOK-CHAPTER.mp3 (شرطة، وثلاث خانات للإصحاح)
+<base>/MAT-001.mp3 …
 ```
 
-`<base>` يوضع في `kBibleAudioBase` في `lib/data/audio_sources.dart` بلا شرطة أخيرة. بلا قيمة، تقول أزرار الصوت بصراحة إن الصوت لسه مش منشور.
+التطبيق لا يبني أسماء الملفات بنفسه: يقرأ `url` من الفهرس كما هو، فأي تغيير في التسمية يكفي أن ينعكس في الفهرس. وأصول GitHub تُخدم بنوع `application/octet-stream`، فالمشغّل يعتمد على امتداد `.mp3` لا على نوع المحتوى، والأصول تخدم طلبات النطاق (206) وهو ما يحتاجه البث.
+
+`<base>` مضبوط في `kBibleAudioBase` في `lib/data/audio_sources.dart` على إصدار audio-nt-v1.
 
 ## الفهرس
 

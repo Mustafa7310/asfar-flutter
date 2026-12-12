@@ -1,0 +1,234 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+import '../core/log.dart';
+import '../core/theme.dart';
+import '../core/verse_audio.dart';
+import '../data/audio_sources.dart';
+import '../data/downloader.dart';
+import 'dl_ui.dart';
+
+/// أسماء أسفار العهد الجديد بالعربية لترتيب قسم الصوت (الرموز كما في الفهرس).
+const _ntNames = <String, String>{
+  'MAT': 'متى',
+  'MRK': 'مرقس',
+  'LUK': 'لوقا',
+  'JHN': 'يوحنا',
+  'ACT': 'أعمال الرسل',
+  'ROM': 'رومية',
+  '1CO': 'كورنثوس الأولى',
+  '2CO': 'كورنثوس الثانية',
+  'GAL': 'غلاطية',
+  'EPH': 'أفسس',
+  'PHP': 'فيلبي',
+  'COL': 'كولوسي',
+  '1TH': 'تسالونيكي الأولى',
+  '2TH': 'تسالونيكي الثانية',
+  '1TI': 'تيموثاوس الأولى',
+  '2TI': 'تيموثاوس الثانية',
+  'TIT': 'تيطس',
+  'PHM': 'فليمون',
+  'HEB': 'العبرانيين',
+  'JAS': 'يعقوب',
+  '1PE': 'بطرس الأولى',
+  '2PE': 'بطرس الثانية',
+  '1JN': 'يوحنا الأولى',
+  '2JN': 'يوحنا الثانية',
+  '3JN': 'يوحنا الثالثة',
+  'JUD': 'يهوذا',
+  'REV': 'الرؤيا',
+};
+
+String _mb(int bytes) => bytes <= 0 ? '—' : '${(bytes / 1048576).toStringAsFixed(1)} م.ب';
+
+/// قسم الصوت في التنزيلات: صوت الكتاب المقدس إصحاحًا إصحاحًا.
+/// التشغيل بثّ افتراضيًا، والتنزيل اختياري لسفر كامل أو لإصحاح واحد، بنفس ماكينة التنزيل.
+class AudioTab extends StatefulWidget {
+  const AudioTab({super.key});
+  @override
+  State<AudioTab> createState() => _AudioTabState();
+}
+
+class _AudioTabState extends State<AudioTab> {
+  final _dl = Downloader();
+  BibleAudioIndex? index;
+  String? err;
+  bool loading = true;
+  final open = <String>{};
+  final prog = <String, double>{}; // 'BOOK|CH' أثناء التنزيل
+  final done = <String>{}; // 'BOOK|CH' منزَّل
+  String? msg;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { loading = true; err = null; });
+    final idx = await VerseAudio.instance.index();
+    final have = <String>{};
+    for (final b in idx?.byBook.values ?? const <List<BibleChapterAudio>>[]) {
+      for (final c in b) {
+        try {
+          if (await _dl.exists(audioFileName(c.book, c.chapter))) have.add('${c.book}|${c.chapter}');
+        } catch (e) {
+          quietCatch(e);
+        }
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      index = idx;
+      done
+        ..clear()
+        ..addAll(have);
+      loading = false;
+      if (idx == null) err = 'تعذر تنزيل فهرس الصوت. تأكد من الاتصال بالإنترنت.';
+    });
+  }
+
+  Future<void> _download(BibleChapterAudio c) async {
+    final key = '${c.book}|${c.chapter}';
+    if (prog.containsKey(key)) return;
+    setState(() { prog[key] = 0; msg = null; });
+    try {
+      await _dl.fetch(c.url, audioFileName(c.book, c.chapter), onProgress: (f) {
+        if (mounted) setState(() => prog[key] = f);
+      });
+      if (!mounted) return;
+      setState(() { prog.remove(key); done.add(key); });
+    } catch (e) {
+      quietCatch(e);
+      if (!mounted) return;
+      setState(() {
+        prog.remove(key);
+        msg = 'تعذر تنزيل «${_ntNames[c.book] ?? c.book} $c.chapter». جرّب تاني، والتنزيل بيكمل من حيث وقف.';
+      });
+    }
+  }
+
+  Future<void> _downloadBook(String book) async {
+    final chs = index?.chaptersOf(book) ?? const <BibleChapterAudio>[];
+    for (final c in chs) {
+      if (done.contains('${c.book}|${c.chapter}') || prog.containsKey('${c.book}|${c.chapter}')) continue;
+      await _download(c);
+      if (!mounted) return;
+    }
+    if (mounted) setState(() => msg = 'نزل السفر كاملًا وبيشتغل بلا إنترنت.');
+  }
+
+  Future<void> _delete(BibleChapterAudio c) async {
+    try {
+      await _dl.delete(audioFileName(c.book, c.chapter));
+      if (!mounted) return;
+      setState(() => done.remove('${c.book}|${c.chapter}'));
+    } catch (e) {
+      quietCatch(e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) return const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()));
+    final idx = index;
+    final books = (idx?.byBook.keys.toList() ?? <String>[])..sort((a, b) => _order(a).compareTo(_order(b)));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      DlIntro('صوت الكتاب المقدس', [
+        dlPara('صوت الإصحاح كاملًا، لا الآية: التطبيق يشغّله بالبث من أوله بدون تنزيل. تنزيل السفر اختياري عشان يشتغل بلا إنترنت.'),
+        dlPara(kBibleAudioCredit),
+        dlPara('الترخيص CC BY-SA 4.0، والمصدر: Open.Bible — ${kBibleAudioSourceUrl}', size: 11.5),
+        if (idx != null)
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            dlBadge('${idx.byBook.length} سفرًا'),
+            dlBadge('${idx.byBook.values.expand((e) => e).length} إصحاحًا'),
+            dlBadge('${_mb(idx.totalBytes)} لكل الأسفار'),
+            dlBadge('${done.length} منزَّل', accent: true),
+          ]),
+      ]),
+      if (msg != null) ...[const SizedBox(height: 10), DlCard(title: const [TextSpan(text: 'الحالة')], lines: [dlLine(msg!)])],
+      if (err != null) ...[
+        const SizedBox(height: 10),
+        DlCard(title: const [TextSpan(text: 'الصوت غير متاح')], lines: [dlLine(err!)], actions: [DlBtn('أعد المحاولة', onTap: _load)]),
+      ],
+      const SizedBox(height: 12),
+      for (final book in books) _bookCard(book, idx!.chaptersOf(book)),
+      const SizedBox(height: 24),
+    ]);
+  }
+
+  int _order(String code) {
+    const order = ['MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV'];
+    final i = order.indexOf(code);
+    return i < 0 ? 999 : i;
+  }
+
+  Widget _bookCard(String book, List<BibleChapterAudio> chs) {
+    final bytes = chs.fold<int>(0, (s, c) => s + c.bytes);
+    final have = chs.where((c) => done.contains('${c.book}|${c.chapter}')).length;
+    final isOpen = open.contains(book);
+    final busyBook = chs.any((c) => prog.containsKey('${c.book}|${c.chapter}'));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: DlCard(
+        title: [
+          TextSpan(text: '${_ntNames[book] ?? book} · $book'),
+          dlTagSpan('${chs.length} إصحاحًا'),
+          if (have == chs.length) dlTagSpan('منزَّل') else if (have > 0) dlTagSpan('$have منزَّل'),
+        ],
+        lines: [dlLine('${_mb(bytes)} · ${have == chs.length ? 'بيشتغل بلا إنترنت' : 'بثّ من الإنترنت، والتنزيل اختياري'}')],
+        extra: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (isOpen)
+              for (final c in chs) _chapterRow(c),
+          ]),
+        ),
+        actions: [
+          DlBtn(isOpen ? 'إخفاء الإصحاحات' : 'الإصحاحات', onTap: () => setState(() { if (isOpen) { open.remove(book); } else { open.add(book); } })),
+          if (have < chs.length)
+            DlBtn(busyBook ? 'جارٍ التنزيل…' : 'تنزيل السفر (${_mb(bytes)})', accent: true, onTap: busyBook ? null : () => _downloadBook(book))
+          else
+            DlBtn('حذف تنزيل السفر', onTap: () async {
+              for (final c in chs) {
+                await _delete(c);
+              }
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _chapterRow(BibleChapterAudio c) {
+    final key = '${c.book}|${c.chapter}';
+    final p = prog[key];
+    final isDone = done.contains(key);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(children: [
+        SizedBox(width: 34, child: Text('${c.chapter}', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted))),
+        Expanded(
+          child: p != null
+              ? ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: p, minHeight: 6, backgroundColor: AsfarPalette.inset, color: AsfarPalette.accent))
+              : Text(_mb(c.bytes), style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        ),
+        const SizedBox(width: 8),
+        if (isDone)
+          IconButton(tooltip: 'حذف التنزيل', onPressed: () => _delete(c), icon: Icon(Icons.delete_outline, size: 18, color: AsfarPalette.muted))
+        else
+          IconButton(
+            tooltip: 'تنزيل الإصحاح',
+            onPressed: p != null ? null : () => _download(c),
+            icon: Icon(Icons.download_outlined, size: 18, color: p != null ? AsfarPalette.muted : AsfarPalette.text),
+          ),
+        IconButton(
+          tooltip: 'تشغيل الإصحاح',
+          onPressed: () => VerseAudio.instance.playBibleChapter(c.book, c.chapter),
+          icon: Icon(Icons.play_circle_outline, size: 20, color: AsfarPalette.accentText),
+        ),
+      ]),
+    );
+  }
+}

@@ -11,6 +11,7 @@ import '../core/at_insert.dart';
 import '../core/reading_positions.dart';
 import '../core/reminders.dart';
 import '../core/verse_marks.dart';
+import '../core/verse_audio.dart';
 import '../core/theme.dart';
 import '../data/quran_repo.dart';
 import '../data/riwaya_store.dart';
@@ -723,6 +724,14 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
     if (mounted) Navigator.pop(context, true);
   }
 
+  /// تلاوة الآية بالبث من مضيفي مؤسسة القرآن، والنسب يظهر في سطر الحالة.
+  Future<void> _recite({bool mujawwad = false}) async {
+    await VerseAudio.instance.playQuranAyah(widget.surah, widget.ayah, mujawwad: mujawwad);
+    final st = VerseAudio.instance.state.value;
+    if (!mounted) return;
+    setState(() => status = st.error ?? '${st.credit} — ${mujawwad ? 'مجود' : 'مرتل'}');
+  }
+
   Widget _ic(IconData i, String tip, VoidCallback f, {bool on = false, bool accent = false}) => Tooltip(
         message: tip,
         child: Semantics(
@@ -1177,6 +1186,8 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                 _ic(Icons.history, 'سجل التعديلات', _history),
                 _ic(Icons.copy, 'نسخ', _copy),
                 _ic(Icons.insert_link, 'ربط شواهد وآيات', _witnesses),
+                _ic(Icons.volume_up_outlined, 'تلاوة الآية (مرتل)', () => _recite()),
+                _ic(Icons.queue_music, 'تلاوة الآية (مجود)', () => _recite(mujawwad: true)),
               ]),
               ],
               if (templatesOpen)
