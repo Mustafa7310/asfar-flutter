@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 import '../core/theme.dart';
@@ -114,6 +114,11 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   _Hl? liveHl;
   int livePage = 0;
   Set<int> liveWords = {};
+
+  // وضع النص: طبقة النص الموجودة أصلًا في ملف PDF بدل صورة الصفحة (بلا حجم زيادة ولا تنزيل).
+  bool textMode = false, textBusy = false;
+  int textPage = 1, textTotal = 0;
+  String textBody = '', textNote = '';
 
   File? _file;
   @override
@@ -354,6 +359,125 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
 
   void _toast(String t) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(t), duration: const Duration(seconds: 2)));
 
+  /// نسبة الحروف العربية إلى الحروف كلها: بها نضبط اتجاه نص الصفحة (عربي أو لاتيني/يوناني).
+  double _arabicRatio(String s) {
+    var a = 0, l = 0;
+    for (final r in s.runes) {
+      if ((r >= 0x0600 && r <= 0x06FF) || (r >= 0x0750 && r <= 0x077F) || (r >= 0xFB50 && r <= 0xFDFF) || (r >= 0xFE70 && r <= 0xFEFF)) {
+        a++;
+        l++;
+      } else if ((r >= 0x41 && r <= 0x5A) || (r >= 0x61 && r <= 0x7A) || (r >= 0x370 && r <= 0x3FF) || (r >= 0x590 && r <= 0x5FF)) {
+        l++;
+      }
+    }
+    return l == 0 ? 0 : a / l;
+  }
+
+  /// يقرأ نص صفحة واحدة من طبقة النص في الملف. لو الصفحة مصوّرة (بلا طبقة نص) يقولها بصراحة.
+  Future<void> _loadText([int? p]) async {
+    var total = textTotal;
+    try {
+      total = ctrl.document.pages.length;
+    } catch (e) { quietCatch(e); }
+    final pn = (p ?? (textMode ? textPage : (ctrl.pageNumber ?? curPage))).clamp(1, total <= 0 ? 1 : total);
+    setState(() { textPage = pn; textTotal = total; textBusy = true; textNote = ''; });
+    var body = '';
+    var note = '';
+    try {
+      final page = ctrl.document.pages[pn - 1];
+      final t = await _text(page);
+      body = (t?.fullText ?? '').trim();
+      if (body.isEmpty) note = 'الصفحة دي مش فيها طبقة نص، يعني مصوّرة. النص بيتقرا من الملفات اللي فيها نص حقيقي بس.';
+    } catch (e) {
+      quietCatch(e);
+      note = 'تعذر قراءة نص الصفحة';
+    }
+    if (!mounted) return;
+    setState(() { textBody = body; textNote = note; textBusy = false; });
+  }
+
+  void _toggleText() {
+    if (textMode) {
+      setState(() => textMode = false);
+      try { ctrl.goToPage(pageNumber: textPage, duration: Duration.zero); } catch (e) { quietCatch(e); }
+    } else {
+      setState(() { textMode = true; textBody = ''; textNote = ''; textPage = ctrl.pageNumber ?? curPage; });
+      _loadText(textPage);
+    }
+  }
+
+  void _textGo(int p) {
+    if (textTotal > 0 && (p < 1 || p > textTotal)) return;
+    setState(() { textPage = p; curPage = p; });
+    widget.onPage(p);
+    try { ctrl.goToPage(pageNumber: p, duration: Duration.zero); } catch (e) { quietCatch(e); }
+    _loadText(p);
+  }
+
+  Future<void> _copyText() async {
+    if (textBody.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: textBody));
+    _toast('اتنسخ نص الصفحة');
+  }
+
+  Widget _seg(String label, bool on, VoidCallback f) => GestureDetector(
+        onTap: f,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(color: on ? AsfarPalette.accent : Colors.transparent, borderRadius: BorderRadius.circular(999)),
+          child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: on ? AsfarPalette.onAccent : AsfarPalette.text)),
+        ),
+      );
+
+  Widget _textPane() {
+    final rtl = _arabicRatio(textBody) >= .3;
+    return Container(
+      color: AsfarPalette.bg,
+      child: SafeArea(
+        child: Column(children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+            decoration: BoxDecoration(color: AsfarPalette.card, border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                Container(
+                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.border)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    _seg('صفحة', false, _toggleText),
+                    _seg('نص', true, () {}),
+                  ]),
+                ),
+                const Spacer(),
+                IconButton(tooltip: 'انسخ نص الصفحة', onPressed: textBody.isEmpty ? null : _copyText, icon: Icon(Icons.copy_outlined, color: textBody.isEmpty ? AsfarPalette.muted : AsfarPalette.text, size: 20)),
+                IconButton(tooltip: 'رجوع للصفحة', onPressed: _toggleText, icon: Icon(Icons.close, color: AsfarPalette.text, size: 20)),
+              ]),
+              Row(children: [
+                IconButton(tooltip: 'الصفحة السابقة', onPressed: textPage > 1 ? () => _textGo(textPage - 1) : null, icon: Icon(Icons.chevron_right, color: textPage > 1 ? AsfarPalette.text : AsfarPalette.muted, size: 22)),
+                Expanded(child: Text('صفحة $textPage${textTotal > 0 ? ' من $textTotal' : ''}', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+                IconButton(tooltip: 'الصفحة التالية', onPressed: textTotal == 0 || textPage < textTotal ? () => _textGo(textPage + 1) : null, icon: Icon(Icons.chevron_left, color: (textTotal == 0 || textPage < textTotal) ? AsfarPalette.text : AsfarPalette.muted, size: 22)),
+              ]),
+            ]),
+          ),
+          Expanded(
+            child: textBusy
+                ? const Center(child: CircularProgressIndicator())
+                : (textNote.isNotEmpty
+                    ? Center(child: Padding(padding: const EdgeInsets.all(28), child: Text(textNote, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8, color: AsfarPalette.muted))))
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 40),
+                        child: SelectableText(
+                          textBody,
+                          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                          textAlign: rtl ? TextAlign.right : TextAlign.left,
+                          style: TextStyle(fontSize: 16, height: 1.95, color: AsfarPalette.text),
+                        ),
+                      )),
+          ),
+        ]),
+      ),
+    );
+  }
+
   Future<void> _savePage() async {
     if (busy) return;
     busy = true;
@@ -455,7 +579,8 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
               },
             )),
       ),
-      if (pageBar)
+      if (textMode) Positioned.fill(child: _textPane()),
+      if (!textMode && pageBar)
         Positioned(
           top: 12, left: 0, right: 0,
           child: Center(
@@ -469,9 +594,11 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
             ),
           ),
         ),
+      if (!textMode)
       Positioned(
         left: 16, bottom: 24,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _roundBtn(Icon(Icons.article_outlined, color: AsfarPalette.text), _toggleText),
           if (showPanel) Padding(padding: const EdgeInsets.only(bottom: 4), child: _panel()),
           if (open) ...[
             _roundBtn(Icon(Icons.undo, color: undo.isEmpty ? AsfarPalette.muted : AsfarPalette.text), _undo, dim: undo.isEmpty),
