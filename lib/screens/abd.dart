@@ -2196,6 +2196,8 @@ class _SettingsState extends State<_Settings> {
         if (widget.cfg.profiles.isNotEmpty) _profilesRow(),
         if (widget.cfg.profiles.isNotEmpty) _hint('اضغط على نموذج لتحديده، واضغط عليه مرة ثانية لتعديله. زر «نموذج جديد» يضيف آخر. «العبد الافتراضي» يبقى في القائمة ولا يُعدَّل.'),
         if (widget.cfg.activeProfileId == kAbdFreeId) _hint(kAbdFreeNotice),
+        if (widget.cfg.activeProfileId == kAbdFreeId && AbdClient.lastRemaining != null)
+          _hint('بقي لك ${AbdClient.lastRemaining}${AbdClient.lastCap == null ? '' : ' من ${AbdClient.lastCap}'} إجابة اليوم في «العبد الافتراضي».'),
         ValueListenableBuilder<int>(
           valueListenable: PackStore.instance.version,
           builder: (_, __, ___) => _hint(PackStore.instance.summaryLine()),
