@@ -24,7 +24,10 @@ for code in $BOOKS; do
   if [ -z "$id" ]; then echo "::error::لا معرّف للسفر $code"; exit 1; fi
   echo "== $code ($id)"
   zip="$WORK/$code.zip"
-  curl -fsSL --retry 4 --retry-delay 5 --max-time 600 -o "$zip" "https://api.open.bible/artifactContent/$id"
+  UA='Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+  curl -fsSL --retry 2 --retry-delay 5 --max-time 600 -A "$UA" \
+    -H 'accept: */*' -H 'accept-language: ar,en;q=0.8' -H 'referer: https://open.bible/' \
+    -o "$zip" "https://api.open.bible/artifactContent/$id"
   echo "  الحجم: $(stat -c %s "$zip") بايت"
   rm -rf "$WORK/$code"; mkdir -p "$WORK/$code"
   unzip -q -o "$zip" -d "$WORK/$code"
