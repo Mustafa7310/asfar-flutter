@@ -4,6 +4,7 @@ import '../core/theme.dart';
 import '../data/learn_pack.dart';
 import '../data/learn_progress.dart';
 import '../data/learn_srs.dart';
+import 'learn_status.dart';
 import '../data/refs.dart';
 
 /// قسم «إعداد المحاور»: مسارات تعلّم تفاعلية، من الدروس إلى التمارين والمراجعة.
@@ -72,6 +73,32 @@ class _LearnScreenState extends State<LearnScreen> {
             ? Center(child: error != null ? Text(error!, style: TextStyle(color: AsfarPalette.muted)) : const CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                 if (due.isNotEmpty) _reviewCard(),
+                GestureDetector(
+                  onTap: () async {
+                    final p2 = pack;
+                    if (p2 == null) return;
+                    await Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => LearnStatusScreen(pack: p2)));
+                    if (mounted) _boot();
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                        color: AsfarPalette.card,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AsfarPalette.border)),
+                    child: Row(children: [
+                      Icon(Icons.list_alt, size: 18, color: AsfarPalette.accentText),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text('حالة المراجعة: كل عنصر بموعده، وقائمة الأخطاء، وقائمة صعب، والسلسلة',
+                            style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.text)),
+                      ),
+                      Icon(Icons.chevron_left, size: 18, color: AsfarPalette.muted),
+                    ]),
+                  ),
+                ),
                 for (final c in p.courses) _courseCard(c),
                 const SizedBox(height: 12),
                 Text('المحتوى في حزمة تُحدَّث بلا إصدار تطبيق، وكل درس يحمل مصدره المسمّى، وكل نص يُقرأ من مصادر التطبيق نفسها.',

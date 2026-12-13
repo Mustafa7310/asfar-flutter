@@ -247,3 +247,22 @@ class LearnSrs {
     await _flush();
   }
 }
+
+/// امتداد: المحاور والمجموعة المختلطة وبوابة الوحدة.
+/// المحور هو الوحدة، والعنصر يُنسب إليها عبر معرّف درسه.
+extension LearnSrsTopics on LearnSrs {
+  static Future<Map<String, Map<Mastery, int>>> topicMastery(Map<String, String> itemTopic) async {
+    final t = await LearnSrs.table();
+    final out = <String, Map<Mastery, int>>{};
+    for (final row in t) {
+      final id = '${row['id']}';
+      final lesson = id.split('#').first;
+      final topic = itemTopic[lesson];
+      if (topic == null) continue;
+      final m = Mastery.values.firstWhere((x) => masteryName(x) == row['mastery'], orElse: () => Mastery.attempted);
+      out.putIfAbsent(topic, () => {for (final k in Mastery.values) k: 0});
+      out[topic]![m] = out[topic]![m]! + 1;
+    }
+    return out;
+  }
+}
