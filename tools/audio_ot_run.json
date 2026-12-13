@@ -1,5 +1,5 @@
 {
-  "books": "RUT",
-  "publish": false,
+  "books": "all",
+  "publish": true,
   "note": "عدّل هذا الملف ثم ادفعه إلى فرع audio-run لتشغيل المهمة. books=all لكل العهد القديم، publish=true للنشر."
 }

@@ -49,7 +49,9 @@ for code in $BOOKS; do
     bytes=$(stat -c %s "$dst")
     printf '%s\t%s\t%s\n' "$i" "$dur" "$bytes" >> "$OUT/$code.tsv"
   done
-  echo "  تم: $(ls "$OUT/$code"-*.mp3 | wc -l) ملفًا، $(du -sh "$OUT/$code"-*.mp3 | awk '{s+=$1} END {print s" تقريبًا"}')"
+  echo "  تم: $(ls "$OUT/$code"-*.mp3 | wc -l) ملفًا"
+  df -h . | tail -1
+  rm -rf "$WORK/$code" "$zip"
 done
 
 python3 - "$OUT" "$BOOKS" <<'PY'
