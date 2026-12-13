@@ -1,0 +1,245 @@
+import 'package:flutter/material.dart';
+
+import '../core/theme.dart';
+import '../data/concepts_pack.dart';
+import '../data/refs.dart';
+
+/// قسم المفاهيم بتبويباته الثلاثة: الإسلام، المسيحية، اليهودية.
+/// البيانات من حزمة `assets/concepts.json`، وكل شاهد يُقرأ نصه من مصادر التطبيق.
+class ConceptsTabs extends StatefulWidget {
+  const ConceptsTabs({super.key});
+  @override
+  State<ConceptsTabs> createState() => _ConceptsTabsState();
+}
+
+class _ConceptsTabsState extends State<ConceptsTabs> {
+  ConceptsPack? pack;
+  String religion = 'islam';
+  String query = '';
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    ConceptsPack.load().then((p) {
+      if (mounted) setState(() => pack = p);
+    }).catchError((e) {
+      if (mounted) setState(() => error = 'تعذر تحميل حزمة المفاهيم: $e');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = pack;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+        child: Row(children: [
+          for (final r in ConceptsPack.religions) ...[
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => religion = r),
+                child: Container(
+                  height: 38, alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: religion == r ? AsfarPalette.accent : AsfarPalette.inset,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(ConceptsPack.religionNames[r] ?? r,
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: religion == r ? AsfarPalette.onAccent : AsfarPalette.text)),
+                ),
+              ),
+            ),
+            if (r != ConceptsPack.religions.last) const SizedBox(width: 8),
+          ],
+        ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: TextField(
+          style: TextStyle(fontSize: 13.5, color: AsfarPalette.text),
+          decoration: InputDecoration(
+            hintText: 'ابحث في المفاهيم والشواهد…',
+            hintStyle: TextStyle(fontSize: 13, color: AsfarPalette.muted),
+            isDense: true, filled: true, fillColor: AsfarPalette.inset,
+            prefixIcon: Icon(Icons.search, size: 18, color: AsfarPalette.muted),
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+          ),
+          onChanged: (t) => setState(() => query = t),
+        ),
+      ),
+      if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
+      if (p == null && error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+      if (p != null)
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            children: [
+              for (final c in p.search(query).where((c) => c.religion == religion)) _card(c),
+              if (p.dropped.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text('أُسقط عند التحقق (بلا مصدر أو مرجع غير مفهوم):', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                for (final d in p.dropped) Text('• $d', style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
+              ],
+            ],
+          ),
+        ),
+    ]);
+  }
+
+  Widget _card(ReligionConcept c) => GestureDetector(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ConceptPage(concept: c))),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(c.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+              if (c.status != 'solid')
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                  child: Text('يحتاج تحققًا', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+                ),
+            ]),
+            const SizedBox(height: 6),
+            Text(c.summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
+            const SizedBox(height: 8),
+            Text('شواهد ${c.evidences.length} · آراء ${c.views.length}${c.refutations.isEmpty ? '' : ' · نصوص تبطله ${c.refutations.length}'}',
+                style: TextStyle(fontSize: 11.5, color: AsfarPalette.accentText)),
+          ]),
+        ),
+      );
+}
+
+/// صفحة المفهوم بالترتيب المطلوب: نبذة، ثم الشواهد، ثم آراء المذاهب، ثم النصوص التي تبطل.
+class ConceptPage extends StatelessWidget {
+  final ReligionConcept concept;
+  const ConceptPage({super.key, required this.concept});
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: AsfarPalette.bg,
+        appBar: AppBar(
+          backgroundColor: AsfarPalette.bg,
+          elevation: 0,
+          title: Text(concept.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+          iconTheme: IconThemeData(color: AsfarPalette.text),
+        ),
+        body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+          _section('نبذة'),
+          _para(concept.summary),
+          _section('الشواهد من مصادر القراءة'),
+          for (final e in concept.evidences) EvidenceTile(e),
+          _section('آراء المذاهب والفرق'),
+          for (final v in concept.views) _ViewTile(v),
+          if (concept.refutations.isNotEmpty) ...[
+            _section('نصوص تُبطل هذا المفهوم'),
+            for (final e in concept.refutations) EvidenceTile(e),
+          ],
+          const SizedBox(height: 14),
+          Text('كل نص هنا يُقرأ من مصادر التطبيق نفسها عند العرض، والمراجع المعلّمة «يحتاج تحققًا» لم تُراجع صفحتها بعد.',
+              style: TextStyle(fontSize: 11.5, height: 1.7, color: AsfarPalette.muted)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _section(String t) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 8),
+        child: Text(t, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+      );
+
+  Widget _para(String t) => Text(t, style: TextStyle(fontSize: 13.5, height: 1.9, color: AsfarPalette.text));
+}
+
+class EvidenceTile extends StatefulWidget {
+  final ConceptEvidence e;
+  const EvidenceTile(this.e, {super.key});
+  @override
+  State<EvidenceTile> createState() => _EvidenceTileState();
+}
+
+class _EvidenceTileState extends State<EvidenceTile> {
+  RefText? text;
+  String? err;
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final r = widget.e.parsed;
+    if (r == null) return;
+    setState(() => busy = true);
+    try {
+      final t = await loadRefText(r);
+      if (mounted) setState(() => text = t);
+    } catch (e) {
+      if (mounted) setState(() => err = '$e');
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(widget.e.parsed?.label ?? widget.e.ref, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.accentText))),
+            if (text != null) Text(text!.source, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+          ]),
+          if (widget.e.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(widget.e.note, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted))),
+          const SizedBox(height: 6),
+          if (busy) Text('جارٍ قراءة النص…', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+          if (err != null) Text(err!, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+          if (text != null)
+            for (final l in text!.lines) Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text('${l.n}. ${l.text}', style: TextStyle(fontSize: 13.5, height: 1.9, color: AsfarPalette.text)),
+            ),
+        ]),
+      );
+}
+
+class _ViewTile extends StatelessWidget {
+  final ConceptView v;
+  const _ViewTile(this.v);
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(v.holder, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+            if (v.status != 'solid' && v.status != 'adopted')
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                child: Text('يحتاج تحققًا', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+              ),
+            if (v.status == 'adopted')
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .15), borderRadius: BorderRadius.circular(999)),
+                child: Text('المعتمد', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+              ),
+          ]),
+          const SizedBox(height: 5),
+          Text(v.position, style: TextStyle(fontSize: 13, height: 1.8, color: AsfarPalette.text)),
+          const SizedBox(height: 5),
+          Text('المصدر: ${v.source}', style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
+        ]),
+      );
+}
