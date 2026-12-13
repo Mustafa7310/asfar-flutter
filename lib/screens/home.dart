@@ -757,45 +757,13 @@ class _SearchSheetState extends State<_SearchSheet> {
   }
 
   Widget _hitTile(SearchHit h) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: AsfarPalette.inset,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () => _openHit(h),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(h.where, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
-                  const SizedBox(height: 4),
-                  _rich(_snippet(h.text)),
-                ]),
-              ),
-              if (h.target != null && const {'bible', 'quran', 'hadith'}.contains(h.target!.kind)) ...[
-                const SizedBox(width: 8),
-                Row(mainAxisSize: MainAxisSize.min, children: [
-                  // أيقونتا الفتح في المقارنة والقراءة: الرسمة بنصف الحجم (١١ بدل ٢٢)
-                  // مع إبقاء مساحة لمس ٣٦×٣٦ حتى تبقى الضغطة سهلة.
-                  GestureDetector(
-                    onTap: () => _openHit(h),
-                    behavior: HitTestBehavior.opaque,
-                    child: SizedBox(width: 36, height: 36, child: Center(child: svgIcon('home_compare', AsfarPalette.accent, 11))),
-                  ),
-                  GestureDetector(
-                    onTap: () => _openHit(h, read: true),
-                    behavior: HitTestBehavior.opaque,
-                    child: SizedBox(width: 36, height: 36, child: Center(child: svgIcon('home_read', AsfarPalette.accent, 11))),
-                  ),
-                ]),
-              ],
-            ]),
-          ),
-        ),
-      ),
+    final withIcons = h.target != null && const {'bible', 'quran', 'hadith'}.contains(h.target!.kind);
+    return SearchHitTile(
+      where: h.where,
+      snippet: _rich(_snippet(h.text)),
+      withIcons: withIcons,
+      onTap: () => _openHit(h),
+      onRead: () => _openHit(h, read: true),
     );
   }
 
@@ -925,6 +893,64 @@ class _SearchSheetState extends State<_SearchSheet> {
         const SizedBox(height: 8),
         Expanded(child: ListView(children: _body())),
       ]),
+    );
+  }
+}
+
+
+/// بطاقة نتيجة البحث: العنوان في سطر، ونص النتيجة يمتد بعرض البطاقة كاملًا.
+/// أيقونتا المقارنة والقراءة في سطر العنوان فقط (لا تحجزان عمودًا للنص)، فكل
+/// أسطر النص — حتى الجزء الذي تحت الأيقونات — تستخدم عرض المربع كله.
+class SearchHitTile extends StatelessWidget {
+  final String where;
+  final Widget snippet;
+  final bool withIcons;
+  final VoidCallback? onTap;
+  final VoidCallback? onRead;
+  const SearchHitTile({super.key, required this.where, required this.snippet, this.withIcons = false, this.onTap, this.onRead});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: AsfarPalette.inset,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(top: 8),
+                    child: Text(where, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+                  ),
+                ),
+                if (withIcons)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    // أيقونتا الفتح في المقارنة والقراءة: الرسمة بنصف الحجم (١١ بدل ٢٢)
+                    // مع إبقاء مساحة لمس ٣٦×٣٦ حتى تبقى الضغطة سهلة.
+                    GestureDetector(
+                      onTap: onTap,
+                      behavior: HitTestBehavior.opaque,
+                      child: SizedBox(width: 36, height: 36, child: Center(child: svgIcon('home_compare', AsfarPalette.accent, 11))),
+                    ),
+                    GestureDetector(
+                      onTap: onRead,
+                      behavior: HitTestBehavior.opaque,
+                      child: SizedBox(width: 36, height: 36, child: Center(child: svgIcon('home_read', AsfarPalette.accent, 11))),
+                    ),
+                  ]),
+              ]),
+              const SizedBox(height: 2),
+              snippet,
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }
