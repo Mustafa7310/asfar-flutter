@@ -10,8 +10,11 @@ class HlText extends StatelessWidget {
   final List<InlineSpan> spans;
   final TextAlign align;
   final TextStyle? style;
-  final double? minHeight;
-  const HlText({super.key, required this.spans, this.align = TextAlign.justify, this.style, this.minHeight});
+  /// مدى تمييز صريح (بالحروف) حين لا تكون الخلفية مكتوبة في النمط، مثل كلمات المقارنة.
+  final List<({int start, int end, Color color})>? runs;
+  /// نقرة على النص: تُرجع موضع الحرف، فيُترجم صاحبه إلى كلمة أو عدد.
+  final void Function(int charOffset)? onTapAt;
+  const HlText({super.key, required this.spans, this.align = TextAlign.justify, this.style, this.runs, this.onTapAt});
 
   /// المقطع المميّز: مدى الحروف في النص الكامل ولونه.
   static List<({int start, int end, Color color})> runsOf(List<InlineSpan> spans) {
@@ -54,7 +57,7 @@ class HlText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final runs = runsOf(spans);
+    final effRuns = runs ?? runsOf(spans);
     final shown = stripped(spans, keepWidgets: true);
     final dir = Directionality.of(context);
     final scaler = MediaQuery.textScalerOf(context);
@@ -66,10 +69,17 @@ class HlText extends StatelessWidget {
       textScaler: scaler,
       softWrap: true,
     );
-    if (runs.isEmpty) return widget;
-    return CustomPaint(
-      painter: _HlBoxPainter(runs: runs, text: rich, align: align, dir: dir, scaler: scaler),
-      child: widget,
+    if (effRuns.isEmpty && onTapAt == null) return widget;
+    final painter = _HlBoxPainter(runs: effRuns, text: rich, align: align, dir: dir, scaler: scaler);
+    final painted = CustomPaint(painter: painter, child: widget);
+    if (onTapAt == null) return painted;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: (d) {
+        final off = painter.offsetAt(d.localPosition);
+        if (off != null) onTapAt!(off);
+      },
+      child: painted,
     );
   }
 }
@@ -82,11 +92,24 @@ class _HlBoxPainter extends CustomPainter {
   final TextScaler scaler;
   _HlBoxPainter({required this.runs, required this.text, required this.align, required this.dir, required this.scaler});
 
+  TextPainter? _tp;
+  Size _size = Size.zero;
+
+  /// موضع الحرف تحت نقطة لمس، بنفس التخطيط المرسوم (فالنقر يطابق المستطيلات).
+  int? offsetAt(Offset local) {
+    final tp = _tp;
+    if (tp == null || _size.width <= 0) return null;
+    if (local.dx < 0 || local.dy < 0 || local.dx > _size.width || local.dy > _size.height) return null;
+    return tp.getPositionForOffset(local).offset;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
     final tp = TextPainter(text: text, textAlign: align, textDirection: dir, textScaler: scaler)
       ..layout(maxWidth: size.width);
+    _tp = tp;
+    _size = size;
     for (final r in runs) {
       if (r.end <= r.start) continue;
       final boxes = tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end));
