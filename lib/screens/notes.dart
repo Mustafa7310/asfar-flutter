@@ -244,6 +244,7 @@ class _NotesScreenState extends State<NotesScreen> {
       final bn = (b >= 1 && b <= 66) ? pd.bookNames[b - 1] : p[1];
       return '$bn ${Personal.arNum(int.tryParse(p[2]) ?? 0)} : ${Personal.arNum(int.tryParse(p[3]) ?? 0)}$hlSuffix';
     }
+    if (p.length == 3 && p[0] == 'pdf') return '${p[1]} · صفحة ${Personal.arNum(int.tryParse(p[2]) ?? 0)}$hlSuffix';
     if (p.length == 3 && p[0] == 'AI') return 'العبد العبراني';
     return key;
   }

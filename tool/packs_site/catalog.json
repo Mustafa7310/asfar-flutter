@@ -52,6 +52,20 @@
         "general"
       ],
       "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/haykal-radd.json"
+    },
+    {
+      "id": "ocr-reader",
+      "title": "قارئ النصوص الممسوحة",
+      "summary": "يقرأ نص الصفحات المصوّرة (سكانر) داخل قارئ PDF، فيصير نصها نصًا يُنسخ ويُقرأ في وضع «نص».",
+      "icon": "🔍",
+      "author": "أسفار",
+      "featured": true,
+      "curated": true,
+      "rank": 4,
+      "version": "1.0",
+      "minApp": "0.16.2",
+      "tracks": [],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/ocr-reader.json"
     }
   ]
 }

@@ -33,6 +33,16 @@ class PackStore {
   final version = ValueNotifier<int>(0);
 
   List<AbdPack> get enabled => [for (final p in packs) if (p.enabled) p];
+
+  /// حزمة قارئ النصوص الممسوحة إن كانت مثبتة ومفعّلة (تُظهر زر «نص» في قارئ PDF).
+  AbdPack? get ocrPack {
+    for (final p in packs) {
+      if (p.kind == 'ocr' && p.enabled) return p;
+    }
+    return null;
+  }
+
+  bool get hasOcr => ocrPack != null;
   int get enabledCount => enabled.length;
 
   Future<void> ensureLoaded() async {

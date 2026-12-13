@@ -47,6 +47,7 @@ https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/catalog.j
 | `version` | لا | مثل `1` أو `1.2` أو `1.2.3` |
 | `minApp` | لا | رقم نسخة؛ الحزمة تُرفض في نسخة أقدم برسالة تذكر النسختين |
 | `tracks` | لا | من: general, analysis, discussion, variants, compare, canon, sources, roots. بلا مسارات = كل المسارات |
+| `kind` | لا | `instructions` (الافتراضي، تعليمات للعبد) أو `ocr` (حزمة قارئ النصوص الممسوحة: تعليماتها هي نص الطلب المرسل مع صورة الصفحة، ولا تدخل في تعليمات العبد) |
 
 أي خطأ يُعرض في التطبيق بالعربية مع اسم الحقل، فلا تُنشر حزمة لا تُقرأ.
 

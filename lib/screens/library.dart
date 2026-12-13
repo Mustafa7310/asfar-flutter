@@ -397,6 +397,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: PdfMarkViewer(
             path: file.path,
             bookId: fid,
+            title: fname,
             initialPage: page ?? 1,
             onPage: (n) => LibraryLast.save(fid, fname, n),
             onSendPage: widget.onSendToAbd == null ? null : (png, pn) async {

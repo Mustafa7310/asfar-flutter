@@ -9,6 +9,9 @@ const kPackTracks = <String>['general', 'analysis', 'discussion', 'variants', 'c
 /// صيغة الحزمة.
 const kPackSchema = 'asfar.pack/1';
 
+/// أنواع الحزم: تعليمات للعبد (الافتراضي)، أو حزمة قارئ النصوص الممسوحة (OCR).
+const kPackKinds = <String>['instructions', 'ocr'];
+
 /// أقصى طول لتعليمات حزمة واحدة، وأقصى ما يُرسل منها للنموذج في الطلب الواحد.
 const kPackMaxChars = 6000;
 const kPackPromptBudget = 4000;
@@ -19,6 +22,9 @@ class AbdPack {
   bool enabled;
   String source; // catalog / import / manual
   String addedAt;
+
+  /// نوع الحزمة: 'instructions' (تعليمات للعبد) أو 'ocr' (قارئ النصوص الممسوحة).
+  String kind;
 
   /// بيانات العرض في المتجر (اختيارية، ولا تدخل تعليمات العبد):
   /// author اسم الناشر، icon إيموجي أو رابط صورة، featured/curated للتصنيف،
@@ -38,6 +44,7 @@ class AbdPack {
     this.enabled = true,
     this.source = 'import',
     this.addedAt = '',
+    this.kind = 'instructions',
     this.author = '',
     this.icon = '',
     this.featured = false,
@@ -48,6 +55,7 @@ class AbdPack {
   Map<String, dynamic> toJson() => {
         'schema': kPackSchema,
         'id': id,
+        if (kind != 'instructions') 'kind': kind,
         'title': title,
         if (summary.isNotEmpty) 'summary': summary,
         'instructions': instructions,
@@ -149,6 +157,9 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
   if (icon.isNotEmpty && !(icon.startsWith('http://') || icon.startsWith('https://')) && icon.runes.length > 4) {
     return const PackParse.fail('الأيقونة icon إما إيموجي واحد أو رابط صورة https');
   }
+  var kind = '${m['kind'] ?? ''}'.trim();
+  if (kind.isEmpty) kind = 'instructions';
+  if (!kPackKinds.contains(kind)) return PackParse.fail('نوع حزمة غير معروف: $kind');
   final rankRaw = m['rank'];
   final rank = rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999);
   if (rank < 0 || rank > 9999) return const PackParse.fail('الترتيب rank لازم يكون من ٠ إلى ٩٩٩٩');
@@ -168,12 +179,13 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
     featured: m['featured'] == true,
     curated: m['curated'] == true,
     rank: rank,
+    kind: kind,
   ));
 }
 
 /// يبني تعليمات العبد مع الحزم المفعّلة المطابقة للمسار، بحدّ أقصى للطول.
 String buildPackPrompt(String system, List<AbdPack> packs, {required String track}) {
-  final on = [for (final p in packs) if (p.enabled && (p.tracks.isEmpty || p.tracks.contains(track))) p];
+  final on = [for (final p in packs) if (p.enabled && p.kind == 'instructions' && (p.tracks.isEmpty || p.tracks.contains(track))) p];
   if (on.isEmpty) return system;
   final b = StringBuffer(system);
   b.write('\n\n# إضافات مفعّلة (تعليمات من المستخدم)\n');
