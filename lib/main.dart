@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/at_insert.dart';
 import 'core/theme.dart';
 import 'screens/home.dart';
+import 'screens/learn.dart';
 import 'core/light_menu.dart';
 import 'screens/drawer.dart';
 import 'screens/read_hub.dart';
@@ -308,7 +309,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   static final _titles = {
     'compare': 'مقارنة الترجمات', 'read': 'القراءة', 'library': 'المكتبة', 'ai': 'العبد العبراني', 'database': 'قاعدة البيانات',
-    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الملف الشخصي', 'drive': 'المزامنة عبر Google Drive', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
+    'quran': 'القرآن الكريم', 'bible': 'الكتاب المقدس', 'sunna': 'السنة النبوية', 'tafsir_quran': 'تفاسير القرآن الكريم', 'church': 'التقليد الكنسي', 'jewish': 'التقليد اليهودي', 'tafsir_bible': 'تفاسير الكتاب المقدس', 'downloads': 'التنزيلات', 'parallels': 'المواضع المتوازية', 'concepts': 'المفاهيم', 'learn': 'إعداد المحاور', 'notes': 'الملاحظات', 'saved': 'المحفوظات', 'account': 'الملف الشخصي', 'drive': 'المزامنة عبر Google Drive', 'guide': 'دليل الاستخدام', 'sources': 'التراخيص والمصادر',
   };
 
   void go(String p) => setState(() { page = p; });
@@ -355,6 +356,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         return ChurchScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'parallels':
         return ParallelsScreen(openId: subId, onOpenRef: openRef, onOpenConcept: (t) { subId = t; go('concepts'); });
+      case 'learn':
+        return const LearnScreen();
       case 'concepts':
         return ConceptsScreen(openTopic: subId, onOpenRef: openRef, onOpenParallel: (id) { subId = id; go('parallels'); }, onOpenNotes: (t) => go('notes'));
       case 'database':
@@ -388,7 +391,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         if (id == 'aibubble') Bubbles.setAbd(!Bubbles.abdOn.value);
         if (id == 'ai-prefs') { NavTarget.abdSettings = true; go('ai'); }
         if (id == 'notebook') { NavTarget.notesTab = 0; go('notes'); }
-        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'account', 'guide', 'sources'}.contains(id)) go(id); }),
+        if (const {'downloads', 'notes', 'saved', 'library', 'compare', 'ai', 'database', 'parallels', 'concepts', 'learn', 'account', 'guide', 'sources'}.contains(id)) go(id); }),
       body: Stack(children: [Column(children: [
         home
             ? AsfarHeader(onSearch: _onHeaderSearch, onOpenHit: _onOpenHit, onLogo: () => _key.currentState?.openEndDrawer())
