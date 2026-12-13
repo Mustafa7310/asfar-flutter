@@ -1,0 +1,41 @@
+name: audio-ot
+on:
+  workflow_dispatch:
+    inputs:
+      books:
+        description: 'رموز أسفار مفصولة بمسافات، أو all'
+        required: false
+        default: 'RUT'
+      publish:
+        description: 'true = إنشاء إصدار audio-ot-v1 ورفع الملفات'
+        required: false
+        default: 'false'
+permissions:
+  contents: write
+concurrency:
+  group: audio-ot
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: أدوات
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg jq unzip zip
+      - name: تنزيل وتحويل وفهرسة
+        env:
+          BOOKS: ${{ inputs.books }}
+        run: bash tools/audio_ot_build.sh
+      - name: نشر
+        if: ${{ inputs.publish == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/audio_ot_publish.sh
+      - name: ملخص
+        if: always()
+        run: |
+          echo "index-ot.json:"; cat out-audio/index-ot.json 2>/dev/null | head -c 400 || true
+          echo; du -sh out-audio 2>/dev/null || true
