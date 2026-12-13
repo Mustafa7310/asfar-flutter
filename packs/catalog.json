@@ -57,7 +57,7 @@
       "id": "ocr-reader",
       "title": "قارئ النصوص الممسوحة",
       "summary": "يقرأ نص الصفحات المصوّرة (سكانر) داخل قارئ PDF، فيصير نصها نصًا يُنسخ ويُقرأ في وضع «نص».",
-      "icon": "🔍",
+      "icon": "",
       "author": "أسفار",
       "featured": true,
       "curated": true,
@@ -65,13 +65,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/ocr-reader.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/ocr-reader.json",
+      "iconName": "add_evidence"
     },
     {
       "id": "addon-verse-locate",
       "title": "موضع النص",
       "summary": "تحدد موضع أي اقتباس كتابي من مكتبتك: السفر والإصحاح والعدد فقط.",
-      "icon": "📍",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "النقد الكتابي",
@@ -81,13 +82,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-verse-locate.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-verse-locate.json",
+      "iconName": "add_locate"
     },
     {
       "id": "addon-variant-compare",
       "title": "مقارنة قراءتين",
       "summary": "تقارن قراءتين في الموضع نفسه وتبين الأرجح في سطرين.",
-      "icon": "⚖️",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "النقد الكتابي",
@@ -97,13 +99,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-variant-compare.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-variant-compare.json",
+      "iconName": "add_variant"
     },
     {
       "id": "addon-variant-cause",
       "title": "سبب الاختلاف",
       "summary": "تذكر السبب المحتمل لاختلاف قراءة أو ترجمة في نقاط قصيرة.",
-      "icon": "🧩",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "النقد الكتابي",
@@ -113,13 +116,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-variant-cause.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-variant-cause.json",
+      "iconName": "add_cause"
     },
     {
       "id": "addon-translation-diff",
       "title": "فرق الترجمتين",
       "summary": "تبين فرق المعنى بين ترجمتين في العدد نفسه بسطر واحد.",
-      "icon": "🔀",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "النقد الكتابي",
@@ -129,13 +133,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-translation-diff.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-translation-diff.json",
+      "iconName": "add_translate"
     },
     {
       "id": "addon-canon-check",
       "title": "هل النص في القانون",
       "summary": "تحدد هل النص من الأسفار القانونية أو الأبوكريفا في سطر.",
-      "icon": "📚",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "النقد الكتابي",
@@ -145,13 +150,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-canon-check.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-canon-check.json",
+      "iconName": "add_canon"
     },
     {
       "id": "addon-evidence-text",
       "title": "شواهد نص",
       "summary": "تجيب الشواهد المرتبطة بنص تذكره من مكتبتك المنزَّلة.",
-      "icon": "🔎",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "الشواهد والمصادر",
@@ -161,13 +167,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-evidence-text.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-evidence-text.json",
+      "iconName": "add_evidence"
     },
     {
       "id": "addon-evidence-idea",
       "title": "شواهد فكرة",
       "summary": "تجيب الشواهد المرتبطة بفكرة أو موضوع من مكتبتك.",
-      "icon": "💡",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "الشواهد والمصادر",
@@ -177,13 +184,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-evidence-idea.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-evidence-idea.json",
+      "iconName": "add_idea"
     },
     {
       "id": "addon-evidence-story",
       "title": "شواهد قصة",
       "summary": "تجيب الشواهد المرتبطة بقصة أو حادثة من مكتبتك.",
-      "icon": "📖",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "الشواهد والمصادر",
@@ -193,13 +201,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-evidence-story.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-evidence-story.json",
+      "iconName": "add_story"
     },
     {
       "id": "addon-evidence-counter",
       "title": "شاهد مقابل",
       "summary": "تجيب الشواهد المقابلة أو المخالفة للفكرة من مصادرك.",
-      "icon": "🔁",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "الشواهد والمصادر",
@@ -209,13 +218,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-evidence-counter.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-evidence-counter.json",
+      "iconName": "add_counter"
     },
     {
       "id": "addon-evidence-tradition",
       "title": "شاهد من التقليدين",
       "summary": "تجيب شاهدًا يهوديًا أو كنسيًا مرتبطًا بالموضوع من مكتبتك.",
-      "icon": "🕯️",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "الشواهد والمصادر",
@@ -225,13 +235,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-evidence-tradition.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-evidence-tradition.json",
+      "iconName": "add_tradition"
     },
     {
       "id": "addon-hadith-related",
       "title": "حديث ذو صلة",
       "summary": "تجيب الحديث المرتبط بالموضوع من مكتبتك بإحالته.",
-      "icon": "🕌",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "الشواهد والمصادر",
@@ -241,13 +252,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-hadith-related.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-hadith-related.json",
+      "iconName": "add_hadith"
     },
     {
       "id": "addon-ms-sigla",
       "title": "رمز المخطوط",
       "summary": "تفسر رمز مخطوط مثل 𝔓66 أو Sinaiticus في سطر.",
-      "icon": "🏷️",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "المخطوطات",
@@ -257,13 +269,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ms-sigla.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ms-sigla.json",
+      "iconName": "add_siglum"
     },
     {
       "id": "addon-ms-describe",
       "title": "وصف مخطوط",
       "summary": "تعطي وصفًا موجزًا للمخطوط: التاريخ واللغة والخط والموقع.",
-      "icon": "🗂️",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "المخطوطات",
@@ -273,13 +286,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ms-describe.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ms-describe.json",
+      "iconName": "add_manuscript"
     },
     {
       "id": "addon-ms-witnesses",
       "title": "ترتيب الشهود",
       "summary": "ترتب شهود قراءة بحسب الأقدمية في ثلاث نقاط.",
-      "icon": "🧮",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "المخطوطات",
@@ -289,13 +303,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ms-witnesses.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ms-witnesses.json",
+      "iconName": "add_witnesses"
     },
     {
       "id": "addon-ms-date",
       "title": "تأريخ المخطوط",
       "summary": "تقدر تاريخ المخطوط بحسب نوع الخط والقرائن في سطر.",
-      "icon": "⏳",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "المخطوطات",
@@ -305,13 +320,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ms-date.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ms-date.json",
+      "iconName": "add_dating"
     },
     {
       "id": "addon-story-parallel",
       "title": "قصة في مصدرين",
       "summary": "تعرض القصة نفسها في مصدرين من مكتبتك جنبًا إلى جنب.",
-      "icon": "🪞",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "الأفكار والقصص",
@@ -321,13 +337,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-story-parallel.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-story-parallel.json",
+      "iconName": "add_parallel"
     },
     {
       "id": "addon-theme-brief",
       "title": "تحرير فكرة",
       "summary": "تحرر الفكرة العقدية في جملة واحدة ثم مصدرها.",
-      "icon": "🧠",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "الأفكار والقصص",
@@ -337,13 +354,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-theme-brief.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-theme-brief.json",
+      "iconName": "add_theme"
     },
     {
       "id": "addon-doctrine-diff",
       "title": "فرق عقدي",
       "summary": "تبين الفرق العقدي بين مذهبين في نقطتين.",
-      "icon": "🕊️",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "المقارنة العقدية",
@@ -353,13 +371,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-doctrine-diff.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-doctrine-diff.json",
+      "iconName": "add_doctrine"
     },
     {
       "id": "addon-shubha",
       "title": "شبهة ورد",
       "summary": "تحرر الشبهة في سطر والرد في سطرين.",
-      "icon": "🛡️",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "المقارنة العقدية",
@@ -369,13 +388,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-shubha.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-shubha.json",
+      "iconName": "add_shubha"
     },
     {
       "id": "addon-verse-claim",
       "title": "فحص دعوى",
       "summary": "تفحص دعوى نسبة قول إلى مصدر وتقول: ثابتة أو غير ثابتة، في سطر.",
-      "icon": "🔍",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "المقارنة العقدية",
@@ -385,13 +405,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-verse-claim.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-verse-claim.json",
+      "iconName": "add_claim"
     },
     {
       "id": "addon-hadith-grade",
       "title": "درجة حديث",
       "summary": "تذكر درجة الحديث إن عرفتها وإلا قالت لا أعرف.",
-      "icon": "✅",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "السنة والحديث",
@@ -401,13 +422,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-hadith-grade.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-hadith-grade.json",
+      "iconName": "add_grade"
     },
     {
       "id": "addon-hadith-words",
       "title": "شرح لفظ حديث",
       "summary": "تشرح لفظًا غريبًا في حديث في سطرين.",
-      "icon": "🗣️",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "السنة والحديث",
@@ -417,13 +439,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-hadith-words.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-hadith-words.json",
+      "iconName": "add_word"
     },
     {
       "id": "addon-word-root",
       "title": "جذر الكلمة",
       "summary": "تعطي جذر الكلمة العبرية أو اليونانية ووزنها المختصر في سطر.",
-      "icon": "🔤",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "اللغة والمعاجم",
@@ -433,13 +456,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-word-root.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-word-root.json",
+      "iconName": "add_root"
     },
     {
       "id": "addon-word-usage",
       "title": "موضع اللفظ",
       "summary": "تبين معنى اللفظ في سياقه داخل العدد في سطر.",
-      "icon": "🧷",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "اللغة والمعاجم",
@@ -449,13 +473,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-word-usage.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-word-usage.json",
+      "iconName": "add_usage"
     },
     {
       "id": "addon-ref-format",
       "title": "صياغة الإحالة",
       "summary": "تحول أي إشارة إلى صيغة الإحالة المعتمدة: السفر إصحاح: عدد.",
-      "icon": "🧾",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "التوثيق والإحالة",
@@ -465,13 +490,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ref-format.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ref-format.json",
+      "iconName": "add_citation"
     },
     {
       "id": "addon-ref-full",
       "title": "إحالة كاملة",
       "summary": "تعطي الإحالة الكاملة لمصدر: المؤلف والكتاب والصفحة إن عُرفت.",
-      "icon": "📎",
+      "icon": "",
       "author": "أسفار",
       "kind": "addon",
       "category": "التوثيق والإحالة",
@@ -481,13 +507,14 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ref-full.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ref-full.json",
+      "iconName": "add_reference"
     },
     {
       "id": "ms-cntr",
       "title": "شواهد المخطوطات (CNTR)",
       "summary": "فهرس اختلافات المخطوطات اليونانية للعهد الجديد: ١٩٥ شاهدًا و٧٩٥٦ آية، قراءةً قراءةً.",
-      "icon": "🗃️",
+      "icon": "",
       "author": "CNTR — Alan Bunning",
       "kind": "msdata",
       "category": "المخطوطات",
@@ -497,7 +524,8 @@
       "version": "1.0",
       "minApp": "0.16.2",
       "tracks": [],
-      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/ms-cntr.json"
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/ms-cntr.json",
+      "iconName": "add_witnesses"
     }
   ]
 }
