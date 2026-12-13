@@ -1,0 +1,56 @@
+name: apk-install-test
+
+# Installs a published APK on a real Android emulator of the matching ABI and runs
+# the UI smoke. Use it to prove an asset that is already on a release installs and
+# opens, without rebuilding anything. The release pipeline runs the same job for the
+# arm64-v8a APK before it is published.
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: Direct download URL of the APK to install
+        required: true
+      abi:
+        description: Emulator ABI (arm64-v8a or x86_64)
+        required: false
+        default: arm64-v8a
+      api_level:
+        description: Emulator API level
+        required: false
+        default: "34"
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the APK
+        run: |
+          curl -sSL -o app-release.apk "${{ inputs.apk_url }}"
+          ls -l app-release.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api_level }}
+          target: default
+          arch: ${{ inputs.abi }}
+          disable-animations: true
+          profile: pixel_5
+          ram-size: 4096M
+          heap-size: 1024M
+          emulator-boot-timeout: 1800
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash tools_review/install_smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-smoke-shots
+          path: |
+            shots/
+          if-no-files-found: ignore
