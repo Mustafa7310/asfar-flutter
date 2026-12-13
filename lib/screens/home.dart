@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -48,6 +49,8 @@ class _AsfarHeaderState extends State<AsfarHeader> {
   final _openG = <String>{};
   bool _scopeOpen = false;
   Set<String> _ssel = {};
+  /// مقبض إعادة بناء لوحة الإعدادات من خارجها بعد وصول فهرس الترجمات.
+  StateSetter? _popSet;
   bool _sAll = true;
   static const _scopes = {
     'bible': 'الكتاب المقدس',
@@ -117,39 +120,17 @@ class _AsfarHeaderState extends State<AsfarHeader> {
     showSearchResults(context, query: _ctl.text.trim(), scope: 'all', topical: _mode == 1, meaning: _mode == 2, onOpenHit: widget.onOpenHit);
   }
 
-  Future<void> _loadSearchVersions() async {
-    final dlIds = (await TranslationStore.downloadedIds()).toSet();
-    final sel = await SearchEngine.selectedTranslationIds();
-    final vers = <({String id, String name, String group, bool dl})>[];
-    final seenIds = <String>{};
-    try {
-      for (final d in await DlCatalogService.all()) {
-        if (!seenIds.add(d.id)) continue;
-        vers.add((id: d.id, name: d.name, group: d.group, dl: dlIds.contains(d.id)));
-      }
-    } catch (e) { quietCatch(e); }
-    for (final id in dlIds) {
-      if (seenIds.add(id)) {
-        final r = await TranslationStore.record(id);
-        vers.add((id: id, name: (r?['name'] ?? id).toString(), group: 'أخرى', dl: true));
-      }
-    }
-    vers.sort((a, b) => a.name.compareTo(b.name));
-    if (!mounted) return;
-    _svers = vers;
-    _sAll = sel == null;
-    _ssel = sel ?? dlIds;
-  }
-
   Future<void> _openMode() async {
     if (_pop != null) {
       _closePop();
       return;
     }
-    await _loadSearchVersions();
+    // القائمة المحلية أولًا: اللوحة تُفتح بلا انتظار شبكة، ثم يُحدَّث الفهرس في الخلفية.
+    await _loadLocalVersions();
     if (!mounted) return;
     _pop = OverlayEntry(builder: (ctx) {
       return StatefulBuilder(builder: (ctx, set) {
+        _popSet = set;
         Widget tab(String t, bool on, VoidCallback f) => Expanded(
               child: GestureDetector(
                 onTap: () {
@@ -265,6 +246,12 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                       child: SingleChildScrollView(
                         child: Column(children: [
                           if (_svers.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text('جارٍ تحميل قائمة الترجمات…', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+                          if (_svers.isNotEmpty && !_sAll && _ssel.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6, bottom: 2),
+                              child: Text('لا ترجمة مختارة: البحث النصي لن يرجع نتيجة حتى تختار ترجمة واحدة على الأقل.',
+                                  style: TextStyle(fontSize: 11.5, height: 1.5, color: AsfarPalette.muted)),
+                            ),
                           for (final g in () {
                             const fo = ['العربية', 'اللهجات العربية', 'الإنجليزية', 'الفرنسية', 'الألمانية', 'اليونانية', 'العبرية', 'اللاتينية', 'السريانية', 'المخطوطات'];
                             final found = <String>[for (final x in _svers.map((e) => e.group).toSet()) x];
@@ -332,6 +319,47 @@ class _AsfarHeaderState extends State<AsfarHeader> {
     });
     Overlay.of(context).insert(_pop!);
     _modeOpen.value = true;
+    unawaited(_loadCatalogVersions());
+  }
+
+  /// المنزَّل على الجهاز فقط: قراءة محلية سريعة، بها تُفتح اللوحة فورًا.
+  Future<void> _loadLocalVersions() async {
+    final dlIds = (await TranslationStore.downloadedIds()).toSet();
+    final sel = await SearchEngine.selectedTranslationIds();
+    final vers = <({String id, String name, String group, bool dl})>[];
+    for (final id in dlIds) {
+      final r = await TranslationStore.record(id);
+      vers.add((id: id, name: (r?['name'] ?? SearchEngine.versionLabel(id)).toString(), group: 'المنزّلة', dl: true));
+    }
+    vers.sort((a, b) => a.name.compareTo(b.name));
+    if (!mounted) return;
+    _svers = vers;
+    _sAll = sel == null;
+    _ssel = sel ?? dlIds;
+  }
+
+  /// فهرس الترجمات الكامل من الشبكة، يصل بعد الفتح ولا يحجبه.
+  Future<void> _loadCatalogVersions() async {
+    try {
+      final dlIds = (await TranslationStore.downloadedIds()).toSet();
+      final vers = <({String id, String name, String group, bool dl})>[];
+      final seen = <String>{};
+      for (final d in await DlCatalogService.all()) {
+        if (!seen.add(d.id)) continue;
+        vers.add((id: d.id, name: d.name, group: d.group, dl: dlIds.contains(d.id)));
+      }
+      for (final id in dlIds) {
+        if (!seen.add(id)) continue;
+        final r = await TranslationStore.record(id);
+        vers.add((id: id, name: (r?['name'] ?? SearchEngine.versionLabel(id)).toString(), group: 'أخرى', dl: true));
+      }
+      vers.sort((a, b) => a.name.compareTo(b.name));
+      if (!mounted) return;
+      setState(() => _svers = vers);
+      _popSet?.call(() {});
+    } catch (e) {
+      quietCatch(e);
+    }
   }
 
   @override
