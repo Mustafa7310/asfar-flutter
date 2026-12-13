@@ -6,6 +6,7 @@ import '../core/verse_audio.dart';
 import '../data/audio_sources.dart';
 import '../data/downloader.dart';
 import '../data/refs.dart' show ParallelsData;
+import 'audio_languages.dart';
 import 'dl_ui.dart';
 
 /// ترتيب أسفار الكتاب المقدس كاملًا (٦٦ سفرًا) برموز USFM، فقسم الصوت يعرض
@@ -151,7 +152,7 @@ class _AudioTabState extends State<AudioTab> {
       await _download(c);
       if (!mounted) return;
     }
-    if (mounted) setState(() => msg = 'نزل السفر كاملًا وبيشتغل بلا إنترنت.');
+    if (mounted) setState(() => msg = 'نزل السفر كاملًا ويعمل بلا إنترنت.');
   }
 
   Future<void> _delete(BibleChapterAudio c) async {
@@ -191,6 +192,15 @@ class _AudioTabState extends State<AudioTab> {
             dlBadge('${done.length} منزَّل', accent: true),
           ]),
       ]),
+      const SizedBox(height: 10),
+      DlCard(
+        title: const [TextSpan(text: 'لغات أخرى')],
+        lines: [dlLine('تسجيلات الكتاب المقدس المرخّصة بلغات أخرى، تُنزَّل من مصدرها مباشرة برخصتها وإسنادها.')],
+        actions: [
+          DlBtn('قائمة اللغات', onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AudioLanguagesScreen()))),
+        ],
+      ),
       if (msg != null) ...[const SizedBox(height: 10), DlCard(title: const [TextSpan(text: 'الحالة')], lines: [dlLine(msg!)])],
       if (err != null) ...[
         const SizedBox(height: 10),
@@ -220,7 +230,7 @@ class _AudioTabState extends State<AudioTab> {
           dlTagSpan('${chs.length} إصحاحًا'),
           if (have == chs.length) dlTagSpan('منزَّل') else if (have > 0) dlTagSpan('$have منزَّل'),
         ],
-        lines: [dlLine('${_mb(bytes)} · ${have == chs.length ? 'بيشتغل بلا إنترنت' : 'بثّ من الإنترنت، والتنزيل اختياري'}')],
+        lines: [dlLine('${_mb(bytes)} · ${have == chs.length ? 'يعمل بلا إنترنت' : 'بثّ من الإنترنت، والتنزيل اختياري'}')],
         extra: Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
