@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:http/http.dart' as http;
 
 import 'refs.dart';
 
@@ -14,9 +15,12 @@ class ConceptEvidence {
 }
 
 /// رأي طائفة أو مذهب، منسوب إلى صاحبه، ومعه مصدره المسمّى.
+/// و[sourceRef] مرجع مقروء داخل التطبيق حين أمكن، فيُراجع القارئ بنفسه.
 class ConceptView {
   final String holder, position, source, status; // status: adopted | solid | needs_verification
-  const ConceptView(this.holder, this.position, this.source, this.status);
+  final String sourceRef;
+  final Ref? parsedRef;
+  const ConceptView(this.holder, this.position, this.source, this.status, {this.sourceRef = '', this.parsedRef});
 }
 
 class ReligionConcept {
@@ -35,10 +39,15 @@ class ConceptsPack {
   final int version;
   final List<ReligionConcept> concepts;
   final List<String> dropped;
-  const ConceptsPack(this.version, this.concepts, this.dropped);
+  final String origin; // asset | remote
+  const ConceptsPack(this.version, this.concepts, this.dropped, {this.origin = 'asset'});
 
   static const religions = ['islam', 'christianity', 'judaism'];
   static const religionNames = {'islam': 'الإسلام', 'christianity': 'المسيحية', 'judaism': 'اليهودية'};
+
+  /// عنوان الحزمة المنشورة على فرع packs (خارج فروع البناء، فلا يُشغّل إصدارًا):
+  /// تُحدَّث هناك فتصل للتطبيق بلا إصدار جديد.
+  static const remoteUrl = 'https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/packs/concepts.json';
 
   List<ReligionConcept> of(String religion) => [for (final c in concepts) if (c.religion == religion) c];
 
@@ -47,19 +56,33 @@ class ConceptsPack {
     if (t.isEmpty) return concepts;
     return [
       for (final c in concepts)
-        if (c.title.contains(t) || c.summary.contains(t) || c.evidences.any((e) => e.ref.contains(t)) || c.views.any((v) => v.holder.contains(t)))
+        if (c.title.contains(t) ||
+            c.summary.contains(t) ||
+            c.evidences.any((e) => e.ref.contains(t)) ||
+            c.views.any((v) => v.holder.contains(t) || v.source.contains(t)))
           c
     ];
   }
 
-  /// تحميل الحزمة مع تحقّق: كل شاهد أو نفي لا يُفهم مرجعه يُسقط ويُذكر في [dropped]،
-  /// وكل رأي بلا مصدر مسمّى يُسقط، ولا نفي في الإسلام.
-  static Future<ConceptsPack> load() async {
-    final raw = await rootBundle.loadString('assets/concepts.json');
-    return parse(raw);
+  /// الحزمة المرفقة مع التطبيق، ثم الأحدث من المستودع إن وُجد وأصحّ.
+  /// لا يُقبل البعيد إلا إذا كان رقم إصداره أعلى وخلا من الإسقاط، وإلا بقي المرفق.
+  static Future<ConceptsPack> load({http.Client? client}) async {
+    final local = parse(await rootBundle.loadString('assets/concepts.json'));
+    try {
+      final c = client ?? http.Client();
+      final r = await c.get(Uri.parse(remoteUrl)).timeout(const Duration(seconds: 8));
+      if (client == null) c.close();
+      if (r.statusCode == 200) {
+        final remote = parse(utf8.decode(r.bodyBytes), origin: 'remote');
+        if (remote.version > local.version && remote.concepts.isNotEmpty && remote.dropped.isEmpty) return remote;
+      }
+    } catch (_) {
+      // بلا اتصال: يبقى المرفق.
+    }
+    return local;
   }
 
-  static ConceptsPack parse(String raw) {
+  static ConceptsPack parse(String raw, {String origin = 'asset'}) {
     final dropped = <String>[];
     final doc = jsonDecode(raw) as Map<String, dynamic>;
     final version = (doc['version'] as num?)?.toInt() ?? 0;
@@ -93,7 +116,14 @@ class ConceptsPack {
           dropped.add('رأي بلا مصدر في «${c['title']}»: $holder');
           continue;
         }
-        views.add(ConceptView(holder, '${v['position'] ?? ''}', source, '${v['status'] ?? 'needs_verification'}'));
+        final sref = '${v['source_ref'] ?? ''}'.trim();
+        final parsed = sref.isEmpty ? null : parseRef(sref);
+        if (sref.isNotEmpty && parsed == null) {
+          dropped.add('مصدر رأي غير مفهوم في «${c['title']}»: $holder — $sref');
+          continue;
+        }
+        views.add(ConceptView(holder, '${v['position'] ?? ''}', source, '${v['status'] ?? 'needs_verification'}',
+            sourceRef: sref, parsedRef: parsed));
       }
 
       final refutations = religion == 'islam' ? <ConceptEvidence>[] : readRefs(c['refutations'] as List?, 'نفي');
@@ -105,6 +135,6 @@ class ConceptsPack {
         views: views, refutations: refutations,
       ));
     }
-    return ConceptsPack(version, list, dropped);
+    return ConceptsPack(version, list, dropped, origin: origin);
   }
 }

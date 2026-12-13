@@ -137,7 +137,14 @@ class ConceptPage extends StatelessWidget {
           _section('الشواهد من مصادر القراءة'),
           for (final e in concept.evidences) EvidenceTile(e),
           _section('آراء المذاهب والفرق'),
-          for (final v in concept.views) _ViewTile(v),
+          for (final v in concept.views) ...[
+            _ViewTile(v),
+            if (v.parsedRef != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 10, bottom: 4),
+                child: EvidenceTile(ConceptEvidence(v.sourceRef, note: 'نص مصدر الرأي المذكور أعلاه', parsed: v.parsedRef)),
+              ),
+          ],
           if (concept.refutations.isNotEmpty) ...[
             _section('نصوص تُبطل هذا المفهوم'),
             for (final e in concept.refutations) EvidenceTile(e),
