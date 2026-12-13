@@ -239,6 +239,12 @@ class _LessonScreenState extends State<LessonScreen> {
       case 'fill':
         final t = _norm(fill.text);
         return step.answers.any((a) => _norm(a) == t);
+      case 'produce':
+        // لا يُقبل النسخ: التقدير على تغطية الكلمات المفتاحية، لا على المطابقة الحرفية.
+        final t = _norm(fill.text);
+        if (t.isEmpty) return false;
+        final hits = step.answers.where((a) => t.contains(_norm(a))).length;
+        return hits >= (step.answers.length * 0.6).ceil();
     }
     return true;
   }
@@ -264,7 +270,9 @@ class _LessonScreenState extends State<LessonScreen> {
     if (step.kind != 'explain') {
       final g = !ok
           ? Grade.again
-          : (attempts > 1 ? Grade.hard : Grade.good);
+          : (attempts > 1
+              ? Grade.hard
+              : (step.kind == 'produce' ? Grade.easy : Grade.good));
       LearnSrs.grade('${widget.lesson.id}#$i', g);
     }
   }
@@ -354,6 +362,27 @@ class _LessonScreenState extends State<LessonScreen> {
                 child: Text(
                   correct ? (step.why.isEmpty ? 'صحيح.' : 'صحيح. ${step.why}') : (step.why.isEmpty ? 'غير صحيح.' : 'غير صحيح. ${step.why}'),
                   style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.text),
+                ),
+              ),
+            ],
+            if (checked && !correct && step.refs.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => showModalBottomSheet(
+                    context: context,
+                    backgroundColor: AsfarPalette.card,
+                    builder: (_) => Directionality(
+                      textDirection: TextDirection.rtl,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: ListView(shrinkWrap: true, children: [for (final r in step.refs) _RefCard(r)]),
+                      ),
+                    ),
+                  ),
+                  icon: Icon(Icons.menu_book, size: 16, color: AsfarPalette.accentText),
+                  label: Text('افتح المقطع من المصدر', style: TextStyle(fontSize: 12, color: AsfarPalette.accentText)),
                 ),
               ),
             ],
@@ -462,6 +491,34 @@ class _LessonScreenState extends State<LessonScreen> {
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
             ),
           ),
+        ];
+      case 'produce':
+        // لا يُعرض شيء ينسخه: يُطلب النص من الذاكرة، ثم يظهر النموذج بعد التحقق.
+        return [
+          TextField(
+            controller: fill,
+            enabled: !checked,
+            maxLines: 4,
+            style: TextStyle(fontSize: 13.5, height: 1.8, color: AsfarPalette.text),
+            decoration: InputDecoration(
+              hintText: 'اكتب من ذاكرتك، لا يوجد نص أمامك تنسخه',
+              hintStyle: TextStyle(fontSize: 12.5, color: AsfarPalette.muted),
+              filled: true, fillColor: AsfarPalette.inset,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            ),
+          ),
+          if (checked) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('النموذج', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
+                const SizedBox(height: 4),
+                Text(step.answers.join(' · '), style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.text)),
+              ]),
+            ),
+          ],
         ];
       case 'compare':
         return [for (final r in step.refs) _RefCard(r)];

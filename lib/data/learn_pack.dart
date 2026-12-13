@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 /// خطوة في درس: شرح، أو تمرين من أنواع عدة.
 /// كل خطوة تحمل مرجعها حين تحتاج نصًّا، ويُقرأ النص من مصادر التطبيق.
 class LearnStep {
-  final String kind; // explain | choice | order | match | fill | compare
+  final String kind; // explain | choice | order | match | fill | compare | produce
   final String title, text, prompt, why, note;
   final List<String> options, items, answers, refs;
   final List<List<String>> pairs;
@@ -26,7 +26,7 @@ class LearnStep {
     this.answer = 0,
   });
 
-  static const kinds = ['explain', 'choice', 'order', 'match', 'fill', 'compare'];
+  static const kinds = ['explain', 'choice', 'order', 'match', 'fill', 'compare', 'produce'];
 
   /// يُرجع null إذا كانت الخطوة ناقصة البيانات.
   static LearnStep? fromJson(Map j) {
@@ -61,6 +61,9 @@ class LearnStep {
         return prompt.isNotEmpty && answers.isNotEmpty;
       case 'compare':
         return prompt.isNotEmpty && refs.isNotEmpty;
+      case 'produce':
+        // خطوة إنتاج: يُطلب من المتعلّم أن يكتب من ذاكرته، ولا يُعرض له نصٌّ ينسخه.
+        return prompt.isNotEmpty && answers.isNotEmpty;
     }
     return false;
   }
