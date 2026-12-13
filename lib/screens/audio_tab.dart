@@ -15,8 +15,26 @@ const _usfm66 = [
   'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV',
 ];
 
-/// اسم السفر بالعربية من رقمه في الترتيب، وإلا الاسم المحلي القديم، وإلا الرمز.
+/// أسفار زائدة تحملها بعض الترجمات والمخطوطات ولا تدخل في الستة والستين.
+/// تُعرض باسمها ولا تُحذف، لأن قائمة الأسفار خاصية المصدر لا عدد ثابت.
+const _extraNames = <String, String>{
+  'TOB': 'طوبيا', 'JDT': 'يهوديت', 'ESG': 'تتمة أستير', 'WIS': 'الحكمة', 'SIR': 'يشوع بن سيراخ',
+  'BAR': 'باروك', 'LJE': 'رسالة إرميا', 'S3Y': 'صلاة الأزريا', 'SUS': 'قصة سوسنة', 'BEL': 'بل والتنين',
+  '1MA': 'المكابيون الأول', '2MA': 'المكابيون الثاني', '1ES': 'عزرا الأول', '2ES': 'عزرا الثاني',
+  'MAN': 'صلاة منسى', 'PS2': 'المزمور ١٥١', 'DAG': 'دانيال (اليونانية)', 'ADE': 'تتمة دانيال',
+};
+
+/// ترتيب العرض: العهد القديم، ثم الأسفار الزائدة، ثم العهد الجديد.
+const _audioOrder = [
+  'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL',
+  'TOB', 'JDT', 'ESG', 'WIS', 'SIR', 'BAR', 'LJE', 'S3Y', 'SUS', 'BEL', '1MA', '2MA', '1ES', '2ES', 'MAN', 'PS2', 'DAG', 'ADE',
+  'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV',
+];
+
+/// اسم السفر بالعربية: الزائد باسمه، والمعروف من أسماء التطبيق، وإلا الرمز كما هو.
 String _bookName(String code) {
+  final extra = _extraNames[code];
+  if (extra != null) return extra;
   final i = _usfm66.indexOf(code);
   if (i >= 0) {
     final names = ParallelsData.instance.bookNames;
@@ -160,14 +178,14 @@ class _AudioTabState extends State<AudioTab> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'العهد القديم: ${_haveIn(0, 39)} من ٣٩ سفرًا · العهد الجديد: ${_haveIn(39, 66)} من ٢٧ سفرًا. '
-              'السفر الذي لا تسجيل له لا يظهر في القائمة ولا يُعرض له زر تشغيل أو تنزيل.',
+              'القائمة تعرض ما في فهرس الصوت فعلًا: ${idx.byBook.length} سفرًا و${idx.byBook.values.expand((e) => e).length} إصحاحًا. '
+              'السفر الذي لا تسجيل له في الفهرس لا يظهر ولا يُعرض له زر تشغيل أو تنزيل، ولا يفترض التطبيق عددًا ثابتًا للأسفار.',
               style: TextStyle(fontSize: 11.5, height: 1.5, color: AsfarPalette.muted),
             ),
           ),
         if (idx != null)
           Wrap(spacing: 8, runSpacing: 8, children: [
-            dlBadge('${idx.byBook.length} من ٦٦ سفرًا'),
+            dlBadge('${idx.byBook.length} سفرًا'),
             dlBadge('${idx.byBook.values.expand((e) => e).length} إصحاحًا'),
             dlBadge('${_mb(idx.totalBytes)} لكل الأسفار'),
             dlBadge('${done.length} منزَّل', accent: true),
@@ -184,20 +202,8 @@ class _AudioTabState extends State<AudioTab> {
     ]);
   }
 
-  /// عدد الأسفار التي لها صوت فعلًا في الفهرس، بين موضعين من ترتيب الـ٦٦.
-  int _haveIn(int from, int to) {
-    final idx = index;
-    if (idx == null) return 0;
-    var n = 0;
-    for (final b in idx.byBook.keys) {
-      final i = _usfm66.indexOf(b);
-      if (i >= from && i < to && idx.chaptersOf(b).isNotEmpty) n++;
-    }
-    return n;
-  }
-
   int _order(String code) {
-    final i = _usfm66.indexOf(code);
+    final i = _audioOrder.indexOf(code);
     return i < 0 ? 999 : i;
   }
 
