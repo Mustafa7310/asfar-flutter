@@ -11,6 +11,7 @@ import '../core/log.dart';
 import '../core/theme.dart';
 import '../data/packs.dart';
 import 'dl_ui.dart';
+import 'home.dart' show svgIcon;
 
 /// أسماء المسارات كما في شاشة العبد (مفاتيح abdTracks في abd.dart).
 const packTrackLabels = <String, String>{
@@ -426,6 +427,13 @@ class _PacksTabState extends State<PacksTab> {
 
   Widget _iconTile(AbdPack p) {
     const size = 56.0;
+    if (p.iconName.trim().isNotEmpty) {
+      return Container(
+        width: size, height: size, alignment: Alignment.center,
+        decoration: BoxDecoration(color: AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
+        child: svgIcon(p.iconName.trim(), AsfarPalette.accentText, 30),
+      );
+    }
     if (p.icon.startsWith('http://') || p.icon.startsWith('https://')) {
       return ClipOval(
         child: Image.network(p.icon, width: size, height: size, fit: BoxFit.cover,

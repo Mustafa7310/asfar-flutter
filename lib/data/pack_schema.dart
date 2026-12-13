@@ -34,6 +34,10 @@ class AbdPack {
   /// صورة الإضافة: إيموجي، أو رابط https، أو data URL لصورة صغيرة مضمّنة.
   String avatar;
 
+  /// أيقونة من مجموعة أيقونات التطبيق نفسها (`assets/icons/<name>.svg`)، وهي
+  /// الشكل الافتراضي لكل إضافة من إضافات أسفار. الصورة تبقى لمن يصنع إضافته.
+  String iconName;
+
   /// قسم الإضافة في المتجر (نقد كتابي، شواهد، مخطوطات…). فارغ = «إضافات أخرى».
   String category;
 
@@ -68,6 +72,7 @@ class AbdPack {
     this.addedAt = '',
     this.kind = 'instructions',
     this.avatar = '',
+    this.iconName = '',
     this.category = '',
     this.search = false,
     this.ms = false,
@@ -86,6 +91,7 @@ class AbdPack {
         'id': id,
         if (kind != 'instructions') 'kind': kind,
         if (avatar.isNotEmpty) 'avatar': avatar,
+        if (iconName.isNotEmpty) 'iconName': iconName,
         if (category.isNotEmpty) 'category': category,
         if (search) 'search': true,
         if (ms) 'ms': true,
@@ -196,6 +202,10 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
   var kind = '${m['kind'] ?? ''}'.trim();
   if (kind.isEmpty) kind = 'instructions';
   if (!kPackKinds.contains(kind)) return PackParse.fail('نوع حزمة غير معروف: $kind');
+  final iconName = '${m['iconName'] ?? ''}'.trim();
+  if (iconName.isNotEmpty && !RegExp(r'^[a-z0-9_]{3,40}$').hasMatch(iconName)) {
+    return const PackParse.fail('اسم الأيقونة iconName لازم يكون حروفًا إنجليزية صغيرة وأرقامًا و«_»');
+  }
   final avatar = '${m['avatar'] ?? ''}'.trim();
   if (avatar.length > kPackAvatarMaxChars) {
     return const PackParse.fail('صورة الإضافة أكبر من المسموح؛ اختر صورة أصغر من ٩٠ كيلوبايت');
@@ -235,6 +245,7 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
     rank: rank,
     kind: kind,
     avatar: avatar,
+    iconName: iconName,
     category: category,
     search: search,
     ms: ms,

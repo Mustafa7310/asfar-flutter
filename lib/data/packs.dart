@@ -140,7 +140,7 @@ class PackStore {
 /// هي ما يجعل الشاشة تعمل كمتجر: التصنيفات والترتيب والناشر.
 class PackCatalogEntry {
   final String id, title, summary, version, minApp, url, author, icon;
-  final String kind, category;
+  final String kind, category, iconName;
   final List<String> tracks;
   final bool featured, curated;
   final int rank;
@@ -159,11 +159,13 @@ class PackCatalogEntry {
     this.rank = 9999,
     this.kind = 'instructions',
     this.category = '',
+    this.iconName = '',
   });
 
   /// ينسخ بيانات المتجر إلى الحزمة عند التثبيت.
   AbdPack merge(AbdPack p) {
     if (author.isNotEmpty) p.author = author;
+    if (iconName.isNotEmpty) p.iconName = iconName;
     if (icon.isNotEmpty) p.icon = icon;
     p.featured = featured;
     p.curated = curated;
@@ -213,6 +215,7 @@ Future<CatalogResult> fetchPackCatalog({http.Client? client}) async {
         rank: rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999),
         kind: kPackKinds.contains('${e['kind'] ?? ''}') ? '${e['kind']}' : 'instructions',
         category: '${e['category'] ?? ''}'.trim(),
+        iconName: '${e['iconName'] ?? ''}'.trim(),
       ));
     }
     return CatalogResult(out, null);

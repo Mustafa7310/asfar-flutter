@@ -25,6 +25,7 @@ import '../data/bible_repo.dart';
 import '../data/bolls_repo.dart';
 import '../data/compare_export.dart';
 import 'compare_preview.dart';
+import 'home.dart' show svgIcon;
 import '../data/pack_schema.dart';
 import '../data/packs.dart';
 import '../data/quran_repo.dart';
@@ -1328,6 +1329,19 @@ class _AbdScreenState extends State<AbdScreen> {
   /// صورة الإضافة: إيموجي، أو رابط صورة، أو صورة مضمّنة في الحزمة.
   Widget _packAvatar(AbdPack p, double size) {
     final a = p.avatar.trim();
+    // أيقونة التطبيق نفسها هي الشكل الافتراضي؛ الصورة للمستخدم فقط.
+    if (p.iconName.trim().isNotEmpty && !a.startsWith('data:image/') && !a.startsWith('http')) {
+      return Container(
+        width: size, height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AsfarPalette.inset,
+          border: Border.all(color: p.author.trim() == 'أسفار' ? AsfarPalette.accent : AsfarPalette.border, width: 2),
+        ),
+        child: svgIcon(p.iconName.trim(), AsfarPalette.accentText, size * .55),
+      );
+    }
     Widget inner;
     if (a.startsWith('data:image/')) {
       try {

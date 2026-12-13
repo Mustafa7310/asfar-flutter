@@ -8,11 +8,12 @@
   "version": "1.0",
   "minApp": "0.16.2",
   "author": "أسفار",
-  "avatar": "🧮",
   "featured": true,
   "curated": true,
   "rank": 23,
   "search": false,
   "instructions": "وظيفتك: ترتيب شهود القراءة التي يذكرها المستخدم بحسب الأقدمية في ثلاث نقاط قصيرة، مع تاريخ كل شاهد. بلا شرح مطوّل.",
-  "ms": true
+  "ms": true,
+  "iconName": "add_witnesses",
+  "icon": ""
 }

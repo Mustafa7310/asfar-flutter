@@ -42,6 +42,10 @@ void main() {
   ok(addonSystem(AbdPack(id: 'ok-addon', title: 'موضع النص', instructions: 'حدد الموضع فقط.', kind: 'addon')).contains('وظيفة واحدة'), 'تعليمات الإضافة تفرض وظيفة واحدة');
   ok(!buildPackPrompt('أصل', [AbdPack(id: 'ok-addon', title: 'إضافة', instructions: 'وظيفة', kind: 'addon')], track: 'general').contains('وظيفة'), 'إضافة لا تدخل تعليمات العبد');
 
+  // أيقونة الإضافة من مجموعة التطبيق
+  ok(parsePack({'schema': kPackSchema, 'id': 'ok-addon', 'title': 'موضع النص', 'instructions': 'x' * 40, 'kind': 'addon', 'iconName': 'add_locate'}).pack?.iconName == 'add_locate', 'أيقونة التطبيق تُقرأ');
+  ok(parsePack({'schema': kPackSchema, 'id': 'ok-addon', 'title': 'موضع النص', 'instructions': 'x' * 40, 'kind': 'addon', 'iconName': 'Add-Icon'}).error!.contains('الأيقونة'), 'اسم أيقونة غير صالح مرفوض');
+
   // schema
   ok(parsePack({'id': 'abc-pack', 'title': 'عنوان', 'instructions': 'x' * 40}).error!.contains('schema'), 'schema مطلوب');
   ok(parsePack({'schema': 'asfar.pack/2', 'id': 'abc-pack', 'title': 'عنوان', 'instructions': 'x' * 40}).error!.contains('غير مدعومة'), 'صيغة غير مدعومة');
