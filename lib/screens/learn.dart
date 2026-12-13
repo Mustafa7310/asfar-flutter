@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../data/learn_pack.dart';
 import '../data/learn_progress.dart';
+import '../data/learn_srs.dart';
 import '../data/refs.dart';
 
 /// قسم «إعداد المحاور»: مسارات تعلّم تفاعلية، من الدروس إلى التمارين والمراجعة.
@@ -24,6 +25,9 @@ class _LearnScreenState extends State<LearnScreen> {
     _boot();
   }
 
+  int mistakeCount = 0;
+  Map<Mastery, int> mastery = {for (final m in Mastery.values) m: 0};
+
   Future<void> _boot() async {
     try {
       final p = await LearnPack.load();
@@ -35,12 +39,16 @@ class _LearnScreenState extends State<LearnScreen> {
           }
         }
       }
-      final q = await LearnProgress.due();
+      final q = await LearnSrs.todayReview();
+      final mk = await LearnSrs.mistakes();
+      final mc = await LearnSrs.masteryCounts();
       if (!mounted) return;
       setState(() {
         pack = p;
         done = d;
         due = q;
+        mistakeCount = mk.length;
+        mastery = mc;
       });
     } catch (e) {
       if (mounted) setState(() => error = 'تعذر تحميل مسارات التعلّم: $e');
@@ -84,7 +92,14 @@ class _LearnScreenState extends State<LearnScreen> {
         child: Row(children: [
           Icon(Icons.refresh, size: 18, color: AsfarPalette.accentText),
           const SizedBox(width: 8),
-          Expanded(child: Text('${due.length} درسًا مستحقًا للمراجعة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${due.length} عنصرًا في مراجعة اليوم', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+              const SizedBox(height: 3),
+              Text('${mastery[Mastery.proficient]! + mastery[Mastery.mastered]!} متقنًا · ${mastery[Mastery.familiar]!} مألوف · ${mistakeCount} في قائمة الأخطاء',
+                  style: TextStyle(fontSize: 11, height: 1.6, color: AsfarPalette.muted)),
+            ]),
+          ),
           TextButton(
             onPressed: () async {
               final l = pack?.lesson(due.first);
@@ -235,14 +250,23 @@ class _LessonScreenState extends State<LessonScreen> {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
+  int attempts = 0;
+
   void _check() {
     final ok = _verify();
     setState(() {
       checked = true;
       correct = ok;
+      attempts++;
       if (step.kind != 'explain') exercises++;
       if (!ok) missed++;
     });
+    if (step.kind != 'explain') {
+      final g = !ok
+          ? Grade.again
+          : (attempts > 1 ? Grade.hard : Grade.good);
+      LearnSrs.grade('${widget.lesson.id}#$i', g);
+    }
   }
 
   void _next() {
@@ -255,6 +279,7 @@ class _LessonScreenState extends State<LessonScreen> {
       i++;
       checked = false;
       correct = false;
+      attempts = 0;
       choice = null;
       order = [];
       matches = {};
