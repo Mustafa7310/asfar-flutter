@@ -482,6 +482,22 @@
       "minApp": "0.16.2",
       "tracks": [],
       "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ref-full.json"
+    },
+    {
+      "id": "ms-cntr",
+      "title": "شواهد المخطوطات (CNTR)",
+      "summary": "فهرس اختلافات المخطوطات اليونانية للعهد الجديد: ١٩٥ شاهدًا و٧٩٥٦ آية، قراءةً قراءةً.",
+      "icon": "🗃️",
+      "author": "CNTR — Alan Bunning",
+      "kind": "msdata",
+      "category": "المخطوطات",
+      "featured": true,
+      "curated": true,
+      "rank": 1,
+      "version": "1.0",
+      "minApp": "0.16.2",
+      "tracks": [],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/ms-cntr.json"
     }
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "ms-cntr",
+  "kind": "msdata",
+  "title": "شواهد المخطوطات (CNTR)",
+  "summary": "فهرس اختلافات المخطوطات اليونانية للعهد الجديد: ١٩٥ شاهدًا و٧٩٥٦ آية، قراءةً قراءةً.",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "CNTR — Alan Bunning",
+  "license": "CC BY-SA 4.0",
+  "attribution": "النسخ الإلكترونية: Center for New Testament Restoration (CNTR)، Alan Bunning — رخصة CC BY-SA 4.0. الفهرس المشتق من هذه النسخ يبقى تحت الرخصة نفسها. https://github.com/Center-for-New-Testament-Restoration/transcriptions",
+  "indexUrl": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/ms-index.json.gz",
+  "instructions": "حزمة بيانات: فهرس قراءات المخطوطات للعهد الجديد (CNTR) بصيغة آية → قراءة → شهود. لا تعليمات للعبد فيها، وتُستعملها إضافات المخطوطات في البحث."
+}
