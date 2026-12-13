@@ -116,6 +116,7 @@ class LearnSrs {
       'ignored': r['ignored'] == true,
       'manual': r['manual'] == true,
       'last': g.name,
+      'lastAt': now.toIso8601String(),
       // خطأ في مجموعة مختلطة يهبط بالمستوى درجة واحدة، كما في البند ٤.
       'demoted': ((r['demoted'] as num?)?.toInt() ?? 0) + (mixed && !ok ? 1 : 0),
     };

@@ -53,13 +53,15 @@ class LearnSessions {
       if (f > 0) familiar++;
       if (p > 0) proficient++;
     });
+    // الشرط الزمني على وقت آخر مراجعة فعلية، لا على موعد الاستحقاق.
     final rows = await LearnSrs.table();
     DateTime? newest;
     for (final r in rows) {
-      final at = DateTime.tryParse('${r['due'] ?? ''}');
+      final at = DateTime.tryParse('${r['lastAt'] ?? ''}');
       if (at != null && (newest == null || at.isAfter(newest))) newest = at;
     }
-    final wait = newest == null ? const Duration(hours: 12) : const Duration(hours: 12) - DateTime.now().difference(newest.subtract(const Duration(hours: 12)));
+    final since = newest == null ? const Duration(days: 365) : DateTime.now().difference(newest);
+    final wait = const Duration(hours: 12) - since;
     return (
       open: familiar >= 3 && proficient >= 1 && wait <= Duration.zero,
       topicsFamiliar: familiar,

@@ -45,6 +45,7 @@ flutter:
     - assets/commentary/quoting-passages.json
     - assets/concepts.json
     - assets/learn.json
+    - assets/words.json
     - assets/fonts/qunbul.ttf
     - assets/commentary/glossa-ordinaria.json
   fonts:

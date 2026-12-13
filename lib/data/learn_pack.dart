@@ -143,6 +143,14 @@ class LearnPack {
             dropped.add('درس بلا خطوات: ${l['title']}');
             continue;
           }
+          // فراغ مولَّد آليًا من نص الدرس نفسه إن لم يكن في الحزمة فراغ.
+          if (!steps.any((x) => x.kind == 'fill' && x.title.contains('مولَّد'))) {
+            final explain = steps.where((x) => x.kind == 'explain' && x.text.isNotEmpty).toList();
+            final g = explain.isEmpty
+                ? null
+                : ClozeGen.fromText(explain.first.text, ref: '${l['source_ref'] ?? ''}');
+            if (g != null) steps.add(g);
+          }
           final src = '${l['source'] ?? ''}'.trim();
           if (src.isEmpty) dropped.add('درس بلا مصدر مسمّى: ${l['title']}');
           lessons.add(LearnLesson(
@@ -173,5 +181,67 @@ class LearnPack {
       }
     }
     return null;
+  }
+}
+
+
+/// توليد فراغات تلقائية من نصوص التطبيق نفسها: تُحسب الكلمات المتكررة في النص،
+/// ثم يُفرغ أعلاها تكرارًا بعد استثناء أدوات الربط.
+class ClozeGen {
+  static const stop = {
+    'في','من','على','إلى','عن','أن','إن','ما','لا','هو','هي','هم','كان','كانت','قد','ثم','أو','و','التي','الذي',
+    'هذا','هذه','ذلك','تلك','بين','بعد','قبل','كل','بعض','حتى','إذا','كما','لكن','عند','لدى','مع','وهو','ومن',
+  };
+
+  static List<String> tokens(String text) => text
+      .split(RegExp(r'[^\u0621-\u064A\u05D0-\u05EA\u0590-\u05FF]+'))
+      .map((w) => w.trim())
+      .where((w) => w.isNotEmpty)
+      .toList();
+
+  static Map<String, int> freq(String text) {
+    final out = <String, int>{};
+    for (final t in tokens(text)) {
+      final k = _norm(t);
+      if (k.length < 3 || stop.contains(k)) continue;
+      out[k] = (out[k] ?? 0) + 1;
+    }
+    return out;
+  }
+
+  /// الكلمات المفتاحية: الأعلى تكرارًا، والأطول عند التساوي.
+  static List<String> keywords(String text, {int n = 3}) {
+    final f = freq(text);
+    final keys = f.keys.toList()
+      ..sort((a, b) {
+        final c = f[b]!.compareTo(f[a]!);
+        return c != 0 ? c : b.length.compareTo(a.length);
+      });
+    return keys.take(n).toList();
+  }
+
+  static String _norm(String s) => s
+      .replaceAll(RegExp('[\u064B-\u065F\u0670]'), '')
+      .replaceAll('أ', 'ا')
+      .replaceAll('إ', 'ا')
+      .replaceAll('آ', 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي');
+
+  /// يبني خطوة «فراغ» من نص جاهز، بلا نص خارج التطبيق.
+  static LearnStep? fromText(String text, {String ref = '', String title = ''}) {
+    final keys = keywords(text, n: 1);
+    if (keys.isEmpty) return null;
+    final target = keys.first;
+    final body = text.replaceFirst(RegExp(RegExp.escape(target), caseSensitive: false), '⬚');
+    if (body == text) return null;
+    return LearnStep(
+      kind: 'fill',
+      title: title.isEmpty ? 'فراغ مولَّد من النص' : title,
+      prompt: body,
+      answers: [target],
+      refs: [if (ref.isNotEmpty) ref],
+      why: 'الكلمة المطلوبة هي أكثر كلمات النص تكرارًا بعد أدوات الربط.',
+    );
   }
 }

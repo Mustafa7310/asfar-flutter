@@ -5,6 +5,7 @@ import '../data/learn_pack.dart';
 import '../data/learn_progress.dart';
 import '../data/learn_srs.dart';
 import '../data/learn_sessions.dart';
+import 'tappable_text.dart';
 import 'learn_status.dart';
 import '../data/refs.dart';
 
@@ -315,13 +316,15 @@ class CourseScreen extends StatelessWidget {
           const SnackBar(content: Text('اختبار تحديد المستوى يحتاج عناصر مسجّلة؛ ابدأ درسًا واحدًا أولًا')));
       return;
     }
-    await _run(context, pack, ids, 'اختبار تحديد المستوى');
+    final passed = await _run(context, pack, ids, 'اختبار تحديد المستوى');
+    // لا تُسجَّل الدروس «تم الاختبار» إلا بنجاح فعلي: كل تمرين صحيح من أول مرة.
+    if (passed != true) return;
     for (final l in [for (final u in course.units) ...u.lessons]) {
       await LearnSessions.markTested(l.id);
     }
   }
 
-  Future<void> _run(BuildContext context, LearnPack pack, List<String> ids, String title) async {
+  Future<bool?> _run(BuildContext context, LearnPack pack, List<String> ids, String title) async {
     final steps = <LearnStep>[];
     final used = <String>[];
     for (final id in ids) {
@@ -332,14 +335,15 @@ class CourseScreen extends StatelessWidget {
       steps.add(l.steps[k]);
       used.add(id);
     }
-    if (steps.isEmpty) return;
-    await Navigator.push(
+    if (steps.isEmpty) return null;
+    final r = await Navigator.push<bool>(
         context,
         MaterialPageRoute(
             builder: (_) => LessonScreen(
                 lesson: LearnLesson(
                     id: 'mixed', title: title, summary: '', source: 'عناصر سبق أن درستها', sourceRef: '', steps: steps),
                 itemIds: used)));
+    return r;
   }
 }
 
@@ -474,7 +478,7 @@ class _LessonScreenState extends State<LessonScreen> {
           if (widget.lesson.source.isNotEmpty)
             Text('المصدر: ${widget.lesson.source}', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
           const SizedBox(height: 18),
-          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(context, missed == 0), child: const Text('رجوع')),
         ]),
       );
 
@@ -496,7 +500,7 @@ class _LessonScreenState extends State<LessonScreen> {
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(step.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
             ),
-            if (step.kind == 'explain') Text(step.text, style: TextStyle(fontSize: 13.5, height: 1.9, color: AsfarPalette.text)),
+            if (step.kind == 'explain') TappableText(step.text),
             if (step.kind != 'explain') Text(step.prompt, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.8, color: AsfarPalette.text)),
             const SizedBox(height: 12),
             ..._exercise(),
