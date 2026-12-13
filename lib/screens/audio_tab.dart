@@ -7,9 +7,27 @@ import '../core/theme.dart';
 import '../core/verse_audio.dart';
 import '../data/audio_sources.dart';
 import '../data/downloader.dart';
+import '../data/refs.dart' show ParallelsData;
 import 'dl_ui.dart';
 
-/// أسماء أسفار العهد الجديد بالعربية لترتيب قسم الصوت (الرموز كما في الفهرس).
+/// ترتيب أسفار الكتاب المقدس كاملًا (٦٦ سفرًا) برموز USFM، فقسم الصوت يعرض
+/// العهد القديم والجديد بترتيبهما الصحيح وأسمائهما العربية من بيانات التطبيق.
+const _usfm66 = [
+  'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL',
+  'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV',
+];
+
+/// اسم السفر بالعربية من رقمه في الترتيب، وإلا الاسم المحلي القديم، وإلا الرمز.
+String _bookName(String code) {
+  final i = _usfm66.indexOf(code);
+  if (i >= 0) {
+    final names = ParallelsData.instance.bookNames;
+    if (i < names.length) return names[i];
+  }
+  return _ntNames[code] ?? code;
+}
+
+/// أسماء أسفار العهد الجديد بالعربية (تبقى للتوافق مع ما قبل العهد القديم).
 const _ntNames = <String, String>{
   'MAT': 'متى',
   'MRK': 'مرقس',
@@ -105,7 +123,7 @@ class _AudioTabState extends State<AudioTab> {
       if (!mounted) return;
       setState(() {
         prog.remove(key);
-        msg = 'تعذر تنزيل «${_ntNames[c.book] ?? c.book} $c.chapter». جرّب تاني، والتنزيل بيكمل من حيث وقف.';
+        msg = 'تعذر تنزيل «${_bookName(c.book)} $c.chapter». جرّب تاني، والتنزيل بيكمل من حيث وقف.';
       });
     }
   }
@@ -141,8 +159,17 @@ class _AudioTabState extends State<AudioTab> {
         dlPara(kBibleAudioCredit),
         dlPara('الترخيص CC BY-SA 4.0، والمصدر: Open.Bible — ${kBibleAudioSourceUrl}', size: 11.5),
         if (idx != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'العهد القديم: ${_haveIn(0, 39)} من ٣٩ سفرًا · العهد الجديد: ${_haveIn(39, 66)} من ٢٧ سفرًا. '
+              'السفر الذي لا تسجيل له لا يظهر في القائمة ولا يُعرض له زر تشغيل أو تنزيل.',
+              style: TextStyle(fontSize: 11.5, height: 1.5, color: AsfarPalette.muted),
+            ),
+          ),
+        if (idx != null)
           Wrap(spacing: 8, runSpacing: 8, children: [
-            dlBadge('${idx.byBook.length} سفرًا'),
+            dlBadge('${idx.byBook.length} من ٦٦ سفرًا'),
             dlBadge('${idx.byBook.values.expand((e) => e).length} إصحاحًا'),
             dlBadge('${_mb(idx.totalBytes)} لكل الأسفار'),
             dlBadge('${done.length} منزَّل', accent: true),
@@ -159,9 +186,20 @@ class _AudioTabState extends State<AudioTab> {
     ]);
   }
 
+  /// عدد الأسفار التي لها صوت فعلًا في الفهرس، بين موضعين من ترتيب الـ٦٦.
+  int _haveIn(int from, int to) {
+    final idx = index;
+    if (idx == null) return 0;
+    var n = 0;
+    for (final b in idx.byBook.keys) {
+      final i = _usfm66.indexOf(b);
+      if (i >= from && i < to && idx.chaptersOf(b).isNotEmpty) n++;
+    }
+    return n;
+  }
+
   int _order(String code) {
-    const order = ['MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV'];
-    final i = order.indexOf(code);
+    final i = _usfm66.indexOf(code);
     return i < 0 ? 999 : i;
   }
 
@@ -174,7 +212,7 @@ class _AudioTabState extends State<AudioTab> {
       padding: const EdgeInsets.only(bottom: 10),
       child: DlCard(
         title: [
-          TextSpan(text: '${_ntNames[book] ?? book} · $book'),
+          TextSpan(text: '${_bookName(book)} · $book'),
           dlTagSpan('${chs.length} إصحاحًا'),
           if (have == chs.length) dlTagSpan('منزَّل') else if (have > 0) dlTagSpan('$have منزَّل'),
         ],
