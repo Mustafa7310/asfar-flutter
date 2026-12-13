@@ -4,6 +4,7 @@ import '../core/theme.dart';
 import '../data/learn_pack.dart';
 import '../data/learn_progress.dart';
 import '../data/learn_srs.dart';
+import '../data/learn_sessions.dart';
 import 'learn_status.dart';
 import '../data/refs.dart';
 
@@ -27,6 +28,7 @@ class _LearnScreenState extends State<LearnScreen> {
   }
 
   int mistakeCount = 0;
+  ({bool open, int topicsFamiliar, int topicsProficient, Duration wait})? gate;
   Map<Mastery, int> mastery = {for (final m in Mastery.values) m: 0};
 
   Future<void> _boot() async {
@@ -43,6 +45,7 @@ class _LearnScreenState extends State<LearnScreen> {
       final q = await LearnSrs.todayReview();
       final mk = await LearnSrs.mistakes();
       final mc = await LearnSrs.masteryCounts();
+      final g = await LearnSessions.mixedGate(p);
       if (!mounted) return;
       setState(() {
         pack = p;
@@ -50,6 +53,7 @@ class _LearnScreenState extends State<LearnScreen> {
         due = q;
         mistakeCount = mk.length;
         mastery = mc;
+        gate = g;
       });
     } catch (e) {
       if (mounted) setState(() => error = 'تعذر تحميل مسارات التعلّم: $e');
@@ -73,6 +77,7 @@ class _LearnScreenState extends State<LearnScreen> {
             ? Center(child: error != null ? Text(error!, style: TextStyle(color: AsfarPalette.muted)) : const CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                 if (due.isNotEmpty) _reviewCard(),
+                if (gate != null && gate!.open) _mixedCard(p),
                 GestureDetector(
                   onTap: () async {
                     final p2 = pack;
@@ -111,6 +116,50 @@ class _LearnScreenState extends State<LearnScreen> {
       ),
     );
   }
+
+  Widget _mixedCard(LearnPack p) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+            color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          Icon(Icons.shuffle, size: 18, color: AsfarPalette.accentText),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text('مجموعة مختلطة: ستة عناصر من ${gate?.topicsFamiliar ?? 0} محاور',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+          ),
+          TextButton(
+            onPressed: () async {
+              final ids = await LearnSessions.mixedSet(p);
+              if (ids.isEmpty || !mounted) return;
+              final steps = <LearnStep>[];
+              for (final id in ids) {
+                final parts = id.split('#');
+                final l = p.lesson(parts[0]);
+                final k = int.tryParse(parts.length > 1 ? parts[1] : '');
+                if (l == null || k == null || k >= l.steps.length) continue;
+                steps.add(l.steps[k]);
+              }
+              if (steps.isEmpty) return;
+              await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => LessonScreen(
+                          lesson: LearnLesson(
+                              id: 'mixed',
+                              title: 'مراجعة مختلطة',
+                              summary: 'عناصر من محاور مختلفة',
+                              source: 'عناصر سبق أن درستها',
+                              sourceRef: '',
+                              steps: steps),
+                          itemIds: ids)));
+              if (mounted) _boot();
+            },
+            child: Text('ابدأ', style: TextStyle(color: AsfarPalette.accentText, fontWeight: FontWeight.w800)),
+          ),
+        ]),
+      );
 
   Widget _reviewCard() => Container(
         margin: const EdgeInsets.only(bottom: 12),
@@ -221,16 +270,85 @@ class CourseScreen extends StatelessWidget {
                     ]),
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: OutlinedButton(
+                  onPressed: () => _checkpoint(context, u),
+                  child: Text('بوابة الوحدة: فحص مختلط من دروسها',
+                      style: TextStyle(fontSize: 12, color: AsfarPalette.accentText)),
+                ),
+              ),
             ],
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => _placement(context),
+              child: Text('اختبار تحديد المستوى', style: TextStyle(fontSize: 12, color: AsfarPalette.accentText)),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('من ينجح في الاختبار تُسجَّل له الدروس بحالة «تم الاختبار» لا «مكتمل»، وتبقى عناصرها في المراجعة.',
+                  style: TextStyle(fontSize: 11, height: 1.7, color: AsfarPalette.muted)),
+            ),
           ]),
         ),
       );
+
+  Future<void> _checkpoint(BuildContext context, LearnUnit u) async {
+    final pack = await LearnPack.load();
+    final ids = await LearnSessions.unitCheckpoint(pack, u.id);
+    if (!context.mounted) return;
+    if (ids.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا عناصر مسجّلة في هذه الوحدة بعد')));
+      return;
+    }
+    await _run(context, pack, ids, 'بوابة ${u.title}');
+  }
+
+  Future<void> _placement(BuildContext context) async {
+    final pack = await LearnPack.load();
+    final map = LearnSessions.topicOf(pack);
+    final rows = await LearnSrs.table();
+    final ids = [for (final r in rows) if (map['${r['id']}'.split('#').first] != null) '${r['id']}'].take(8).toList();
+    if (!context.mounted) return;
+    if (ids.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('اختبار تحديد المستوى يحتاج عناصر مسجّلة؛ ابدأ درسًا واحدًا أولًا')));
+      return;
+    }
+    await _run(context, pack, ids, 'اختبار تحديد المستوى');
+    for (final l in [for (final u in course.units) ...u.lessons]) {
+      await LearnSessions.markTested(l.id);
+    }
+  }
+
+  Future<void> _run(BuildContext context, LearnPack pack, List<String> ids, String title) async {
+    final steps = <LearnStep>[];
+    final used = <String>[];
+    for (final id in ids) {
+      final parts = id.split('#');
+      final l = pack.lesson(parts[0]);
+      final k = int.tryParse(parts.length > 1 ? parts[1] : '');
+      if (l == null || k == null || k >= l.steps.length) continue;
+      steps.add(l.steps[k]);
+      used.add(id);
+    }
+    if (steps.isEmpty) return;
+    await Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => LessonScreen(
+                lesson: LearnLesson(
+                    id: 'mixed', title: title, summary: '', source: 'عناصر سبق أن درستها', sourceRef: '', steps: steps),
+                itemIds: used)));
+  }
 }
 
 /// مشغّل الدرس: خطوة خطوة، مع تصحيح فوري، ثم نتيجة وموعد مراجعة.
 class LessonScreen extends StatefulWidget {
+  /// معرّفات العناصر عندما تكون الجلسة مجموعة مختارة من دروس عدة.
+  final List<String>? itemIds;
   final LearnLesson lesson;
-  const LessonScreen({super.key, required this.lesson});
+  const LessonScreen({super.key, required this.lesson, this.itemIds});
   @override
   State<LessonScreen> createState() => _LessonScreenState();
 }
@@ -300,7 +418,11 @@ class _LessonScreenState extends State<LessonScreen> {
           : (attempts > 1
               ? Grade.hard
               : (step.kind == 'produce' ? Grade.easy : Grade.good));
-      LearnSrs.grade('${widget.lesson.id}#$i', g);
+      LearnSrs.grade(
+        widget.itemIds != null && i < widget.itemIds!.length ? widget.itemIds![i] : '${widget.lesson.id}#$i',
+        g,
+        mixed: widget.itemIds != null,
+      );
     }
   }
 

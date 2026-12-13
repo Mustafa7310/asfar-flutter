@@ -69,14 +69,23 @@ class LearnSrs {
     final ok = (r['correct'] as num?)?.toInt() ?? 0;
     if (seen == 0) return Mastery.attempted;
     final acc = ok / seen;
-    if (acc < 0.7) return Mastery.attempted;
-    if (acc < 1.0) return Mastery.familiar;
-    final stab = (r['stability'] as num?)?.toDouble() ?? 0;
-    return stab >= 21 ? Mastery.mastered : Mastery.proficient;
+    Mastery base;
+    if (acc < 0.7) {
+      base = Mastery.attempted;
+    } else if (acc < 1.0) {
+      base = Mastery.familiar;
+    } else {
+      final stab = (r['stability'] as num?)?.toDouble() ?? 0;
+      base = stab >= 21 ? Mastery.mastered : Mastery.proficient;
+    }
+    // هبوط درجة واحدة عن كل خطأ في مجموعة مختلطة، ولا يهبط تحت «محاولة».
+    final drop = (r['demoted'] as num?)?.toInt() ?? 0;
+    final i = (base.index - drop).clamp(0, Mastery.values.length - 1);
+    return Mastery.values[i];
   }
 
   /// يسجّل جوابًا واحدًا على عنصر، ويعيد موعده القادم.
-  static Future<DateTime> grade(String id, Grade g, {DateTime? at}) async {
+  static Future<DateTime> grade(String id, Grade g, {DateTime? at, bool mixed = false}) async {
     await _ensure();
     final now = (at ?? DateTime.now()).toUtc();
     final r = _row(id);
@@ -107,6 +116,8 @@ class LearnSrs {
       'ignored': r['ignored'] == true,
       'manual': r['manual'] == true,
       'last': g.name,
+      // خطأ في مجموعة مختلطة يهبط بالمستوى درجة واحدة، كما في البند ٤.
+      'demoted': ((r['demoted'] as num?)?.toInt() ?? 0) + (mixed && !ok ? 1 : 0),
     };
     _items[id] = next;
     if (!ok) await _touchStreak(broke: true);
