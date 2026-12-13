@@ -66,6 +66,51 @@
       "minApp": "0.16.2",
       "tracks": [],
       "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/ocr-reader.json"
+    },
+    {
+      "id": "addon-verse-locate",
+      "title": "موضع النص",
+      "summary": "تحدد موضع أي اقتباس كتابي: السفر والإصحاح والعدد فقط، بلا شرح.",
+      "icon": "📍",
+      "author": "أسفار",
+      "kind": "addon",
+      "featured": true,
+      "curated": true,
+      "rank": 5,
+      "version": "1.0",
+      "minApp": "0.16.2",
+      "tracks": [],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-verse-locate.json"
+    },
+    {
+      "id": "addon-word-root",
+      "title": "جذر الكلمة",
+      "summary": "تعطي جذر الكلمة العبرية أو اليونانية ووزنها المختصر في سطر واحد.",
+      "icon": "🔤",
+      "author": "أسفار",
+      "kind": "addon",
+      "featured": true,
+      "curated": true,
+      "rank": 6,
+      "version": "1.0",
+      "minApp": "0.16.2",
+      "tracks": [],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-word-root.json"
+    },
+    {
+      "id": "addon-ref-format",
+      "title": "صياغة الإحالة",
+      "summary": "تحول أي إشارة إلى صيغة الإحالة المعتمدة في التطبيق: السفر إصحاح: عدد.",
+      "icon": "🧾",
+      "author": "أسفار",
+      "kind": "addon",
+      "featured": true,
+      "curated": true,
+      "rank": 7,
+      "version": "1.0",
+      "minApp": "0.16.2",
+      "tracks": [],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ref-format.json"
     }
   ]
 }

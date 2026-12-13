@@ -43,6 +43,16 @@ class PackStore {
   }
 
   bool get hasOcr => ocrPack != null;
+
+  /// الإضافات المثبتة والمفعّلة (وظيفة واحدة لكل واحدة، ولها محادثتها).
+  List<AbdPack> get addons => [for (final p in packs) if (p.kind == 'addon' && p.enabled) p];
+
+  AbdPack? addonById(String id) {
+    for (final p in packs) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
   int get enabledCount => enabled.length;
 
   Future<void> ensureLoaded() async {
@@ -120,6 +130,7 @@ class PackStore {
 /// هي ما يجعل الشاشة تعمل كمتجر: التصنيفات والترتيب والناشر.
 class PackCatalogEntry {
   final String id, title, summary, version, minApp, url, author, icon;
+  final String kind;
   final List<String> tracks;
   final bool featured, curated;
   final int rank;
@@ -136,6 +147,7 @@ class PackCatalogEntry {
     this.featured = false,
     this.curated = false,
     this.rank = 9999,
+    this.kind = 'instructions',
   });
 
   /// ينسخ بيانات المتجر إلى الحزمة عند التثبيت.
@@ -188,6 +200,7 @@ Future<CatalogResult> fetchPackCatalog({http.Client? client}) async {
         featured: e['featured'] == true,
         curated: e['curated'] == true,
         rank: rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999),
+        kind: kPackKinds.contains('${e['kind'] ?? ''}') ? '${e['kind']}' : 'instructions',
       ));
     }
     return CatalogResult(out, null);

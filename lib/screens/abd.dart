@@ -25,6 +25,7 @@ import '../data/bible_repo.dart';
 import '../data/bolls_repo.dart';
 import '../data/compare_export.dart';
 import 'compare_preview.dart';
+import '../data/pack_schema.dart';
 import '../data/packs.dart';
 import '../data/quran_repo.dart';
 import 'notebook.dart' show NotebookStore;
@@ -789,6 +790,9 @@ class _AbdScreenState extends State<AbdScreen> {
     super.dispose();
   }
 
+  /// الإضافة المفتوحة الآن (محادثة مخصصة لوظيفة واحدة)، أو null لمحادثة العبد العبراني.
+  AbdPack? activeAddon;
+
   Future<void> _load() async {
     cfg = await AbdConfig.load();
     prefs = await AbdPrefs.load();
@@ -847,6 +851,7 @@ class _AbdScreenState extends State<AbdScreen> {
     msgs.clear();
     attachments.clear();
     activeId = null;
+    activeAddon = null; // محادثة العبد العبراني، لا إضافة
     track = 'general';
     error = null;
     busy = false;
@@ -879,7 +884,8 @@ class _AbdScreenState extends State<AbdScreen> {
     cur ??= AiChat(id: 'chat-${DateTime.now().millisecondsSinceEpoch}-${(DateTime.now().microsecond % 36).toRadixString(36)}', title: AiHistory.deriveTitle(firstQ), messages: [], updated: now);
     cur.messages = _sanitized();
     cur.updated = now;
-    if (cur.title.trim().isEmpty || cur.title == 'بحث بالمرفقات' || !cur.titleManuallyEdited) cur.title = AiHistory.deriveTitle(firstQ);
+    final isAddon = cur.extra['addon'] != null;
+    if (!isAddon && (cur.title.trim().isEmpty || cur.title == 'بحث بالمرفقات' || !cur.titleManuallyEdited)) cur.title = AiHistory.deriveTitle(firstQ);
     final id = cur.id;
     history = [cur, ...history.where((h) => h.id != id)];
     activeId = id;
@@ -1036,7 +1042,10 @@ class _AbdScreenState extends State<AbdScreen> {
     setState(() { busy = true; error = null; status = null; });
     _toBottom();
     final lastUser = msgs.lastWhere((m) => m['role'] == 'user', orElse: () => {});
-    final sys = PackStore.instance.injectPrompt(abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}'), track: '${lastUser['track44'] ?? 'general'}');
+    final addon = activeAddon;
+    final sys = addon != null
+        ? addonSystem(addon)
+        : PackStore.instance.injectPrompt(abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}'), track: '${lastUser['track44'] ?? 'general'}');
     final wire = <Map<String, dynamic>>[
       for (final m in msgs)
         {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(m['content'] is List ? (m['content'] as List).whereType<Map>().where((p) => p['type'] == 'text').map((p) => '${p['text'] ?? ''}').join('\n') : AiChat.textOf(m['content']), '${m['comparisonHTML']}') : _wireContent(m['content'])}
@@ -1044,7 +1053,7 @@ class _AbdScreenState extends State<AbdScreen> {
     try {
       var a = await AbdClient.complete(cfg, sys, wire, asfarUser: AccountSync.instance?.account?.username);
       if (gen != _gen) return;
-      if (prefs.readingSources && !RegExp('(مصادر لزيادة الاطلاع|قراءة/مشاهدة إضافية|قراءة إضافية|للاطلاع|لزيادة الإطلاع)').hasMatch(a)) {
+      if (addon == null && prefs.readingSources && !RegExp('(مصادر لزيادة الاطلاع|قراءة/مشاهدة إضافية|قراءة إضافية|للاطلاع|لزيادة الإطلاع)').hasMatch(a)) {
         final links = RegExp(r'\[([^\]]+)\]\((https?://[^\s)]+)\)').allMatches(a).take(6).toList();
         a += '\n\n### مصادر لزيادة الاطلاع\n${links.isNotEmpty ? '${links.map((m) => '- [${m.group(1)}](${m.group(2)})').join('\n')}\n\nروابط وردت في الإجابة، لم يتحقق التطبيق من محتواها أو توفرها.' : 'لم تتوفر مراجع إضافية موثوقة يمكن عرضها في هذه الإجابة. التطبيق لا يجري بحث ويب تلقائيًا.'}';
       }
@@ -1202,7 +1211,10 @@ class _AbdScreenState extends State<AbdScreen> {
 
   Widget _header() => Container(
         height: 56, padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+        decoration: BoxDecoration(
+          color: activeAddon == null ? null : AsfarPalette.accent.withValues(alpha: .12),
+          border: Border(bottom: BorderSide(color: activeAddon == null ? AsfarPalette.border : AsfarPalette.accent, width: activeAddon == null ? 1 : 1.5)),
+        ),
         child: settings
             ? Row(children: [
                 _icon(Icons.arrow_forward, () => setState(() => settings = false)),
@@ -1213,6 +1225,17 @@ class _AbdScreenState extends State<AbdScreen> {
                 _icon(Icons.arrow_forward, widget.onBack),
                 _icon(Icons.menu, () => setState(() => histOpen = true)),
                 const Spacer(),
+                if (activeAddon != null) ...[
+                  Flexible(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(activeAddon!.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                      const SizedBox(height: 3),
+                      _pill('وظيفة واحدة', AsfarPalette.accent),
+                    ]),
+                  ),
+                  const SizedBox(width: 10),
+                  _packAvatar(activeAddon!, 30),
+                ] else
                 Flexible(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Text(prefs.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
@@ -1247,6 +1270,112 @@ class _AbdScreenState extends State<AbdScreen> {
                 _icon(Icons.settings_outlined, () => setState(() => settings = true)),
               ]),
       );
+
+  /// صورة الإضافة: إيموجي، أو رابط صورة، أو صورة مضمّنة في الحزمة.
+  Widget _packAvatar(AbdPack p, double size) {
+    final a = p.avatar.trim();
+    Widget inner;
+    if (a.startsWith('data:image/')) {
+      try {
+        inner = Image.memory(base64Decode(a.substring(a.indexOf(',') + 1)), width: size, height: size, fit: BoxFit.cover);
+      } catch (_) {
+        inner = Icon(Icons.extension_outlined, size: size * .8, color: AsfarPalette.accentText);
+      }
+    } else if (a.startsWith('http://') || a.startsWith('https://')) {
+      inner = Image.network(a, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(Icons.extension_outlined, size: size * .8, color: AsfarPalette.accentText));
+    } else if (a.isNotEmpty) {
+      inner = Text(a, style: TextStyle(fontSize: size * .8));
+    } else {
+      inner = Icon(Icons.extension_outlined, size: size * .8, color: AsfarPalette.accentText);
+    }
+    return Container(
+      width: size, height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AsfarPalette.inset,
+        border: Border.all(color: p.author.trim() == 'أسفار' ? AsfarPalette.accent : AsfarPalette.border, width: 2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: inner,
+    );
+  }
+
+  /// فتح محادثة الإضافة المخصصة: تُنشأ مرة واحدة باسم الإضافة وتُحفظ في السجل.
+  Future<void> _openAddon(AbdPack p) async {
+    await PackStore.instance.ensureLoaded();
+    AiChat? chat;
+    for (final h in history) {
+      if ('${h.extra['addon'] ?? ''}' == p.id) chat = h;
+    }
+    if (chat == null) {
+      chat = AiChat(
+        id: 'chat-${DateTime.now().millisecondsSinceEpoch}-${(DateTime.now().microsecond % 36).toRadixString(36)}',
+        title: p.title,
+        messages: [],
+        updated: DateTime.now().toUtc().toIso8601String(),
+        extra: {'addon': p.id},
+      );
+      history = [chat, ...history];
+      await AiHistory.save(history);
+    }
+    _gen++;
+    msgs
+      ..clear()
+      ..addAll(chat.messages);
+    activeId = chat.id;
+    activeAddon = p;
+    busy = false;
+    error = null;
+    status = null;
+    settings = false;
+    setState(() => histOpen = false);
+    _toBottom();
+  }
+
+  /// شريط الإضافات أعلى سجل المحادثات (بنفس شكل شريط ملفات المساعدين).
+  Widget _addonsBar() {
+    final list = PackStore.instance.addons;
+    if (list.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 2),
+        child: Row(children: [
+          Text('الإضافات', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+          const SizedBox(width: 6),
+          Text('وظيفة واحدة لكل إضافة', style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
+        ]),
+      ),
+      SizedBox(
+        height: 84,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          children: [
+            for (final p in list)
+              GestureDetector(
+                onTap: () => _openAddon(p),
+                child: Container(
+                  width: 76,
+                  margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    color: activeAddon?.id == p.id ? AsfarPalette.accent.withValues(alpha: .14) : AsfarPalette.card,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: activeAddon?.id == p.id ? AsfarPalette.accent : AsfarPalette.border),
+                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    _packAvatar(p, 40),
+                    const SizedBox(height: 4),
+                    Text(p.title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                  ]),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ]);
+  }
 
   Widget _pill(String t, Color c) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -1917,6 +2046,7 @@ class _AbdScreenState extends State<AbdScreen> {
                     style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
                   ),
                 ),
+              _addonsBar(),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 child: Container(
@@ -1940,6 +2070,7 @@ class _AbdScreenState extends State<AbdScreen> {
                           ..clear()
                           ..addAll(h.messages);
                         activeId = h.id;
+                        activeAddon = h.extra['addon'] == null ? null : PackStore.instance.addonById('${h.extra['addon']}');
                         busy = false;
                         error = null;
                         settings = false;
@@ -1952,6 +2083,11 @@ class _AbdScreenState extends State<AbdScreen> {
                           padding: const EdgeInsetsDirectional.only(start: 12),
                           decoration: BoxDecoration(color: h.id == activeId ? AsfarPalette.accent.withValues(alpha: .1) : null, borderRadius: BorderRadius.circular(12)),
                           child: Row(children: [
+                            if (h.extra['addon'] != null)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(end: 8),
+                                child: _packAvatar(PackStore.instance.addonById('${h.extra['addon']}') ?? AbdPack(id: 'x', title: '', instructions: ''), 24),
+                              ),
                             if (h.pinned) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.push_pin, size: 14, color: AsfarPalette.accentText)),
                             Expanded(child: Text(h.title.isEmpty ? 'محادثة جديدة' : h.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
                             GestureDetector(

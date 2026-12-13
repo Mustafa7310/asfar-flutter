@@ -10,7 +10,11 @@ const kPackTracks = <String>['general', 'analysis', 'discussion', 'variants', 'c
 const kPackSchema = 'asfar.pack/1';
 
 /// أنواع الحزم: تعليمات للعبد (الافتراضي)، أو حزمة قارئ النصوص الممسوحة (OCR).
-const kPackKinds = <String>['instructions', 'ocr'];
+const kPackKinds = <String>['instructions', 'ocr', 'addon'];
+
+/// أقصى طول لصورة الإضافة المضمّنة (data URL) — تُحفظ داخل ملف الحزمة نفسه
+/// فتبقى معها عند المشاركة، ولا تُثقل النسخة الاحتياطية.
+const kPackAvatarMaxChars = 120000;
 
 /// أقصى طول لتعليمات حزمة واحدة، وأقصى ما يُرسل منها للنموذج في الطلب الواحد.
 const kPackMaxChars = 6000;
@@ -23,8 +27,12 @@ class AbdPack {
   String source; // catalog / import / manual
   String addedAt;
 
-  /// نوع الحزمة: 'instructions' (تعليمات للعبد) أو 'ocr' (قارئ النصوص الممسوحة).
+  /// نوع الحزمة: 'instructions' (تعليمات للعبد) أو 'ocr' (قارئ النصوص الممسوحة)
+  /// أو 'addon' (إضافة وظيفة واحدة لها محادثتها الخاصة).
   String kind;
+
+  /// صورة الإضافة: إيموجي، أو رابط https، أو data URL لصورة صغيرة مضمّنة.
+  String avatar;
 
   /// بيانات العرض في المتجر (اختيارية، ولا تدخل تعليمات العبد):
   /// author اسم الناشر، icon إيموجي أو رابط صورة، featured/curated للتصنيف،
@@ -45,6 +53,7 @@ class AbdPack {
     this.source = 'import',
     this.addedAt = '',
     this.kind = 'instructions',
+    this.avatar = '',
     this.author = '',
     this.icon = '',
     this.featured = false,
@@ -56,6 +65,7 @@ class AbdPack {
         'schema': kPackSchema,
         'id': id,
         if (kind != 'instructions') 'kind': kind,
+        if (avatar.isNotEmpty) 'avatar': avatar,
         'title': title,
         if (summary.isNotEmpty) 'summary': summary,
         'instructions': instructions,
@@ -160,6 +170,13 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
   var kind = '${m['kind'] ?? ''}'.trim();
   if (kind.isEmpty) kind = 'instructions';
   if (!kPackKinds.contains(kind)) return PackParse.fail('نوع حزمة غير معروف: $kind');
+  final avatar = '${m['avatar'] ?? ''}'.trim();
+  if (avatar.length > kPackAvatarMaxChars) {
+    return const PackParse.fail('صورة الإضافة أكبر من المسموح؛ اختر صورة أصغر من ٩٠ كيلوبايت');
+  }
+  if (avatar.isNotEmpty && !avatar.startsWith('http://') && !avatar.startsWith('https://') && !avatar.startsWith('data:image/') && avatar.runes.length > 4) {
+    return const PackParse.fail('الصورة avatar إما إيموجي واحد أو رابط https أو صورة مضمّنة');
+  }
   final rankRaw = m['rank'];
   final rank = rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999);
   if (rank < 0 || rank > 9999) return const PackParse.fail('الترتيب rank لازم يكون من ٠ إلى ٩٩٩٩');
@@ -180,7 +197,25 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
     curated: m['curated'] == true,
     rank: rank,
     kind: kind,
+    avatar: avatar,
   ));
+}
+
+/// تعليمات الإضافة: وظيفة واحدة، وردّ قصير مباشر محدد — لا أسلوب العبد العبراني الطويل.
+/// القواعد ثابتة في التطبيق، ونص الحزمة هو الوظيفة وحدها.
+String addonSystem(AbdPack p) {
+  final job = p.instructions.trim();
+  final name = p.title.trim().isEmpty ? 'الإضافة' : p.title.trim();
+  return 'أنت «$name»، إضافة في تطبيق أسفار، ولها وظيفة واحدة محددة فقط:\n'
+      '$job\n\n'
+      '# قواعد الرد (إلزامية)\n'
+      '- أجب عن المطلوب داخل الوظيفة وحدها، في حدود جملة إلى ثلاث جمل أو ثلاث نقاط قصيرة، بلا مقدمات ولا خاتمة.\n'
+      '- لا تشرح منهجك ولا تعتذر ولا تكرر السؤال ولا تقترح أسئلة أخرى.\n'
+      '- أعطِ النتيجة مباشرة: الرقم أو الاسم أو الحكم أو النص المطلوب أولًا، ثم سبب واحد قصير إن لزم.\n'
+      '- لا تستشهد بمصادر ولا تفتح مواضيع جانبية إلا إذا طلبت الوظيفة ذلك صراحة.\n'
+      '- لو السؤال خارج وظيفتك فقل في سطر واحد: «وظيفتي: <الوظيفة>» واقترح سؤاله للعبد العبراني.\n'
+      '- لا تخترع معلومة؛ لو لم تكن متأكدًا قل: «لا أعرف».\n'
+      '- لغة الرد كلغة السؤال، والعربية هي الأصل.';
 }
 
 /// يبني تعليمات العبد مع الحزم المفعّلة المطابقة للمسار، بحدّ أقصى للطول.

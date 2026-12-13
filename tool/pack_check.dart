@@ -33,6 +33,15 @@ void main() {
   ok(r.pack!.tracks.join(',') == 'variants,analysis', 'المسارات');
   ok(r.pack!.enabled, 'مفعّلة افتراضيًا');
 
+  // الأنواع: إضافة وظيفة واحدة، وصورة الإضافة
+  ok(parsePack({'schema': kPackSchema, 'id': 'ok-addon', 'title': 'موضع النص', 'instructions': 'x' * 40, 'kind': 'addon'}).pack?.kind == 'addon', 'نوع الإضافة يُقرأ');
+  ok(parsePack({'schema': kPackSchema, 'id': 'ok-addon', 'title': 'موضع النص', 'instructions': 'x' * 40, 'kind': 'plugin'}).error!.contains('نوع حزمة غير معروف'), 'نوع مجهول مرفوض');
+  ok(parsePack({'schema': kPackSchema, 'id': 'ok-addon', 'title': 'موضع النص', 'instructions': 'x' * 40, 'kind': 'addon', 'avatar': '📍'}).pack?.avatar == '📍', 'صورة الإضافة (إيموجي) تُقرأ');
+  ok(parsePack({'schema': kPackSchema, 'id': 'ok-addon', 'title': 'موضع النص', 'instructions': 'x' * 40, 'kind': 'addon', 'avatar': 'كلمتان وأكثر'}).error!.contains('الصورة'), 'صورة غير صالحة مرفوضة');
+  ok(parsePack({'schema': kPackSchema, 'id': 'ok-addon', 'title': 'موضع النص', 'instructions': 'x' * 40, 'kind': 'addon', 'avatar': 'data:image/png;base64,' + 'A' * (kPackAvatarMaxChars + 10)}).error!.contains('أكبر من المسموح'), 'صورة كبيرة مرفوضة');
+  ok(addonSystem(AbdPack(id: 'ok-addon', title: 'موضع النص', instructions: 'حدد الموضع فقط.', kind: 'addon')).contains('وظيفة واحدة'), 'تعليمات الإضافة تفرض وظيفة واحدة');
+  ok(!buildPackPrompt('أصل', [AbdPack(id: 'ok-addon', title: 'إضافة', instructions: 'وظيفة', kind: 'addon')], track: 'general').contains('وظيفة'), 'إضافة لا تدخل تعليمات العبد');
+
   // schema
   ok(parsePack({'id': 'abc-pack', 'title': 'عنوان', 'instructions': 'x' * 40}).error!.contains('schema'), 'schema مطلوب');
   ok(parsePack({'schema': 'asfar.pack/2', 'id': 'abc-pack', 'title': 'عنوان', 'instructions': 'x' * 40}).error!.contains('غير مدعومة'), 'صيغة غير مدعومة');
