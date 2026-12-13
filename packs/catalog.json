@@ -1,0 +1,116 @@
+{
+  "v": 1,
+  "note": "كَاتَالُوج إضافات أسفار. يُنشر هذا الملف على main في asfar-flutter داخل packs/catalog.json، وكل حزمة في ملف JSON منفصل بجانبه. التطبيق يقرأ هذا الملف فقط ولا يكتب فيه.",
+  "packs": [
+    {
+      "id": "naqd-nassi-steps",
+      "title": "خطوات النقد النصي",
+      "summary": "ترتيب ثابت لفحص قراءة أو مخطوط: الموضع، الشهود، الأسباب المحتملة، ثم الخلاصة.",
+      "icon": "📜",
+      "author": "أسفار",
+      "featured": true,
+      "curated": true,
+      "rank": 1,
+      "version": "1.0",
+      "minApp": "0.16.1",
+      "tracks": [
+        "variants",
+        "analysis"
+      ],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/naqd-nassi-steps.json"
+    },
+    {
+      "id": "farq-tarjamaat",
+      "title": "عرض فرق الترجمات",
+      "summary": "قالب عرض الاختلاف بين الترجمات: النص كما هو، نوع الاختلاف، السبب المحتمل، والمصدر.",
+      "icon": "🔀",
+      "author": "أسفار",
+      "featured": true,
+      "curated": true,
+      "rank": 2,
+      "version": "1.0",
+      "minApp": "0.16.1",
+      "tracks": [
+        "compare",
+        "general"
+      ],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/farq-tarjamaat.json"
+    },
+    {
+      "id": "haykal-radd",
+      "title": "هيكل الرد على شبهة",
+      "summary": "ترتيب بناء الرد: تحرير الشبهة، النصوص، الشواهد من الطرفين، الاحتمالات، ثم الخلاصة.",
+      "icon": "🧭",
+      "author": "أسفار",
+      "featured": true,
+      "curated": true,
+      "rank": 3,
+      "version": "1.0",
+      "minApp": "0.16.1",
+      "tracks": [
+        "discussion",
+        "general"
+      ],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/haykal-radd.json"
+    },
+    {
+      "id": "ocr-reader",
+      "title": "قارئ النصوص الممسوحة",
+      "summary": "يقرأ نص الصفحات المصوّرة (سكانر) داخل قارئ PDF، فيصير نصها نصًا يُنسخ ويُقرأ في وضع «نص».",
+      "icon": "🔍",
+      "author": "أسفار",
+      "featured": true,
+      "curated": true,
+      "rank": 4,
+      "version": "1.0",
+      "minApp": "0.16.2",
+      "tracks": [],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/ocr-reader.json"
+    },
+    {
+      "id": "addon-verse-locate",
+      "title": "موضع النص",
+      "summary": "تحدد موضع أي اقتباس كتابي: السفر والإصحاح والعدد فقط، بلا شرح.",
+      "icon": "📍",
+      "author": "أسفار",
+      "kind": "addon",
+      "featured": true,
+      "curated": true,
+      "rank": 5,
+      "version": "1.0",
+      "minApp": "0.16.2",
+      "tracks": [],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-verse-locate.json"
+    },
+    {
+      "id": "addon-word-root",
+      "title": "جذر الكلمة",
+      "summary": "تعطي جذر الكلمة العبرية أو اليونانية ووزنها المختصر في سطر واحد.",
+      "icon": "🔤",
+      "author": "أسفار",
+      "kind": "addon",
+      "featured": true,
+      "curated": true,
+      "rank": 6,
+      "version": "1.0",
+      "minApp": "0.16.2",
+      "tracks": [],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-word-root.json"
+    },
+    {
+      "id": "addon-ref-format",
+      "title": "صياغة الإحالة",
+      "summary": "تحول أي إشارة إلى صيغة الإحالة المعتمدة في التطبيق: السفر إصحاح: عدد.",
+      "icon": "🧾",
+      "author": "أسفار",
+      "kind": "addon",
+      "featured": true,
+      "curated": true,
+      "rank": 7,
+      "version": "1.0",
+      "minApp": "0.16.2",
+      "tracks": [],
+      "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-ref-format.json"
+    }
+  ]
+}
