@@ -128,7 +128,7 @@ class PackStore {
   /// نص يوصف به حال الإضافات في شاشة النماذج.
   String summaryLine() {
     final n = enabledCount;
-    if (n == 0) return 'الإضافات: مفيش حزمة مفعّلة. الحزم تعليمات إضافية للعبد من تبويب «الإضافات» في التنزيلات.';
+    if (n == 0) return 'الإضافات: لا توجد حزمة مفعّلة. الحزم تعليمات إضافية للعبد من تبويب «الإضافات» في التنزيلات.';
     return 'الإضافات: $n ${n == 1 ? 'حزمة مفعّلة' : 'حزم مفعّلة'} تُضاف لتعليمات العبد بعد شخصيته، وتستهلك من حدّ اليوم المجاني لأنها تطوّل الطلب.';
   }
 
@@ -188,7 +188,7 @@ Future<CatalogResult> fetchPackCatalog({http.Client? client}) async {
   final c = client ?? http.Client();
   try {
     final r = await c.get(Uri.parse(kPacksCatalogUrl)).timeout(const Duration(seconds: 15));
-    if (r.statusCode == 404) return const CatalogResult([], 'كَاتَالُوج الإضافات لسه مش منشور على الموقع.');
+    if (r.statusCode == 404) return const CatalogResult([], 'فهرس الإضافات غير منشور على الموقع بعد.');
     if (r.statusCode != 200) return CatalogResult(const [], 'تعذر قراءة الكَاتَالُوج (رمز ${r.statusCode}).');
     final j = jsonDecode(utf8.decode(r.bodyBytes));
     if (j is! Map || j['packs'] is! List) return const CatalogResult([], 'صيغة الكَاتَالُوج غير معروفة.');

@@ -125,7 +125,7 @@ class OcrEngine {
     final t = out.trim();
     if (t.isEmpty) throw const OcrFailure('النموذج رجع نصًا فاضيًا.');
     if (t.replaceAll(RegExp(r'[\s.،]'), '') == 'لانص') {
-      throw const OcrFailure('ما لقاش نص في الصفحة دي.');
+      throw const OcrFailure('لم يُعثر على نص في هذه الصفحة.');
     }
     return t;
   }

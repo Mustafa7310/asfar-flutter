@@ -626,6 +626,8 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
   List<String> custom = [];
   String status = '', savedText = '';
   bool editing = true, topicOpen = false, templatesOpen = false, ready = false;
+  /// القارئ المختار للتلاوة: مرتل افتراضيًا، ويُبدَّل من ضغطة طويلة على زر واحد.
+  bool mujawwad = false;
   final newTopic = TextEditingController();
   Timer? _timer;
   bool dirty = false;
@@ -725,11 +727,47 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
   }
 
   /// تلاوة الآية بالبث من مضيفي مؤسسة القرآن، والنسب يظهر في سطر الحالة.
-  Future<void> _recite({bool mujawwad = false}) async {
-    await VerseAudio.instance.playQuranAyah(widget.surah, widget.ayah, mujawwad: mujawwad);
+  Future<void> _recite({bool? mujawwad}) async {
+    final mj = mujawwad ?? this.mujawwad;
+    await VerseAudio.instance.playQuranAyah(widget.surah, widget.ayah, mujawwad: mj);
     final st = VerseAudio.instance.state.value;
     if (!mounted) return;
-    setState(() => status = st.error ?? '${st.credit} — ${mujawwad ? 'مجود' : 'مرتل'}');
+    setState(() => status = st.error ?? '${st.credit} — ${mj ? 'مجود' : 'مرتل'}');
+  }
+
+  /// زر التلاوة الوحيد: بنفس شكل زر «صوت الإصحاح» في الكتاب المقدس (حبة inset،
+  /// أيقونة سماعة ١٥ ونص ١٢). الضغطة الطويلة تبدّل القارئ، فلا يظهر زر ثانٍ للآية.
+  Widget _audioBtn() => Semantics(
+        button: true,
+        label: 'تلاوة الآية',
+        child: GestureDetector(
+          onTap: () => _recite(),
+          onLongPress: _pickReciter,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 32),
+            margin: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.headphones_outlined, size: 15, color: AsfarPalette.text),
+              const SizedBox(width: 5),
+              Text('تلاوة الآية', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+            ]),
+          ),
+        ),
+      );
+
+  /// اختيار القارئ من ضغطة طويلة: قائمة التطبيق الخفيفة نفسها، لا قائمة نظام.
+  Future<void> _pickReciter() async {
+    final v = await showLightMenuAtTap<bool>(
+      context,
+      [('مرتل — عبد الباسط عبد الصمد', false), ('مجود — عبد الباسط عبد الصمد', true)],
+      selected: mujawwad,
+      width: 240,
+    );
+    if (v == null || !mounted) return;
+    setState(() => mujawwad = v);
+    _recite();
   }
 
   Widget _ic(IconData i, String tip, VoidCallback f, {bool on = false, bool accent = false}) => Tooltip(
@@ -1186,8 +1224,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                 _ic(Icons.history, 'سجل التعديلات', _history),
                 _ic(Icons.copy, 'نسخ', _copy),
                 _ic(Icons.insert_link, 'ربط شواهد وآيات', _witnesses),
-                _ic(Icons.volume_up_outlined, 'تلاوة الآية (مرتل)', () => _recite()),
-                _ic(Icons.queue_music, 'تلاوة الآية (مجود)', () => _recite(mujawwad: true)),
+                _audioBtn(),
               ]),
               ],
               if (templatesOpen)

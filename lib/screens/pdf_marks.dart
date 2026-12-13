@@ -698,7 +698,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
         if (o != null) {
           body = o; // نص استُخرج سابقًا بالـOCR من الإضافات
         } else {
-          note = 'الصفحة دي مصوّرة من غير طبقة نص. ثبّت «قارئ النصوص الممسوحة» من الإضافات لاستخراج نصها.';
+          note = 'هذه الصفحة مصوّرة دون طبقة نص. ثبّت «قارئ النصوص الممسوحة» من الإضافات لاستخراج نصها.';
         }
       }
     } catch (e) {
@@ -968,8 +968,8 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
         backgroundColor: AsfarPalette.card,
         title: Text('قراءة نص الصفحة $pn؟', style: TextStyle(fontSize: 16, color: AsfarPalette.text)),
         content: Text(
-          'صورة الصفحة هتتبعت للنموذج «${cfg.model}» اللي في إعدادات العبد العبراني، والنص اللي يرجع بيتحفظ على الجهاز. '
-          'مافيش أي حاجة تانية بتخرج من الجهاز.',
+          'ستُرسَل صورة الصفحة إلى النموذج «${cfg.model}» المحدد في إعدادات العبد العبراني، والنص العائد يُحفظ على الجهاز. '
+          'لا شيء آخر يخرج من الجهاز.',
           style: TextStyle(fontSize: 13.5, height: 1.8, color: AsfarPalette.muted),
         ),
         actions: [

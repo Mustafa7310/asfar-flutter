@@ -111,12 +111,12 @@ class IndexFetch {
 
 /// ينزّل فهرس صوت الكتاب المقدس ويرجّع النص الخام (ليُحفظ كما هو).
 Future<IndexFetch> fetchBibleAudioIndex({http.Client? client}) async {
-  if (!bibleAudioReady) return const IndexFetch(error: 'صوت الكتاب المقدس لسه مش منشور.');
+  if (!bibleAudioReady) return const IndexFetch(error: 'صوت الكتاب المقدس غير منشور بعد.');
   final c = client ?? http.Client();
   try {
     final r = await c.get(Uri.parse(kBibleAudioIndexUrl)).timeout(const Duration(seconds: 20));
     if (r.statusCode == 404 || r.statusCode == 403) {
-      return IndexFetch(error: 'فهرس الصوت مش متاح من مصدره الحالي (رمز ${r.statusCode}) — غالبًا المصدر اتغيّر مكانه.');
+      return IndexFetch(error: 'فهرس الصوت غير متاح من مصدره الحالي (رمز ${r.statusCode}) — يبدو أن المصدر غيّر موقعه.');
     }
     if (r.statusCode != 200) return IndexFetch(error: 'تعذر تنزيل فهرس الصوت (رمز ${r.statusCode}).');
     final text = utf8.decode(r.bodyBytes);

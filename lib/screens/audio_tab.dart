@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../core/log.dart';
@@ -123,7 +121,7 @@ class _AudioTabState extends State<AudioTab> {
       if (!mounted) return;
       setState(() {
         prog.remove(key);
-        msg = 'تعذر تنزيل «${_bookName(c.book)} $c.chapter». جرّب تاني، والتنزيل بيكمل من حيث وقف.';
+        msg = 'تعذر تنزيل «${_bookName(c.book)} $c.chapter». حاول مرة أخرى، والتنزيل يكمل من حيث توقف.';
       });
     }
   }
@@ -155,7 +153,7 @@ class _AudioTabState extends State<AudioTab> {
     final books = (idx?.byBook.keys.toList() ?? <String>[])..sort((a, b) => _order(a).compareTo(_order(b)));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DlIntro('صوت الكتاب المقدس', [
-        dlPara('صوت الإصحاح كاملًا، لا الآية: التطبيق يشغّله بالبث من أوله بدون تنزيل. تنزيل السفر اختياري عشان يشتغل بلا إنترنت.'),
+        dlPara('صوت الإصحاح كاملًا، لا الآية: التطبيق يشغّله بالبث من أوله بدون تنزيل. تنزيل السفر اختياري ليعمل بلا إنترنت.'),
         dlPara(kBibleAudioCredit),
         dlPara('الترخيص CC BY-SA 4.0، والمصدر: Open.Bible — ${kBibleAudioSourceUrl}', size: 11.5),
         if (idx != null)

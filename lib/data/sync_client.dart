@@ -390,7 +390,7 @@ class AsfarSync {
       await _applyLocal(local, mergedStrings);
       pendingConflicts = conflicts;
       if (conflicts.isNotEmpty) {
-        _emit(SyncPhase.conflicts, 'تم استرجاع البيانات غير المتعارضة. بقيت تغييرات مختلفة تحتاج حل تعارض المزامنة؛ لم نكتب فوق بيانات الحساب.');
+        _emit(SyncPhase.conflicts, 'تم استرجاع البيانات غير المتعارضة. تبقّت تغييرات مختلفة تحتاج حل تعارض المزامنة؛ لم نكتب فوق بيانات الحساب.');
         return;
       }
       await _upload(a, key, remote, remoteStrings, mergedStrings, meta);

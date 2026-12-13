@@ -100,7 +100,7 @@ class DriveSync {
       for (var attempt = 0; attempt < 3 && keys == null; attempt++) {
         final p = await prompt.ask(confirm: !exists, error: attempt == 0 ? null : 'كلمة المرور غير مطابقة للنسخة الموجودة على Drive.');
         if (p == null) {
-          _emit(SyncPhase.idle, 'بقيت المزامنة مع Drive متوقفة. بياناتك على الجهاز كما هي.');
+          _emit(SyncPhase.idle, 'أصبحت المزامنة مع Drive متوقفة. بياناتك على الجهاز كما هي.');
           return;
         }
         final k = await deriveKeys(p, kDriveCryptoId);
@@ -402,7 +402,7 @@ class DriveSync {
       await _applyLocal(local, mergedStrings);
       pendingConflicts = conflicts;
       if (conflicts.isNotEmpty) {
-        _emit(SyncPhase.conflicts, 'تم استرجاع البيانات غير المتعارضة. بقيت تغييرات مختلفة تحتاج حل تعارض؛ لم نكتب فوق نسخة Drive.');
+        _emit(SyncPhase.conflicts, 'تم استرجاع البيانات غير المتعارضة. تبقّت تغييرات مختلفة تحتاج حل تعارض؛ لم نكتب فوق نسخة Drive.');
         return;
       }
       await _upload(remoteStrings, mergedStrings);

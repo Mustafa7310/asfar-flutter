@@ -113,7 +113,7 @@ class _ParallelsScreenState extends State<ParallelsScreen> {
         ),
        Padding(
         padding: EdgeInsets.only(top: 6),
-        child: Text('المجموعات المرفقة نقطة بداية منقّحة، مش فهرس شامل. نصوص الكتاب المقدس والقرآن بتتحمّل من مصادر التطبيق نفسها، ونصوص التقليد اليهودي من Sefaria. المصادر المنحولة اللي مش موجودة في التطبيق بتظهر بملخص ورابط.', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8)),
+        child: Text('المجموعات المرفقة نقطة بداية منقّحة، وليست فهرسًا شاملًا. نصوص الكتاب المقدس والقرآن تُحمَّل من مصادر التطبيق نفسها، ونصوص التقليد اليهودي من Sefaria. المصادر المنحولة غير الموجودة في التطبيق تظهر بملخص ورابط.', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted, height: 1.8)),
       ),
     ];
   }
@@ -231,7 +231,7 @@ class _SetEditorState extends State<_SetEditor> {
       ext.add(Ref('external', label: label, summary: summary, url: old.isEmpty ? '' : old.first.url, note: old.isEmpty ? '' : old.first.note));
     }
     if (bad.isNotEmpty || (parsed.isEmpty && ext.isEmpty)) {
-      return setState(() => error = bad.isNotEmpty ? 'مش قادر أفهم: ${bad.join('، ')}' : 'أضف موضعًا أو نصًا واحدًا على الأقل.');
+      return setState(() => error = bad.isNotEmpty ? 'تعذّر الفهم: ${bad.join('، ')}' : 'أضف موضعًا أو نصًا واحدًا على الأقل.');
     }
     Navigator.pop(
       context,

@@ -22,6 +22,7 @@ import '../data/refs.dart';
 import '../data/related_refs.g.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
+import 'translation_picker.dart';
 
 class BibleScreen extends StatefulWidget {
   final VoidCallback onSourceBack;
@@ -117,6 +118,9 @@ class _BibleScreenState extends State<BibleScreen> {
     final n = await VerseMarks.notes();
     if (mounted) setState(() { highlights = h; notes = n; });
   }
+
+  /// فهرس الترجمات الكامل، يُحمَّل مرة واحدة عند أول فتح للمنتقي.
+  List<TranslationEntry>? _catalog;
 
   Future<void> _load() async {
     setState(() { loading = true; error = null; });
@@ -291,8 +295,13 @@ class _BibleScreenState extends State<BibleScreen> {
             // The page's full-width primary translation button (ds-dd-primary).
             GestureDetector(
               onTap: () async {
-                final v = await _choiceSheet<BibleVersion>('اختر ترجمة للقراءة المتصلة', [for (final x in bibleVersions) (x.name, '${x.api} • ${x.rtl ? "RTL" : "LTR"}', x)], ver);
-                if (v != null) { ver = v; _load(); }
+                // كل الترجمات بلا استثناء، ببطاقات صفحة المقارنة نفسها وترتيبها.
+                final cat = _catalog ??= await loadTranslationCatalog();
+                if (!mounted || !context.mounted) return;
+                final e = await pickTranslation(context, cat, selectedId: ver.api);
+                if (e == null || !mounted) return;
+                setState(() => ver = e.asVersion);
+                _load();
               },
               child: Container(
                 height: 44, padding: const EdgeInsets.symmetric(horizontal: 14),

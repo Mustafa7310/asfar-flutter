@@ -131,9 +131,9 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
   List<Widget> _detail(String t) => [
         PcTitle(t, back: 'كل المفاهيم', onBack: () { setState(() => open = null); _loadList(); }, actions: [PcBtn('تعديل', () => _edit(t))]),
         _h2('نصوص محورية'),
-        if (anchors.isEmpty) Text('مفيش نصوص محورية مرفقة للمفهوم ده. ضيف مجموعة توازٍ بموضوعه.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        if (anchors.isEmpty) Text('لا توجد نصوص محورية مرفقة لهذا المفهوم. أضف مجموعة توازٍ بموضوعه.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
         for (var i = 0; i < anchors.length; i++) RefColumn(key: ValueKey('$t-$i-${refLabel(anchors[i])}'), item: anchors[i], onOpen: _openRef, showNote: false),
-        if (anchors.isNotEmpty) Text('نقطة بداية مختارة، مش قائمة شاملة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        if (anchors.isNotEmpty) Text('نقطة بداية مختارة، وليست قائمة شاملة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         if (texts.isNotEmpty) ...[
           _h2('نصوصي'),
           for (final x in texts)
@@ -201,7 +201,7 @@ class _ConceptEditorState extends State<_ConceptEditor> {
   Future<void> _save() async {
     final parsed = [for (final l in items.text.split(RegExp(r'\n+')).map((s) => s.trim()).where((s) => s.isNotEmpty)) (l, parseRef(l))];
     final bad = [for (final p in parsed) if (p.$2 == null) p.$1];
-    if (bad.isNotEmpty) return setState(() => error = 'مش قادر أفهم: ${bad.join('، ')}');
+    if (bad.isNotEmpty) return setState(() => error = 'تعذّر الفهم: ${bad.join('، ')}');
     final texts = <(String, String)>[];
     for (final l in txt.text.split(RegExp(r'\n+')).map((s) => s.trim()).where((s) => s.isNotEmpty)) {
       final k = l.indexOf('|');

@@ -1468,7 +1468,7 @@ class _AbdScreenState extends State<AbdScreen> {
                   style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.muted)),
               const SizedBox(height: 8),
               if (packs.isEmpty)
-                Text('مفيش حزم مثبتة.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted))
+                Text('لا توجد حزم مثبتة.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted))
               else
                 for (final p in packs)
                   Row(children: [
@@ -2531,7 +2531,7 @@ class _SettingsState extends State<_Settings> {
         ]),
         if (detail != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(detail!, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
         ],
-        _hint('المفتاح بيتخزن في الجهاز ده بس. ما تستخدمش التطبيق على جهاز مشترك بمفتاحك، واحذفه لما تخلص لو الجهاز مش بتاعك.'),
+        _hint('المفتاح يُخزَّن على هذا الجهاز وحده. لا تستخدم التطبيق على جهاز مشترك بمفتاحك، واحذفه عند الانتهاء إن لم يكن الجهاز ملكك.'),
       ]),
       _box('التفضيلات والعرض', [
         _checkRow('إظهار الاقتراحات السريعة', p.suggestions, () { p.suggestions = !p.suggestions; widget.onPrefs(); }),

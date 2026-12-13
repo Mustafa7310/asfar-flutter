@@ -277,7 +277,7 @@ class _PacksTabState extends State<PacksTab> {
     if (!catalogTried && items.isEmpty) {
       return DlCard(
         title: const [TextSpan(text: 'الإضافات')],
-        lines: [dlLine('جارٍ تحديث المتجر… لو مفيش إنترنت، تقدر تستورد إضافة من ملف أو تنشئ واحدة بنفسك.')],
+        lines: [dlLine('جارٍ تحديث المتجر… إذا لم يتوفر إنترنت، يمكنك استيراد إضافة من ملف أو إنشاء واحدة بنفسك.')],
         actions: [DlBtn('حدّث المتجر', accent: true, onTap: _refreshCatalog)],
       );
     }
@@ -291,7 +291,7 @@ class _PacksTabState extends State<PacksTab> {
       if (app.isEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text('مفيش إضافات تطبيق متاحة في المتجر الآن.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+          child: Text('لا توجد إضافات تطبيق متاحة في المتجر الآن.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         )
       else
         for (final p in app) _storeCard(p),
@@ -312,7 +312,7 @@ class _PacksTabState extends State<PacksTab> {
       if (assistants.isEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text('مفيش إضافات في المتجر. تقدر تنشئ واحدة بصورة واسم ووظيفة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+          child: Text('لا توجد إضافات في المتجر. يمكنك إنشاء واحدة بصورة واسم ووظيفة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         )
       else
         for (final g in groups.entries) ...[
@@ -362,15 +362,15 @@ class _PacksTabState extends State<PacksTab> {
     if (!catalogTried) {
       return DlCard(
         title: const [TextSpan(text: 'المتجر')],
-        lines: [dlLine('جارٍ تحديث المتجر… لو مفيش إنترنت، تقدر تستورد حزمة من نص أو من ملف.')],
+        lines: [dlLine('جارٍ تحديث المتجر… إذا لم يتوفر إنترنت، يمكنك استيراد حزمة من نص أو من ملف.')],
         actions: [DlBtn('حدّث المتجر', accent: true, onTap: _refreshCatalog)],
       );
     }
     if (items.isEmpty) {
       return DlCard(
-        title: const [TextSpan(text: 'مفيش حزم في هذا التصنيف')],
+        title: const [TextSpan(text: 'لا توجد حزم في هذا التصنيف')],
         lines: [
-          dlLine(catalogErr ?? 'لو المتجر مش منشور بعد، تقدر تستورد حزمة من نص أو من ملف، أو تنشئ حزمة جديدة.'),
+          dlLine(catalogErr ?? 'إذا لم يكن المتجر منشورًا بعد، يمكنك استيراد حزمة من نص أو من ملف، أو إنشاء حزمة جديدة.'),
         ],
         actions: [
           DlBtn('حدّث المتجر', onTap: _refreshCatalog),
@@ -409,7 +409,7 @@ class _PacksTabState extends State<PacksTab> {
 
   Widget _searchResults() {
     final hits = _filtered(_storeItems);
-    if (hits.isEmpty) return DlCard(title: const [TextSpan(text: 'مفيش نتائج')], lines: [dlLine('جرّب كلمة تانية من الاسم أو الوصف أو اسم الناشر.')]);
+    if (hits.isEmpty) return DlCard(title: const [TextSpan(text: 'لا توجد نتائج')], lines: [dlLine('جرّب كلمة أخرى من الاسم أو الوصف أو اسم الناشر.')]);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _head('نتائج البحث', '${hits.length} حزمة'),
       for (final p in hits) _storeCard(p),
@@ -579,7 +579,7 @@ class _PacksTabState extends State<PacksTab> {
       const SizedBox(height: 14),
       _head('المثبتة عندك', '${list.length} حزمة، ${store.enabledCount} مفعّلة'),
       if (list.isEmpty)
-        DlCard(title: const [TextSpan(text: 'مفيش حزم مثبتة')], lines: [dlLine('اختر حزمة من المتجر، أو استورد حزمة من نص أو من ملف.')])
+        DlCard(title: const [TextSpan(text: 'لا توجد حزم مثبتة')], lines: [dlLine('اختر حزمة من المتجر، أو استورد حزمة من نص أو من ملف.')])
       else
         for (final p in list) ...[
           DlCard(
@@ -780,7 +780,7 @@ class _PackEditorState extends State<_PackEditor> {
                 ]),
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text('وظيفة الإضافة: اكتب الوظيفة الوحيدة اللي الإضافة بتعملها، والإجابة بتبقى قصيرة ومباشرة.',
+                  child: Text('وظيفة الإضافة: اكتب الوظيفة الوحيدة التي تؤديها الإضافة، وتكون الإجابة قصيرة ومباشرة.',
                       style: TextStyle(fontSize: 11, height: 1.6, color: AsfarPalette.muted)),
                 ),
               ],
