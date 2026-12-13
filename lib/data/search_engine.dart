@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ar_normalize.dart';
 import 'beblia_repo.dart';
 import 'bible_repo.dart';
 import 'bolls_repo.dart';
@@ -81,15 +82,10 @@ class TopicTerms {
 }
 
 /// normalize() في الموقع: تجريد العلامات، أحرف صغيرة، ألف موحدة، بلا تطويل، ى→ي (بلا ة→ه).
-String searchNormalize(String value) {
-  var s = value
-      .replaceAll(RegExp('[\u0300-\u036F\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]'), '')
-      .toLowerCase()
-      .replaceAll(RegExp('[أإآٱ]'), 'ا')
-      .replaceAll('\u0640', '')
-      .replaceAll('ى', 'ي');
-  return s;
-}
+/// التطبيع صار في `ar_normalize.dart` (منطق نقي يُختبر وحده): يحذف التشكيل
+/// والتطويل، ويوحّد الهمزات (أ إ آ ٱ → ا، ؤ → و، ئ → ي)، والتاء المربوطة → ه،
+/// والألف المقصورة → ي، والأرقام العربية → لاتينية.
+String searchNormalize(String value) => arNorm(value);
 
 /// normalizeArabic في الموقع (لمنطق الموضوعات): يضيف ة→ه وإزالة غير الحروف.
 String topicNormalize(String s) => s
@@ -228,30 +224,44 @@ TopicTerms topicTermsFor(String raw) {
 class _Matcher {
   final String q;
   final TopicTerms? tt;
+  /// أصول السؤال: تمريرة ثانية عند قلة نتائج المطابقة الحرفية (الصيغ المشتقة).
+  final List<String> stems;
+  /// صور السؤال المقبولة حرفيًا (مع حذف ألف واحدة، لرسم المصاحف).
+  final List<String> variants;
   _Matcher(String query, bool topical)
       : q = searchNormalize(query),
-        tt = topical ? topicTermsFor(query) : null;
+        tt = topical ? topicTermsFor(query) : null,
+        stems = arQueryStems(query),
+        variants = arQueryVariants(query);
 
-  /// مطابقة searchAll: النص الحرفي أو أي لفظ من ألفاظ الموضوع.
+  bool get _tooShort => q.length < 2;
+
+  /// مطابقة searchAll: النص الحرفي أولًا، ثم ألفاظ الموضوع، ثم أصول الكلمات.
   bool hit(String text) {
+    if (_tooShort) return false;
     final nt = searchNormalize(text);
+    if (nt.contains(q)) return true;
+    if (variants.length > 1 && variants.any((v) => v != q && nt.contains(v))) return true;
     final t = tt;
-    if (t != null) {
-      return nt.contains(q) || t.terms.any((x) => x.length > 1 && nt.contains(x));
-    }
-    return nt.contains(q);
+    if (t != null && t.terms.any((x) => x.length > 1 && nt.contains(x))) return true;
+    return stems.any((x) => nt.contains(x));
   }
 
-  /// مطابقة executeUnifiedSearch للترجمات: تغطية موزونة لألفاظ المفهوم. يعيد 0 عند عدم التطابق.
+  /// مطابقة executeUnifiedSearch للترجمات: تغطية موزونة لألفاظ المفهوم،
+  /// والمطابقة الحرفية تبقى الأعلى وزنًا دائمًا، ثم الموضوع، ثم الأصل.
   int score(String text) {
+    if (_tooShort) return 0;
     final nt = searchNormalize(text);
+    final literal = nt.contains(q);
+    final stemHits = stems.where((x) => nt.contains(x)).length;
     final t = tt;
-    if (t == null) return nt.contains(q) ? 1 : 0;
+    if (t == null) return literal ? 4 : (stemHits > 0 ? 1 : 0);
     final terms = t.terms.where((x) => x.length > 1).toList();
     final hits = terms.where((x) => nt.contains(x)).length;
     final required = terms.length <= 3 ? 1 : math.max(2, (terms.length * 0.12).ceil());
-    final literal = nt.contains(q);
-    return (literal || hits >= required) ? hits + (literal ? 3 : 0) : 0;
+    if (literal) return hits + 3;
+    if (hits >= required) return hits;
+    return stemHits > 0 ? 1 : 0;
   }
 }
 
