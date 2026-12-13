@@ -69,6 +69,12 @@ class _ConceptsTabsState extends State<ConceptsTabs> {
           onChanged: (t) => setState(() => query = t),
         ),
       ),
+      if (p != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Text('مكتمل ${p.completedCount} · قيد الإكمال ${p.inProgressCount}',
+              style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+        ),
       if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
       if (p == null && error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (p != null)
@@ -76,7 +82,13 @@ class _ConceptsTabsState extends State<ConceptsTabs> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
             children: [
-              for (final c in p.search(query).where((c) => c.religion == religion)) _card(c),
+              for (final entry in p.byCategory(p.search(query).where((c) => c.religion == religion).toList()).entries) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 8),
+                  child: Text(entry.key, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+                ),
+                for (final c in entry.value) _card(c),
+              ],
               if (p.dropped.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text('أُسقط عند التحقق (بلا مصدر أو مرجع غير مفهوم):', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
@@ -101,14 +113,16 @@ class _ConceptsTabsState extends State<ConceptsTabs> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text('يحتاج تحققًا', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+                  child: Text(ConceptsPack.statusNames[c.status] ?? 'قيد الإكمال',
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
                 ),
             ]),
             const SizedBox(height: 6),
             Text(c.summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
             const SizedBox(height: 8),
-            Text('شواهد ${c.evidences.length} · آراء ${c.views.length}${c.refutations.isEmpty ? '' : ' · نصوص تبطله ${c.refutations.length}'}',
-                style: TextStyle(fontSize: 11.5, color: AsfarPalette.accentText)),
+            if (c.evidences.isNotEmpty || c.views.isNotEmpty)
+              Text('شواهد ${c.evidences.length} · آراء ${c.views.length}${c.refutations.isEmpty ? '' : ' · نصوص تبطله ${c.refutations.length}'}',
+                  style: TextStyle(fontSize: 11.5, color: AsfarPalette.accentText)),
           ]),
         ),
       );
@@ -132,11 +146,19 @@ class ConceptPage extends StatelessWidget {
           iconTheme: IconThemeData(color: AsfarPalette.text),
         ),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+          if (concept.status != 'solid')
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
+              child: Text('هذا المفهوم مسجَّل في خريطة المفاهيم، ولم تُكتب شواهده وآراؤه بعد.',
+                  style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.muted)),
+            ),
           _section('نبذة'),
           _para(concept.summary),
-          _section('الشواهد من مصادر القراءة'),
+          if (concept.evidences.isNotEmpty) _section('الشواهد من مصادر القراءة'),
           for (final e in concept.evidences) EvidenceTile(e),
-          _section('آراء المذاهب والفرق'),
+          if (concept.views.isNotEmpty) _section('آراء المذاهب والفرق'),
           for (final v in concept.views) ...[
             _ViewTile(v),
             if (v.parsedRef != null)

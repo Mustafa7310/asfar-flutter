@@ -1,6 +1,6 @@
 {
   "schema": "asfar.concepts/1",
-  "version": 18,
+  "version": 19,
   "note": "مفاهيم الأديان. لا نص كتابي مكتوب هنا: كل شاهد مرجع فقط، ويُقرأ نصه من مصادر التطبيق نفسها عند العرض. ولا رأي طائفة بلا مصدر مسمّى. وحيث أمكن جعل مصدر الرأي مرجعًا مقروءًا داخل التطبيق وُضع في source_ref.",
   "concepts": [
     {
@@ -20,7 +20,8 @@
         {"holder": "المعتزلة", "position": "أجمعت المعتزلة على أن الله واحد ليس كمثله شيء، وليس بجسم ولا عرض ولا جوهر، ولا يوصف بشيء من صفات الخلق، وينفون الصفات الأزلية الزائدة على الذات.", "source": "مقالات الإسلاميين — الأشعري، ج١ ص١٣٠ («قول المعتزلة في التوحيد وغيره»)؛ والموسوعة البريطانية — مادة «المعتزلة»", "status": "solid"},
         {"holder": "الأشعرية والماتريدية", "position": "يثبتون حقيقة الصفات الإلهية كما وردت، وهي أزلية لا هي الذات ولا غيرها، وينفون التشبيه ويلجؤون إلى التأويل في النصوص المتشابهة.", "source": "الموسوعة الإيرانية (Encyclopaedia Iranica) — مادة «الأشعرية»", "status": "solid"}
       ],
-      "refutations": []
+      "refutations": [],
+      "category": "العقيدة"
     },
     {
       "id": "islam-arkan",
@@ -39,7 +40,8 @@
         {"holder": "الشيعة الإمامية", "position": "خامس الدعائم عندهم الولاية (الأمر الإلهي بالإمامة)، وهي في روايتهم موضع الشهادتين في حديث «بُني الإسلام على خمس».", "source": "الكافي — الكليني، كتاب الإيمان والكفر، باب دعائم الإسلام، الحديث ١", "status": "solid"},
         {"holder": "الخوارج", "position": "يقولون إن كل ذنب مغلّظ كفر، ويكفّرون من خالفهم ويرون أنهم بارتكاب الكبائر كفار مشركون، وقد انقرض أكثرهم وبقيت الإباضية.", "source": "مقالات الإسلاميين — الأشعري، ج١ ص١٠٥–١٠٦ (مقالات الخوارج)؛ والموسوعة البريطانية — مادة «الخوارج»", "status": "solid"}
       ],
-      "refutations": []
+      "refutations": [],
+      "category": "العبادة والشريعة"
     },
     {
       "id": "islam-qadar",
@@ -59,7 +61,8 @@
         {"holder": "الجهمية والجبرية", "position": "يقولون إنه لا فعل لأحد على الحقيقة إلا الله وحده، وأن أفعال الناس تُنسب إليهم على المجاز، وينفون حرية الإرادة لئلا تُحدّ قدرة الله.", "source": "مقالات الإسلاميين — الأشعري، ج١ ص٢١٩ («ما تفرد به جهم»)؛ والفرق بين الفرق — البغدادي", "status": "solid"},
         {"holder": "الشيعة الإمامية", "position": "«الأمر بين الأمرين»: لا جبر محض ولا تفويض مطلق؛ روى الكليني عن علي أنه قال في مسيرهم: «لم تكونوا في شيء من حالاتكم مكرهين ولا إليه مضطرين»، وردّ القضاء الحتم الذي يُبطل الثواب والعقاب.", "source": "الكافي — الكليني، كتاب التوحيد، باب الجبر والقدر والأمر بين الأمرين (ج١ ص١٥٥)", "status": "solid"}
       ],
-      "refutations": []
+      "refutations": [],
+      "category": "العقيدة"
     },
     {
       "id": "islam-nubuwwat",
@@ -79,7 +82,8 @@
         {"holder": "الأحمدية", "position": "يعدّون ميرزا غلام أحمد «المسيح الموعود والمهدي» في مرتبة تحت نبوة محمد لا نبيًا مستقلًا، ويقرّون أن محمدًا خاتم النبيين ذا السلطان.", "source": "الموقع الرسمي للجماعة الأحمدية — «دعاوى المسيح الموعود» (alislam.org)", "status": "solid"},
         {"holder": "البهائية", "position": "يعدّون الباب وبهاء الله «مظهرين إلهيين»، وبهاء الله جاء برسالة الله الأحدث للبشرية.", "source": "الموقع الرسمي للبهائية — «بهاء الله المربّي الإلهي» و«مظاهر الله» (bahai.org)", "status": "solid"}
       ],
-      "refutations": []
+      "refutations": [],
+      "category": "النبوة"
     },
     {
       "id": "christianity-divinity",
@@ -109,7 +113,8 @@
         {"ref": "كورنثوس الأولى 8:6", "note": "إله واحد هو الآب"},
         {"ref": "تيموثاوس الأولى 2:5", "note": "وسيط واحد بين الله والناس: إنسان"},
         {"ref": "متى 27:46", "note": "إلهي إلهي لماذا تركتني"}
-      ]
+      ],
+      "category": "العقيدة"
     },
     {
       "id": "christianity-trinity",
@@ -133,7 +138,8 @@
         {"ref": "يوحنا 17:3", "note": "الآب وحده الإله الحق"},
         {"ref": "كورنثوس الأولى 8:6", "note": "الآب هو الإله"},
         {"ref": "إشعياء 45:5", "note": "لا إله غيري"}
-      ]
+      ],
+      "category": "العقيدة"
     },
     {
       "id": "christianity-salvation",
@@ -163,7 +169,8 @@
         {"ref": "متى 9:13", "note": "رحمة أريد لا ذبيحة"},
         {"ref": "متى 6:14-15", "note": "المغفرة مشروطة بالمغفرة للناس"},
         {"ref": "لوقا 13:3", "note": "إن لم تتوبوا تهلكون"}
-      ]
+      ],
+      "category": "الخلاص"
     },
     {
       "id": "christianity-nature",
@@ -192,7 +199,8 @@
         {"ref": "العبرانيين 5:7", "note": "قدّم طلبات وتضرعات بدموع"},
         {"ref": "متى 24:36", "note": "لا يعلم الساعة"},
         {"ref": "أعمال الرسل 2:22", "note": "رجل مصدّق من الله بالآيات"}
-      ]
+      ],
+      "category": "العقيدة"
     },
     {
       "id": "judaism-shema",
@@ -217,7 +225,8 @@
         {"ref": "إشعياء 56:3-7", "note": "بيت الله يُدعى بيت صلاة لكل الشعوب، لا لإسرائيل وحدها"},
         {"ref": "التثنية 10:17-19", "note": "الله لا يحابي الوجوه، ويأمر بمحبة الغريب"},
         {"ref": "سورة 2:111-112", "note": "دعوى قصر الجنة على طائفة تُردّ بطلب البرهان"}
-      ]
+      ],
+      "category": "العقيدة"
     },
     {
       "id": "judaism-mashiach",
@@ -242,7 +251,8 @@
         {"ref": "سورة 4:157-158", "note": "رفع المسيح لا صلبه"},
         {"ref": "سورة 43:61", "note": "وإنه لعلم للساعة"},
         {"ref": "زكريا 9:9", "note": "ملك يأتي وديعًا راكبًا على أتان"}
-      ]
+      ],
+      "category": "الآخرة"
     },
     {
       "id": "judaism-torah",
@@ -272,7 +282,1207 @@
         {"ref": "إرميا 8:8", "note": "الحكماء الكتبة كذّبوا بالقلم"},
         {"ref": "سورة 2:79", "note": "كتابة الكتاب بأيدٍ ثم قول: هذا من عند الله"},
         {"ref": "سورة 5:13", "note": "يحرّفون الكلم عن مواضعه"}
-      ]
+      ],
+      "category": "الكتاب والنقل"
+    },
+    {
+      "id": "islam-asma-sifat",
+      "religion": "islam",
+      "category": "العقيدة",
+      "title": "الأسماء والصفات",
+      "summary": "إثبات ما سمّى الله به نفسه ووصفه به، والكلام في التأويل والتفويض والتشبيه.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-rububiyya-uluhiyya",
+      "religion": "islam",
+      "category": "العقيدة",
+      "title": "أنواع التوحيد الثلاثة",
+      "summary": "تفريق العلماء بين توحيد الربوبية وتوحيد الألوهية وتوحيد الأسماء والصفات.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-quran-jam",
+      "religion": "islam",
+      "category": "الكتاب والنقل",
+      "title": "جمع القرآن وقراءاته",
+      "summary": "كيف جُمع المصحف في عهد أبي بكر وعثمان، والقراءات المتواترة والسبع والعشر.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-wahy",
+      "religion": "islam",
+      "category": "الكتاب والنقل",
+      "title": "الوحي وكيفيته",
+      "summary": "معنى الوحي ومراتبه، وكيف تلقّى النبي القرآن.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-naskh",
+      "religion": "islam",
+      "category": "الكتاب والنقل",
+      "title": "الناسخ والمنسوخ",
+      "summary": "ما نُسخ من الأحكام، وأنواع النسخ عند الأصوليين والمفسرين.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-ijaz",
+      "religion": "islam",
+      "category": "الكتاب والنقل",
+      "title": "إعجاز القرآن",
+      "summary": "وجوه الإعجاز البلاغي والغيبي والتشريعي، وأثرها في التحدي.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-sunna",
+      "religion": "islam",
+      "category": "الكتاب والنقل",
+      "title": "السنة وحجيتها",
+      "summary": "مكانة السنة في التشريع، وتدوينها، والرد على من أنكر حجيتها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-hifz",
+      "religion": "islam",
+      "category": "الكتاب والنقل",
+      "title": "حفظ القرآن وتواتره",
+      "summary": "التواتر في نقل المصحف، واختلاف الفرق في دعوى التحريف.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-isma",
+      "religion": "islam",
+      "category": "النبوة",
+      "title": "عصمة الأنبياء",
+      "summary": "ما يجب للأنبياء وما يستحيل عليهم، ومسألة الصغائر.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-mujiza",
+      "religion": "islam",
+      "category": "النبوة",
+      "title": "المعجزات ودلالتها",
+      "summary": "دلالة المعجزة على صدق النبي، ومعجزات النبي محمد.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-shafaa",
+      "religion": "islam",
+      "category": "الآخرة",
+      "title": "الشفاعة",
+      "summary": "أنواع الشفاعة وشروطها، والخلاف فيها بين الفرق.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-iman-islam-ihsan",
+      "religion": "islam",
+      "category": "الخلاص",
+      "title": "الإيمان والإسلام والإحسان",
+      "summary": "مراتب الدين الثلاث على حديث جبريل، وزيادة الإيمان ونقصانه.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-tawba",
+      "religion": "islam",
+      "category": "الخلاص",
+      "title": "التوبة وشروطها",
+      "summary": "شروط التوبة، وقبولها، والفرق بينها وبين الاستغفار المجرد.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-kabair",
+      "religion": "islam",
+      "category": "الخلاص",
+      "title": "الكبائر والتكفير",
+      "summary": "ضابط الكبيرة، وحكم مرتكبها، وموقف الفرق من التكفير.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-janna-nar",
+      "religion": "islam",
+      "category": "الآخرة",
+      "title": "الجنة والنار",
+      "summary": "صفة الجنة والنار، وخلود أهلهما، والخلاف في فناء النار.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-barzakh",
+      "religion": "islam",
+      "category": "الآخرة",
+      "title": "القبر والبرزخ",
+      "summary": "حال الإنسان بين الموت والبعث، وسؤال القبر وعذابه.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-qiyama",
+      "religion": "islam",
+      "category": "الآخرة",
+      "title": "البعث والحساب",
+      "summary": "البعث والصراط والميزان والحوض، وأدلة المعاد الجسماني.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-ashrat",
+      "religion": "islam",
+      "category": "الآخرة",
+      "title": "علامات الساعة",
+      "summary": "العلامات الصغرى والكبرى، وما صحّ منها وما لم يصح.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-mahdi",
+      "religion": "islam",
+      "category": "الآخرة",
+      "title": "المهدي",
+      "summary": "أحاديث المهدي ودرجاتها، والخلاف في تعيينه.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-nuzul-isa",
+      "religion": "islam",
+      "category": "الآخرة",
+      "title": "نزول عيسى",
+      "summary": "أحاديث نزوله في آخر الزمان، وما يفعله.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-salat",
+      "religion": "islam",
+      "category": "العبادة والشريعة",
+      "title": "الصلاة",
+      "summary": "أوقاتها وأركانها وشروطها، وأحكام الجماعة والقصر.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-zakat",
+      "religion": "islam",
+      "category": "العبادة والشريعة",
+      "title": "الزكاة",
+      "summary": "أنصبة الزكاة وأصنافها الثمانية وأحكامها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-sawm",
+      "religion": "islam",
+      "category": "العبادة والشريعة",
+      "title": "الصوم",
+      "summary": "أحكام رمضان، والقضاء والكفارة، وصوم التطوع.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-hajj",
+      "religion": "islam",
+      "category": "العبادة والشريعة",
+      "title": "الحج",
+      "summary": "مناسك الحج والعمرة، والمواقيت، والنيابة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-madhahib",
+      "religion": "islam",
+      "category": "الفرق والمذاهب",
+      "title": "المذاهب الفقهية الأربعة",
+      "summary": "الحنفية والمالكية والشافعية والحنبلية: أصولها وانتشارها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-usul",
+      "religion": "islam",
+      "category": "العبادة والشريعة",
+      "title": "مصادر التشريع",
+      "summary": "الكتاب والسنة والإجماع والقياس، وما يلحق بها من المصالح والاستصحاب.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-halal-haram",
+      "religion": "islam",
+      "category": "العبادة والشريعة",
+      "title": "الحلال والحرام",
+      "summary": "قاعدة الأصل في الأشياء، وأحكام الأطعمة والذبائح.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-muamalat",
+      "religion": "islam",
+      "category": "العبادة والشريعة",
+      "title": "المعاملات المالية",
+      "summary": "البيع والربا والخيارات، وأحكام العقود المعاصرة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-shia-imama",
+      "religion": "islam",
+      "category": "الفرق والمذاهب",
+      "title": "الشيعة والإمامة",
+      "summary": "أصول الإمامية الاثني عشرية، وفرقها، وموقفها من الصحابة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-khawarij",
+      "religion": "islam",
+      "category": "الفرق والمذاهب",
+      "title": "الخوارج",
+      "summary": "نشأتهم، ومقالاتهم في التكفير والخروج، وما بقي منهم.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-mutazila",
+      "religion": "islam",
+      "category": "الفرق والمذاهب",
+      "title": "المعتزلة",
+      "summary": "الأصول الخمسة، وموقفهم من الصفات والقدر والوعيد.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-ashaira",
+      "religion": "islam",
+      "category": "الفرق والمذاهب",
+      "title": "الأشعرية والماتريدية",
+      "summary": "مدرسة الكلام السنية، وأصولها، وعلاقتها بأهل الحديث.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-athariyya",
+      "religion": "islam",
+      "category": "الفرق والمذاهب",
+      "title": "أهل الحديث والسلفية",
+      "summary": "منهج إثبات الصفات بلا تأويل، وأثر ابن تيمية ومحمد بن عبد الوهاب.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-sufiyya",
+      "religion": "islam",
+      "category": "الفرق والمذاهب",
+      "title": "الصوفية",
+      "summary": "الطرق والسلوك، ومقاماتها، وما أُنكر عليها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-quraniyyun",
+      "religion": "islam",
+      "category": "الفرق والمذاهب",
+      "title": "القرآنيون",
+      "summary": "من يكتفي بالقرآن ويرد حجية السنة، ودعاوى ذلك وردودها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-muqarana-tawhid",
+      "religion": "islam",
+      "category": "المقارنات",
+      "title": "مقارنة التوحيد في الأديان الثلاثة",
+      "summary": "كيف يفهم كل دين وحدانية الله، وأين تفترق الطرق.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-muqarana-nubuwwa",
+      "religion": "islam",
+      "category": "المقارنات",
+      "title": "مقارنة النبوة والوحي",
+      "summary": "موقع النبوة في الأديان الثلاثة، وكيف يُثبت النبي.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-muqarana-kitab",
+      "religion": "islam",
+      "category": "المقارنات",
+      "title": "مقارنة الكتاب والنقل",
+      "summary": "كيف نُقل كل كتاب، وما يقوله أهله في حفظه.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-muqarana-khalas",
+      "religion": "islam",
+      "category": "المقارنات",
+      "title": "مقارنة الخلاص",
+      "summary": "ما ينجّي الإنسان في كل دين: الإيمان والعمل أم الفداء.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "islam-muqarana-sharia",
+      "religion": "islam",
+      "category": "المقارنات",
+      "title": "مقارنة الشريعة",
+      "summary": "النظام العملي في كل دين: مصدره، وسعته، وقابليته للتغير.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-incarnation",
+      "religion": "christianity",
+      "category": "العقيدة",
+      "title": "التجسد",
+      "summary": "اتحاد اللاهوت بالناسوت في شخص المسيح: كيف يفهمه كل تقليد.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-holy-spirit",
+      "religion": "christianity",
+      "category": "العقيدة",
+      "title": "الروح القدس",
+      "summary": "أقنوم الروح وعمله، والخلاف في انبثاقه.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-original-sin",
+      "religion": "christianity",
+      "category": "الخلاص",
+      "title": "الخطيئة الأصلية",
+      "summary": "انتقال آدم للبشر، والخلاف بين الطوائف في معناه وأثره.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-scripture-canon",
+      "religion": "christianity",
+      "category": "الكتاب والنقل",
+      "title": "الكتاب المقدس والقانون",
+      "summary": "الأسفار القانونية، واختلاف الكنائس في عددها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-deuterocanon",
+      "religion": "christianity",
+      "category": "الكتاب والنقل",
+      "title": "الأسفار القانونية الثانية",
+      "summary": "الأسفار التي قبلها الكاثوليك والأرثوذكس ورفضها البروتستانت.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-transmission",
+      "religion": "christianity",
+      "category": "الكتاب والنقل",
+      "title": "نقل النص المقدس",
+      "summary": "المخطوطات والنسخ والترجمات القديمة، وتاريخ النقد النصي.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-translations",
+      "religion": "christianity",
+      "category": "الكتاب والنقل",
+      "title": "الترجمات",
+      "summary": "الترجمات العربية والعالمية، وأثر الترجمة في المعنى.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-councils",
+      "religion": "christianity",
+      "category": "النبوة والمرجعية",
+      "title": "المجامع ومرجعية التقليد",
+      "summary": "المجامع المسكونية وقراراتها، وسلطة التقليد.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-papacy",
+      "religion": "christianity",
+      "category": "النبوة والمرجعية",
+      "title": "البابوية",
+      "summary": "سلطة أسقف روما، ونشوءها، والخلاف مع الشرق.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-prophets",
+      "religion": "christianity",
+      "category": "النبوة والمرجعية",
+      "title": "الأنبياء والمسيح",
+      "summary": "موقع المسيح من النبوة، وكيف يُقرأ العهد القديم.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-justification",
+      "religion": "christianity",
+      "category": "الخلاص",
+      "title": "التبرير",
+      "summary": "كيف يصير الإنسان بارًّا: بالإيمان أم بالأسرار والأعمال.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-sacraments",
+      "religion": "christianity",
+      "category": "العبادة والشريعة",
+      "title": "الأسرار",
+      "summary": "المعمودية والقربان والتوبة والزواج: عددها ومعناها في كل كنيسة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-church",
+      "religion": "christianity",
+      "category": "الخلاص",
+      "title": "الكنيسة والخلاص",
+      "summary": "هل الخلاص داخل الكنيسة وحدها، وما موقف الكنائس من غيرها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-predestination",
+      "religion": "christianity",
+      "category": "الخلاص",
+      "title": "الاختيار والاستحقاق",
+      "summary": "الخلاف بين كالفن وأرمينيوس ومن تبعهما.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-liturgy",
+      "religion": "christianity",
+      "category": "العبادة والشريعة",
+      "title": "الصلاة والليتورجيا",
+      "summary": "القداس والصلوات، وأثرها في حياة الكنيسة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-fasting",
+      "religion": "christianity",
+      "category": "العبادة والشريعة",
+      "title": "الصوم",
+      "summary": "الصوم الكبير وبقية الأصوام في الطوائف.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-feasts",
+      "religion": "christianity",
+      "category": "العبادة والشريعة",
+      "title": "الأعياد والتقويم",
+      "summary": "عيد الفصح والميلاد، والخلاف في التقويم.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-law",
+      "religion": "christianity",
+      "category": "العبادة والشريعة",
+      "title": "الناموس والشريعة",
+      "summary": "موقع ناموس موسى بعد المسيح، وأحكام الأخلاق.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-catholicism",
+      "religion": "christianity",
+      "category": "الفرق والمذاهب",
+      "title": "الكاثوليكية",
+      "summary": "السلطة التعليمية والأسرار والقداسة، وانتشارها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-orthodoxy",
+      "religion": "christianity",
+      "category": "الفرق والمذاهب",
+      "title": "الأرثوذكسية",
+      "summary": "الكنائس الشرقية الأرثوذكسية، وسينودسها، وعلاقتها بروما.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-protestantism",
+      "religion": "christianity",
+      "category": "الفرق والمذاهب",
+      "title": "البروتستانتية",
+      "summary": "الإصلاح ومبادئه، وتشعّبه إلى مذاهب.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-oriental",
+      "religion": "christianity",
+      "category": "الفرق والمذاهب",
+      "title": "الميافيزية القبطية والأرمنية",
+      "summary": "الكنائس الشرقية القديمة، وكريستولوجيتها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-assyrian",
+      "religion": "christianity",
+      "category": "الفرق والمذاهب",
+      "title": "كنيسة المشرق",
+      "summary": "الكنيسة الأشورية وتقاليدها، وعلاقتها بخلقدونية.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-arianism",
+      "religion": "christianity",
+      "category": "الفرق والمذاهب",
+      "title": "الأريوسية (مندثرة)",
+      "summary": "أريوس ومقالته، ومجامع القرن الرابع.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-gnosticism",
+      "religion": "christianity",
+      "category": "الفرق والمذاهب",
+      "title": "الغنوصية (مندثرة)",
+      "summary": "الفرق الغنوصية، وكتابات نجع حمادي.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-jehovahs-witnesses",
+      "religion": "christianity",
+      "category": "الفرق والمذاهب",
+      "title": "شهود يهوه",
+      "summary": "نشأة الجماعة، وعقائدها، وترجمتها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-mormonism",
+      "religion": "christianity",
+      "category": "الفرق والمذاهب",
+      "title": "المورمون",
+      "summary": "كتاب مورمون ونبوة جوزيف سميث.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-adventism",
+      "religion": "christianity",
+      "category": "الفرق والمذاهب",
+      "title": "الأدفنتست",
+      "summary": "حركة السبت والمجيء، ونشأتها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-second-coming",
+      "religion": "christianity",
+      "category": "الآخرة",
+      "title": "المجيء الثاني",
+      "summary": "كيف ينتظر كل تقليد عودة المسيح.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-resurrection",
+      "religion": "christianity",
+      "category": "الآخرة",
+      "title": "القيامة والدينونة",
+      "summary": "قيامة الأجساد والحساب الأخير.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-hell-purgatory",
+      "religion": "christianity",
+      "category": "الآخرة",
+      "title": "الجحيم والمطهر",
+      "summary": "عذاب الأبد، والمطهر عند الكاثوليك، وخلاف البروتستانت.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-millennium",
+      "religion": "christianity",
+      "category": "الآخرة",
+      "title": "الألفية",
+      "summary": "الملك الألفي، والقراءات قبلية وألفية وما بعدها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-muqarana-trinity",
+      "religion": "christianity",
+      "category": "المقارنات",
+      "title": "مقارنة الثالوث والتوحيد",
+      "summary": "كيف يُفهم «واحد» في كل دين، وأين يقع الخلاف.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-muqarana-redemption",
+      "religion": "christianity",
+      "category": "المقارنات",
+      "title": "مقارنة الفداء والخلاص",
+      "summary": "الفداء في المسيحية مقابل التوبة والعمل في غيرها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "christianity-muqarana-authority",
+      "religion": "christianity",
+      "category": "المقارنات",
+      "title": "مقارنة مرجعية النص",
+      "summary": "من يملك تفسير الكتاب: الفرد أم الكنيسة أم العلماء.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-attributes",
+      "religion": "judaism",
+      "category": "العقيدة",
+      "title": "صفات الله",
+      "summary": "كلام المتكلمين اليهود في الصفات، وموقف رمبام من التجسيم.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-shekhina",
+      "religion": "judaism",
+      "category": "العقيدة",
+      "title": "السكينة والحضور",
+      "summary": "حضور الله في العالم، ومعناه في التناخ والتلمود.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-satan-yetzer",
+      "religion": "judaism",
+      "category": "العقيدة",
+      "title": "الشيطان والشر",
+      "summary": "الشيطان و«يتزر هارع»، ومسؤولية الإنسان عن الشر.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-tanakh",
+      "religion": "judaism",
+      "category": "الكتاب والنقل",
+      "title": "التناخ",
+      "summary": "أسفاره الثلاثة: التوراة والأنبياء والكتابات.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-talmud",
+      "religion": "judaism",
+      "category": "الكتاب والنقل",
+      "title": "التلمود",
+      "summary": "المشناه والجمارا، وطريقة بنائه، وسلطته.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-mishnah",
+      "religion": "judaism",
+      "category": "الكتاب والنقل",
+      "title": "المشناه",
+      "summary": "تدوين الشفهية في القرن الثالث، وأبوابها الستة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-midrash",
+      "religion": "judaism",
+      "category": "الكتاب والنقل",
+      "title": "المدراش",
+      "summary": "التفسير الحاخامي وأنواعه: هلاخي وأغادي.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-masorah",
+      "religion": "judaism",
+      "category": "الكتاب والنقل",
+      "title": "الماسورة والنص",
+      "summary": "ضبط النص العبري وتاريخ نسخه.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-prophecy",
+      "religion": "judaism",
+      "category": "النبوة",
+      "title": "النبوة في إسرائيل",
+      "summary": "شروط النبي عندهم، وانقطاع النبوة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-moses",
+      "religion": "judaism",
+      "category": "النبوة",
+      "title": "موسى",
+      "summary": "مقام موسى وتميّزه عن بقية الأنبياء.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-bat-kol",
+      "religion": "judaism",
+      "category": "النبوة",
+      "title": "بت كول",
+      "summary": "الصوت الإلهي بعد انقطاع النبوة، وما يُبنى عليه.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-covenant",
+      "religion": "judaism",
+      "category": "الخلاص",
+      "title": "الاختيار والعهد",
+      "summary": "معنى اختيار إسرائيل، والعهد مع الله، وحدوده.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-teshuvah",
+      "religion": "judaism",
+      "category": "الخلاص",
+      "title": "التوبة (تشوفا)",
+      "summary": "شروط التوبة، وأثرها، ومراتبها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-mitzvot",
+      "religion": "judaism",
+      "category": "العبادة والشريعة",
+      "title": "الوصايا الستعمائة والثلاث عشرة",
+      "summary": "تقسيمها، وما يلزم منها اليهود، وموقع غير اليهود.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-olah-world",
+      "religion": "judaism",
+      "category": "الآخرة",
+      "title": "العالم الآتي",
+      "summary": "العالم الآتي والقيامة، وما ورد فيهما في التلمود.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-prayer",
+      "religion": "judaism",
+      "category": "العبادة والشريعة",
+      "title": "الصلاة (عميدا)",
+      "summary": "الصلوات الثلاث، والعميدا، وأحكام الجماعة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-shabbat",
+      "religion": "judaism",
+      "category": "العبادة والشريعة",
+      "title": "السبت",
+      "summary": "قداسة السبت وأحكامه التسعة والثلاثين.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-festivals",
+      "religion": "judaism",
+      "category": "العبادة والشريعة",
+      "title": "الأعياد",
+      "summary": "الفصح والأسابيع والمظال ورأس السنة والغفران.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-kashrut",
+      "religion": "judaism",
+      "category": "العبادة والشريعة",
+      "title": "الكشروت",
+      "summary": "قوانين الطعام، ومصادرها، وتطبيقاتها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-circumcision",
+      "religion": "judaism",
+      "category": "العبادة والشريعة",
+      "title": "الختان والطهارة",
+      "summary": "الختان في اليوم الثامن، وأحكام الطهارة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-temple",
+      "religion": "judaism",
+      "category": "العبادة والشريعة",
+      "title": "الهيكل والذبائح",
+      "summary": "الهيكل الأول والثاني، والذبائح، وما حلّ بعد الخراب.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-orthodoxy",
+      "religion": "judaism",
+      "category": "الفرق والمذاهب",
+      "title": "اليهودية الأرثوذكسية",
+      "summary": "تنوّعاتها: الحريدية والصهيونية الدينية والمحدثون.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-conservative",
+      "religion": "judaism",
+      "category": "الفرق والمذاهب",
+      "title": "اليهودية المحافظة",
+      "summary": "نشأتها وأصولها وموقفها من الشريعة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-reform",
+      "religion": "judaism",
+      "category": "الفرق والمذاهب",
+      "title": "اليهودية الإصلاحية",
+      "summary": "مبادئها، وتغييرها في الشريعة والعبادة.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-karaite",
+      "religion": "judaism",
+      "category": "الفرق والمذاهب",
+      "title": "القرّاؤون",
+      "summary": "رفضهم الشفهية، وقراءتهم للنص.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-samaritans",
+      "religion": "judaism",
+      "category": "الفرق والمذاهب",
+      "title": "السامريون",
+      "summary": "التوراة السامرية، وجبل جرزيم، وما بقي منهم.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-sadducees",
+      "religion": "judaism",
+      "category": "الفرق والمذاهب",
+      "title": "الصدوقيون (مندثرة)",
+      "summary": "إنكارهم القيامة والشفهية، وانقراضهم.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-pharisees",
+      "religion": "judaism",
+      "category": "الفرق والمذاهب",
+      "title": "الفريسيون",
+      "summary": "أصل المدرسة الربانية، وخصومهم.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-hasidism",
+      "religion": "judaism",
+      "category": "الفرق والمذاهب",
+      "title": "الحسيدية",
+      "summary": "نشأتها، وأدبها، ومقام الصديق.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-zionism",
+      "religion": "judaism",
+      "category": "الفرق والمذاهب",
+      "title": "الصهيونية واليهودية",
+      "summary": "علاقة الحركة الصهيونية بالدين، وخلاف الطوائف حولها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-resurrection",
+      "religion": "judaism",
+      "category": "الآخرة",
+      "title": "القيامة ويوم الدين",
+      "summary": "أدلة القيامة في التناخ والتلمود، والخلاف في تأويلها.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-third-temple",
+      "religion": "judaism",
+      "category": "الآخرة",
+      "title": "الهيكل الثالث",
+      "summary": "مكانة الهيكل في الفكر اليهودي، وما يترتب على بنائه.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-muqarana-covenant",
+      "religion": "judaism",
+      "category": "المقارنات",
+      "title": "مقارنة العهد والاختيار",
+      "summary": "كيف يفهم كل دين اصطفاء الله لقوم.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
+    },
+    {
+      "id": "judaism-muqarana-law",
+      "religion": "judaism",
+      "category": "المقارنات",
+      "title": "مقارنة الناموس والشريعة",
+      "summary": "موقع الشريعة في الديانة، وهل تُنسخ.",
+      "status": "in_progress",
+      "evidences": [],
+      "views": [],
+      "refutations": []
     }
   ]
 }

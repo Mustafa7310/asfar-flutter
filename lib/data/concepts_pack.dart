@@ -24,12 +24,12 @@ class ConceptView {
 }
 
 class ReligionConcept {
-  final String id, religion, title, summary, status;
+  final String id, religion, category, title, summary, status;
   final List<ConceptEvidence> evidences;
   final List<ConceptView> views;
   final List<ConceptEvidence> refutations;
   const ReligionConcept({
-    required this.id, required this.religion, required this.title, required this.summary,
+    required this.id, required this.religion, required this.category, required this.title, required this.summary,
     required this.status, required this.evidences, required this.views, required this.refutations,
   });
 }
@@ -43,6 +43,9 @@ class ConceptsPack {
   const ConceptsPack(this.version, this.concepts, this.dropped, {this.origin = 'asset'});
 
   static const religions = ['islam', 'christianity', 'judaism'];
+  static const statusNames = {'solid': 'مكتمل', 'in_progress': 'قيد الإكمال', 'needs_work': 'يحتاج عمل'};
+  int get completedCount => concepts.where((c) => c.status == 'solid').length;
+  int get inProgressCount => concepts.where((c) => c.status != 'solid').length;
   static const religionNames = {'islam': 'الإسلام', 'christianity': 'المسيحية', 'judaism': 'اليهودية'};
 
   /// عنوان الحزمة المنشورة على فرع packs (خارج فروع البناء، فلا يُشغّل إصدارًا):
@@ -50,6 +53,15 @@ class ConceptsPack {
   static const remoteUrl = 'https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/packs/concepts.json';
 
   List<ReligionConcept> of(String religion) => [for (final c in concepts) if (c.religion == religion) c];
+
+  /// المفاهيم بحسب أبوابها بترتيب ظهورها في الحزمة.
+  Map<String, List<ReligionConcept>> byCategory(List<ReligionConcept> list) {
+    final out = <String, List<ReligionConcept>>{};
+    for (final c in list) {
+      out.putIfAbsent(c.category.isEmpty ? 'عام' : c.category, () => []).add(c);
+    }
+    return out;
+  }
 
   List<ReligionConcept> search(String q) {
     final t = q.trim();
@@ -129,7 +141,7 @@ class ConceptsPack {
       final refutations = religion == 'islam' ? <ConceptEvidence>[] : readRefs(c['refutations'] as List?, 'نفي');
 
       list.add(ReligionConcept(
-        id: '${c['id']}', religion: religion, title: '${c['title']}', summary: '${c['summary']}',
+        id: '${c['id']}', religion: religion, category: '${c['category'] ?? ''}', title: '${c['title']}', summary: '${c['summary']}',
         status: '${c['status'] ?? 'needs_work'}',
         evidences: readRefs(c['evidences'] as List?, 'شاهد'),
         views: views, refutations: refutations,
