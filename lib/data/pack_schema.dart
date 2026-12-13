@@ -10,7 +10,7 @@ const kPackTracks = <String>['general', 'analysis', 'discussion', 'variants', 'c
 const kPackSchema = 'asfar.pack/1';
 
 /// أنواع الحزم: تعليمات للعبد (الافتراضي)، أو حزمة قارئ النصوص الممسوحة (OCR).
-const kPackKinds = <String>['instructions', 'ocr', 'addon'];
+const kPackKinds = <String>['instructions', 'ocr', 'addon', 'msdata'];
 
 /// أقصى طول لصورة الإضافة المضمّنة (data URL) — تُحفظ داخل ملف الحزمة نفسه
 /// فتبقى معها عند المشاركة، ولا تُثقل النسخة الاحتياطية.
@@ -36,6 +36,12 @@ class AbdPack {
 
   /// قسم الإضافة في المتجر (نقد كتابي، شواهد، مخطوطات…). فارغ = «إضافات أخرى».
   String category;
+
+  /// حزمة بيانات مخطوطات (msdata): رابط فهرس القراءات، ورخصته ونسبه.
+  String indexUrl, license, attribution;
+
+  /// إضافة تقرأ فهرس المخطوطات (msdata) لا مكتبة النصوص.
+  bool ms;
 
   /// هل الإضافة تبحث في مكتبة المستخدم (القرآن والترجمات والسنة والتفاسير
   /// والتقليدين والملاحظات) قبل أن تجيب؟ إن كانت true فالشواهد تُجلب من
@@ -64,6 +70,10 @@ class AbdPack {
     this.avatar = '',
     this.category = '',
     this.search = false,
+    this.ms = false,
+    this.indexUrl = '',
+    this.license = '',
+    this.attribution = '',
     this.author = '',
     this.icon = '',
     this.featured = false,
@@ -78,6 +88,10 @@ class AbdPack {
         if (avatar.isNotEmpty) 'avatar': avatar,
         if (category.isNotEmpty) 'category': category,
         if (search) 'search': true,
+        if (ms) 'ms': true,
+        if (indexUrl.isNotEmpty) 'indexUrl': indexUrl,
+        if (license.isNotEmpty) 'license': license,
+        if (attribution.isNotEmpty) 'attribution': attribution,
         'title': title,
         if (summary.isNotEmpty) 'summary': summary,
         'instructions': instructions,
@@ -192,6 +206,14 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
   final category = '${m['category'] ?? ''}'.trim();
   if (category.length > 40) return const PackParse.fail('القسم category أطول من ٤٠ حرفًا');
   final search = m['search'] == true;
+  final ms = m['ms'] == true;
+  final indexUrl = '${m['indexUrl'] ?? ''}'.trim();
+  if (indexUrl.isNotEmpty && !(indexUrl.startsWith('https://') || indexUrl.startsWith('http://'))) {
+    return const PackParse.fail('رابط الفهرس indexUrl لازم يكون https');
+  }
+  final license = '${m['license'] ?? ''}'.trim();
+  final attribution = '${m['attribution'] ?? ''}'.trim();
+  if (attribution.length > 400) return const PackParse.fail('النسبة attribution أطول من ٤٠٠ حرف');
   final rankRaw = m['rank'];
   final rank = rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999);
   if (rank < 0 || rank > 9999) return const PackParse.fail('الترتيب rank لازم يكون من ٠ إلى ٩٩٩٩');
@@ -215,6 +237,10 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
     avatar: avatar,
     category: category,
     search: search,
+    ms: ms,
+    indexUrl: indexUrl,
+    license: license,
+    attribution: attribution,
   ));
 }
 

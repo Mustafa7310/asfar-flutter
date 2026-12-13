@@ -58,3 +58,16 @@ https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/catalog.j
 - الحزم تُخزَّن في الجهاز وتدخل النسخة الاحتياطية، ولا كود فيها ولا صلاحيات.
 - ملف `example-pack.json` هنا للتوضيح فقط؛ استبدل عنوانه وتعليماته أو احذفه.
 - `tool/pack_check.dart` يفحص المنطق، ويمكن فحص أي ملف حزمة قبل نشره بنفس الدالة `parsePack`.
+
+## فهرس المخطوطات (msdata)
+
+`ms-cntr.json` حزمة بيانات لا تعليمات: فيها `indexUrl` لملف الفهرس المضغوط، و`license` و`attribution`.
+الملف الثنائي `ms-index.json.gz` لا يُحفظ في هذا المجلد؛ يُبنى من نسخ CNTR بالأمر:
+
+```
+git clone --depth 1 https://github.com/Center-for-New-Testament-Restoration/transcriptions.git /tmp/cntr
+dart run tool/build_cntr_index.dart /tmp/cntr /tmp/ms-index.json.gz
+```
+
+ثم يُرفع بجانب بقية ملفات `packs/`. الرخصة CC BY-SA 4.0 تورث الفهرس المشتق، فيجب ذكر CNTR/Alan Bunning
+وإبقاء الملف تحت الرخصة نفسها، ولا يدخل فيه شيء من ECM أو NA28 أو Text und Textwert.

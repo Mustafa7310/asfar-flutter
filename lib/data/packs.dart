@@ -44,6 +44,16 @@ class PackStore {
 
   bool get hasOcr => ocrPack != null;
 
+  /// حزمة فهرس المخطوطات (msdata) إن كانت مثبتة ومفعّلة.
+  AbdPack? get msPack {
+    for (final p in packs) {
+      if (p.kind == 'msdata' && p.enabled) return p;
+    }
+    return null;
+  }
+
+  bool get hasMs => msPack != null;
+
   /// الإضافات المثبتة والمفعّلة (وظيفة واحدة لكل واحدة، ولها محادثتها).
   List<AbdPack> get addons => [for (final p in packs) if (p.kind == 'addon' && p.enabled) p];
 

@@ -6,6 +6,8 @@ import '../data/bolls_repo.dart';
 import '../data/lexical.dart';
 import '../data/refs.dart';
 import '../data/witness_quotes.g.dart';
+import '../data/ms_index.dart';
+import '../data/packs.dart';
 
 /// الشواهد النصية لآية (لوحة p84 في الموقع): نصوص النسخ الأصلية للآية نفسها،
 /// مع تمييز كلمات اليوناني المختلفة بين الشهود (diffGreek في الموقع).
@@ -43,10 +45,32 @@ class _WitnessesScreenState extends State<WitnessesScreen> {
   String? error;
   List<(_Witness, String)> rows = [];
 
+  /// قراءات المخطوطات من فهرس CNTR للآية نفسها (إن كانت الحزمة مثبتة).
+  List<MsReading> msReadings = const [];
+  bool msBusy = false;
+  String? msError;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _loadMs();
+  }
+
+  Future<void> _loadMs() async {
+    final pack = PackStore.instance.msPack;
+    if (pack == null) return;
+    setState(() => msBusy = true);
+    final ok = await MsIndex.instance.ensureLoaded(pack);
+    if (!mounted) return;
+    setState(() {
+      msBusy = false;
+      if (!ok) {
+        msError = MsIndex.instance.error ?? 'تعذر تحميل فهرس المخطوطات.';
+      } else {
+        msReadings = MsIndex.instance.forVerse(widget.bookIdx + 1, widget.chapter, widget.verse);
+      }
+    });
   }
 
   Future<void> _load() async {
@@ -128,6 +152,32 @@ class _WitnessesScreenState extends State<WitnessesScreen> {
             if (!loading && error == null)
               Expanded(
                 child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: [
+                  if (msBusy)
+                    Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('جارٍ تحميل فهرس المخطوطات…', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+                  if (!msBusy && msError != null)
+                    Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(msError!, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+                  if (msReadings.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.accent)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('قراءات المخطوطات (CNTR) · ${msReadings.length} قراءة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+                        const SizedBox(height: 8),
+                        for (final r in msReadings.take(8)) ...[
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: SelectableText(r.text, style: TextStyle(fontSize: 14, height: 1.7, color: AsfarPalette.text)),
+                          ),
+                          const SizedBox(height: 2),
+                          Text('الشهود: ${r.witnesses.take(12).join('، ')}${r.witnesses.length > 12 ? ' وآخرون (${r.witnesses.length})' : ''}',
+                              style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
+                          const SizedBox(height: 10),
+                        ],
+                        Text('المصدر: نسخ CNTR الإلكترونية (Alan Bunning) — CC BY-SA 4.0. الفهرس المشتق تحت الرخصة نفسها.',
+                            style: TextStyle(fontSize: 10.5, height: 1.6, color: AsfarPalette.muted)),
+                      ]),
+                    ),
                   for (final r in rows)
                     Container(
                       margin: const EdgeInsets.only(bottom: 10),
