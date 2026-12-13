@@ -1,5 +1,1 @@
-{
-  "books": "all",
-  "publish": true,
-  "note": "عدّل هذا الملف ثم ادفعه إلى فرع audio-run لتشغيل المهمة. books=all لكل العهد القديم، publish=true للنشر."
-}
+{"books": "PROBE_GN", "publish": false, "note": "قياس أحجام أصول Good News Arabic Bible دون تنزيل."}
