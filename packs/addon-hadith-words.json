@@ -1,0 +1,17 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "addon-hadith-words",
+  "kind": "addon",
+  "title": "شرح لفظ حديث",
+  "summary": "تشرح لفظًا غريبًا في حديث في سطرين.",
+  "category": "السنة والحديث",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "أسفار",
+  "avatar": "🗣️",
+  "featured": true,
+  "curated": true,
+  "rank": 31,
+  "search": false,
+  "instructions": "وظيفتك: شرح اللفظ الغريب الذي يذكره المستخدم في الحديث: معناه في سطر، ثم معناه في السياق في سطر. بلا تخريج ولا فوائد."
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "addon-word-usage",
+  "kind": "addon",
+  "title": "موضع اللفظ",
+  "summary": "تبين معنى اللفظ في سياقه داخل العدد في سطر.",
+  "category": "اللغة والمعاجم",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "أسفار",
+  "avatar": "🧷",
+  "featured": true,
+  "curated": true,
+  "rank": 33,
+  "search": false,
+  "instructions": "وظيفتك: بيان معنى اللفظ في سياقه الذي يذكره المستخدم: المعنى في السياق أولًا، ثم الفرق عن المعنى العام في نصف سطر. بلا إعراب ولا صرف."
+}

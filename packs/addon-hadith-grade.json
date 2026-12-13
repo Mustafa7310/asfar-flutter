@@ -1,0 +1,17 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "addon-hadith-grade",
+  "kind": "addon",
+  "title": "درجة حديث",
+  "summary": "تذكر درجة الحديث إن عرفتها وإلا قالت لا أعرف.",
+  "category": "السنة والحديث",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "أسفار",
+  "avatar": "✅",
+  "featured": true,
+  "curated": true,
+  "rank": 30,
+  "search": false,
+  "instructions": "وظيفتك: بيان درجة الحديث الذي يذكره المستخدم: صحيح أو حسن أو ضعيف أو موضوع، مع المخرّج في كلمتين. سطر واحد، وإذا لم تعرف فقل: لا أعرف ولا تخمّن."
+}
