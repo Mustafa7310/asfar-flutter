@@ -150,6 +150,12 @@ class _AudioLanguagesScreenState extends State<AudioLanguagesScreen> {
                     '${list.length} تسجيلًا مرخّصًا من ${c.entries.length} في الكتالوج. '
                     'يُنزَّل كل تسجيل من مصدره مباشرة، ولا يُستضاف عندنا، ويُذكر إسناده ورخصته.',
                     style: TextStyle(fontSize: 11.5, height: 1.7, color: AsfarPalette.muted)),
+                const SizedBox(height: 6),
+                Text(
+                    'التسجيلات من مزوّدين مختلفين: Davar وHosanna/Faith Comes By Hearing وBiblica وSeed وSpoken، وكلها منشورة على Open.Bible. '
+                    'الرخصة المعتمد عليها هي الرخصة المنشورة مع التسجيل نفسه على صفحة Open.Bible، لا نسختنا منها؛ '
+                    'فإن تغيّرت الرخصة على الصفحة اتبعنا الصفحة وحدّثنا الكتالوج. ولا نستضيف أي ملف عندنا: التنزيل من مصدره.',
+                    style: TextStyle(fontSize: 11, height: 1.75, color: AsfarPalette.muted)),
                 if (err != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
