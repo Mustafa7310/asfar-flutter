@@ -79,6 +79,9 @@ jobs:
       - run: flutter build appbundle --release
       - run: cp build/app/outputs/bundle/release/app-release.aab dist/asfar-0.16.2.aab
       - name: Release
+        # Only the release branches may publish; a dispatch on any other branch
+        # (for example a gates check) builds and smokes without touching the release.
+        if: github.ref == 'refs/heads/round6' || github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
