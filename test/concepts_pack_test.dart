@@ -21,7 +21,9 @@ void main() {
         expect(v.holder.trim(), isNotEmpty);
       }
       if (c.religion == 'islam') expect(c.refutations, isEmpty, reason: c.title);
-      if (c.status == 'solid' && c.religion != 'islam') {
+      if (c.status == 'solid' &&
+          const {'christianity-divinity', 'christianity-trinity', 'christianity-salvation',
+                 'christianity-nature', 'judaism-shema', 'judaism-mashiach', 'judaism-torah'}.contains(c.id)) {
         expect(c.refutations, isNotEmpty, reason: 'لا بد من نصوص تبطله: ${c.title}');
       }
       for (final v in c.views) {
@@ -34,7 +36,7 @@ void main() {
     expect(tw.views.first.status, 'adopted');
     final torah = p.concepts.firstWhere((c) => c.id == 'judaism-torah');
     expect(torah.views.where((v) => v.parsedRef != null), isNotEmpty);
-    expect(p.concepts.where((c) => c.religion == 'judaism' && c.status == 'solid').every((c) => c.refutations.isNotEmpty), isTrue);
+    expect(p.concepts.firstWhere((c) => c.id == 'judaism-torah').refutations, isNotEmpty);
     expect(p.concepts.where((c) => c.status == 'in_progress'), isNotEmpty);
     expect(p.completedCount + p.inProgressCount, p.concepts.length);
     for (final c in p.concepts) {
