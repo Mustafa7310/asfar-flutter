@@ -1,0 +1,17 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "addon-theme-brief",
+  "kind": "addon",
+  "title": "تحرير فكرة",
+  "summary": "تحرر الفكرة العقدية في جملة واحدة ثم مصدرها.",
+  "category": "الأفكار والقصص",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "أسفار",
+  "avatar": "🧠",
+  "featured": true,
+  "curated": true,
+  "rank": 26,
+  "search": false,
+  "instructions": "وظيفتك: تحرير الفكرة التي يذكرها المستخدم في جملة واحدة، ثم ذكر مصدرها الأصلي في سطر ثانٍ. لا تقييم ولا مقارنة."
+}

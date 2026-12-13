@@ -1,0 +1,17 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "addon-ms-sigla",
+  "kind": "addon",
+  "title": "رمز المخطوط",
+  "summary": "تفسر رمز مخطوط مثل 𝔓66 أو Sinaiticus في سطر.",
+  "category": "المخطوطات",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "أسفار",
+  "avatar": "🏷️",
+  "featured": true,
+  "curated": true,
+  "rank": 21,
+  "search": false,
+  "instructions": "وظيفتك: تفسير رمز المخطوط الذي يذكره المستخدم: الاسم، والتاريخ التقريبي، والمحتوى، وموضع الحفظ. سطر أو سطران، وإذا لم تعرف الرمز فقل: لا أعرف."
+}

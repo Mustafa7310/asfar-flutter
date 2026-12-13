@@ -1,0 +1,17 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "addon-ms-date",
+  "kind": "addon",
+  "title": "تأريخ المخطوط",
+  "summary": "تقدر تاريخ المخطوط بحسب نوع الخط والقرائن في سطر.",
+  "category": "المخطوطات",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "أسفار",
+  "avatar": "⏳",
+  "featured": true,
+  "curated": true,
+  "rank": 24,
+  "search": false,
+  "instructions": "وظيفتك: تقدير تاريخ المخطوط من وصفه أو من نوع خطه في سطر واحد: القرن التقريبي، ثم قرينة واحدة. ولو الوصف لا يكفي فقل ما ينقصك في سطر."
+}

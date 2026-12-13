@@ -1,0 +1,17 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "addon-translation-diff",
+  "kind": "addon",
+  "title": "فرق الترجمتين",
+  "summary": "تبين فرق المعنى بين ترجمتين في العدد نفسه بسطر واحد.",
+  "category": "النقد الكتابي",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "أسفار",
+  "avatar": "🔀",
+  "featured": true,
+  "curated": true,
+  "rank": 13,
+  "search": false,
+  "instructions": "وظيفتك: بيان فرق المعنى بين الترجمتين اللتين يذكرهما المستخدم. سطر واحد: الفرق في المعنى، ثم كلمة واحدة عن أثره (تخفيف، توضيح، حذف). لا تشرح النص كله."
+}

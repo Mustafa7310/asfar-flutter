@@ -1,0 +1,17 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "addon-doctrine-diff",
+  "kind": "addon",
+  "title": "فرق عقدي",
+  "summary": "تبين الفرق العقدي بين مذهبين في نقطتين.",
+  "category": "المقارنة العقدية",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "أسفار",
+  "avatar": "🕊️",
+  "featured": true,
+  "curated": true,
+  "rank": 27,
+  "search": false,
+  "instructions": "وظيفتك: بيان الفرق العقدي بين المذهبين اللذين يذكرهما المستخدم في نقطتين قصيرتين، كل نقطة: موضع الخلاف ثم قول كل طرف في نصف سطر. بلا حكم."
+}

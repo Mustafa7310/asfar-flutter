@@ -34,6 +34,14 @@ class AbdPack {
   /// صورة الإضافة: إيموجي، أو رابط https، أو data URL لصورة صغيرة مضمّنة.
   String avatar;
 
+  /// قسم الإضافة في المتجر (نقد كتابي، شواهد، مخطوطات…). فارغ = «إضافات أخرى».
+  String category;
+
+  /// هل الإضافة تبحث في مكتبة المستخدم (القرآن والترجمات والسنة والتفاسير
+  /// والتقليدين والملاحظات) قبل أن تجيب؟ إن كانت true فالشواهد تُجلب من
+  /// فهرس التطبيق نفسه وتُمرَّر للنموذج، لا يخترعها.
+  bool search;
+
   /// بيانات العرض في المتجر (اختيارية، ولا تدخل تعليمات العبد):
   /// author اسم الناشر، icon إيموجي أو رابط صورة، featured/curated للتصنيف،
   /// rank ترتيب الظهور في «الرائجة» (الأصغر أولًا).
@@ -54,6 +62,8 @@ class AbdPack {
     this.addedAt = '',
     this.kind = 'instructions',
     this.avatar = '',
+    this.category = '',
+    this.search = false,
     this.author = '',
     this.icon = '',
     this.featured = false,
@@ -66,6 +76,8 @@ class AbdPack {
         'id': id,
         if (kind != 'instructions') 'kind': kind,
         if (avatar.isNotEmpty) 'avatar': avatar,
+        if (category.isNotEmpty) 'category': category,
+        if (search) 'search': true,
         'title': title,
         if (summary.isNotEmpty) 'summary': summary,
         'instructions': instructions,
@@ -177,6 +189,9 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
   if (avatar.isNotEmpty && !avatar.startsWith('http://') && !avatar.startsWith('https://') && !avatar.startsWith('data:image/') && avatar.runes.length > 4) {
     return const PackParse.fail('الصورة avatar إما إيموجي واحد أو رابط https أو صورة مضمّنة');
   }
+  final category = '${m['category'] ?? ''}'.trim();
+  if (category.length > 40) return const PackParse.fail('القسم category أطول من ٤٠ حرفًا');
+  final search = m['search'] == true;
   final rankRaw = m['rank'];
   final rank = rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999);
   if (rank < 0 || rank > 9999) return const PackParse.fail('الترتيب rank لازم يكون من ٠ إلى ٩٩٩٩');
@@ -198,16 +213,24 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
     rank: rank,
     kind: kind,
     avatar: avatar,
+    category: category,
+    search: search,
   ));
 }
 
 /// تعليمات الإضافة: وظيفة واحدة، وردّ قصير مباشر محدد — لا أسلوب العبد العبراني الطويل.
 /// القواعد ثابتة في التطبيق، ونص الحزمة هو الوظيفة وحدها.
-String addonSystem(AbdPack p) {
+String addonSystem(AbdPack p, {String evidence = ''}) {
   final job = p.instructions.trim();
   final name = p.title.trim().isEmpty ? 'الإضافة' : p.title.trim();
+  final lib = evidence.trim().isEmpty
+      ? ''
+      : '\n\n# شواهد من مكتبة المستخدم (بحث محلي في التطبيق)\n'
+          'هذه نتائج البحث في مصادر المستخدم المنزَّلة على جهازه. اعتمد عليها وحدها في الشواهد، '
+          'ولا تضف شاهدًا ليس فيها، ولا تخترع موضعًا. لو لم يكن فيها ما يخص السؤال فقل: «مفيش شواهد في مكتبتك لهذا» واذكر ما ينقص.\n'
+          '$evidence\n';
   return 'أنت «$name»، إضافة في تطبيق أسفار، ولها وظيفة واحدة محددة فقط:\n'
-      '$job\n\n'
+      '$job$lib\n'
       '# قواعد الرد (إلزامية)\n'
       '- أجب عن المطلوب داخل الوظيفة وحدها، في حدود جملة إلى ثلاث جمل أو ثلاث نقاط قصيرة، بلا مقدمات ولا خاتمة.\n'
       '- لا تشرح منهجك ولا تعتذر ولا تكرر السؤال ولا تقترح أسئلة أخرى.\n'

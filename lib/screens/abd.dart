@@ -28,6 +28,7 @@ import 'compare_preview.dart';
 import '../data/pack_schema.dart';
 import '../data/packs.dart';
 import '../data/quran_repo.dart';
+import '../data/search_engine.dart';
 import 'notebook.dart' show NotebookStore;
 import '../core/log.dart';
 
@@ -1043,8 +1044,10 @@ class _AbdScreenState extends State<AbdScreen> {
     _toBottom();
     final lastUser = msgs.lastWhere((m) => m['role'] == 'user', orElse: () => {});
     final addon = activeAddon;
+    // إضافة موسومة search:true تجيب شواهدها من فهرس التطبيق نفسه، لا من ذاكرة النموذج.
+    final evidence = (addon != null && addon.search) ? await _libraryEvidence(_firstUserText()) : '';
     final sys = addon != null
-        ? addonSystem(addon)
+        ? addonSystem(addon, evidence: evidence)
         : PackStore.instance.injectPrompt(abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}'), track: '${lastUser['track44'] ?? 'general'}');
     final wire = <Map<String, dynamic>>[
       for (final m in msgs)
@@ -1079,6 +1082,32 @@ class _AbdScreenState extends State<AbdScreen> {
     }
     if (mounted && gen == _gen) setState(() => busy = false);
     _toBottom();
+  }
+
+  /// شواهد من مكتبة المستخدم: بحث محلي في فهرس التطبيق (القرآن، الترجمات المتاحة،
+  /// السنة، التفاسير، التقليدان، الملاحظات)، ثم تُمرَّر للنموذج نصًا محدود الطول.
+  Future<String> _libraryEvidence(String question) async {
+    final q = question.trim();
+    if (q.length < 3) return '';
+    try {
+      final out = await SearchEngine.searchAll(q, topical: true);
+      if (out.empty) return '';
+      final b = StringBuffer();
+      var n = 0;
+      for (final g in out.order) {
+        for (final h in (out.groups[g] ?? const <SearchHit>[]).take(3)) {
+          if (n >= 8 || b.length > 3500) break;
+          final t = h.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+          b.writeln('- [${h.group}] ${h.where}: ${t.length > 220 ? '${t.substring(0, 220)}…' : t}');
+          n++;
+        }
+        if (n >= 8 || b.length > 3500) break;
+      }
+      return b.toString();
+    } catch (e) {
+      quietCatch(e);
+      return '';
+    }
   }
 
   void _stop() {

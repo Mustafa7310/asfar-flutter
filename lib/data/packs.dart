@@ -130,7 +130,7 @@ class PackStore {
 /// هي ما يجعل الشاشة تعمل كمتجر: التصنيفات والترتيب والناشر.
 class PackCatalogEntry {
   final String id, title, summary, version, minApp, url, author, icon;
-  final String kind;
+  final String kind, category;
   final List<String> tracks;
   final bool featured, curated;
   final int rank;
@@ -148,6 +148,7 @@ class PackCatalogEntry {
     this.curated = false,
     this.rank = 9999,
     this.kind = 'instructions',
+    this.category = '',
   });
 
   /// ينسخ بيانات المتجر إلى الحزمة عند التثبيت.
@@ -201,6 +202,7 @@ Future<CatalogResult> fetchPackCatalog({http.Client? client}) async {
         curated: e['curated'] == true,
         rank: rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999),
         kind: kPackKinds.contains('${e['kind'] ?? ''}') ? '${e['kind']}' : 'instructions',
+        category: '${e['category'] ?? ''}'.trim(),
       ));
     }
     return CatalogResult(out, null);

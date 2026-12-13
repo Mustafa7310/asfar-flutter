@@ -175,7 +175,7 @@ class _PacksTabState extends State<PacksTab> {
     for (final e in catalog) {
       final local = store.packs.where((p) => p.id == e.id).firstOrNull;
       final p = local ??
-          AbdPack(id: e.id, title: e.title, instructions: '', summary: e.summary, version: e.version, minApp: e.minApp, tracks: e.tracks, author: e.author, icon: e.icon, featured: e.featured, curated: e.curated, rank: e.rank);
+          AbdPack(id: e.id, title: e.title, instructions: '', summary: e.summary, version: e.version, minApp: e.minApp, tracks: e.tracks, author: e.author, icon: e.icon, featured: e.featured, curated: e.curated, rank: e.rank, kind: e.kind, category: e.category);
       if (local != null) {
         if (p.icon.isEmpty) p.icon = e.icon;
         if (p.author.isEmpty) p.author = e.author;
@@ -277,8 +277,24 @@ class _PacksTabState extends State<PacksTab> {
         actions: [DlBtn('حدّث المتجر', accent: true, onTap: _refreshCatalog)],
       );
     }
+    final groups = <String, List<AbdPack>>{};
+    for (final p in items) {
+      groups.putIfAbsent(p.category.trim().isEmpty ? 'إضافات أخرى' : p.category.trim(), () => []).add(p);
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _head('الإضافات', 'كل إضافة وظيفة واحدة، وبعد التثبيت تظهر في شريط الإضافات أعلى سجل المحادثات'),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.accent)),
+            child: Text('تحت التطوير', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text('قسم الإضافات جديد وبيتطور؛ راجع كل نتيجة بنفسك قبل الاعتماد عليها.', style: TextStyle(fontSize: 11, height: 1.5, color: AsfarPalette.muted))),
+        ]),
+      ),
       if (items.isEmpty)
         DlCard(
           title: const [TextSpan(text: 'مفيش إضافات في المتجر')],
@@ -286,7 +302,17 @@ class _PacksTabState extends State<PacksTab> {
           actions: [DlBtn('إضافة جديدة', accent: true, onTap: () => _edit())],
         )
       else
-        for (final p in items) _storeCard(p),
+        for (final g in groups.entries) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 4),
+            child: Row(children: [
+              Text(g.key, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+              const SizedBox(width: 6),
+              Text('${g.value.length}', style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+            ]),
+          ),
+          for (final p in g.value) _storeCard(p),
+        ],
       if (mine.isNotEmpty) ...[
         const SizedBox(height: 10),
         _head('إضافاتك', 'من إنشائك أو من ملف استوردته'),

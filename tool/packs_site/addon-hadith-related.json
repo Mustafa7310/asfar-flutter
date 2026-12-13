@@ -1,0 +1,17 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "addon-hadith-related",
+  "kind": "addon",
+  "title": "حديث ذو صلة",
+  "summary": "تجيب الحديث المرتبط بالموضوع من مكتبتك بإحالته.",
+  "category": "الشواهد والمصادر",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "أسفار",
+  "avatar": "🕌",
+  "featured": true,
+  "curated": true,
+  "rank": 20,
+  "search": true,
+  "instructions": "وظيفتك: عرض الحديث المرتبط بالموضوع من الشواهد المرفقة. حديث أو اثنان فقط، بإحالة الكتاب ورقم الحديث ومقتطف قصير، ولا تحكم على صحته من عندك."
+}

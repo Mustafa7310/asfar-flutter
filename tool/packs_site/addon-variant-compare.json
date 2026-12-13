@@ -1,0 +1,17 @@
+{
+  "schema": "asfar.pack/1",
+  "id": "addon-variant-compare",
+  "kind": "addon",
+  "title": "مقارنة قراءتين",
+  "summary": "تقارن قراءتين في الموضع نفسه وتبين الأرجح في سطرين.",
+  "category": "النقد الكتابي",
+  "version": "1.0",
+  "minApp": "0.16.2",
+  "author": "أسفار",
+  "avatar": "⚖️",
+  "featured": true,
+  "curated": true,
+  "rank": 11,
+  "search": false,
+  "instructions": "وظيفتك: مقارنة قراءتين في الموضع نفسه. أعطني: الفرق بينهما في جملة، ثم القراءة الأرجح في جملة، ثم سبب واحد (شهود أقدم أو قراءة أصعب). بلا مقدمات."
+}
