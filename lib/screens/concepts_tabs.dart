@@ -210,6 +210,12 @@ class _EvidenceTileState extends State<EvidenceTile> {
           const SizedBox(height: 6),
           if (busy) Text('جارٍ قراءة النص…', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
           if (err != null) Text(err!, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+          if (text != null && text!.lines.any((l) => l.lang == 'en' || l.lang == 'he'))
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 4),
+              child: Text('هذا المصدر يُعرض بلغته الأصلية ومعها ترجمة إنجليزية كما في Sefaria؛ لا ترجمة عربية له بعد.',
+                  style: TextStyle(fontSize: 11, height: 1.6, color: AsfarPalette.muted)),
+            ),
           if (text != null)
             for (final l in text!.lines) Padding(
               padding: const EdgeInsets.only(bottom: 3),
