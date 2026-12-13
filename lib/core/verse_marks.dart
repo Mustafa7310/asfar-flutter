@@ -19,14 +19,26 @@ import '../core/log.dart';
 class VerseMarks {
   VerseMarks._();
 
-  /// The page's highlight colors (read-verse-span data-read-highlight values).
-  static const colors = <String, Color>{
-    // نفس ألوان تمييز الكلمات في كل التطبيق (التقليد اليهودي): اللون الكامل بشفافية ٤٥٪.
-    'yellow': Color(0x73FACC15),
-    'green': Color(0x7322C55E),
-    'blue': Color(0x733B82F6),
-    'red': Color(0x73EF4444),
-    'pink': Color(0x24EC4899),
+  /// اللوحة الواحدة لكل تمييز في التطبيق: المقارنة والتقليد اليهودي والكنسي
+  /// والقرآن والكتاب المقدس تقرأ من هنا، فالشكل لا يختلف بين شاشة وأخرى.
+  static const palette = <String, Color>{
+    'yellow': Color(0xFFFACC15),
+    'red': Color(0xFFEF4444),
+    'green': Color(0xFF22C55E),
+    'blue': Color(0xFF3B82F6),
+    'pink': Color(0xFFEC4899),
+  };
+
+  /// شفافية التمييز الواحدة (٤٥٪) كما في صفحة المقارنة.
+  static const highlightAlpha = .28;
+
+  /// لون التمييز الجاهز للرسم: اللوحة نفسها بالشفافية نفسها.
+  static Color? hlColor(String? name) => name == null ? null : palette[name]?.withValues(alpha: highlightAlpha);
+
+  /// خلفية النص المتدفق: اللون نفسه بالشفافية نفسها (TextSpan لا يرسم زوايا مستديرة).
+  /// مشتقة من اللوحة والشفافية، فلا تبقى نسخة ثانية تُحرَّر وحدها.
+  static final colors = <String, Color>{
+    for (final e in palette.entries) e.key: e.value.withValues(alpha: highlightAlpha),
   };
 
   /// The page's verse popover shows exactly these four color buttons plus «إزالة».
@@ -47,11 +59,26 @@ class VerseMarks {
     return h.withHue((h.hue + 180) % 360).toColor();
   }
 
+  /// الأسماء القديمة أو الغريبة تُقرأ على أقرب لون في اللوحة، فلا يرجع تمييز
+  /// محفوظ بشكل قديم أو بلا لون.
+  static String normalizeColor(String? name) {
+    if (name == null) return 'yellow';
+    final n = name.trim().toLowerCase();
+    if (palette.containsKey(n)) return n;
+    if (n.contains('yellow') || n.contains('amber')) return 'yellow';
+    if (n.contains('red')) return 'red';
+    if (n.contains('green')) return 'green';
+    if (n.contains('blue')) return 'blue';
+    if (n.contains('pink') || n.contains('rose')) return 'pink';
+    return 'yellow';
+  }
+
   static Future<Map<String, String>> highlights() async {
     final raw = (await SharedPreferences.getInstance()).getString(Personal.highlightsKey);
     if (raw == null) return {};
     try {
-      return {for (final e in (jsonDecode(raw) as Map).entries) e.key as String: '${e.value}'};
+      // الترحيل عند القراءة: أي اسم لون قديم أو غريب يُرد إلى اللوحة الحالية.
+      return {for (final e in (jsonDecode(raw) as Map).entries) e.key as String: normalizeColor('${e.value}')};
     } catch (_) {
       return {};
     }
