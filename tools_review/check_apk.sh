@@ -4,8 +4,9 @@
 # deflate (unzip -t, apksigner and zipalign all passed on that file, Android refused it).
 set -euo pipefail
 
-APK="${1:?usage: check_apk.sh <apk> [expected-native-code]}"
+APK="${1:?usage: check_apk.sh <apk> [expected-native-code] [reference-apk]}"
 EXPECT_ABI="${2:-}"
+REF_APK="${3:-}"
 
 [ -f "$APK" ] || { echo "FAIL: $APK not found"; exit 1; }
 echo "== check_apk: $APK ($(stat -c %s "$APK") bytes)"
@@ -53,6 +54,37 @@ echo "versionName=$VNAME versionCode=$VCODE $NC"
 if [ -n "$EXPECT_ABI" ]; then
   echo "$NC" | grep -q "'$EXPECT_ABI'\$" || { echo "FAIL: native-code is not exactly $EXPECT_ABI ($NC)"; exit 1; }
   echo "PASS: native-code is exactly $EXPECT_ABI"
+fi
+
+# 6. Same build as the reference APK: every entry outside lib/ and META-INF/ must be
+#    byte-identical, so the code and resources in this APK are exactly the ones the
+#    emulator smoke exercised on the full APK. Only the native library set may differ,
+#    plus assets/flutter_assets/NativeAssetsManifest.json, which is per-ABI by design.
+if [ -n "$REF_APK" ]; then
+  [ -f "$REF_APK" ] || { echo "FAIL: reference APK $REF_APK not found"; exit 1; }
+  python3 - "$APK" "$REF_APK" <<'PY'
+import sys, zipfile
+a, b = sys.argv[1], sys.argv[2]
+def snap(path):
+    z = zipfile.ZipFile(path)
+    skip = ('lib/', 'META-INF/', 'assets/flutter_assets/NativeAssetsManifest.json')
+    return {i.filename: (i.CRC, i.file_size) for i in z.infolist()
+            if not i.filename.startswith(skip)}
+sa, sb = snap(a), snap(b)
+only_a = sorted(set(sa) - set(sb))
+only_b = sorted(set(sb) - set(sa))
+diff = sorted(k for k in set(sa) & set(sb) if sa[k] != sb[k])
+if only_a or only_b or diff:
+    print('FAIL: APK differs from the reference outside lib/:')
+    for k in only_a[:10]:
+        print('  only in target:', k)
+    for k in only_b[:10]:
+        print('  only in reference:', k)
+    for k in diff[:10]:
+        print('  content differs:', k)
+    sys.exit(1)
+print('PASS: identical to the reference outside lib/ (%d entries compared)' % len(sa))
+PY
 fi
 
 echo "== check_apk OK: $APK"
