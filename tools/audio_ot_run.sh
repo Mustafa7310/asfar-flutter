@@ -5,6 +5,7 @@ if [ -z "${BOOKS:-}" ]; then BOOKS=$(jq -r '.books // "all"' "$RUN"); fi
 PUBLISH=$(jq -r '.publish // false' "$RUN")
 export BOOKS
 echo "books=$BOOKS publish=$PUBLISH"
+if [ "$BOOKS" = "PROBE_HOTLINK" ]; then bash tools/audio_hotlink_probe.sh; exit 0; fi
 if [ "$BOOKS" = "PROBE_GN" ]; then bash tools/audio_probe.sh tools/gn_ids.json; exit 0; fi
 bash tools/audio_ot_build.sh
 if [ "$PUBLISH" = "true" ]; then
