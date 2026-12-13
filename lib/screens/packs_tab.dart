@@ -268,7 +268,8 @@ class _PacksTabState extends State<PacksTab> {
 
   /// الإضافات: وظيفة واحدة لكل إضافة، وتُفتح في محادثة خاصة بها.
   Widget _addonsTab() {
-    final items = _filtered(_storeItems.where((p) => p.kind == 'addon').toList());
+    // تبويب الإضافات يعرض الإضافات وحزم بياناتها (فهرس المخطوطات مثلًا).
+    final items = _filtered(_storeItems.where((p) => p.kind == 'addon' || p.kind == 'msdata').toList());
     final mine = _filtered(store.packs.where((p) => p.kind == 'addon').toList());
     if (!catalogTried && mine.isEmpty) {
       return DlCard(
