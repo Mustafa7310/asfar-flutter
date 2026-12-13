@@ -45,7 +45,8 @@ class HlText extends StatelessWidget {
           if (s is TextSpan)
             TextSpan(
               text: s.text,
-              style: s.style?.backgroundColor == null ? s.style : s.style!.copyWith(backgroundColor: null),
+              // copyWith لا يمحو الخلفية (null تعني «بلا تغيير»)، فنستعمل شفافية تامة.
+              style: s.style?.backgroundColor == null ? s.style : s.style!.copyWith(backgroundColor: const Color(0x00000000)),
               recognizer: s.recognizer,
               children: s.children,
             )
@@ -140,7 +141,7 @@ class _HlBoxPainter extends CustomPainter {
   }
 
   void _draw(Canvas canvas, Rect r, Paint paint, Size size) {
-    // حشو أفقي ورأسي صغير مثل hlWordWrap، مع البقاء داخل حدود النص.
+    // حشو أفقي ورأسي صغير حول الكلمة، مع البقاء داخل حدود النص.
     final rect = Rect.fromLTRB(
       (r.left - 2).clamp(0.0, size.width),
       (r.top + 1).clamp(0.0, size.height),

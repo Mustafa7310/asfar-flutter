@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../core/reader_marks.dart' show hlWordWrap;
+import '../core/hl_text.dart';
+import '../core/verse_marks.dart';
 import '../core/theme.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 
@@ -89,21 +90,30 @@ class CompareSnapshotView extends StatelessWidget {
 
   const CompareSnapshotView({super.key, required this.snap, this.fontSize = 19});
 
-  static const hlColors = {'yellow': Color(0xFFFACC15), 'red': Color(0xFFEF4444), 'green': Color(0xFF22C55E), 'blue': Color(0xFF3B82F6)};
+  static const hlColors = VerseMarks.palette;
   static const diffBg = Color(0x2EFF6B00);
   static const diffFg = Color(0xFFFFB380);
 
   Widget _verse(CompareSnapVersion v, CompareSnapVerse row) {
     final style = TextStyle(fontSize: asfarBody(fontSize), height: 1.75, color: AsfarPalette.text);
     final words = [for (final w in row.words) w.$1];
-    return hlWordWrap(
-      words: words,
-      hl: row.hl,
-      colorOf: (n) => hlColors[n],
-      style: style,
-      extraBg: (k) => row.words[k].$2 ? diffBg : null,
-      extraStyle: (k) => style.copyWith(color: diffFg),
-    );
+    final spans = <InlineSpan>[];
+    final runs = <({int start, int end, Color color})>[];
+    var pos = 0;
+    for (var k = 0; k < words.length; k++) {
+      final diff = row.words[k].$2;
+      final col = VerseMarks.hlColor(row.hl[k]);
+      if (col != null) {
+        runs.add((start: pos, end: pos + words[k].length, color: col));
+      } else if (diff) {
+        runs.add((start: pos, end: pos + words[k].length, color: diffBg));
+      }
+      spans.add(TextSpan(text: words[k], style: diff ? style.copyWith(color: diffFg) : style));
+      pos += words[k].length;
+      spans.add(TextSpan(text: ' ', style: style));
+      pos += 1;
+    }
+    return HlText(spans: spans, align: TextAlign.start, style: style, runs: runs);
   }
 
   Widget _card(CompareSnapVersion v) => Container(
