@@ -269,10 +269,12 @@ class _PacksTabState extends State<PacksTab> {
 
   /// الإضافات: وظيفة واحدة لكل إضافة، وتُفتح في محادثة خاصة بها.
   Widget _addonsTab() {
-    // تبويب الإضافات يعرض الإضافات وحزم بياناتها (فهرس المخطوطات مثلًا).
-    final items = _filtered(_storeItems.where((p) => p.kind == 'addon' || p.kind == 'msdata').toList());
-    final mine = _filtered(store.packs.where((p) => p.kind == 'addon').toList());
-    if (!catalogTried && mine.isEmpty) {
+    // تصنيفان: إضافات التطبيق (قدرات وبيانات تغيّر عمل التطبيق نفسه) وإضافات
+    // العبد العبراني (مساعدات وظيفة واحدة تتكلم معاها في محادثة خاصة).
+    final items = _filtered(_storeItems.where((p) => p.kind == 'addon' || p.kind == 'msdata' || p.kind == 'ocr').toList());
+    final app = [for (final p in items) if (p.kind != 'addon') p];
+    final assistants = [for (final p in items) if (p.kind == 'addon') p];
+    if (!catalogTried && items.isEmpty) {
       return DlCard(
         title: const [TextSpan(text: 'الإضافات')],
         lines: [dlLine('جارٍ تحديث المتجر… لو مفيش إنترنت، تقدر تستورد إضافة من ملف أو تنشئ واحدة بنفسك.')],
@@ -280,11 +282,21 @@ class _PacksTabState extends State<PacksTab> {
       );
     }
     final groups = <String, List<AbdPack>>{};
-    for (final p in items) {
+    for (final p in assistants) {
       groups.putIfAbsent(p.category.trim().isEmpty ? 'إضافات أخرى' : p.category.trim(), () => []).add(p);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _head('الإضافات', 'كل إضافة وظيفة واحدة، وبعد التثبيت تظهر في شريط الإضافات أعلى سجل المحادثات'),
+      _head('الإضافات', 'قسمان: إضافات تضاف للتطبيق نفسه، وإضافات للعبد العبراني'),
+      _groupHead('إضافات التطبيق', 'قدرات وبيانات تعمل داخل التطبيق نفسه: قراءة الصور الممسوحة، وفهرس شواهد المخطوطات.', app.length),
+      if (app.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text('مفيش إضافات تطبيق متاحة في المتجر الآن.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        )
+      else
+        for (final p in app) _storeCard(p),
+      const SizedBox(height: 14),
+      _groupHead('إضافات العبد العبراني', 'مساعدات وظيفة واحدة، لكل واحدة محادثة خاصة بها في سجل المحادثات.', assistants.length),
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
@@ -294,14 +306,13 @@ class _PacksTabState extends State<PacksTab> {
             child: Text('تحت التطوير', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
           ),
           const SizedBox(width: 8),
-          Expanded(child: Text('قسم الإضافات جديد وبيتطور؛ راجع كل نتيجة بنفسك قبل الاعتماد عليها.', style: TextStyle(fontSize: 11, height: 1.5, color: AsfarPalette.muted))),
+          Expanded(child: Text('إجابات الإضافات من النموذج أو من فهرس، فراجع كل نتيجة بنفسك قبل الاعتماد عليها.', style: TextStyle(fontSize: 11, height: 1.5, color: AsfarPalette.muted))),
         ]),
       ),
-      if (items.isEmpty)
-        DlCard(
-          title: const [TextSpan(text: 'مفيش إضافات في المتجر')],
-          lines: [dlLine('تقدر تنشئ إضافتك بصورة واسم ووظيفة، وتصدّرها ملفًا تشاركه مع أي حد.')],
-          actions: [DlBtn('إضافة جديدة', accent: true, onTap: () => _edit())],
+      if (assistants.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text('مفيش إضافات في المتجر. تقدر تنشئ واحدة بصورة واسم ووظيفة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         )
       else
         for (final g in groups.entries) ...[
@@ -315,13 +326,25 @@ class _PacksTabState extends State<PacksTab> {
           ),
           for (final p in g.value) _storeCard(p),
         ],
-      if (mine.isNotEmpty) ...[
-        const SizedBox(height: 10),
-        _head('إضافاتك', 'من إنشائك أو من ملف استوردته'),
-        for (final p in mine) _storeCard(p),
-      ],
+      const SizedBox(height: 6),
+      DlBtn('إضافة جديدة', accent: true, onTap: () => _edit()),
     ]);
   }
+
+  /// عنوان تصنيف داخل تبويب الإضافات، بخطّ فاصل تحته وعدد.
+  Widget _groupHead(String title, String sub, int n) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+            if (n > 0) Text('$n', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+          ]),
+          const SizedBox(height: 3),
+          Text(sub, style: TextStyle(fontSize: 11.5, height: 1.5, color: AsfarPalette.muted)),
+        ]),
+      );
 
   Widget _head(String title, String sub) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
