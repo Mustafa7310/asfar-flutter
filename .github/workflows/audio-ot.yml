@@ -1,15 +1,19 @@
 name: audio-ot
+# التشغيل بمهمة يدوية، أو بدفعة إلى فرع audio-run (رمز النشر لا يملك صلاحية
+# تشغيل المهام). لا علاقة له ببناء التطبيق: build.yml لا يعمل على هذا الفرع.
 on:
   workflow_dispatch:
     inputs:
       books:
         description: 'رموز أسفار مفصولة بمسافات، أو all'
         required: false
-        default: 'RUT'
+        default: ''
       publish:
-        description: 'true = إنشاء إصدار audio-ot-v1 ورفع الملفات'
+        description: 'true = نشر إصدار audio-ot-v1'
         required: false
-        default: 'false'
+        default: ''
+  push:
+    branches: [audio-run]
 permissions:
   contents: write
 concurrency:
@@ -25,17 +29,13 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg jq unzip zip
-      - name: تنزيل وتحويل وفهرسة
-        env:
-          BOOKS: ${{ inputs.books }}
-        run: bash tools/audio_ot_build.sh
-      - name: نشر
-        if: ${{ inputs.publish == 'true' }}
+      - name: تنزيل وتحويل وفهرسة ونشر
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash tools/audio_ot_publish.sh
+          BOOKS: ${{ inputs.books }}
+        run: bash tools/audio_ot_run.sh
       - name: ملخص
         if: always()
         run: |
-          echo "index-ot.json:"; cat out-audio/index-ot.json 2>/dev/null | head -c 400 || true
-          echo; du -sh out-audio 2>/dev/null || true
+          du -sh out-audio 2>/dev/null || true
+          head -c 400 out-audio/index-ot.json 2>/dev/null || true
