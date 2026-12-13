@@ -786,7 +786,39 @@ class CompareScreenState extends State<CompareScreen> {
     for (final n in ns) {
       md.writeln('| $n | ${vs.map((v) => (data[v.api]?[n] ?? '').replaceAll('|', '/').replaceAll('\n', ' ')).join(' | ')} |');
     }
-    AbdInbound.enqueueAttachment(AbdAttachment(name: 'مقارنة $_bookName $chapter:${ns.length == 1 ? ns.first : ns.join(',')}', type: 'text', text: md.toString()));
+    // لقطة المقارنة كما تظهر في الصفحة: كلمات كل عدد مع علامة الاختلاف وتمييزات
+    // المستخدم، فتُعرض في نافذة المرفق بنفس التصميم لا كنص أنابيب.
+    final snapVersions = <Map<String, dynamic>>[];
+    for (final v in vs) {
+      final rows = <Map<String, dynamic>>[];
+      for (final n in ns) {
+        final raw = data[v.api]?[n];
+        if (raw == null) continue;
+        final shown = hideTashkeel ? stripTashkeel(raw) : raw;
+        var rid = refByLang[v.lang];
+        if (rid != null && (!selected.contains(rid) || (_cat[rid]?.lang ?? _lang(rid)) != v.lang)) rid = null;
+        final refText = (showDifferences && rid != null && rid != v.api) ? (data[rid] ?? const {})[n] : null;
+        final words = refText == null
+            ? [for (final w in shown.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty)) [w, 0]]
+            : [for (final w in diffWords(hideTashkeel ? stripTashkeel(refText) : refText, shown, v.lang == 'ar')) [w.$1, w.$2 ? 1 : 0]];
+        final hl = highlights['${v.api}|$bookIdx|$chapter|$n'] ?? const <int, String>{};
+        rows.add({'n': n, 'words': words, if (hl.isNotEmpty) 'hl': {for (final e in hl.entries) '${e.key}': e.value}});
+      }
+      if (rows.isEmpty) continue;
+      snapVersions.add({'name': v.name, 'lang': v.lang, 'rtl': v.rtl, 'verses': rows});
+    }
+    AbdInbound.enqueueAttachment(AbdAttachment(
+      name: 'مقارنة $_bookName $chapter:${ns.length == 1 ? ns.first : ns.join(',')}',
+      type: 'text',
+      text: md.toString(),
+      meta: {
+        'v': 1,
+        'book': _bookName,
+        'chapter': chapter,
+        'verses': ns,
+        'versions': snapVersions,
+      },
+    ));
     widget.onSendToAbd?.call();
   }
 

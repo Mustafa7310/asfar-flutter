@@ -94,10 +94,23 @@ class _AsfarAppState extends State<AsfarApp> {
       // حجم خط الواجهة (asfar_ui_font_size_v1): يكبّر نصوص الواجهة كلها مثل
       // html{font-size:var(--asfar-ui-font-size)} في الموقع؛ القرّاء أصحاب
       // أحجام الخط الخاصة معزولون عبر asfarFixedTextScale.
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(ThemeController.instance.uiFontSize / 16)),
-        child: lastTapRecorder(child!),
-      ),
+      // حدود التطبيق تنتهي عند أعلى شريط التنقل السفلي للهاتف بدل أن تمتد تحته
+      // (طلبه، هذه الدفعة). على أندرويد ١٥+ صار edge-to-edge إجباريًا، فنحسب
+      // ارتفاع الشريط من viewPadding ونتركه للـScaffold وحده. مع فتح لوحة
+      // المفاتيح يُلغى هذا الهامش لأن اللوحة تغطي الشريط، والـScaffold يقصّ
+      // بمقدار viewInsets بنفسه.
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        final bar = mq.viewInsets.bottom > 0 ? 0.0 : mq.viewPadding.bottom;
+        return MediaQuery(
+          data: mq.copyWith(
+            textScaler: TextScaler.linear(ThemeController.instance.uiFontSize / 16),
+            padding: mq.padding.copyWith(bottom: 0),
+            viewPadding: mq.viewPadding.copyWith(bottom: 0),
+          ),
+          child: Padding(padding: EdgeInsets.only(bottom: bar), child: lastTapRecorder(child!)),
+        );
+      },
       home:  HomePage(),
       ),
     );

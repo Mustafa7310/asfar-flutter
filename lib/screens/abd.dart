@@ -24,6 +24,7 @@ import '../data/ai_history.dart';
 import '../data/bible_repo.dart';
 import '../data/bolls_repo.dart';
 import '../data/compare_export.dart';
+import 'compare_preview.dart';
 import '../data/packs.dart';
 import '../data/quran_repo.dart';
 import 'notebook.dart' show NotebookStore;
@@ -281,7 +282,10 @@ class AbdAttachment {
   final bool witness;
   /// Arabic source section name for witness chips (e.g. «القرآن الكريم»).
   final String? source;
-  AbdAttachment({required this.name, required this.type, this.dataUrl, this.text, this.witness = false, this.source});
+  /// بيانات منظّمة اختيارية للمرفق: مرفق المقارنة يحمل هنا لقطة المقارنة كاملة
+  /// (الترجمات والأعداد والتمييزات) فتُعرض بنفس تصميم صفحة المقارنة.
+  final Map<String, dynamic>? meta;
+  AbdAttachment({required this.name, required this.type, this.dataUrl, this.text, this.witness = false, this.source, this.meta});
 }
 
 /// Pickers are wired by the host app (image_picker / file_picker are not in pubspec; see REPORT).
@@ -742,7 +746,6 @@ class _AbdScreenState extends State<AbdScreen> {
   final input = TextEditingController();
   final scroll = ScrollController();
   bool busy = false, settings = false, sheet = false, histOpen = false, trackMenu = false, loaded = false;
-  int? selectedMsg;
   final _pdfKeys = <int, GlobalKey>{};
   String? error, status;
   String track = 'general';
@@ -974,7 +977,22 @@ class _AbdScreenState extends State<AbdScreen> {
     final snap = [...attachments];
     final voiceOnly = clean.isEmpty && snap.isNotEmpty && snap.every((f) => f.type == 'voice');
     final userText = clean.isEmpty ? (voiceOnly ? '' : 'حلّل المرفقات المرفقة.') : clean;
-    final parts = <Map<String, dynamic>>[{'type': 'text', 'text': userText}];
+    final m = await _composeUserMsg(userText, snap, comparisonHtml: comparisonHtml);
+    msgs.add(m);
+    attachments.clear();
+    input.clear();
+    track = 'general';
+    sheet = false;
+    trackMenu = false;
+    await _ask();
+  }
+
+  /// يبني رسالة مستخدم بنفس طريقة الإرسال الأول: النص والمرفقات كاملة (نص الملف،
+  /// الصور، الصوت، ولقطة المقارنة) — تُستخدم في الإرسال وفي تعديل الرسالة وإعادة
+  /// المحاولة، فتُعاد المرفقات كما كانت (طلبه، هذه الدفعة).
+  Future<Map<String, dynamic>> _composeUserMsg(String userText, List<AbdAttachment> snap, {String? comparisonHtml, String? trackId}) async {
+    final voiceOnly = userText.isEmpty && snap.isNotEmpty && snap.every((f) => f.type == 'voice');
+    final parts = <Map<String, dynamic>>[{'type': 'text', 'text': userText.isEmpty && voiceOnly ? '' : userText}];
     for (final f in snap) {
       if (f.type == 'voice') {
         // رسالة صوتية حقيقية: Gemini يسمعها ويجيب كأنها نص؛ غيره لا يستقبل الصوت فنخبره صراحة.
@@ -995,23 +1013,17 @@ class _AbdScreenState extends State<AbdScreen> {
       }
     }
     if (userText.isEmpty) parts.removeAt(0);
-    final m = <String, dynamic>{
+    final tk = trackId ?? track;
+    return <String, dynamic>{
       'role': 'user',
       'content': parts.length > 1 || snap.any((f) => f.text != null || f.type == 'voice') ? parts : userText,
       if (comparisonHtml != null) 'comparisonHTML': comparisonHtml,
-      if (track != 'general') 'track44': track,
+      if (tk != 'general') 'track44': tk,
       if (snap.isNotEmpty)
         'atts': [
-          for (final f in snap) {'name': f.name, 'type': f.type, 'witness': f.witness, 'source': f.source, 'dataUrl': f.dataUrl, 'text': f.text}
+          for (final f in snap) {'name': f.name, 'type': f.type, 'witness': f.witness, 'source': f.source, 'dataUrl': f.dataUrl, 'text': f.text, if (f.meta != null) 'meta': f.meta}
         ],
     };
-    msgs.add(m);
-    attachments.clear();
-    input.clear();
-    track = 'general';
-    sheet = false;
-    trackMenu = false;
-    await _ask();
   }
 
   /// يزيل علامة hidden الداخلية من أجزاء الرسالة قبل إرسالها لأي مزود.
@@ -1083,14 +1095,50 @@ class _AbdScreenState extends State<AbdScreen> {
     if (mounted) setState(() {});
   }
 
+  /// يعيد بناء مرفقات رسالة مخزّنة كما أُرسلت أول مرة.
+  List<AbdAttachment> _attsOf(Map m) => [
+        for (final a in _msgAtts(m))
+          AbdAttachment(
+            name: '${a['name'] ?? ''}',
+            type: '${a['type'] ?? 'text'}',
+            dataUrl: a['dataUrl'] as String?,
+            text: a['text'] as String?,
+            witness: a['witness'] == true,
+            source: a['source'] as String?,
+            meta: a['meta'] is Map ? Map<String, dynamic>.from(a['meta'] as Map) : null,
+          )
+      ];
+
+  /// تعديل الرسالة: يُعاد إرسال النص الجديد مع نفس مرفقاتها كما لو أُرسلت أول مرة.
   Future<void> _editTurn(int i) async {
     if (busy || i < 0 || i >= msgs.length || msgs[i]['role'] != 'user') return;
     final t = await _textDialog(context, 'تعديل الرسالة وإعادة الإجابة', AiChat.textOf(msgs[i]['content']), lines: 4, ok: 'حفظ التعديل وإعادة الإجابة');
     if (t == null || t.trim().isEmpty || !mounted) return;
     if (i + 2 < msgs.length && !await _confirm(context, 'تعديل رسالة سابقة', 'إعادة الإجابة من هنا تستبدل الرد والرسائل التالية. هل تتابع؟', 'متابعة')) return;
-    msgs[i] = {...msgs[i], 'content': t.trim()};
+    final atts = _attsOf(msgs[i]);
+    final cmp = msgs[i]['comparisonHTML'] as String?;
+    final tk = msgs[i]['track44'] as String?;
+    msgs[i] = await _composeUserMsg(t.trim(), atts, comparisonHtml: cmp, trackId: tk);
     msgs.removeRange(i + 1, msgs.length);
     await _ask();
+  }
+
+  /// إعادة المحاولة من رسالة مستخدم: نفس النص ونفس المرفقات، والرد القديم يُستبدل.
+  Future<void> _retryTurn(int i) async {
+    if (busy || i < 0 || i >= msgs.length || msgs[i]['role'] != 'user') return;
+    if (i + 2 < msgs.length && !await _confirm(context, 'إعادة المحاولة من هنا', 'إعادة الإجابة من هذه الرسالة تستبدل الرد والرسائل التالية. هل تتابع؟', 'متابعة')) return;
+    msgs.removeRange(i + 1, msgs.length);
+    await _ask();
+  }
+
+  /// ضغطة مطولة على الرسالة: نافذة خفيفة بجانبها (تعديل، حذف، إعادة المحاولة).
+  Future<void> _msgMenu(int i, BuildContext anchor) async {
+    if (busy) return;
+    final a = await showLightMenu<String>(anchor, const [('تعديل', 'edit'), ('حذف', 'delete'), ('إعادة المحاولة', 'retry')], width: 170);
+    if (!mounted || a == null) return;
+    if (a == 'edit') await _editTurn(i);
+    else if (a == 'delete') await _removeTurn(i);
+    else if (a == 'retry') await _retryTurn(i);
   }
 
   Future<void> _pickAttach(String kind) async {
@@ -1321,7 +1369,7 @@ class _AbdScreenState extends State<AbdScreen> {
     );
   }
 
-  Widget _thinking() => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('جارٍ التفكير…', style: TextStyle(color: AsfarPalette.muted, fontSize: 14)));
+  Widget _thinking() => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('العبد يفكر…', style: TextStyle(color: AsfarPalette.muted, fontSize: 14)));
 
   /// بيانات مرفقات رسالة مستخدم مخزنة في `atts` (بند: الصور شبكة، الملفات رأسية، تُفتح داخل التطبيق).
   List<Map<String, dynamic>> _msgAtts(Map m) => [
@@ -1430,6 +1478,28 @@ class _AbdScreenState extends State<AbdScreen> {
     );
   }
 
+  /// نافذة مرفق المقارنة: تعرض اللقطة بنفس تصميم صفحة المقارنة وتمييزاتها.
+  void _previewCompare(String name, CompareSnapshot snap) {
+    showDialog(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Row(children: [
+            Expanded(child: Text(name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+            Text(snap.count == 1 ? 'ترجمة واحدة' : '${arabicDigits(snap.count)} ترجمات', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+          ]),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(child: CompareSnapshotView(snap: snap)),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.muted)))],
+        ),
+      ),
+    );
+  }
+
   Widget _msgAttachments(Map m, bool me) {
     final atts = _msgAtts(m);
     if (atts.isEmpty) return const SizedBox.shrink();
@@ -1444,22 +1514,42 @@ class _AbdScreenState extends State<AbdScreen> {
           if ('${a['type']}' == 'voice' && '${a['dataUrl'] ?? ''}'.isNotEmpty)
             _VoicePlayer(path: '${a['dataUrl']}', name: '${a['name']}', me: me)
           else
-          GestureDetector(
-            onTap: () => _previewFile('${a['name']}', a['text'] as String?, witness: a['witness'] == true),
-            child: Container(
-              margin: const EdgeInsets.only(top: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(color: me ? AsfarPalette.onAccent.withValues(alpha: .12) : AsfarPalette.inset, borderRadius: BorderRadius.circular(10), border: Border.all(color: me ? AsfarPalette.onAccent.withValues(alpha: .3) : AsfarPalette.border)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(a['witness'] == true ? Icons.format_quote : Icons.insert_drive_file_outlined, size: 17, color: me ? AsfarPalette.onAccent : AsfarPalette.accent),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 200),
-                  child: Text('${a['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: me ? AsfarPalette.onAccent : AsfarPalette.text)),
-                ),
-              ]),
-            ),
-          ),
+          Builder(builder: (_) {
+            final snap = CompareSnapshot.from(a['meta']);
+            final fg = me ? AsfarPalette.onAccent : AsfarPalette.text;
+            return GestureDetector(
+              onTap: () => snap != null
+                  ? _previewCompare('${a['name']}', snap)
+                  : _previewFile('${a['name']}', a['text'] as String?, witness: a['witness'] == true),
+              child: Container(
+                margin: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(color: me ? AsfarPalette.onAccent.withValues(alpha: .12) : AsfarPalette.inset, borderRadius: BorderRadius.circular(10), border: Border.all(color: me ? AsfarPalette.onAccent.withValues(alpha: .3) : AsfarPalette.border)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(snap != null ? Icons.compare_arrows_rounded : (a['witness'] == true ? Icons.format_quote : Icons.insert_drive_file_outlined), size: 17, color: me ? AsfarPalette.onAccent : AsfarPalette.accent),
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 200),
+                    child: Text('${a['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: fg)),
+                  ),
+                  if (snap != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: me ? AsfarPalette.onAccent.withValues(alpha: .18) : AsfarPalette.accent.withValues(alpha: .16),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        snap.count == 1 ? 'ترجمة واحدة' : '${arabicDigits(snap.count)} ترجمات',
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: me ? AsfarPalette.onAccent : AsfarPalette.accentText),
+                      ),
+                    ),
+                  ],
+                ]),
+              ),
+            );
+          }),
       ]),
     );
   }
@@ -1471,12 +1561,11 @@ class _AbdScreenState extends State<AbdScreen> {
     // رسائل قديمة كان محتوى المرفق مدمجًا في نصها المرئي: نقصّه من العرض فقط.
     if (me && text.contains('\n\n[محتوى الملف ')) text = text.split('\n\n[محتوى الملف ').first;
     final last = i == msgs.length - 1;
-    final sel = selectedMsg == i;
     final cmp = m['comparisonHTML'] is String ? _comparisonMarkdown(m['comparisonHTML']) : '';
     return Align(
       alignment: me ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
-      child: GestureDetector(
-        onTap: me ? () => setState(() => selectedMsg = sel ? null : i) : null,
+      child: Builder(builder: (bctx) => AbdHoldDetector(
+        onHold: me ? () => _msgMenu(i, bctx) : null,
         child: Container(
           margin: const EdgeInsets.only(bottom: 12),
           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * (me ? .88 : .96)),
@@ -1485,7 +1574,7 @@ class _AbdScreenState extends State<AbdScreen> {
             color: me ? AsfarPalette.accent : AsfarPalette.card,
             borderRadius: BorderRadiusDirectional.only(
                 topStart: Radius.circular(me ? 5 : 18), topEnd: Radius.circular(me ? 18 : 5), bottomStart: const Radius.circular(18), bottomEnd: const Radius.circular(18)),
-            border: me ? null : Border.all(color: sel ? AsfarPalette.accent : AsfarPalette.border),
+            border: me ? null : Border.all(color: AsfarPalette.border),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (me && text.trim().isNotEmpty)
@@ -1516,15 +1605,9 @@ class _AbdScreenState extends State<AbdScreen> {
                   _actIcon(Icons.refresh, 'إعادة', _retry),
                 ],
               ])
-            else if (sel)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                GestureDetector(onTap: () { setState(() => selectedMsg = null); _editTurn(i); }, child: Icon(Icons.edit_outlined, size: 17, color: AsfarPalette.onAccent.withValues(alpha: .85))),
-                const SizedBox(width: 14),
-                GestureDetector(onTap: () { setState(() => selectedMsg = null); _removeTurn(i); }, child: Icon(Icons.delete_outline, size: 18, color: AsfarPalette.onAccent.withValues(alpha: .85))),
-              ]),
           ]),
         ),
-      ),
+      )),
     );
   }
 
@@ -2641,5 +2724,62 @@ class _GalleryViewState extends State<_GalleryView> {
             ),
           ),
         ]),
+      );
+}
+
+
+/// كاشف ضغطة مطولة مستقل عن سباق الإيماءات: النص داخل الفقاعة SelectableText
+/// فيبتلع الضغطة المطولة لنفسه، فنستخدم Listener ومؤقتًا بدل GestureDetector.
+class AbdHoldDetector extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onHold;
+  final Duration hold;
+  const AbdHoldDetector({super.key, required this.child, this.onHold, this.hold = const Duration(milliseconds: 480)});
+
+  @override
+  State<AbdHoldDetector> createState() => _AbdHoldDetectorState();
+}
+
+class _AbdHoldDetectorState extends State<AbdHoldDetector> {
+  Timer? _timer;
+  Offset? _start;
+
+  void _down(PointerDownEvent e) {
+    if (widget.onHold == null) return;
+    _start = e.position;
+    _timer?.cancel();
+    _timer = Timer(widget.hold, () {
+      _timer = null;
+      widget.onHold!();
+    });
+  }
+
+  void _stop(PointerEvent _) {
+    _timer?.cancel();
+    _timer = null;
+    _start = null;
+  }
+
+  void _move(PointerMoveEvent e) {
+    final s = _start;
+    if (s != null && (e.position - s).distance > 14) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: _down,
+        onPointerUp: _stop,
+        onPointerCancel: _stop,
+        onPointerMove: _move,
+        child: widget.child,
       );
 }
