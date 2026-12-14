@@ -101,7 +101,7 @@ class _ConceptsTabsState extends State<ConceptsTabs> {
   }
 
   Widget _card(ReligionConcept c) => GestureDetector(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ConceptPage(concept: c))),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ConceptPage(concept: c, pack: pack))),
         child: Container(
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(14),
@@ -131,7 +131,8 @@ class _ConceptsTabsState extends State<ConceptsTabs> {
 /// صفحة المفهوم بالترتيب المطلوب: نبذة، ثم الشواهد، ثم آراء المذاهب، ثم النصوص التي تبطل.
 class ConceptPage extends StatelessWidget {
   final ReligionConcept concept;
-  const ConceptPage({super.key, required this.concept});
+  final ConceptsPack? pack;
+  const ConceptPage({super.key, required this.concept, this.pack});
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +171,32 @@ class ConceptPage extends StatelessWidget {
           if (concept.refutations.isNotEmpty) ...[
             _section('نصوص تُبطل هذا المفهوم'),
             for (final e in concept.refutations) EvidenceTile(e),
+          ],
+          if ((pack?.relatedOf(concept) ?? const <ReligionConcept>[]).isNotEmpty) ...[
+            _section('مفاهيم ذات صلة'),
+            for (final r in pack!.relatedOf(concept))
+              GestureDetector(
+                onTap: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => ConceptPage(concept: r, pack: pack))),
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                      color: AsfarPalette.card,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AsfarPalette.border)),
+                  child: Row(children: [
+                    Icon(Icons.link, size: 16, color: AsfarPalette.accentText),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(r.title,
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    ),
+                    Text(r.category, style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
+                    Icon(Icons.chevron_left, size: 16, color: AsfarPalette.muted),
+                  ]),
+                ),
+              ),
           ],
           const SizedBox(height: 14),
           Text('كل نص هنا يُقرأ من مصادر التطبيق نفسها عند العرض، والمراجع المعلّمة «يحتاج تحققًا» لم تُراجع صفحتها بعد.',

@@ -28,9 +28,14 @@ class ReligionConcept {
   final List<ConceptEvidence> evidences;
   final List<ConceptView> views;
   final List<ConceptEvidence> refutations;
+
+  /// معرّفات مفاهيم ذات صلة. حقل اختياري: غيابه أو فراغه لا يُسقط شيئًا،
+  /// والمعرّف غير الموجود في الحزمة يُتجاهل عند العرض بلا رسالة.
+  final List<String> related;
   const ReligionConcept({
     required this.id, required this.religion, required this.category, required this.title, required this.summary,
     required this.status, required this.evidences, required this.views, required this.refutations,
+    this.related = const [],
   });
 }
 
@@ -45,6 +50,18 @@ class ConceptsPack {
   static const religions = ['islam', 'christianity', 'judaism'];
   static const statusNames = {'solid': 'مكتمل', 'in_progress': 'قيد الإكمال', 'needs_work': 'يحتاج عمل'};
   int get completedCount => concepts.where((c) => c.status == 'solid').length;
+
+  /// المفاهيم ذات الصلة الموجودة فعلًا، بلا تكرار وبلا المعرّف نفسه.
+  List<ReligionConcept> relatedOf(ReligionConcept c) {
+    final out = <ReligionConcept>[];
+    for (final id in c.related) {
+      if (out.any((x) => x.id == id)) continue;
+      final hit = concepts.where((x) => x.id == id).toList();
+      if (hit.isEmpty) continue;
+      out.add(hit.first);
+    }
+    return out;
+  }
   int get inProgressCount => concepts.where((c) => c.status != 'solid').length;
   static const religionNames = {'islam': 'الإسلام', 'christianity': 'المسيحية', 'judaism': 'اليهودية'};
 
@@ -145,6 +162,10 @@ class ConceptsPack {
         status: '${c['status'] ?? 'needs_work'}',
         evidences: readRefs(c['evidences'] as List?, 'شاهد'),
         views: views, refutations: refutations,
+        related: [
+          for (final r in (c['related'] as List? ?? const []))
+            if ('$r'.trim().isNotEmpty && '$r'.trim() != '${c['id']}') '$r'.trim()
+        ],
       ));
     }
     return ConceptsPack(version, list, dropped, origin: origin);

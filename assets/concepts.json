@@ -1,6 +1,6 @@
 {
  "schema": "asfar.concepts/1",
- "version": 29,
+ "version": 30,
  "note": "مفاهيم الأديان. لا نص كتابي مكتوب هنا: كل شاهد مرجع فقط، ويُقرأ نصه من مصادر التطبيق نفسها عند العرض. ولا رأي طائفة بلا مصدر مسمّى. وحيث أمكن جعل مصدر الرأي مرجعًا مقروءًا داخل التطبيق وُضع في source_ref.",
  "concepts": [
   {
@@ -44,7 +44,13 @@
     }
    ],
    "refutations": [],
-   "category": "العقيدة"
+   "category": "العقيدة",
+   "related": [
+    "islam-asma-sifat",
+    "islam-rububiyya-uluhiyya",
+    "islam-muqarana-tawhid",
+    "concept-does-not-exist"
+   ]
   },
   {
    "id": "islam-arkan",
@@ -88,7 +94,13 @@
     }
    ],
    "refutations": [],
-   "category": "العبادة والشريعة"
+   "category": "العبادة والشريعة",
+   "related": [
+    "islam-salat",
+    "islam-zakat",
+    "islam-sawm",
+    "islam-hajj"
+   ]
   },
   {
    "id": "islam-qadar",
@@ -272,7 +284,12 @@
      "note": "إلهي إلهي لماذا تركتني"
     }
    ],
-   "category": "العقيدة"
+   "category": "العقيدة",
+   "related": [
+    "christianity-trinity",
+    "christianity-nature",
+    "islam-muqarana-tawhid"
+   ]
   },
   {
    "id": "christianity-trinity",
@@ -330,7 +347,11 @@
      "note": "لا إله غيري"
     }
    ],
-   "category": "العقيدة"
+   "category": "العقيدة",
+   "related": [
+    "christianity-divinity",
+    "islam-muqarana-tawhid"
+   ]
   },
   {
    "id": "christianity-salvation",
@@ -571,7 +592,11 @@
      "note": "دعوى قصر الجنة على طائفة تُردّ بطلب البرهان"
     }
    ],
-   "category": "العقيدة"
+   "category": "العقيدة",
+   "related": [
+    "judaism-torah",
+    "islam-muqarana-tawhid"
+   ]
   },
   {
    "id": "judaism-mashiach",
@@ -728,7 +753,11 @@
      "note": "يحرّفون الكلم عن مواضعه"
     }
    ],
-   "category": "الكتاب والنقل"
+   "category": "الكتاب والنقل",
+   "related": [
+    "judaism-shema",
+    "islam-muqarana-kitab"
+   ]
   },
   {
    "id": "islam-asma-sifat",
@@ -1659,7 +1688,11 @@
      "status": "needs_verification"
     }
    ],
-   "refutations": []
+   "refutations": [],
+   "related": [
+    "islam-arkan",
+    "islam-tawba"
+   ]
   },
   {
    "id": "islam-zakat",
@@ -1720,7 +1753,11 @@
      "status": "needs_verification"
     }
    ],
-   "refutations": []
+   "refutations": [],
+   "related": [
+    "islam-arkan",
+    "islam-muamalat"
+   ]
   },
   {
    "id": "islam-sawm",
@@ -1777,7 +1814,11 @@
      "status": "needs_verification"
     }
    ],
-   "refutations": []
+   "refutations": [],
+   "related": [
+    "islam-arkan",
+    "islam-tawba"
+   ]
   },
   {
    "id": "islam-hajj",
@@ -1834,7 +1875,11 @@
      "status": "needs_verification"
     }
    ],
-   "refutations": []
+   "refutations": [],
+   "related": [
+    "islam-arkan",
+    "islam-halal-haram"
+   ]
   },
   {
    "id": "islam-madhahib",
