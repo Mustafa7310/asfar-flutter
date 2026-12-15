@@ -94,49 +94,50 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
         child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
       );
 
+  /// بطاقة المكتبة: بنفس بطاقة مكتبة الجهاز تمامًا (حشو ١٢، نصف قطر ١٦، غلاف ٥٢،
+  /// اسم ١٥ عريض، وسطر العدد ١٢٫٥ باهت) فلا شكلين مختلفين في التطبيق.
   Widget _row(LibraryEntry l) {
     final file = photos[l.name];
     return GestureDetector(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LibraryEntryScreen(entry: l, photo: file))),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(10),
+        margin: const EdgeInsets.only(bottom: 10),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-            color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
-        child: Row(children: [
-          _avatar(l, file),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-              const SizedBox(height: 2),
-              Text('${l.visibleBooks.length} ملفًا${l.otherCount > 0 ? ' · ${l.otherCount} أخرى' : ''}',
-                  style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
-            ]),
-          ),
-          Icon(Icons.chevron_left, size: 18, color: AsfarPalette.muted),
-        ]),
+            color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 10),
+              child: file != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.asset('assets/authors/$file', width: 52, height: 52, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => _initials(l.name)))
+                  : _initials(l.name),
+            ),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                Text('${l.visibleBooks.length} ملفًا${l.otherCount > 0 ? ' · ${l.otherCount} أخرى' : ''}',
+                    style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+              ]),
+            ),
+            Icon(Icons.chevron_left, size: 18, color: AsfarPalette.muted),
+          ]),
+        ),
       ),
     );
   }
 
-  Widget _avatar(LibraryEntry l, String? file) {
-    if (file != null) {
-      return ClipOval(
-        child: Image.asset('assets/authors/$file', width: 42, height: 42, fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => _initials(l.name)),
-      );
-    }
-    return _initials(l.name);
-  }
-
   Widget _initials(String name) => Container(
-        width: 42, height: 42,
+        width: 52, height: 52,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: AsfarPalette.inset, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
         child: Text(name.trim().isEmpty ? '؟' : name.trim().characters.first,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
       );
 }
 
@@ -205,7 +206,7 @@ class LibraryEntryScreen extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .62),
+                crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .8),
             itemCount: books.length,
             itemBuilder: (_, i) => _book(context, books[i]),
           ),
@@ -225,71 +226,69 @@ class LibraryEntryScreen extends StatelessWidget {
         ),
       );
 
+  /// بطاقة الكتاب: بنفس بطاقة كتاب الجهاز (نصف قطر ١٦، الغلاف يملأ الأعلى،
+  /// الاسم ١٣، سطر الصيغة والحجم ١١٫٥، ثم زر بعرض البطاقة) فلا شكلين مختلفين.
+  Widget _btn(String label, VoidCallback? onTap) => GestureDetector(
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? .5 : 1,
+          child: IntrinsicWidth(
+            child: Container(
+              height: 34,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+              child: Text(label, style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            ),
+          ),
+        ),
+      );
+
   Widget _book(BuildContext context, LibraryBook b) => GestureDetector(
-        onTap: () async {
-          if (!b.openable) return;
-          if (b.hasLink) {
-            await launchUrl(Uri.parse(b.link), mode: LaunchMode.externalApplication);
-            return;
-          }
-          if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.')));
-        },
+        onTap: () => _open(context, b),
         child: Container(
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-              color: AsfarPalette.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
+              color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AsfarPalette.inset,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                ),
-                child: Stack(children: [
-                  if (coverAsset(b) != null)
-                    Positioned.fill(
-                      child: ClipRRect(
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                        child: Image.asset(coverAsset(b)!, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _titleFace(b)),
-                      ),
-                    )
-                  else
-                    _titleFace(b),
-                  // الحجم على البطاقة نفسها، قبل الفتح أو التنزيل.
-                  if (sizeLabel(b).isNotEmpty)
-                    Positioned(
-                      top: 6,
-                      left: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                            color: AsfarPalette.bg.withValues(alpha: .78), borderRadius: BorderRadius.circular(999)),
-                        child: Text(sizeLabel(b),
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-                      ),
-                    ),
-                ]),
-              ),
+              child: coverAsset(b) != null
+                  ? Image.asset(coverAsset(b)!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _titleFace(b))
+                  : Container(color: AsfarPalette.inset, child: _titleFace(b)),
             ),
             Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(b.title,
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
                 Text(
                     [
                       if (b.format.isNotEmpty) b.format.toUpperCase(),
                       if (b.pages > 0) '${b.pages} صفحة',
+                      if (sizeLabel(b).isNotEmpty) sizeLabel(b),
                       if (!b.openable) 'مغلق',
                       if (b.openable && !b.hasLink) 'بلا رابط',
                     ].join(' · '),
-                    style: TextStyle(fontSize: 10, color: AsfarPalette.muted)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
               ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+              child: Row(children: [_btn('فتح', b.openable ? () => _open(context, b) : null)]),
             ),
           ]),
         ),
       );
+
+  Future<void> _open(BuildContext context, LibraryBook b) async {
+    if (!b.openable) return;
+    if (b.hasLink) {
+      await launchUrl(Uri.parse(b.link), mode: LaunchMode.externalApplication);
+      return;
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.')));
+  }
 }

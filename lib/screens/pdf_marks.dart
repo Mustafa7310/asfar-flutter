@@ -1146,7 +1146,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.border), boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8)]),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (ocrOn) IconButton(tooltip: 'نص الصفحة الممسوحة (OCR)', onPressed: _ocrPage, icon: Icon(Icons.text_snippet_outlined, color: AsfarPalette.text)),
+                if (ocrOn) IconButton(tooltip: 'تحويل لنص', onPressed: _ocrPage, icon: Icon(Icons.text_snippet_outlined, color: AsfarPalette.text)),
                 IconButton(tooltip: 'حفظ الصفحة في الهاتف', onPressed: _savePage, icon: Icon(Icons.download_outlined, color: AsfarPalette.text)),
                 if (widget.onSendPage != null) IconButton(tooltip: 'إرسال الصفحة للعبد العبراني', onPressed: _sendPage, icon: svgIcon('home_ai', AsfarPalette.accent, 22)),
               ]),
