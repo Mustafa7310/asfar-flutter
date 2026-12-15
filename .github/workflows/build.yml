@@ -86,7 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete v0.17.0 -y --cleanup-tag || true
-          gh release create v0.17.0 dist/asfar-0.17.0-full.apk dist/asfar-0.17.0-arm64-v8a.apk dist/asfar-0.17.0.aab --target "$GITHUB_SHA" --title "Asfar 0.17.0 (14)" --notes "Full APK, arm64-v8a APK and AAB, same version 0.17.0+14." --prerelease
+          gh release create v0.17.0 dist/asfar-0.17.0-full.apk dist/asfar-0.17.0-arm64-v8a.apk dist/asfar-0.17.0.aab --target "$GITHUB_SHA" --title "Asfar 0.17.0 (15)" --notes "Full APK, arm64-v8a APK and AAB, same version 0.17.0+15." --prerelease
       - uses: actions/upload-artifact@v4
         with:
           name: asfar-apk
