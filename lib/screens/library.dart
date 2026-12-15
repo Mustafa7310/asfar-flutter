@@ -1297,21 +1297,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
         },
       );
 
+  /// تبويب واحد فقط: «على الجهاز». الشاشة الأساسية هي مكتبات الكتالوج،
+  /// والضغط على التبويب يبدّل إلى مكتبات المستخدم، والضغط ثانية يعود إلى الكتالوج.
   Widget _catalogSwitch() => Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        child: Row(children: [
-          for (final (label, isCat) in [('الكتالوج', true), ('على الجهاز', false)])
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: ChoiceChip(
-                label: Text(label, style: TextStyle(fontSize: 11.5, color: AsfarPalette.text)),
-                selected: catalogView == isCat,
-                backgroundColor: AsfarPalette.inset,
-                selectedColor: AsfarPalette.accent.withValues(alpha: .22),
-                onSelected: (_) => setState(() => catalogView = isCat),
-              ),
-            ),
-        ]),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ChoiceChip(
+            label: Text('على الجهاز', style: TextStyle(fontSize: 11.5, color: AsfarPalette.text)),
+            selected: !catalogView,
+            backgroundColor: AsfarPalette.inset,
+            selectedColor: AsfarPalette.accent.withValues(alpha: .22),
+            onSelected: (_) => setState(() => catalogView = !catalogView),
+          ),
+        ),
       );
 
   @override
