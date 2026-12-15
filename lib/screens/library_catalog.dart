@@ -140,6 +140,14 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
       );
 }
 
+/// حجم الكتاب كما يُعرض على البطاقة؛ فراغ إذا لم يكن في الكتالوج حجم، فلا يُكتب رقم مخترع.
+String sizeLabel(LibraryBook b) {
+  if (b.sizeMb <= 0) return '';
+  if (b.sizeMb >= 1024) return '${(b.sizeMb / 1024).toStringAsFixed(2)} جيجا';
+  if (b.sizeMb >= 100) return '${b.sizeMb.round()} ميجا';
+  return '${b.sizeMb.toStringAsFixed(1)} ميجا';
+}
+
 class LibraryEntryScreen extends StatelessWidget {
   final LibraryEntry entry;
   final String? photo;
@@ -227,13 +235,31 @@ class LibraryEntryScreen extends StatelessWidget {
                   color: AsfarPalette.inset,
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                 ),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.all(8),
-                child: Text(b.title,
-                    textAlign: TextAlign.center,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                child: Stack(children: [
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(b.title,
+                          textAlign: TextAlign.center,
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    ),
+                  ),
+                  // الحجم على البطاقة نفسها، قبل الفتح أو التنزيل.
+                  if (sizeLabel(b).isNotEmpty)
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                            color: AsfarPalette.bg.withValues(alpha: .78), borderRadius: BorderRadius.circular(999)),
+                        child: Text(sizeLabel(b),
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                      ),
+                    ),
+                ]),
               ),
             ),
             Padding(
@@ -246,7 +272,6 @@ class LibraryEntryScreen extends StatelessWidget {
                     [
                       if (b.format.isNotEmpty) b.format.toUpperCase(),
                       if (b.pages > 0) '${b.pages} صفحة',
-                      if (b.sizeMb > 0) '${b.sizeMb.toStringAsFixed(1)} م.ب',
                       if (!b.openable) 'مغلق',
                       if (b.openable && !b.hasLink) 'بلا رابط',
                     ].join(' · '),
