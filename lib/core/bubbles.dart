@@ -442,12 +442,15 @@ class _BubbleNoteScreenState extends State<BubbleNoteScreen> {
             Expanded(child: TextField(controller: title, onChanged: (_) => _persist(), style: TextStyle(color: AsfarPalette.text), decoration: _dec('العنوان'))),
             const SizedBox(width: 8),
             // Save is an icon beside the title field, at the left.
+            // الحفظ أيقونة وحدها بلون الثيم، بلا دائرة ملوّنة حولها.
             GestureDetector(
               onTap: _save,
-              child: Container(
-                width: 46, height: 46,
-                decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle),
-                child: Icon(saved ? Icons.check_rounded : Icons.save_outlined, color: AsfarPalette.onAccent, size: 22, semanticLabel: saved ? 'تم الحفظ في النوتة' : 'حفظ'),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                child: Icon(saved ? Icons.check_rounded : Icons.save_outlined,
+                    color: AsfarPalette.accentText, size: 26,
+                    semanticLabel: saved ? 'تم الحفظ في النوتة' : 'حفظ'),
               ),
             ),
           ]),

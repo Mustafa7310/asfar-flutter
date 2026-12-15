@@ -46,6 +46,7 @@ flutter:
     - assets/concepts.json
     - assets/learn.json
     - assets/words.json
+    - assets/authors/
     - assets/fonts/qunbul.ttf
     - assets/commentary/glossa-ordinaria.json
   fonts:

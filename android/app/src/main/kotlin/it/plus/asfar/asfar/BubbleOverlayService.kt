@@ -246,17 +246,21 @@ class BubbleOverlayService : Service() {
     }
 
     /**
-     * مرساة الفقاعة الثابتة: خط الربع أفقيًا من جهة القراءة (اليمين في العربية)
-     * ومنتصف الارتفاع رأسيًا. نسبية لا بكسلات، فتتحرك مع تغيّر العرض.
+     * مرساة الفقاعة عند فتح النافذة: منتصف الشاشة أفقيًا، وخط نهاية الربع الأول
+     * العلوي رأسيًا (٢٥٪ من الارتفاع). نسبية لا بكسلات، وتُقصّ على الحواف الآمنة.
      */
     private fun anchorX(winX: Int, winW: Int, size: Int): Int {
-        val left = winX + winW * (1f - ANCHOR_FRAC) - size / 2f
-        val maxX = (resources.displayMetrics.widthPixels - size).coerceAtLeast(0)
-        return left.toInt().coerceIn(0, maxX)
+        val screenW = resources.displayMetrics.widthPixels
+        val center = screenW / 2f - size / 2f
+        val maxX = (screenW - size).coerceAtLeast(0)
+        return center.toInt().coerceIn(0, maxX)
     }
 
-    private fun anchorY(size: Int): Int =
-        (resources.displayMetrics.heightPixels / 2 - size / 2).coerceAtLeast(0)
+    private fun anchorY(size: Int): Int {
+        val screenH = resources.displayMetrics.heightPixels
+        val quarter = screenH * ANCHOR_FRAC - size / 2f
+        return quarter.toInt().coerceIn(0, (screenH - size).coerceAtLeast(0))
+    }
 
     /** يثبّت الفقاعة على المرساة فوق النافذة المفتوحة، ويتبع تغيّر عرضها. */
     private fun syncBubbleToPanel() {
@@ -267,7 +271,7 @@ class BubbleOverlayService : Service() {
         if (bp == null || bv == null) return
         val size = dp(34f)
         bp.x = anchorX(pp.x, pp.width, size)
-        bp.y = (pp.y - size - dp(6f)).coerceAtLeast(0)
+        bp.y = anchorY(size)
         try { wm.updateViewLayout(bv, bp) } catch (_: Exception) {}
     }
 

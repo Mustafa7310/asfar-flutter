@@ -17,6 +17,7 @@ import '../core/resume_card.dart';
 import '../data/library_store.dart';
 import '../core/iter.dart';
 import '../core/log.dart';
+import 'library_catalog.dart';
 
 /// المكتبة: كتبي (nested folders of files), فيديوهاتي (links with title/thumbnail), اقتباساتي (image folders).
 /// Mirrors the web "p99" library. Data keys: asfar_library_v1 / asfar_videos_v1 / asfar_quotes_v1 (see LibraryStore).
@@ -33,6 +34,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   static const colors = ['#f97316', '#ef4444', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899'];
 
   int tab = 0;
+  /// في «كتبي»: الكتالوج الجديد أولًا، والملفات المحفوظة على الجهاز بجانبه.
+  bool catalogView = true;
   Map<String, dynamic> vd = {'folders': [], 'items': []};
   Map<String, dynamic> qd = {'folders': [], 'images': []};
   Map<String, dynamic> ld = {'folders': [], 'files': []};
@@ -1300,7 +1303,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
             );
           },
         ),
-      if (tab == 0) _booksView() else if (tab == 1) _videosView() else _quotesView(),
+      if (tab == 0) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Row(children: [
+            for (final (label, isCat) in [('الكتالوج', true), ('على الجهاز', false)])
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: ChoiceChip(
+                  label: Text(label, style: TextStyle(fontSize: 11.5, color: AsfarPalette.text)),
+                  selected: catalogView == isCat,
+                  backgroundColor: AsfarPalette.inset,
+                  selectedColor: AsfarPalette.accent.withValues(alpha: .22),
+                  onSelected: (_) => setState(() => catalogView = isCat),
+                ),
+              ),
+          ]),
+        ),
+        if (catalogView)
+          const Expanded(child: LibraryCatalogScreen(embedded: true))
+        else
+          Expanded(child: _booksView()),
+      ] else if (tab == 1) _videosView() else _quotesView(),
     ]);
   }
 }
