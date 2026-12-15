@@ -49,8 +49,12 @@ VNAME="$(grep -oE "versionName='[^']+'" /tmp/badging.txt | head -1 | cut -d"'" -
 VCODE="$(grep -oE "versionCode='[^']+'" /tmp/badging.txt | head -1 | cut -d"'" -f2)"
 NC="$(grep -oE "native-code: .*" /tmp/badging.txt | head -1)"
 echo "versionName=$VNAME versionCode=$VCODE $NC"
-[ "$VNAME" = "0.17.2" ] || { echo "FAIL: versionName $VNAME != 0.17.2"; exit 1; }
-[ "$VCODE" = "16" ] || { echo "FAIL: versionCode $VCODE != 16"; exit 1; }
+# الرقم المتوقع يُقرأ من pubspec.yaml، فلا تتعطل البوابة عند كل رفع إصدار.
+EXP_NAME="$(grep '^version:' pubspec.yaml | head -1 | cut -d: -f2 | cut -d+ -f1 | tr -d ' \r')"
+EXP_CODE="$(grep '^version:' pubspec.yaml | head -1 | cut -d: -f2 | cut -d+ -f2 | tr -d ' \r')"
+[ -n "$EXP_NAME" ] && [ -n "$EXP_CODE" ] || { echo "FAIL: cannot read version from pubspec.yaml"; exit 1; }
+[ "$VNAME" = "$EXP_NAME" ] || { echo "FAIL: versionName $VNAME != $EXP_NAME"; exit 1; }
+[ "$VCODE" = "$EXP_CODE" ] || { echo "FAIL: versionCode $VCODE != $EXP_CODE"; exit 1; }
 if [ -n "$EXPECT_ABI" ]; then
   echo "$NC" | grep -q "'$EXPECT_ABI'\$" || { echo "FAIL: native-code is not exactly $EXPECT_ABI ($NC)"; exit 1; }
   echo "PASS: native-code is exactly $EXPECT_ABI"
