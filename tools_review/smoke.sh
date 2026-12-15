@@ -35,7 +35,9 @@ cap 01_home 3
 chk home_tile_compare "مقارنة الترجمات"
 chk home_no_farouq_wording_tile "الاختلافات بين الترجمات"
 # compare: open (retry), wait for real content, toolbar + highlight popup + differences
-open_page "مقارنة الترجمات" "مختارة"; waitfor "التمييز"; cap 10_compare 2
+# البطاقة تُفتح بالنقر على مركزها من شجرة uiautomator، لا على نصّها فقط.
+open_page "مقارنة الترجمات" "مختارة" || { tap "مقارنة الترجمات" 6 || true; sleep 4; }
+waitfor "التمييز" || waitfor "الاختلافات"; cap 10_compare 2
 chk compare_btn_differences "الاختلافات"; chk compare_btn_diacritics "التشكيل"; chk compare_btn_sort "الترتيب"; chk compare_btn_lex "الفحص اللغوي"; chk compare_btn_highlight "التمييز"; chk compare_btn_focus "وضع التركيز"
 tap "التمييز" 3; cap 11_compare_colors 2; labels cmpopup
 tap "الاختلافات" 3; cap 12_compare_diff 2

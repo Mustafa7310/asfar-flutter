@@ -1279,7 +1279,11 @@ class CompareScreenState extends State<CompareScreen> {
         ? (multiVerses.toList()..sort())
         : [for (var i = 1; i <= maxVerse; i++) if (verse == 0 || verse == i) i];
     return Stack(children: [
-      ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: [
+      // حشو سفلي واسع: آخر بطاقة ترجمة (KJV مثلًا) كانت تُقطع عند شريط التنقل.
+      ListView(
+          controller: scroll,
+          padding: EdgeInsets.fromLTRB(16, 23, 16, 20 + MediaQuery.of(context).padding.bottom + 64),
+          children: [
       if (!focus) Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
