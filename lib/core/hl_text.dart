@@ -141,12 +141,15 @@ class _HlBoxPainter extends CustomPainter {
   }
 
   void _draw(Canvas canvas, Rect r, Paint paint, Size size) {
-    // حشو أفقي ورأسي صغير حول الكلمة، مع البقاء داخل حدود النص.
+    // التظليل يلتصق بالحروف لا بصندوق السطر كاملًا: صندوق السطر يشمل الفراغ العلوي
+    // الناتج عن ارتفاع السطر، فيبدو الشريط مقطوعًا عند أول سطر. نقصّ ربع الارتفاع
+    // من أعلى وأسفل فيبدو التظليل حول الكلمة نفسها.
+    final pad = (r.height * .22).clamp(2.0, 10.0);
     final rect = Rect.fromLTRB(
       (r.left - 2).clamp(0.0, size.width),
-      (r.top + 1).clamp(0.0, size.height),
+      (r.top + pad).clamp(0.0, size.height),
       (r.right + 2).clamp(0.0, size.width),
-      (r.bottom - 1).clamp(0.0, size.height),
+      (r.bottom - pad).clamp(0.0, size.height),
     );
     if (rect.width <= 0 || rect.height <= 0) return;
     canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(6)), paint);
