@@ -29,8 +29,15 @@ class VerseMarks {
     'pink': Color(0xFFEC4899),
   };
 
-  /// شفافية التمييز الواحدة (٤٥٪) كما في صفحة المقارنة.
-  static const highlightAlpha = .28;
+  /// شفافية التمييز الواحدة في التطبيق كله: ٧٥٪، بطلب المستخدم.
+  static const highlightAlpha = .75;
+
+  /// لون النص فوق التمييز: يُحسب من سطوع لون التمييز نفسه، فيبقى النص مقروءًا
+  /// بدل أن يختفي فوق لون فاتح.
+  static Color textOn(String? name) {
+    final c = palette[name ?? ''] ?? const Color(0xFFFFD54F);
+    return c.computeLuminance() > .5 ? const Color(0xFF111111) : const Color(0xFFFFFFFF);
+  }
 
   /// لون التمييز الجاهز للرسم: اللوحة نفسها بالشفافية نفسها.
   static Color? hlColor(String? name) => name == null ? null : palette[name]?.withValues(alpha: highlightAlpha);

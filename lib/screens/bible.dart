@@ -468,7 +468,11 @@ class _BibleScreenState extends State<BibleScreen> {
                             ),
                             TextSpan(
                               text: e.value.endsWith(' ') ? e.value : '${e.value} ',
-                              style: TextStyle(fontSize: asfarBody(fontSize), height: 2.2, color: AsfarPalette.text, backgroundColor: hi != null ? VerseMarks.hlColor(hi) : null),
+                              style: TextStyle(
+                                  fontSize: asfarBody(fontSize),
+                                  height: 2.2,
+                                  color: hi != null ? VerseMarks.textOn(hi) : AsfarPalette.text,
+                                  backgroundColor: hi != null ? VerseMarks.hlColor(hi) : null),
                             ),
                           ];
                     }(),

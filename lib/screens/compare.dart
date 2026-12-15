@@ -236,7 +236,11 @@ class CompareScreenState extends State<CompareScreen> {
       } else if (diff) {
         runs.add((start: pos, end: pos + ws[k].length, color: const Color(0x2EFF6B00)));
       }
-      spans.add(TextSpan(text: ws[k], style: diff ? style.copyWith(color: const Color(0xFFFFB380)) : style));
+      // النص فوق التمييز يأخذ لونًا مقروءًا محسوبًا من لون التمييز نفسه.
+      final wordStyle = col != null
+          ? style.copyWith(color: VerseMarks.textOn(hl[k]))
+          : (diff ? style.copyWith(color: const Color(0xFFFFB380)) : style);
+      spans.add(TextSpan(text: ws[k], style: wordStyle));
       pos += ws[k].length;
       spans.add(TextSpan(text: ' ', style: style));
       pos += 1;
