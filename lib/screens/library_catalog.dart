@@ -214,6 +214,17 @@ class LibraryEntryScreen extends StatelessWidget {
     );
   }
 
+  Widget _titleFace(LibraryBook b) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Text(b.title,
+              textAlign: TextAlign.center,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        ),
+      );
+
   Widget _book(BuildContext context, LibraryBook b) => GestureDetector(
         onTap: () async {
           if (!b.openable) return;
@@ -236,16 +247,16 @@ class LibraryEntryScreen extends StatelessWidget {
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                 ),
                 child: Stack(children: [
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(b.title,
-                          textAlign: TextAlign.center,
-                          maxLines: 4,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11.5, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-                    ),
-                  ),
+                  if (coverAsset(b) != null)
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                        child: Image.asset(coverAsset(b)!, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => _titleFace(b)),
+                      ),
+                    )
+                  else
+                    _titleFace(b),
                   // الحجم على البطاقة نفسها، قبل الفتح أو التنزيل.
                   if (sizeLabel(b).isNotEmpty)
                     Positioned(

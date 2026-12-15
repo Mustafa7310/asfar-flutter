@@ -23,6 +23,16 @@ class LibraryBook {
   bool get hasLink => link.trim().isNotEmpty && link.startsWith('http');
 }
 
+/// مسار الغلاف داخل المرفقات: الكتالوج يكتب authors/س/ملف.jpg، والمرفق assets/covers/س/ملف.jpg.
+/// لا غلاف مخترع: ما ليس له صورة يعيد null فيُعرض العنوان.
+String? coverAsset(LibraryBook b) {
+  final c = b.cover.trim();
+  if (c.isEmpty || !c.toLowerCase().endsWith('.jpg')) return null;
+  final parts = c.split('/').where((x) => x.isNotEmpty && x != 'covers').toList();
+  if (parts.length < 2) return null;
+  return 'assets/covers/${parts.join('/')}';
+}
+
 class LibraryEntry {
   final String id, kind, name, bio, image, imageStatus;
   final List<MapEntry<String, String>> links;
