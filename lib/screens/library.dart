@@ -1283,47 +1283,56 @@ class _LibraryScreenState extends State<LibraryScreen> {
         )),
       );
 
+  Widget _resume() => FutureBuilder<(String, String, int)?>(
+        future: LibraryLast.load(),
+        builder: (c, snap) {
+          final d = snap.data;
+          final files = _l(ld['files']);
+          final f = d == null ? null : files.cast<Map<String, dynamic>?>().firstWhere((x) => x!['id'].toString() == d.$1, orElse: () => null);
+          if (d == null || f == null) return const SizedBox();
+          return ResumeCard(
+            loader: () async => ('library', '${d.$2}${d.$3 > 1 ? ' · صفحة ${d.$3}' : ''}'),
+            onTap: () => _openBook(f, page: d.$3),
+          );
+        },
+      );
+
+  Widget _catalogSwitch() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Row(children: [
+          for (final (label, isCat) in [('الكتالوج', true), ('على الجهاز', false)])
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: ChoiceChip(
+                label: Text(label, style: TextStyle(fontSize: 11.5, color: AsfarPalette.text)),
+                selected: catalogView == isCat,
+                backgroundColor: AsfarPalette.inset,
+                selectedColor: AsfarPalette.accent.withValues(alpha: .22),
+                onSelected: (_) => setState(() => catalogView = isCat),
+              ),
+            ),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
+    // الكتالوج له تمريرُه الخاص، فلا يجوز وضعه داخل قائمة أخرى بارتفاع غير محدود.
+    if (tab == 0 && catalogView) {
+      return Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(12, 14, 12, 0), child: Row(children: [for (var i = 0; i < 3; i++) _tab(i)])),
+        const SizedBox(height: 12),
+        _resume(),
+        _catalogSwitch(),
+        const Expanded(child: LibraryCatalogScreen(embedded: true)),
+      ]);
+    }
     return ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [
       Row(children: [for (var i = 0; i < 3; i++) _tab(i)]),
       const SizedBox(height: 18),
-      if (tab == 0)
-        FutureBuilder<(String, String, int)?>(
-          key: ValueKey(DateTime.now().millisecondsSinceEpoch ~/ 1000),
-          future: LibraryLast.load(),
-          builder: (c, snap) {
-            final d = snap.data;
-            final files = _l(ld['files']);
-            final f = d == null ? null : files.cast<Map<String, dynamic>?>().firstWhere((x) => x!['id'].toString() == d.$1, orElse: () => null);
-            if (d == null || f == null) return const SizedBox();
-            return ResumeCard(
-              loader: () async => ('library', '${d.$2}${d.$3 > 1 ? ' · صفحة ${d.$3}' : ''}'),
-              onTap: () => _openBook(f, page: d.$3),
-            );
-          },
-        ),
       if (tab == 0) ...[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Row(children: [
-            for (final (label, isCat) in [('الكتالوج', true), ('على الجهاز', false)])
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: ChoiceChip(
-                  label: Text(label, style: TextStyle(fontSize: 11.5, color: AsfarPalette.text)),
-                  selected: catalogView == isCat,
-                  backgroundColor: AsfarPalette.inset,
-                  selectedColor: AsfarPalette.accent.withValues(alpha: .22),
-                  onSelected: (_) => setState(() => catalogView = isCat),
-                ),
-              ),
-          ]),
-        ),
-        if (catalogView)
-          const Expanded(child: LibraryCatalogScreen(embedded: true))
-        else
-          Expanded(child: _booksView()),
+        _resume(),
+        _catalogSwitch(),
+        _booksView(),
       ] else if (tab == 1) _videosView() else _quotesView(),
     ]);
   }

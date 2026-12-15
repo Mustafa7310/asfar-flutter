@@ -396,7 +396,22 @@ class _BibleScreenState extends State<BibleScreen> {
         decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: AsfarPalette.border)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (loading) Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
-          if (error != null) Padding(padding: EdgeInsets.all(24), child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(children: [
+                Text(error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
+                const SizedBox(height: 10),
+                TextButton(onPressed: _load, child: Text('أعد المحاولة', style: TextStyle(color: AsfarPalette.accentText))),
+              ]),
+            ),
+          // لا تُترك الصفحة فاضية بلا كلام: إن لم يوجد نص ولا خطأ ظاهر، يُقال ذلك صريحًا.
+          if (!loading && error == null && verses.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('لم يصل نص هذا الإصحاح من المصدر. أعد المحاولة أو بدّل الترجمة.',
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
+            ),
           if (!loading && error == null) ...[
             Container(
               padding: const EdgeInsets.only(bottom: 12),

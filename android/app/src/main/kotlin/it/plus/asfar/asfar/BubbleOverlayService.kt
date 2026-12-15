@@ -211,9 +211,11 @@ class BubbleOverlayService : Service() {
                 setColorFilter(onAccent)
             }, FrameLayout.LayoutParams(icon, icon, Gravity.CENTER))
         }
+        // تبدأ الفقاعة عند المرساة نفسها في كل مرة: منتصف الشاشة أفقيًا وخط الربع العلوي رأسيًا،
+        // ولا يُستعاد موضع سحب قديم محفوظ.
         val p = bubbleParams(size).apply {
-            x = prefs.getInt("nb_x", dp(20f))
-            y = prefs.getInt("nb_y", defaultY(size, bottomDp = 110))
+            x = anchorX(0, resources.displayMetrics.widthPixels, size)
+            y = anchorY(size)
         }
         nbParams = p
         attachDrag(fl, p, size, "nb", kindOf = "notes") { showPanel("notes") }
@@ -235,10 +237,9 @@ class BubbleOverlayService : Service() {
                 gravity = Gravity.CENTER
             }, FrameLayout.LayoutParams(size, size))
         }
-        val width = resources.displayMetrics.widthPixels
         val p = bubbleParams(size).apply {
-            x = prefs.getInt("abd_x", width - size - dp(16f))
-            y = prefs.getInt("abd_y", defaultY(size, bottomDp = 90))
+            x = anchorX(0, resources.displayMetrics.widthPixels, size)
+            y = anchorY(size)
         }
         abdParams = p
         attachDrag(fl, p, size, "abd", kindOf = "ai") { showPanel("ai") }
