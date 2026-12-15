@@ -69,7 +69,9 @@ jobs:
           $BT/apksigner verify -v --print-certs dist/asfar-0.17.3-arm64-v8a.apk | tee out/arm64_sig.txt
           grep -q "v2 scheme (APK Signature Scheme v2): true" out/arm64_sig.txt && grep -q "v3 scheme (APK Signature Scheme v3): true" out/arm64_sig.txt
           $BT/aapt2 dump badging dist/asfar-0.17.3-arm64-v8a.apk | grep -E "versionName|versionCode|native-code" | tee out/apk_arm64_version.txt
-          grep -q "versionName='0.17.3'" out/apk_arm64_version.txt && grep -q "versionCode='17'" out/apk_arm64_version.txt
+          VER="$(grep '^version:' pubspec.yaml | head -1 | cut -d: -f2 | cut -d+ -f1 | tr -d ' \r')"
+          CODE="$(grep '^version:' pubspec.yaml | head -1 | cut -d: -f2 | cut -d+ -f2 | tr -d ' \r')"
+          grep -q "versionName='$VER'" out/apk_arm64_version.txt && grep -q "versionCode='$CODE'" out/apk_arm64_version.txt
           grep -q "native-code: 'arm64-v8a'$" out/apk_arm64_version.txt
           $BT/zipalign -c -P 16 4 dist/asfar-0.17.3-arm64-v8a.apk
           unzip -tq dist/asfar-0.17.3-arm64-v8a.apk
