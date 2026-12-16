@@ -18,8 +18,8 @@ void main() {
         final l = FontLoader('AsfarMessiri')..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
         await l.load();
         final body = FontLoader('Roboto')
-          ..addFont(File('/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))
-          ..addFont(File('/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+          ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))
+          ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
         await body.load();
       });
       final key = GlobalKey();

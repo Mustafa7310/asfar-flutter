@@ -18,8 +18,8 @@ void main() {
         ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
       await loader.load();
       final body = FontLoader('Roboto')
-        ..addFont(File('/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))
-        ..addFont(File('/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+        ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))
+        ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
       await body.load();
     });
     final key = GlobalKey();
@@ -41,7 +41,7 @@ void main() {
     tester.view.physicalSize = const Size(824, 1830);
     tester.view.devicePixelRatio = 2;
     await tester.runAsync(() async {
-      for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['Roboto', '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf'], ['Roboto', '/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf']]) {
+      for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf']]) {
         final l = FontLoader(f[0])..addFont(File(f[1]).readAsBytes().then((b) => ByteData.view(b.buffer)));
         await l.load();
       }
@@ -66,7 +66,7 @@ void main() {
     tester.view.physicalSize = const Size(824, 1830);
     tester.view.devicePixelRatio = 2;
     await tester.runAsync(() async {
-      for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['Roboto', '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf'], ['Roboto', '/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf']]) {
+      for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf']]) {
         final l = FontLoader(f[0])..addFont(File(f[1]).readAsBytes().then((b) => ByteData.view(b.buffer)));
         await l.load();
       }
@@ -98,7 +98,7 @@ void main() {
       'asfar_quran_hafs_1': File('test/fixtures/s1.json').readAsStringSync(),
     });
     await tester.runAsync(() async {
-      for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['AsfarQuranUnicode', 'assets/fonts/AsfarQuranUnicode.ttf'], ['Roboto', '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf'], ['Roboto', '/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf']]) {
+      for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['AsfarQuranUnicode', 'assets/fonts/AsfarQuranUnicode.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf']]) {
         final l = FontLoader(f[0])..addFont(File(f[1]).readAsBytes().then((b) => ByteData.view(b.buffer)));
         await l.load();
       }
@@ -125,7 +125,7 @@ void main() {
     tester.view.devicePixelRatio = 2;
     SharedPreferences.setMockInitialValues({});
     await tester.runAsync(() async {
-      for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['Roboto', '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf'], ['Roboto', '/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf']]) {
+      for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf']]) {
         final l = FontLoader(f[0])..addFont(File(f[1]).readAsBytes().then((b) => ByteData.view(b.buffer)));
         await l.load();
       }
