@@ -161,7 +161,7 @@ void main() {
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(key: key, child: const AsfarApp()));
     await tester.pump();
-    NavTarget.downloadsTab = 9;
+    NavTarget.downloadsTab = 8; // تبويب «الإضافات» في downloadTabs
     (tester.state(find.byType(HomePage)) as dynamic).go('downloads');
     for (var i = 0; i < 8; i++) {
       await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 250)));
