@@ -490,7 +490,16 @@ class CompareScreenState extends State<CompareScreen> {
       final ids = selected.toList();
       const pool = 8;
       for (var i = 0; i < ids.length; i += pool) {
-        await Future.wait([for (final v in ids.sublist(i, i + pool > ids.length ? ids.length : i + pool)) _loadVersion(v)]);
+        // مهلة لكل ترجمة: ترجمة غير منزّلة ولم يصل نصها من الشبكة كانت تُبقي
+        // الصفحة على مؤشر التحميل بلا نهاية. الآن تنتهي مهلتها وتظهر البطاقات
+        // التي وصل نصها، ويُكتب سبب تعذّر الباقي في بطاقتها.
+        await Future.wait([
+          for (final v in ids.sublist(i, i + pool > ids.length ? ids.length : i + pool))
+            _loadVersion(v).timeout(const Duration(seconds: 15), onTimeout: () {
+              data[v] ??= const {};
+              versErrors[v] = 'انتهت المهلة قبل وصول النص. تأكد من الاتصال أو نزّل الترجمة من قسم التنزيلات.';
+            })
+        ]);
         if (!mounted) return;
         setState(() {});
       }
