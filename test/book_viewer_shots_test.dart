@@ -182,15 +182,36 @@ Uint8List _docx() => _zip({
     });
 
 Uint8List _cbz() => _zip({
-      '001.png': _png(),
-      '002.png': _png(),
+      '001.png': _pngSolid(600, 900, 0x2b, 0x3a, 0x55),
+      '002.png': _pngSolid(600, 900, 0x55, 0x2b, 0x3a),
     });
 
-/// صورة PNG صغيرة صلبة (1×1) تكفي لإثبات عرض صفحات الأرشيف.
-List<int> _png() => [
-      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-      0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
-      0x89, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x00, 0x01, 0x00, 0x00,
-      0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae,
-      0x42, 0x60, 0x82,
-    ];
+/// صورة PNG بلون واحد بحجم صفحة، لتُرى الصفحة فعلًا في اللقطة.
+List<int> _pngSolid(int w, int h, int r, int g, int b) {
+  final raw = BytesBuilder();
+  for (var y = 0; y < h; y++) {
+    raw.addByte(0);
+    for (var x = 0; x < w; x++) {
+      raw
+        ..addByte(r)
+        ..addByte(g)
+        ..addByte(b);
+    }
+  }
+  final idat = ZLibCodec().encode(raw.toBytes());
+  final ihdr = <int>[
+    ..._u32(w), ..._u32(h),
+    8, 2, 0, 0, 0,
+  ];
+  List<int> chunk(String type, List<int> data) {
+    final t = ascii.encode(type);
+    return [..._u32(data.length), ...t, ...data, ..._u32(_crc32([...t, ...data]))];
+  }
+
+  return Uint8List.fromList([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ...chunk('IHDR', ihdr),
+    ...chunk('IDAT', idat),
+    ...chunk('IEND', const []),
+  ]);
+}
