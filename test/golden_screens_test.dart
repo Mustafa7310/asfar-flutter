@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({'asfar_first_run_done_v1': true});
   for (final id in ['library', 'notes', 'saved', 'compare', 'sunna', 'ai', 'parallels', 'concepts', 'church', 'jewish', 'tafsir_bible', 'database', 'guide', 'sources']) {
     testWidgets('screen $id', (tester) async {
       tester.view.physicalSize = const Size(824, 1830);

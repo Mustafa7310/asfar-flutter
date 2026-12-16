@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({'asfar_first_run_done_v1': true});
   testWidgets('home render for parity check', (tester) async {
     tester.view.physicalSize = const Size(824, 1830); // 412x915 css px at 2x
     tester.view.devicePixelRatio = 2;
@@ -123,7 +123,7 @@ void main() {
   testWidgets('downloads render for parity check', (tester) async {
     tester.view.physicalSize = const Size(824, 1830);
     tester.view.devicePixelRatio = 2;
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'asfar_first_run_done_v1': true});
     await tester.runAsync(() async {
       for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf']]) {
         final l = FontLoader(f[0])..addFont(File(f[1]).readAsBytes().then((b) => ByteData.view(b.buffer)));
