@@ -36,8 +36,11 @@ chk home_tile_compare "مقارنة الترجمات"
 chk home_no_farouq_wording_tile "الاختلافات بين الترجمات"
 # compare: open (retry), wait for real content, toolbar + highlight popup + differences
 # البطاقة تُفتح بالنقر على مركزها من شجرة uiautomator، لا على نصّها فقط.
-open_page "مقارنة الترجمات" "مختارة" || { tap "مقارنة الترجمات" 6 || true; sleep 4; }
+# المسار الأول: بطاقة الرئيسية. وإن لم تُفتح، فالشريط السفلي «مقارنة» (موجود في كل صفحة).
+open_page "مقارنة الترجمات" "مختارة" || { labels compare_tile; home; tap "مقارنة" 6 || true; sleep 4; }
+has "مختارة" || { labels compare_after; tap "مقارنة" 6 || true; sleep 4; }
 waitfor "التمييز" || waitfor "الاختلافات"; cap 10_compare 2
+labels compare
 chk compare_btn_differences "الاختلافات"; chk compare_btn_diacritics "التشكيل"; chk compare_btn_sort "الترتيب"; chk compare_btn_lex "الفحص اللغوي"; chk compare_btn_highlight "التمييز"; chk compare_btn_focus "وضع التركيز"
 tap "التمييز" 3; cap 11_compare_colors 2; labels cmpopup
 tap "الاختلافات" 3; cap 12_compare_diff 2
@@ -46,6 +49,10 @@ home; tap "القراءة" 4; cap 20_read_hub 2
 for S in "القرآن الكريم:quran" "السنة النبوية:sunna" "تفاسير القرآن الكريم:tafsir_quran" "الكتاب المقدس:bible" "التقليد الكنسي:church" "تفاسير الكتاب المقدس:tafsir_bible" "التقليد اليهودي:jewish"; do
   L=${S%%:*}; K=${S##*:}
   home; tap "القراءة" 4; tap "$L" 6; cap "30_${K}_open" 2
+  if [ "$K" = quran ]; then
+    # شريط لون التمييز في القرآن: نحدد آية ثم نلوّنها ثم نغلق اللوحة ونصوّر النص.
+    tap "﴿١﴾" 3 && tap "تمييز بالأصفر" 3 && { tap "إغلاق" 2 || true; } && cap 33_quran_highlight 3
+  fi
   case "$K" in sunna|church|tafsir_quran|tafsir_bible|jewish) tap "تمييز" 3 right && cap "33_${K}_highlight" 2;; esac
   case "$K" in tafsir_quran|tafsir_bible) if has "حجم نص القراءة"; then echo "FAIL hl_label_hidden_${K} (label still visible in highlight mode)" >> "$R"; else echo "PASS hl_label_hidden_${K}" >> "$R"; fi;; esac
   swipeup; swipeup; swipeup; sleep 2; cap "31_${K}_scrolled" 2
