@@ -36,6 +36,7 @@ chk home_tile_compare "مقارنة الترجمات"
 chk home_no_farouq_wording_tile "الاختلافات بين الترجمات"
 # نزّل ترجمة واحدة أولًا: بلا نصّ منزّل لا تُثبت بطاقات المقارنة شيئًا.
 home; tap "أسفار" 4; tap "التنزيلات" 6; tap "الترجمات" 5
+tap "العربية" 3 || true
 if tap "تنزيل الترجمة كاملة" 5; then
   for i in $(seq 1 24); do has "حذف" && break; sleep 10; done
 fi

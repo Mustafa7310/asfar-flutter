@@ -146,15 +146,18 @@ class _HlBoxPainter extends CustomPainter {
       // ارتفاع الشريط من حجم خط الكلمة نفسها (١٫٥em) حول مركز سطرها:
       // صندوق السطر في القرآن ٢٫٤em، فلو أخذ الشريط ارتفاع الصندوق غطّى السطرين
       // حوله. والحروف في وسط الصندوق، فيُبنى الشريط على مركزه لا على طرفيه.
-      final h = fs * 1.5;
+      // قياس من لقطة المحاكي: الحروف تشغل من مركز الصندوق إلى أسفله، والحركات
+      // فوقها بقليل؛ فالشريط يبدأ ٠٫٥٥em فوق المركز وينتهي ١٫٠٥em تحته، فلا
+      // تُقصّ أذيال الحروف ولا تبقى الحركات خارج التظليل.
+      final topPad = fs * 0.55, bottomPad = fs * 1.05;
       // تجميع المستطيلات على كل سطر: المقطع الذي ينكسر على سطرين يُرسم مربعان،
       // والمتقارب أفقًا يلتحم في مربع واحد بلا خط فاصل.
       final lines = <int, List<Rect>>{};
       for (final b in boxes) {
         final key = _lineIndexOf(metrics, Rect.fromLTRB(b.left, b.top, b.right, b.bottom));
         final c = (b.top + b.bottom) / 2;
-        var top = c - h / 2;
-        var bottom = c + h / 2;
+        var top = c - topPad;
+        var bottom = c + bottomPad;
         if (metrics.isNotEmpty) {
           final int idx = key < 0 ? 0 : (key >= metrics.length ? metrics.length - 1 : key);
           final m = metrics[idx];
