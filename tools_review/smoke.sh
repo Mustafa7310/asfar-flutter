@@ -50,6 +50,9 @@ has "مختارة" || { labels compare_after; tap "مقارنة" 6 || true; slee
 # مسار ثالث: الشريط السفلي يظهر في أي صفحة غير الرئيسية، وفيه زر «مقارنة».
 has "مختارة" || { tap "المكتبة" 5; tap "مقارنة" 5; cap 10b_compare_bar 2; labels compare_bar; }
 waitfor "التمييز" || waitfor "الاختلافات"; cap 10_compare 2
+# بطاقات المقارنة تحتاج وقتًا لتحميل نص الترجمة المنزّلة قبل أن تُصوَّر
+waitfor "الأخبار السارة" || sleep 15
+cap 10c_compare_loaded 3
 labels compare
 chk compare_btn_differences "الاختلافات"; chk compare_btn_diacritics "التشكيل"; chk compare_btn_sort "الترتيب"; chk compare_btn_lex "الفحص اللغوي"; chk compare_btn_highlight "التمييز"; chk compare_btn_focus "وضع التركيز"
 tap "التمييز" 3; cap 11_compare_colors 2; labels cmpopup
