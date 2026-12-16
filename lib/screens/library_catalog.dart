@@ -108,15 +108,15 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 10),
-              child: file != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.asset('assets/authors/$file', width: 52, height: 52, fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _initials(l.name)))
-                  : _initials(l.name),
-            ),
+            if (file != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 10),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.asset('assets/authors/$file', width: 52, height: 52, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox(width: 52, height: 52)),
+                ),
+              ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(l.name, maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -132,13 +132,6 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
     );
   }
 
-  Widget _initials(String name) => Container(
-        width: 52, height: 52,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
-        child: Text(name.trim().isEmpty ? '؟' : name.trim().characters.first,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
-      );
 }
 
 /// حجم الكتاب كما يُعرض على البطاقة؛ فراغ إذا لم يكن في الكتالوج حجم، فلا يُكتب رقم مخترع.
@@ -170,14 +163,7 @@ class LibraryEntryScreen extends StatelessWidget {
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (photo != null)
-              ClipOval(child: Image.asset('assets/authors/$photo', width: 56, height: 56, fit: BoxFit.cover))
-            else
-              Container(
-                width: 56, height: 56,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: AsfarPalette.inset, shape: BoxShape.circle),
-                child: Text(entry.name.characters.first, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
-              ),
+              ClipOval(child: Image.asset('assets/authors/$photo', width: 56, height: 56, fit: BoxFit.cover)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../core/theme.dart';
 import '../core/ocr.dart';
 import '../core/reader_marks.dart';
@@ -198,10 +197,8 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   double penW = 3.5, hlAlpha = .45;
   int rev = 0, curPage = 1;
   Timer? _barT;
-  /// ثيم القارئ المستقل عن ثيم التطبيق ووضع القراءة: auto (حسب التطبيق) أو light أو dark.
-  static const _readerThemeKey = 'asfar_reader_theme_v1';
-  String readerTheme = 'auto';
-  bool get _darkReader => readerTheme == 'dark' || (readerTheme == 'auto' && Theme.of(context).brightness == Brightness.dark);
+  /// ألوان القارئ تتبع ثيم التطبيق كما كانت قبل إضافة ثيم مستقل للقارئ (أُزيل بطلب المستخدم).
+  bool get _darkReader => Theme.of(context).brightness == Brightness.dark;
   Color get _pageBg => _darkReader ? const Color(0xFF16191D) : AsfarPalette.card;
   Color get _pageFg => _darkReader ? const Color(0xFFE9E9E9) : AsfarPalette.text;
   Color get _paneBg => _darkReader ? const Color(0xFF0D0F12) : AsfarPalette.bg;
@@ -232,7 +229,6 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     super.initState();
     curPage = widget.initialPage;
     _loadMarks();
-    _loadReaderTheme();
     _loadNotedIds();
     _ocr.load().then((_) { if (mounted) setState(() {}); });
     PackStore.instance.ensureLoaded().then((_) {
@@ -243,25 +239,6 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
 
   void _packsChanged() {
     if (mounted) setState(() => ocrOn = PackStore.instance.hasOcr);
-  }
-
-  Future<void> _loadReaderTheme() async {
-    try {
-      final v = (await SharedPreferences.getInstance()).getString(_readerThemeKey);
-      if (v != null && mounted) setState(() => readerTheme = v);
-    } catch (e) { quietCatch(e); }
-  }
-
-  void _cycleReaderTheme() {
-    final next = readerTheme == 'auto' ? 'dark' : readerTheme == 'dark' ? 'light' : 'auto';
-    setState(() => readerTheme = next);
-    unawaited(_saveReaderTheme(next));
-  }
-
-  Future<void> _saveReaderTheme(String v) async {
-    try {
-      await (await SharedPreferences.getInstance()).setString(_readerThemeKey, v);
-    } catch (e) { quietCatch(e); }
   }
 
   String get _titleForNote => (widget.title ?? widget.bookId).replaceAll('|', '·');
@@ -1153,10 +1130,10 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
             ),
           ),
         ),
+      if (!textMode)
       Positioned(
         left: 16, bottom: 24,
         // الأزرار تفضل على الشمال، ولوحة اللون والشفافية تفتح على يمينها في نفس المستوى.
-        // نفس الشريط في وضعي الصفحة والنص (في النص: تظليل وتراجع وممحاة، والقلم للصفحة فقط).
         child: Row(
           textDirection: TextDirection.ltr,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -1165,11 +1142,6 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
             Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (!textMode) _roundBtn(Icon(Icons.article_outlined, size: 20, color: AsfarPalette.text), _toggleText),
               if (open) ...[
-                _roundBtn(
-                  Icon(readerTheme == 'dark' ? Icons.dark_mode : readerTheme == 'light' ? Icons.light_mode : Icons.brightness_auto, size: 20, color: _darkReader ? AsfarPalette.accent : AsfarPalette.text),
-                  _cycleReaderTheme,
-                  on: readerTheme != 'auto',
-                ),
                 _roundBtn(Icon(Icons.undo, size: 20, color: undo.isEmpty ? AsfarPalette.muted : AsfarPalette.text), _undo, dim: undo.isEmpty),
                 _roundBtn(Icon(Icons.auto_fix_normal, size: 20, color: tool == 'er' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() { tool = tool == 'er' ? '' : 'er'; panel = false; }), on: tool == 'er'),
                 _roundBtn(Icon(Icons.highlight, size: 20, color: tool == 'hl' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() {

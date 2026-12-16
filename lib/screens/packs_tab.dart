@@ -271,7 +271,11 @@ class _PacksTabState extends State<PacksTab> {
   Widget _addonsTab() {
     // تصنيفان: إضافات التطبيق (قدرات وبيانات تغيّر عمل التطبيق نفسه) وإضافات
     // العبد العبراني (مساعدات وظيفة واحدة تتكلم معاها في محادثة خاصة).
-    final items = _filtered(_storeItems.where((p) => p.kind == 'addon' || p.kind == 'msdata' || p.kind == 'ocr').toList());
+    // إضافات المخطوطات (CNTR وحزمها) كانت من عملي لا من طلبه، فأمر بإزالتها من القائمة.
+    final items = _filtered(_storeItems
+        .where((p) =>
+            (p.kind == 'addon' && p.category.trim() != 'المخطوطات') || p.kind == 'ocr')
+        .toList());
     final app = [for (final p in items) if (p.kind != 'addon') p];
     final assistants = [for (final p in items) if (p.kind == 'addon') p];
     if (!catalogTried && items.isEmpty) {
@@ -299,15 +303,7 @@ class _PacksTabState extends State<PacksTab> {
       _groupHead('إضافات العبد العبراني', 'مساعدات وظيفة واحدة، لكل واحدة محادثة خاصة بها في سجل المحادثات.', assistants.length),
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Row(children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .16), borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.accent)),
-            child: Text('تحت التطوير', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
-          ),
-          const SizedBox(width: 8),
-          Expanded(child: Text('إجابات الإضافات من النموذج أو من فهرس، فراجع كل نتيجة بنفسك قبل الاعتماد عليها.', style: TextStyle(fontSize: 11, height: 1.5, color: AsfarPalette.muted))),
-        ]),
+        child: Text('إجابات الإضافات من النموذج أو من فهرس، فراجع كل نتيجة بنفسك قبل الاعتماد عليها.', style: TextStyle(fontSize: 11, height: 1.5, color: AsfarPalette.muted)),
       ),
       if (assistants.isEmpty)
         Padding(
