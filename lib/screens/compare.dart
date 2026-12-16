@@ -480,8 +480,10 @@ class CompareScreenState extends State<CompareScreen> {
   Future<void> _load() async {
     setState(() { loading = true; error = null; });
     try {
-      await _ensureCatalog();
-      books = await repo.books('arb_gna');
+      // مهلة للفهرس وقائمة الأسفار أيضًا: بلا مهلة كانت الصفحة تُبقي مؤشر
+      // التحميل إلى ما لا نهاية إن تعذّر الوصول إلى المصدر.
+      await _ensureCatalog().timeout(const Duration(seconds: 20));
+      books = await repo.books('arb_gna').timeout(const Duration(seconds: 20));
       if (chapter > books[bookIdx].chapters) chapter = 1;
       data.clear();
       versErrors.clear();

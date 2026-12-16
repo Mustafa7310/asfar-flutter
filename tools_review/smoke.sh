@@ -45,6 +45,8 @@ home
 # compare: open (retry), wait for real content, toolbar + highlight popup + differences
 # البطاقة تُفتح بالنقر على مركزها من شجرة uiautomator، لا على نصّها فقط.
 # المسار الأول: بطاقة الرئيسية. وإن لم تُفتح، فالشريط السفلي «مقارنة» (موجود في كل صفحة).
+# تدفئة الفهرس من شاشة القراءة (نفس مصدر المقارنة) قبل فتحها.
+home; tap "القراءة" 4; tap "الكتاب المقدس" 7 || true; sleep 2
 open_page "مقارنة الترجمات" "مختارة" || { labels compare_tile; home; tap "مقارنة" 6 || true; sleep 4; }
 has "مختارة" || { labels compare_after; tap "مقارنة" 6 || true; sleep 4; }
 # مسار ثالث: الشريط السفلي يظهر في أي صفحة غير الرئيسية، وفيه زر «مقارنة».
