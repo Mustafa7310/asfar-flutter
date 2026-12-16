@@ -147,7 +147,7 @@ class _HlBoxPainter extends CustomPainter {
       // والمتقارب أفقًا يلتحم في مربع واحد بلا خط فاصل.
       final lines = <int, List<Rect>>{};
       for (final b in boxes) {
-        final key = _lineIndexOf(metrics, b);
+        final key = _lineIndexOf(metrics, Rect.fromLTRB(b.left, b.top, b.right, b.bottom));
         final int idx = key < 0 ? 0 : (key >= metrics.length ? metrics.length - 1 : key);
         final m = metrics.isEmpty ? null : metrics[idx];
         final base = m?.baseline ?? b.bottom;
