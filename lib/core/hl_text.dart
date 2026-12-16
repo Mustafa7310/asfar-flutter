@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 /// نص متدفق بتمييز مستدير: نفس هندسة المقارنة (مربع مستدير لكل مقطع، والمقاطع
@@ -113,7 +115,14 @@ class _HlBoxPainter extends CustomPainter {
     _size = size;
     for (final r in runs) {
       if (r.end <= r.start) continue;
-      final boxes = tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end));
+      // صناديق «ضيقة» بارتفاع خط كل مقطع نفسه لا بارتفاع سطر الصفحة كله:
+      // في القرآن البسملة أصغر من بقية السطر، فكان الشريط يأخذ ارتفاع السطر
+      // الكبير فيعلو فوق الحروف ويقصّها. الضيّق يتبع خط المقطع وحده.
+      final boxes = tp.getBoxesForSelection(
+        TextSelection(baseOffset: r.start, extentOffset: r.end),
+        boxHeightStyle: ui.BoxHeightStyle.tight,
+        boxWidthStyle: ui.BoxWidthStyle.tight,
+      );
       if (boxes.isEmpty) continue;
       // تجميع المستطيلات على كل سطر: المقطع الذي ينكسر على سطرين يُرسم مربعان،
       // والمتقارب أفقًا يلتحم في مربع واحد بلا خط فاصل.
@@ -144,7 +153,7 @@ class _HlBoxPainter extends CustomPainter {
     // التظليل يلتصق بالحروف لا بصندوق السطر كاملًا: صندوق السطر يشمل الفراغ العلوي
     // الناتج عن ارتفاع السطر، فيبدو الشريط مقطوعًا عند أول سطر. نقصّ ربع الارتفاع
     // من أعلى وأسفل فيبدو التظليل حول الكلمة نفسها.
-    final pad = (r.height * .22).clamp(2.0, 10.0);
+    final pad = (r.height * .08).clamp(1.0, 3.0);
     final rect = Rect.fromLTRB(
       (r.left - 2).clamp(0.0, size.width),
       (r.top + pad).clamp(0.0, size.height),
