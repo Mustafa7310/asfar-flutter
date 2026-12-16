@@ -38,6 +38,18 @@ const kBibleAudioSourceUrl = 'https://open.bible/bibles/biblica-open-new-arabic-
 /// مشتق من الأصل أعلاه، لا عنوان ثانٍ يُحرَّر يدويًا.
 const kBibleAudioIndexUrl = '$kBibleAudioBase/index.json';
 
+/// صوت القرآن سورة سورة: ملف واحد لكل سورة كاملة من مضيف QuranicAudio
+/// (تلاوة عبد الباسط عبد الصمد، مرتل) — نفس القارئ الذي يُبَث منه الآية آية،
+/// فما ينزل من التنزيلات يعمل بلا إنترنت وبنفس الصوت الذي سمعه المستخدم.
+/// النمط مُتحقَّق منه فعلًا: /abdul_basit_murattal/001.mp3 يرجّع audio/mpeg.
+const kQuranSurahBase = 'https://download.quranicaudio.com/quran/abdul_basit_murattal';
+
+/// رابط سورة كاملة. رقم السورة بثلاث خانات كما في مضيف المصدر.
+String quranSurahUrl(int surah) => '$kQuranSurahBase/${surah.toString().padLeft(3, '0')}.mp3';
+
+/// اسم ملف السورة المنزَّلة (نفس الاسم في التنزيلات وفي التشغيل).
+String quranSurahFileName(int surah) => 'quran_${surah.toString().padLeft(3, '0')}.mp3';
+
 /// هل الصوت منشور أصلًا؟ الأزرار تعتمد على هذا بدل ما توعد بشيء غير موجود.
 bool get bibleAudioReady => kBibleAudioBase.trim().isNotEmpty;
 

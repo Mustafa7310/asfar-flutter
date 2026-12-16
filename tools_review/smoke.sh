@@ -41,6 +41,10 @@ if tap "تنزيل الترجمة كاملة" 5; then
   for i in $(seq 1 24); do has "حذف" && break; sleep 10; done
 fi
 cap 05_download_done 2; labels download
+# صوت القرآن سورة سورة: القائمة ثم تنزيل أول سورة
+tap "الصوت" 5; cap 06_audio_quran 2; labels audio_quran
+if tap "تنزيل السورة" 5; then for i in $(seq 1 12); do has "منزَّلة" && break; sleep 5; done; fi
+cap 06b_audio_quran_dl 2; labels audio_quran_dl
 home
 # compare: open (retry), wait for real content, toolbar + highlight popup + differences
 # البطاقة تُفتح بالنقر على مركزها من شجرة uiautomator، لا على نصّها فقط.
@@ -80,6 +84,28 @@ tap "+" 2; cap 41_library_plus_menu 2
 back1
 # بطاقات الكتب داخل مكتبة: نفس بطاقة كتاب الجهاز
 tap "كتب متنوعة" 6; cap 42_library_books 3; labels libbooks
+# كتاب epub يُفتح داخل التطبيق: عيّنة تُقدَّم من خدمة محلية على المضيف
+mkdir -p /tmp/books
+python3 - <<'PY'
+import zipfile
+with zipfile.ZipFile('/tmp/books/sample.epub','w') as z:
+    z.writestr('mimetype','application/epub+zip')
+    z.writestr('META-INF/container.xml','<?xml version="1.0"?><container><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+    z.writestr('OEBPS/content.opf','<?xml version="1.0"?><package><manifest><item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>')
+    z.writestr('OEBPS/ch1.xhtml','<html><body><h1>الفصل الأول</h1><p>نص تجريبي من ملف epub يُعرض داخل التطبيق بلا تطبيق خارجي.</p><p>الفقرة الثانية تبقى منفصلة.</p></body></html>')
+PY
+python3 -m http.server 8765 --directory /tmp/books >/dev/null 2>&1 &
+SRV=$!
+sleep 2
+home; tap "المكتبة" 5; tap "على الجهاز" 4
+if tap "رابط كتاب" 3; then
+  adb shell input text "http://10.0.2.2:8765/sample.epub"
+  tap "إضافة من رابط" 8
+  cap 43_book_epub_added 2; labels lib_epub
+  tap "فتح" 6 && cap 44_book_epub_open 3 && labels epub_open
+  back1
+fi
+kill $SRV 2>/dev/null || true
 # concepts
 home; tap "المفاهيم" 5; cap 50_concepts 2
 tap "الخط الزمني" 5; cap 51_timeline 3
