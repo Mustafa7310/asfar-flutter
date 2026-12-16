@@ -106,6 +106,30 @@ class _HlBoxPainter extends CustomPainter {
     return tp.getPositionForOffset(local).offset;
   }
 
+  /// حجم خط المقطع عند موضع حرف: يُقرأ من نمط المقطع نفسه.
+  /// سطر القرآن ارتفاعه ٢٫٤ من حجم الخط، فصندوق السطر يساوي ٢٫٤em والنصّ داخله
+  /// ١em تقريبًا؛ ولهذا كان شريط التمييز يعلو فوق الحروف ويقصّها. الشريط الآن
+  /// يُبنى من خط الأساس وحجم خط الكلمة، لا من صندوق السطر.
+  double _fontSizeAt(int offset) {
+    var pos = 0;
+    double? fs;
+    void walk(InlineSpan s) {
+      if (s is! TextSpan) return;
+      final t = s.text ?? '';
+      final start = pos;
+      pos += t.length;
+      if (fs == null && offset >= start && offset < pos && s.style?.fontSize != null) {
+        fs = s.style!.fontSize;
+      }
+      for (final k in s.children ?? const <InlineSpan>[]) {
+        walk(k);
+      }
+    }
+
+    walk(text);
+    return fs ?? text.style?.fontSize ?? 16;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.width <= 0 || size.height <= 0) return;
@@ -113,23 +137,28 @@ class _HlBoxPainter extends CustomPainter {
       ..layout(maxWidth: size.width);
     _tp = tp;
     _size = size;
+    final metrics = tp.computeLineMetrics();
     for (final r in runs) {
       if (r.end <= r.start) continue;
-      // صناديق «ضيقة» بارتفاع خط كل مقطع نفسه لا بارتفاع سطر الصفحة كله:
-      // في القرآن البسملة أصغر من بقية السطر، فكان الشريط يأخذ ارتفاع السطر
-      // الكبير فيعلو فوق الحروف ويقصّها. الضيّق يتبع خط المقطع وحده.
-      final boxes = tp.getBoxesForSelection(
-        TextSelection(baseOffset: r.start, extentOffset: r.end),
-        boxHeightStyle: ui.BoxHeightStyle.tight,
-        boxWidthStyle: ui.BoxWidthStyle.tight,
-      );
+      final boxes = tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end));
       if (boxes.isEmpty) continue;
+      final fs = _fontSizeAt(r.start);
       // تجميع المستطيلات على كل سطر: المقطع الذي ينكسر على سطرين يُرسم مربعان،
       // والمتقارب أفقًا يلتحم في مربع واحد بلا خط فاصل.
       final lines = <int, List<Rect>>{};
       for (final b in boxes) {
-        final key = (b.top * 2).round();
-        lines.putIfAbsent(key, () => []).add(Rect.fromLTRB(b.left, b.top, b.right, b.bottom));
+        final key = _lineIndexOf(metrics, b);
+        final int idx = key < 0 ? 0 : (key >= metrics.length ? metrics.length - 1 : key);
+        final m = metrics.isEmpty ? null : metrics[idx];
+        final base = m?.baseline ?? b.bottom;
+        var top = base - fs * 1.02;
+        var bottom = base + fs * 0.42;
+        if (m != null) {
+          final lt = m.baseline - m.ascent, lb = m.baseline + m.descent;
+          if (top < lt) top = lt;
+          if (bottom > lb) bottom = lb;
+        }
+        lines.putIfAbsent(key, () => []).add(Rect.fromLTRB(b.left, top, b.right, bottom));
       }
       final paint = Paint()..color = r.color;
       for (final line in lines.values) {
@@ -138,7 +167,7 @@ class _HlBoxPainter extends CustomPainter {
         for (var i = 1; i < line.length; i++) {
           final n = line[i];
           if (n.left <= cur.right + 1.5) {
-            cur = Rect.fromLTRB(cur.left, cur.top, n.right > cur.right ? n.right : cur.right, cur.bottom);
+            cur = Rect.fromLTRB(cur.left, n.top < cur.top ? n.top : cur.top, n.right > cur.right ? n.right : cur.right, n.bottom > cur.bottom ? n.bottom : cur.bottom);
           } else {
             _draw(canvas, cur, paint, size);
             cur = n;
@@ -149,16 +178,29 @@ class _HlBoxPainter extends CustomPainter {
     }
   }
 
+  /// رقم السطر الذي يقع فيه الصندوق (بأكبر تقاطع رأسي).
+  int _lineIndexOf(List<ui.LineMetrics> metrics, Rect b) {
+    if (metrics.isEmpty) return 0;
+    var best = 0;
+    var bestOverlap = -1.0;
+    for (var i = 0; i < metrics.length; i++) {
+      final m = metrics[i];
+      final lt = m.baseline - m.ascent, lb = m.baseline + m.descent;
+      final overlap = (lb < b.bottom ? lb : b.bottom) - (lt > b.top ? lt : b.top);
+      if (overlap > bestOverlap) {
+        bestOverlap = overlap;
+        best = i;
+      }
+    }
+    return best;
+  }
+
   void _draw(Canvas canvas, Rect r, Paint paint, Size size) {
-    // التظليل يلتصق بالحروف لا بصندوق السطر كاملًا: صندوق السطر يشمل الفراغ العلوي
-    // الناتج عن ارتفاع السطر، فيبدو الشريط مقطوعًا عند أول سطر. نقصّ ربع الارتفاع
-    // من أعلى وأسفل فيبدو التظليل حول الكلمة نفسها.
-    final pad = (r.height * .08).clamp(1.0, 3.0);
     final rect = Rect.fromLTRB(
       (r.left - 2).clamp(0.0, size.width),
-      (r.top + pad).clamp(0.0, size.height),
+      r.top.clamp(0.0, size.height),
       (r.right + 2).clamp(0.0, size.width),
-      (r.bottom - pad).clamp(0.0, size.height),
+      r.bottom.clamp(0.0, size.height),
     );
     if (rect.width <= 0 || rect.height <= 0) return;
     canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(6)), paint);

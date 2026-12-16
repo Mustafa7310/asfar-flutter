@@ -39,8 +39,8 @@ chk home_no_farouq_wording_tile "الاختلافات بين الترجمات"
 # المسار الأول: بطاقة الرئيسية. وإن لم تُفتح، فالشريط السفلي «مقارنة» (موجود في كل صفحة).
 open_page "مقارنة الترجمات" "مختارة" || { labels compare_tile; home; tap "مقارنة" 6 || true; sleep 4; }
 has "مختارة" || { labels compare_after; tap "مقارنة" 6 || true; sleep 4; }
-# مسار ثالث: زر «مقارنة» في الشريط السفلي بإحداثياته، لأن الشريط لا يظهر في شجرة uiautomator.
-has "مختارة" || { adb shell input tap $((W*751/1000)) $((H*894/1000)); sleep 4; cap 10b_compare_bar 2; labels compare_bar; }
+# مسار ثالث: الشريط السفلي يظهر في أي صفحة غير الرئيسية، وفيه زر «مقارنة».
+has "مختارة" || { tap "المكتبة" 5; tap "مقارنة" 5; cap 10b_compare_bar 2; labels compare_bar; }
 waitfor "التمييز" || waitfor "الاختلافات"; cap 10_compare 2
 labels compare
 chk compare_btn_differences "الاختلافات"; chk compare_btn_diacritics "التشكيل"; chk compare_btn_sort "الترتيب"; chk compare_btn_lex "الفحص اللغوي"; chk compare_btn_highlight "التمييز"; chk compare_btn_focus "وضع التركيز"
