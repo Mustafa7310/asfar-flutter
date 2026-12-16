@@ -496,7 +496,7 @@ class CompareScreenState extends State<CompareScreen> {
         await Future.wait([
           for (final v in ids.sublist(i, i + pool > ids.length ? ids.length : i + pool))
             _loadVersion(v).timeout(const Duration(seconds: 15), onTimeout: () {
-              data[v] ??= const {};
+              data[v] = data[v] ?? const <int, String>{};
               versErrors[v] = 'انتهت المهلة قبل وصول النص. تأكد من الاتصال أو نزّل الترجمة من قسم التنزيلات.';
             })
         ]);
