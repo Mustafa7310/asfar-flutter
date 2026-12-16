@@ -143,17 +143,21 @@ class _HlBoxPainter extends CustomPainter {
       final boxes = tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end));
       if (boxes.isEmpty) continue;
       final fs = _fontSizeAt(r.start);
+      // ارتفاع الشريط من حجم خط الكلمة نفسها (١٫٥em) حول مركز سطرها:
+      // صندوق السطر في القرآن ٢٫٤em، فلو أخذ الشريط ارتفاع الصندوق غطّى السطرين
+      // حوله. والحروف في وسط الصندوق، فيُبنى الشريط على مركزه لا على طرفيه.
+      final h = fs * 1.5;
       // تجميع المستطيلات على كل سطر: المقطع الذي ينكسر على سطرين يُرسم مربعان،
       // والمتقارب أفقًا يلتحم في مربع واحد بلا خط فاصل.
       final lines = <int, List<Rect>>{};
       for (final b in boxes) {
         final key = _lineIndexOf(metrics, Rect.fromLTRB(b.left, b.top, b.right, b.bottom));
-        final int idx = key < 0 ? 0 : (key >= metrics.length ? metrics.length - 1 : key);
-        final m = metrics.isEmpty ? null : metrics[idx];
-        final base = m?.baseline ?? b.bottom;
-        var top = base - fs * 1.02;
-        var bottom = base + fs * 0.42;
-        if (m != null) {
+        final c = (b.top + b.bottom) / 2;
+        var top = c - h / 2;
+        var bottom = c + h / 2;
+        if (metrics.isNotEmpty) {
+          final int idx = key < 0 ? 0 : (key >= metrics.length ? metrics.length - 1 : key);
+          final m = metrics[idx];
           final lt = m.baseline - m.ascent, lb = m.baseline + m.descent;
           if (top < lt) top = lt;
           if (bottom > lb) bottom = lb;

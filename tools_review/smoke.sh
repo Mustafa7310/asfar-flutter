@@ -34,6 +34,13 @@ cap 00_welcome 2
 cap 01_home 3
 chk home_tile_compare "مقارنة الترجمات"
 chk home_no_farouq_wording_tile "الاختلافات بين الترجمات"
+# نزّل ترجمة واحدة أولًا: بلا نصّ منزّل لا تُثبت بطاقات المقارنة شيئًا.
+home; tap "أسفار" 4; tap "التنزيلات" 6; tap "الترجمات" 5
+if tap "تنزيل الترجمة كاملة" 5; then
+  for i in $(seq 1 24); do has "حذف" && break; sleep 10; done
+fi
+cap 05_download_done 2; labels download
+home
 # compare: open (retry), wait for real content, toolbar + highlight popup + differences
 # البطاقة تُفتح بالنقر على مركزها من شجرة uiautomator، لا على نصّها فقط.
 # المسار الأول: بطاقة الرئيسية. وإن لم تُفتح، فالشريط السفلي «مقارنة» (موجود في كل صفحة).
