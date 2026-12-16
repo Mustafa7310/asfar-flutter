@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:asfar/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:asfar/core/nav_target.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -143,6 +144,34 @@ void main() {
       final img = await boundary.toImage(pixelRatio: 2);
       final data = await img.toByteData(format: ui.ImageByteFormat.png);
       File('out/downloads.png').writeAsBytesSync(data!.buffer.asUint8List());
+    });
+  });
+
+  // لقطة تبويب الإضافات: تُقارن قبل/بعد إرجاع ما أُضيف بلا طلب.
+  testWidgets('addons tab renders for parity check', (tester) async {
+    tester.view.physicalSize = const Size(824, 1830);
+    tester.view.devicePixelRatio = 2;
+    SharedPreferences.setMockInitialValues({'asfar_first_run_done_v1': true});
+    await tester.runAsync(() async {
+      for (final f in [['AsfarMessiri', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf'], ['Roboto', 'assets/fonts/Masiri.ttf']]) {
+        final l = FontLoader(f[0])..addFont(File(f[1]).readAsBytes().then((b) => ByteData.view(b.buffer)));
+        await l.load();
+      }
+    });
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(key: key, child: const AsfarApp()));
+    await tester.pump();
+    NavTarget.downloadsTab = 9;
+    (tester.state(find.byType(HomePage)) as dynamic).go('downloads');
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 250)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.runAsync(() async {
+      final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await boundary.toImage(pixelRatio: 2);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('out/addons.png').writeAsBytesSync(data!.buffer.asUint8List());
     });
   });
 }
