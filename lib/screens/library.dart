@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'book_viewer.dart';
 import 'pdf_marks.dart';
+import 'library_cards.dart';
 import '../core/abd_inbound.dart';
 import 'abd.dart' show AbdAttachment;
 import 'dart:typed_data';
@@ -114,19 +115,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void _say(String m) => setState(() => msg = m);
 
   // ---------- shared widgets ----------
-  Widget _btn(String label, VoidCallback? onTap, {bool accent = false, Color? fg}) => GestureDetector(
-        onTap: onTap,
-        child: Opacity(
-          opacity: onTap == null ? .5 : 1,
-          child: IntrinsicWidth(child: Container(
-            height: accent ? 40 : 34,
-            padding: EdgeInsets.symmetric(horizontal: accent ? 16 : 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: accent ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(accent ? 14 : 10)),
-            child: Text(label, style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.w700, color: accent ? AsfarPalette.onAccent : (fg ?? AsfarPalette.text))),
-          )),
-        ),
-      );
+  Widget _btn(String label, VoidCallback? onTap, {bool accent = false, Color? fg}) =>
+      libBtn(label, onTap, accent: accent, fg: fg);
 
   Widget _icon(IconData i, VoidCallback onTap, {Color? color, String? tip}) => IconButton(
         onPressed: onTap,
@@ -187,21 +177,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
       );
 
-  Widget _card(Widget child, {String? color, VoidCallback? onTap}) {
-    final has = color != null && color.isNotEmpty;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: AsfarPalette.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: has ? _hex(color) : AsfarPalette.border, width: has ? 2 : 1),
-        ),
-        child: child,
-      ),
-    );
-  }
+  /// إطار البطاقة من المكوّن المشترك نفسه الذي تستعمله مكتبة الكتالوج.
+  Widget _card(Widget child, {String? color, VoidCallback? onTap}) =>
+      libCard(child: child, colorHex: color, onTap: onTap);
 
   Widget _placeholder(String title, String src) => Container(
         decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF7C3AED), Color(0xFFF97316)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
@@ -622,19 +600,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: lf.isEmpty
-              ? _card(
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(children: [
-                      if (libpic[f['id']] != null) Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.file(libpic[f['id']]!, width: 52, height: 52, fit: BoxFit.cover))),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text('${f['name']}  ', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)), for (final c in _cats(f)) _tag(c)]),
-                        Text(_counts(f['id']), style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
-                      ])),
-                      _icon(Icons.more_horiz, () => _bookOptions(f['id']), tip: 'خيارات'),
-                    ]),
-                  ),
-                  color: f['color']?.toString(),
+              ? LibraryCard(
+                  name: '${f['name']}',
+                  meta: _counts(f['id']),
+                  cover: libpic[f['id']] == null ? null : Image.file(libpic[f['id']]!, fit: BoxFit.cover),
+                  tags: [for (final c in _cats(f)) _tag(c)],
+                  colorHex: f['color']?.toString(),
+                  trailing: [_icon(Icons.more_horiz, () => _bookOptions(f['id']), tip: 'خيارات')],
                   onTap: () => setState(() { lf = f['id']; msg = ''; menu = false; }),
                 )
               : _card(
@@ -660,23 +632,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (files.isNotEmpty)
         _grid([
           for (final f in files)
-            _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Expanded(
-                child: bthumb[f['id']] != null
-                    ? Image.file(bthumb[f['id']]!, fit: BoxFit.cover)
-                    : Container(color: const Color(0xFF3B4252), alignment: Alignment.center, child: Text(LibraryStore.ext(f['name']).toUpperCase(), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white))),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(f['name'], maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
-                  Text('${LibraryStore.ext(f['name']).toUpperCase()} · ${LibraryStore.sizeText(f['size'] ?? 0)}', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
-                ]),
-              ),
-              Row(children: [
-                const SizedBox(width: 6),
-                _btn('فتح', () => _openBook(f)),
-                const Spacer(),
+            BookCard(
+              title: '${f['name']}',
+              meta: '${LibraryStore.ext(f['name']).toUpperCase()} · ${LibraryStore.sizeText(f['size'] ?? 0)}',
+              cover: bthumb[f['id']] != null
+                  ? Image.file(bthumb[f['id']]!, fit: BoxFit.cover)
+                  : Container(color: const Color(0xFF3B4252), alignment: Alignment.center, child: Text(LibraryStore.ext(f['name']).toUpperCase(), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white))),
+              onOpen: () => _openBook(f),
+              actions: [
                 _icon(Icons.edit_outlined, () async {
                   final n = await _ask('اسم الملف', initial: f['name']);
                   if (n == null) return;
@@ -695,8 +658,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         await _load();
                       }, color: const Color(0xFFEF4444), tip: 'تأكيد الحذف')
                     : _icon(Icons.delete_outline, () => setState(() => confirm = 'bi${f['id']}'), tip: 'حذف'),
-              ]),
-            ])),
+              ],
+            ),
         ], ratio: .62),
       if (shown.isEmpty && files.isEmpty) _muted(lf.isEmpty ? 'أنشئ مكتبة جديدة (اسم وصورة اختيارية)، أو ارفع أرشيفًا فيتحول إلى مكتبة بمجلداته الداخلية.' : 'المجلد فارغ. اضغط + لإضافة كتاب أو مجلد أو أرشيف.'),
       _muted('الملفات تُحفظ كما هي على الجهاز (تستهلك مساحة بحجمها). الصورة المصغّرة للصفحة الأولى تُستخرج من cbz، وغيرها يظهر ببطاقة بنوع الملف.'),
