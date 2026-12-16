@@ -43,29 +43,41 @@ void main() {
   testWidgets('viewer epub', (tester) async {
     tester.view.physicalSize = const Size(824, 1830);
     tester.view.devicePixelRatio = 2;
-    final dir = Directory.systemTemp.createTempSync('asfar_viewer');
-    final f = File('${dir.path}/sample.epub');
-    await f.writeAsBytes(_epub());
-    await shot(tester, f.path, 'sample.epub', 'viewer_epub');
-  });
+    late String path;
+    await tester.runAsync(() async {
+      final dir = Directory.systemTemp.createTempSync('asfar_viewer');
+      final f = File('${dir.path}/sample.epub');
+      await f.writeAsBytes(_epub());
+      path = f.path;
+    });
+    await shot(tester, path, 'sample.epub', 'viewer_epub');
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   testWidgets('viewer docx', (tester) async {
     tester.view.physicalSize = const Size(824, 1830);
     tester.view.devicePixelRatio = 2;
-    final dir = Directory.systemTemp.createTempSync('asfar_viewer');
-    final f = File('${dir.path}/sample.docx');
-    await f.writeAsBytes(_docx());
-    await shot(tester, f.path, 'sample.docx', 'viewer_docx');
-  });
+    late String path;
+    await tester.runAsync(() async {
+      final dir = Directory.systemTemp.createTempSync('asfar_viewer');
+      final f = File('${dir.path}/sample.docx');
+      await f.writeAsBytes(_docx());
+      path = f.path;
+    });
+    await shot(tester, path, 'sample.docx', 'viewer_docx');
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   testWidgets('viewer cbz', (tester) async {
     tester.view.physicalSize = const Size(824, 1830);
     tester.view.devicePixelRatio = 2;
-    final dir = Directory.systemTemp.createTempSync('asfar_viewer');
-    final f = File('${dir.path}/sample.cbz');
-    await f.writeAsBytes(_cbz());
-    await shot(tester, f.path, 'sample.cbz', 'viewer_cbz');
-  });
+    late String path;
+    await tester.runAsync(() async {
+      final dir = Directory.systemTemp.createTempSync('asfar_viewer');
+      final f = File('${dir.path}/sample.cbz');
+      await f.writeAsBytes(_cbz());
+      path = f.path;
+    });
+    await shot(tester, path, 'sample.cbz', 'viewer_cbz');
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }
 
 // --- مولّدات عيّنات zip صغيرة (stored, بلا ضغط) ---
