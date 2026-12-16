@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../core/log.dart';
 import '../core/theme.dart';
 import '../data/library_store.dart';
+import '../data/quran_repo.dart' show arabicDigits;
 
 /// قارئ داخلي لملفات الكتب التي كانت تُسلَّم لتطبيق خارجي:
 /// epub وdocx وcbz. كلها أرشيفات zip، فتُقرأ بنفس قارئ الأرشيف الموجود في
@@ -148,7 +149,7 @@ class _BookViewerPageState extends State<BookViewerPage> {
               child: const Text('السابق'),
             ),
             Expanded(
-              child: Text('${c.title} · ${chapter + 1} / ${chapters.length}',
+              child: Text('${c.title} · ${arabicDigits(chapter + 1)} من ${arabicDigits(chapters.length)}',
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -199,7 +200,8 @@ class _BookViewerPageState extends State<BookViewerPage> {
       ),
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Text('${page + 1} / ${pages.length}', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+        child: Text('صفحة ${arabicDigits(page + 1)} من ${arabicDigits(pages.length)}',
+            style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
       ),
     ]);
   }
@@ -253,7 +255,7 @@ String decodeEntities(String s) {
 List<BookBlock> htmlBlocks(String html) {
   var h = html.replaceAll(RegExp(r'<(script|style)[\s\S]*?</\1>', caseSensitive: false), '');
   h = h.replaceAll(RegExp(r'<h[1-6][^>]*>', caseSensitive: false), '\u0001');
-  h = h.replaceAll(RegExp(r'</h[1-6]>', caseSensitive: false), '\u0002');
+  h = h.replaceAll(RegExp(r'</h[1-6]>', caseSensitive: false), '\u0002\n');
   h = h.replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n');
   h = h.replaceAll(RegExp(r'</(p|div|li|tr|blockquote|section|article)>', caseSensitive: false), '\n');
   h = h.replaceAll(RegExp(r'<[^>]*>'), '');
@@ -293,7 +295,10 @@ Future<List<BookChapter>> parseEpub(Uint8List bytes, String name) async {
     final chapters = <BookChapter>[];
     for (final k in files.keys.where((k) => RegExp(r'\.x?html?$', caseSensitive: false).hasMatch(k)).toList()..sort()) {
       final blocks = htmlBlocks(_decodeText(files[k]!));
-      if (blocks.isNotEmpty) chapters.add(BookChapter(_titleOf(blocks, k), blocks));
+      if (blocks.isEmpty) continue;
+      final title = _titleOf(blocks, k);
+      final body = (blocks.first.heading && blocks.first.text == title) ? blocks.sublist(1) : blocks;
+      chapters.add(BookChapter(title, body.isEmpty ? blocks : body));
     }
     return chapters;
   }
@@ -325,7 +330,10 @@ Future<List<BookChapter>> parseEpub(Uint8List bytes, String name) async {
     if (key.isEmpty) continue;
     final blocks = htmlBlocks(_decodeText(files[key]!));
     if (blocks.isEmpty) continue;
-    chapters.add(BookChapter(_titleOf(blocks, key), blocks));
+    final title = _titleOf(blocks, key);
+    // العنوان الذي صار عنوان الفصل لا يُكرَّر في أول النص.
+    final body = (blocks.first.heading && blocks.first.text == title) ? blocks.sublist(1) : blocks;
+    chapters.add(BookChapter(title, body.isEmpty ? blocks : body));
   }
   return chapters;
 }
