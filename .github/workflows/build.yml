@@ -44,7 +44,7 @@ jobs:
           tail -5 out/test_log.txt
           exit 0
       - name: Render parity screenshots
-        run: flutter test test/golden_home_test.dart || true
+        run: flutter test test/golden_home_test.dart test/book_viewer_shots_test.dart || true
       - uses: actions/upload-artifact@v4
         with:
           name: asfar-screens

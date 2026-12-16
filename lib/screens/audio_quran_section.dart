@@ -53,26 +53,26 @@ class _QuranAudioSectionState extends State<QuranAudioSection> {
   }
 
   Future<void> _download((int, String, int) s) async {
-    if (prog.containsKey(s.number)) return;
+    if (prog.containsKey(s.$1)) return;
     setState(() {
-      prog[s.number] = 0;
+      prog[s.$1] = 0;
       msg = null;
     });
     try {
-      await _dl.fetch(quranSurahUrl(s.number), quranSurahFileName(s.number), onProgress: (f) {
-        if (mounted) setState(() => prog[s.number] = f);
+      await _dl.fetch(quranSurahUrl(s.$1), quranSurahFileName(s.$1), onProgress: (f) {
+        if (mounted) setState(() => prog[s.$1] = f);
       });
-      final len = await File(await _dl.pathOf(quranSurahFileName(s.number))).length();
+      final len = await File(await _dl.pathOf(quranSurahFileName(s.$1))).length();
       if (!mounted) return;
       setState(() {
-        prog.remove(s.number);
-        done[s.number] = len;
+        prog.remove(s.$1);
+        done[s.$1] = len;
       });
     } catch (e) {
       quietCatch(e);
       if (!mounted) return;
       setState(() {
-        prog.remove(s.number);
+        prog.remove(s.$1);
         msg = 'تعذر تنزيل سورة ${s.$2}. حاول مرة أخرى، والتنزيل يكمل من حيث توقف.';
       });
     }
@@ -80,9 +80,9 @@ class _QuranAudioSectionState extends State<QuranAudioSection> {
 
   Future<void> _delete((int, String, int) s) async {
     try {
-      await _dl.delete(quranSurahFileName(s.number));
+      await _dl.delete(quranSurahFileName(s.$1));
       if (!mounted) return;
-      setState(() => done.remove(s.number));
+      setState(() => done.remove(s.$1));
     } catch (e) {
       quietCatch(e);
     }
@@ -117,8 +117,8 @@ class _QuranAudioSectionState extends State<QuranAudioSection> {
   }
 
   Widget _row((int, String, int) s) {
-    final p = prog[s.number];
-    final bytes = done[s.number];
+    final p = prog[s.$1];
+    final bytes = done[s.$1];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
       child: Row(children: [
