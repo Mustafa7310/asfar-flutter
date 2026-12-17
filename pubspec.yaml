@@ -42,6 +42,8 @@ flutter:
     - assets/church/
     - assets/bible/
     - assets/commentary/quoting-passages.json
+    - assets/authors/
+    - assets/covers/
     - assets/fonts/qunbul.ttf
     - assets/commentary/glossa-ordinaria.json
   fonts:
