@@ -24,8 +24,13 @@ import '../data/ai_history.dart';
 import '../data/bible_repo.dart';
 import '../data/bolls_repo.dart';
 import '../data/compare_export.dart';
+import 'home.dart' show svgIcon;
+import '../data/pack_schema.dart';
 import '../data/packs.dart';
 import '../data/quran_repo.dart';
+import '../data/ms_index.dart';
+import '../data/refs.dart';
+import '../data/search_engine.dart';
 import 'notebook.dart' show NotebookStore;
 import '../core/log.dart';
 
@@ -786,6 +791,9 @@ class _AbdScreenState extends State<AbdScreen> {
     super.dispose();
   }
 
+  /// الإضافة المفتوحة الآن (محادثة مخصصة لوظيفة واحدة)، أو null لمحادثة العبد العبراني.
+  AbdPack? activeAddon;
+
   Future<void> _load() async {
     cfg = await AbdConfig.load();
     prefs = await AbdPrefs.load();
@@ -844,6 +852,7 @@ class _AbdScreenState extends State<AbdScreen> {
     msgs.clear();
     attachments.clear();
     activeId = null;
+    activeAddon = null; // محادثة العبد العبراني، لا إضافة
     track = 'general';
     error = null;
     busy = false;
@@ -1024,7 +1033,13 @@ class _AbdScreenState extends State<AbdScreen> {
     setState(() { busy = true; error = null; status = null; });
     _toBottom();
     final lastUser = msgs.lastWhere((m) => m['role'] == 'user', orElse: () => {});
-    final sys = PackStore.instance.injectPrompt(abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}'), track: '${lastUser['track44'] ?? 'general'}');
+    final addon = activeAddon;
+    // إضافة موسومة search:true تجيب شواهدها من فهرس التطبيق نفسه، لا من ذاكرة النموذج.
+    var evidence = (addon != null && addon.search) ? await _libraryEvidence(_firstUserText()) : '';
+    if (addon != null && addon.ms) evidence = await _msEvidence(_firstUserText());
+    final sys = addon != null
+        ? addonSystem(addon, evidence: evidence)
+        : PackStore.instance.injectPrompt(abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}'), track: '${lastUser['track44'] ?? 'general'}');
     final wire = <Map<String, dynamic>>[
       for (final m in msgs)
         {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(m['content'] is List ? (m['content'] as List).whereType<Map>().where((p) => p['type'] == 'text').map((p) => '${p['text'] ?? ''}').join('\n') : AiChat.textOf(m['content']), '${m['comparisonHTML']}') : _wireContent(m['content'])}
@@ -1032,7 +1047,7 @@ class _AbdScreenState extends State<AbdScreen> {
     try {
       var a = await AbdClient.complete(cfg, sys, wire, asfarUser: AccountSync.instance?.account?.username);
       if (gen != _gen) return;
-      if (prefs.readingSources && !RegExp('(مصادر لزيادة الاطلاع|قراءة/مشاهدة إضافية|قراءة إضافية|للاطلاع|لزيادة الإطلاع)').hasMatch(a)) {
+      if (addon == null && prefs.readingSources && !RegExp('(مصادر لزيادة الاطلاع|قراءة/مشاهدة إضافية|قراءة إضافية|للاطلاع|لزيادة الإطلاع)').hasMatch(a)) {
         final links = RegExp(r'\[([^\]]+)\]\((https?://[^\s)]+)\)').allMatches(a).take(6).toList();
         a += '\n\n### مصادر لزيادة الاطلاع\n${links.isNotEmpty ? '${links.map((m) => '- [${m.group(1)}](${m.group(2)})').join('\n')}\n\nروابط وردت في الإجابة، لم يتحقق التطبيق من محتواها أو توفرها.' : 'لم تتوفر مراجع إضافية موثوقة يمكن عرضها في هذه الإجابة. التطبيق لا يجري بحث ويب تلقائيًا.'}';
       }
@@ -1058,6 +1073,54 @@ class _AbdScreenState extends State<AbdScreen> {
     }
     if (mounted && gen == _gen) setState(() => busy = false);
     _toBottom();
+  }
+
+  /// شواهد من مكتبة المستخدم: بحث محلي في فهرس التطبيق (القرآن، الترجمات المتاحة،
+  /// السنة، التفاسير، التقليدان، الملاحظات)، ثم تُمرَّر للنموذج نصًا محدود الطول.
+  Future<String> _libraryEvidence(String question) async {
+    final q = question.trim();
+    if (q.length < 3) return '';
+    try {
+      final out = await SearchEngine.searchAll(q, topical: true);
+      if (out.empty) return '';
+      final b = StringBuffer();
+      var n = 0;
+      for (final g in out.order) {
+        for (final h in (out.groups[g] ?? const <SearchHit>[]).take(3)) {
+          if (n >= 8 || b.length > 3500) break;
+          final t = h.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+          b.writeln('- [${h.group}] ${h.where}: ${t.length > 220 ? '${t.substring(0, 220)}…' : t}');
+          n++;
+        }
+        if (n >= 8 || b.length > 3500) break;
+      }
+      return b.toString();
+    } catch (e) {
+      quietCatch(e);
+      return '';
+    }
+  }
+
+  /// شواهد المخطوطات: يقرأ مرجع الآية من كلام المستخدم، ثم يجيب من فهرس CNTR
+  /// المنزَّل (قراءة → شهود). لا شيء يُخترع هنا؛ ولو مفيش مرجع أو مفيش فهرس
+  /// يرجع نصًا يقول ذلك للنموذج صراحة.
+  Future<String> _msEvidence(String question) async {
+    final pack = PackStore.instance.msPack;
+    if (pack == null) {
+      return '[لا توجد حزمة فهرس مخطوطات مثبتة. قل للمستخدم يثبّت «شواهد المخطوطات (CNTR)» من الإضافات، ولا تخترع قراءات.]';
+    }
+    final ok = await MsIndex.instance.ensureLoaded(pack);
+    if (!ok) {
+      return '[تعذر تحميل فهرس المخطوطات: ${MsIndex.instance.error ?? 'سبب غير معروف'}. قل ذلك للمستخدم بلا اختراع قراءات.]';
+    }
+    final ref = parseVerseRef(question, ParallelsData.instance.bookNames);
+    if (ref == null) {
+      return '[لم يُذكر مرجع آية صريح. اطلب من المستخدم الآية بصيغة «السفر الإصحاح: العدد»، ولا تخمّن.]';
+    }
+    final rs = MsIndex.instance.forVerse(ref.book, ref.chapter, ref.verse);
+    final label = '${ParallelsData.instance.bookNames[ref.book - 1]} ${ref.chapter}: ${ref.verse}';
+    if (rs.isEmpty) return '[لا اختلاف مسجَّل في فهرس CNTR لهذه الآية ($label). قل ذلك صريحًا.]';
+    return 'الآية: $label\n${msEvidenceText(rs)}';
   }
 
   void _stop() {
@@ -1154,7 +1217,10 @@ class _AbdScreenState extends State<AbdScreen> {
 
   Widget _header() => Container(
         height: 56, padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+        decoration: BoxDecoration(
+          color: activeAddon == null ? null : AsfarPalette.accent.withValues(alpha: .12),
+          border: Border(bottom: BorderSide(color: activeAddon == null ? AsfarPalette.border : AsfarPalette.accent, width: activeAddon == null ? 1 : 1.5)),
+        ),
         child: settings
             ? Row(children: [
                 _icon(Icons.arrow_forward, () => setState(() => settings = false)),
@@ -1165,9 +1231,28 @@ class _AbdScreenState extends State<AbdScreen> {
                 _icon(Icons.arrow_forward, widget.onBack),
                 _icon(Icons.menu, () => setState(() => histOpen = true)),
                 const Spacer(),
+                if (activeAddon != null) ...[
+                  Flexible(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.center,
+                        child: Text(activeAddon!.title, maxLines: 1, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                      ),
+                      const SizedBox(height: 3),
+                      _pill('وظيفة واحدة', AsfarPalette.accent),
+                    ]),
+                  ),
+                  const SizedBox(width: 10),
+                  _packAvatar(activeAddon!, 30),
+                ] else
                 Flexible(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(prefs.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.center,
+                      child: Text(prefs.displayName, maxLines: 1, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    ),
                     const SizedBox(height: 3),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -1199,6 +1284,136 @@ class _AbdScreenState extends State<AbdScreen> {
                 _icon(Icons.settings_outlined, () => setState(() => settings = true)),
               ]),
       );
+
+  /// صورة الإضافة: إيموجي، أو رابط صورة، أو صورة مضمّنة في الحزمة.
+  Widget _packAvatar(AbdPack p, double size) {
+    final a = p.avatar.trim();
+    // أيقونة التطبيق نفسها هي الشكل الافتراضي؛ الصورة للمستخدم فقط.
+    if (p.iconName.trim().isNotEmpty && !a.startsWith('data:image/') && !a.startsWith('http')) {
+      return Container(
+        width: size, height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AsfarPalette.inset,
+          border: Border.all(color: p.author.trim() == 'أسفار' ? AsfarPalette.accent : AsfarPalette.border, width: 2),
+        ),
+        child: svgIcon(p.iconName.trim(), AsfarPalette.accentText, size * .55),
+      );
+    }
+    Widget inner;
+    if (a.startsWith('data:image/')) {
+      try {
+        inner = Image.memory(base64Decode(a.substring(a.indexOf(',') + 1)), width: size, height: size, fit: BoxFit.cover);
+      } catch (_) {
+        inner = Icon(Icons.extension_outlined, size: size * .8, color: AsfarPalette.accentText);
+      }
+    } else if (a.startsWith('http://') || a.startsWith('https://')) {
+      inner = Image.network(a, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Icon(Icons.extension_outlined, size: size * .8, color: AsfarPalette.accentText));
+    } else if (a.isNotEmpty) {
+      inner = Text(a, style: TextStyle(fontSize: size * .8));
+    } else {
+      inner = Icon(Icons.extension_outlined, size: size * .8, color: AsfarPalette.accentText);
+    }
+    return Container(
+      width: size, height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AsfarPalette.inset,
+        border: Border.all(color: p.author.trim() == 'أسفار' ? AsfarPalette.accent : AsfarPalette.border, width: 2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: inner,
+    );
+  }
+
+  /// فتح محادثة الإضافة المخصصة: تُنشأ مرة واحدة باسم الإضافة وتُحفظ في السجل.
+  Future<void> _openAddon(AbdPack p) async {
+    await PackStore.instance.ensureLoaded();
+    AiChat? chat;
+    for (final h in history) {
+      if ('${h.extra['addon'] ?? ''}' == p.id) chat = h;
+    }
+    if (chat == null) {
+      chat = AiChat(
+        id: 'chat-${DateTime.now().millisecondsSinceEpoch}-${(DateTime.now().microsecond % 36).toRadixString(36)}',
+        title: p.title,
+        messages: [],
+        updated: DateTime.now().toUtc().toIso8601String(),
+        extra: {'addon': p.id},
+      );
+      history = [chat, ...history];
+      await AiHistory.save(history);
+    }
+    _gen++;
+    msgs
+      ..clear()
+      ..addAll(chat.messages);
+    activeId = chat.id;
+    activeAddon = p;
+    busy = false;
+    error = null;
+    status = null;
+    settings = false;
+    setState(() => histOpen = false);
+    _toBottom();
+  }
+
+  /// شريط الإضافات أعلى سجل المحادثات (بنفس شكل شريط ملفات المساعدين).
+  Widget _addonsBar() {
+    final list = PackStore.instance.addons;
+    if (list.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 2),
+        child: Row(children: [
+          Text('الإضافات', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+          const SizedBox(width: 6),
+          Text('وظيفة واحدة لكل إضافة', style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
+        ]),
+      ),
+      SizedBox(
+        height: 84,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          children: [
+            for (final p in list)
+              GestureDetector(
+                onTap: () => _openAddon(p),
+                child: Container(
+                  width: 76,
+                  margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    color: activeAddon?.id == p.id ? AsfarPalette.accent.withValues(alpha: .14) : AsfarPalette.card,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: activeAddon?.id == p.id ? AsfarPalette.accent : AsfarPalette.border),
+                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    _packAvatar(p, 40),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(p.title, maxLines: 1, textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                      ),
+                    ),
+                    if (p.author.trim() == 'أسفار')
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text('افتراضية', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+                      ),
+                  ]),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ]);
+  }
 
   Widget _pill(String t, Color c) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -1321,7 +1536,7 @@ class _AbdScreenState extends State<AbdScreen> {
     );
   }
 
-  Widget _thinking() => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('جارٍ التفكير…', style: TextStyle(color: AsfarPalette.muted, fontSize: 14)));
+  Widget _thinking() => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text('العبد يفكر…', style: TextStyle(color: AsfarPalette.muted, fontSize: 14)));
 
   /// بيانات مرفقات رسالة مستخدم مخزنة في `atts` (بند: الصور شبكة، الملفات رأسية، تُفتح داخل التطبيق).
   List<Map<String, dynamic>> _msgAtts(Map m) => [
@@ -1834,6 +2049,7 @@ class _AbdScreenState extends State<AbdScreen> {
                     style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted),
                   ),
                 ),
+              _addonsBar(),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 child: Container(
@@ -1857,6 +2073,7 @@ class _AbdScreenState extends State<AbdScreen> {
                           ..clear()
                           ..addAll(h.messages);
                         activeId = h.id;
+                        activeAddon = h.extra['addon'] == null ? null : PackStore.instance.addonById('${h.extra['addon']}');
                         busy = false;
                         error = null;
                         settings = false;
@@ -1869,8 +2086,25 @@ class _AbdScreenState extends State<AbdScreen> {
                           padding: const EdgeInsetsDirectional.only(start: 12),
                           decoration: BoxDecoration(color: h.id == activeId ? AsfarPalette.accent.withValues(alpha: .1) : null, borderRadius: BorderRadius.circular(12)),
                           child: Row(children: [
+                            if (h.extra['addon'] != null)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(end: 8),
+                                child: _packAvatar(PackStore.instance.addonById('${h.extra['addon']}') ?? AbdPack(id: 'x', title: '', instructions: ''), 24),
+                              ),
                             if (h.pinned) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: Icon(Icons.push_pin, size: 14, color: AsfarPalette.accentText)),
-                            Expanded(child: Text(h.title.isEmpty ? 'محادثة جديدة' : h.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
+                            Expanded(
+                              child: Text(
+                                h.title.isEmpty ? 'محادثة جديدة' : h.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  // محادثات الإضافات بلون الثيم المميز لتفترق عن غيرها.
+                                  color: h.extra['addon'] != null ? AsfarPalette.accentText : AsfarPalette.text,
+                                  fontWeight: h.extra['addon'] != null ? FontWeight.w700 : FontWeight.w400,
+                                ),
+                              ),
+                            ),
                             GestureDetector(
                               onTap: () => _histMenu(h),
                               child: Padding(
