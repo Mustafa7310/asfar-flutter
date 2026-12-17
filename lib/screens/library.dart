@@ -649,8 +649,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            _viewBtn('l', lgrid),
-            const SizedBox(width: 8),
             _btn('+ مكتبة جديدة', newFolder, accent: true),
             const SizedBox(width: 8),
             _btn('رفع ملف مضغوط', busy ? null : _pickArchive),
