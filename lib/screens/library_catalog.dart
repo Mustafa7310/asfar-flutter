@@ -140,12 +140,26 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
   }
 }
 
-Widget _icon(IconData i, String tip, VoidCallback onTap, {Color? color}) => IconButton(
+/// أيقونة صف أزرار بطاقة الكتاب: مقاس ثابت صغير، فلا يفيض الصف ولا يُقطع «فتح».
+Widget _actIcon(IconData i, String tip, VoidCallback onTap, {Color? color}) => Tooltip(
+      message: tip,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 18,
+        child: SizedBox(
+          width: 26,
+          height: 30,
+          child: Icon(i, size: 17, color: color ?? AsfarPalette.muted),
+        ),
+      ),
+    );
+
+Widget _icon(IconData i, String tip, VoidCallback onTap, {Color? color, bool tight = false}) => IconButton(
       onPressed: onTap,
-      icon: Icon(i, size: 20, color: color ?? AsfarPalette.muted),
+      icon: Icon(i, size: tight ? 17 : 20, color: color ?? AsfarPalette.muted),
       tooltip: tip,
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+      constraints: BoxConstraints(minWidth: tight ? 24 : 34, minHeight: tight ? 27 : 34),
       visualDensity: VisualDensity.compact,
     );
 
@@ -468,14 +482,15 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
     );
   }
 
+  /// وجه الغلاف البديل حين لا صورة: صيغة الملف، لا العنوان (العنوان مرة واحدة تحت البطاقة).
   Widget _titleFace(LibraryBook b) => Center(
         child: Padding(
           padding: const EdgeInsets.all(8),
-          child: Text(b.title,
+          child: Text(b.format.trim().isEmpty ? 'كتاب' : b.format.trim().toUpperCase(),
               textAlign: TextAlign.center,
-              maxLines: 4,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
         ),
       );
 
@@ -500,12 +515,12 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 6),
                 child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
               )
-            : _icon(isLocal ? Icons.check : Icons.download_outlined, isLocal ? 'منزَّل' : 'تحميل',
+            : _actIcon(isLocal ? Icons.check : Icons.download_outlined, isLocal ? 'منزَّل' : 'تحميل',
                 isLocal ? () => _say('الكتاب منزَّل على الجهاز، وتجده في «على الجهاز».') : () => _download(b),
                 color: isLocal ? AsfarPalette.accent : null),
-        _icon(Icons.edit_outlined, 'تعديل', () => _rename(b)),
-        _icon(Icons.drive_file_move_outline, 'نقل', () => _move(b)),
-        _icon(Icons.delete_outline, 'حذف', () => _delete(b)),
+        _actIcon(Icons.edit_outlined, 'تعديل', () => _rename(b)),
+        _actIcon(Icons.drive_file_move_outline, 'نقل', () => _move(b)),
+        _actIcon(Icons.delete_outline, 'حذف', () => _delete(b)),
       ],
     );
   }

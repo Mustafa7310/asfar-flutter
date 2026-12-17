@@ -16,21 +16,21 @@ Color hexColor(String hex) {
 }
 
 /// زر المكتبة المشترك (نفس الشكل في كل شاشات المكتبة).
-Widget libBtn(String label, VoidCallback? onTap, {bool accent = false, Color? fg}) => GestureDetector(
+Widget libBtn(String label, VoidCallback? onTap, {bool accent = false, Color? fg, bool compact = false}) => GestureDetector(
       onTap: onTap,
       child: Opacity(
         opacity: onTap == null ? .5 : 1,
         child: IntrinsicWidth(
           child: Container(
-            height: accent ? 40 : 34,
-            padding: EdgeInsets.symmetric(horizontal: accent ? 16 : 14),
+            height: compact ? 30 : (accent ? 40 : 34),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 8 : (accent ? 16 : 14)),
             alignment: Alignment.center,
             decoration: BoxDecoration(
                 color: accent ? AsfarPalette.accent : AsfarPalette.inset,
                 borderRadius: BorderRadius.circular(accent ? 14 : 10)),
             child: Text(label,
                 style: TextStyle(
-                    fontSize: 13.2,
+                    fontSize: compact ? 12 : 13.2,
                     fontWeight: FontWeight.w700,
                     color: accent ? AsfarPalette.onAccent : (fg ?? AsfarPalette.text))),
           ),
@@ -75,14 +75,14 @@ Widget libLetterTile(String name, {double side = 52}) => Container(
         gradient: RadialGradient(
           center: const Alignment(0, -.25),
           radius: .95,
-          colors: [AsfarPalette.accent.withValues(alpha: .07), AsfarPalette.inset],
+          colors: [AsfarPalette.accent.withValues(alpha: .05), AsfarPalette.card],
         ),
       ),
-      padding: EdgeInsets.all(side * .12),
+      padding: EdgeInsets.all(side * .16),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(libLetterOf(name),
-            style: TextStyle(fontSize: side * .40, fontWeight: FontWeight.w800, color: AsfarPalette.accent, height: 1)),
+            style: TextStyle(fontSize: side * .30, fontWeight: FontWeight.w800, color: AsfarPalette.accent, height: 1)),
       ),
     );
 
@@ -175,12 +175,14 @@ class BookCard extends StatelessWidget {
             ]),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
-            child: Row(children: [
-              libBtn('فتح', onOpen),
-              const Spacer(),
-              ...actions,
-            ]),
+            padding: const EdgeInsets.fromLTRB(4, 5, 4, 5),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                libBtn('فتح', onOpen, compact: true),
+                Row(mainAxisSize: MainAxisSize.min, children: actions),
+              ],
+            ),
           ),
         ]),
       );
