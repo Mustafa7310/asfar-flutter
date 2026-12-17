@@ -664,26 +664,33 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     if (total > 0 && textTotal != total) textTotal = total;
     var body = '';
     String? note;
+    var fromOcr = false;
     PdfPageText? t;
     PdfPage? page;
     try {
       page = ctrl.document.pages[pn - 1];
       t = await _text(page);
-      body = (t?.fullText ?? '').trim();
+      // المسح يتعامل مع الصفحة كصورة: نص ورقة الممسوح يسبق طبقة نص الملف متى وُجد.
+      final o = _ocr[pn];
+      if (o != null && o.trim().isNotEmpty) {
+        body = o;
+        fromOcr = true;
+      } else {
+        body = (t?.fullText ?? '').trim();
+      }
       if (body.isEmpty) {
-        final o = _ocr[pn];
-        if (o != null) {
-          body = o; // نص استُخرج سابقًا بالـOCR من الإضافات
-        } else {
-          note = 'هذه الصفحة مصوّرة دون طبقة نص. ثبّت «قارئ النصوص الممسوحة» من الإضافات لاستخراج نصها.';
-        }
+        final local = await OcrEngine.localReady();
+        note = local
+            ? 'هذه الصفحة مصوّرة. اضغط «تحويل لنص» لقراءتها بمحرك ورقة على الجهاز.'
+            : 'هذه الصفحة مصوّرة دون طبقة نص. ثبّت «قارئ النصوص الممسوحة» من الإضافات لاستخراج نصها.';
       }
     } catch (e) {
       quietCatch(e);
       note = 'تعذر قراءة نص الصفحة';
     }
     PdfPageTextLayer? rich;
-    if (body.isNotEmpty) {
+    // طبقة الملف الغنية لا تُقرأ لصفحة نصها من ورقة، فلا تختلط طبقتان.
+    if (body.isNotEmpty && !fromOcr) {
       try {
         rich = await readPageTextLayer(widget.path, pn);
       } catch (e) {
