@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 
+import '../core/log.dart';
 import 'refs.dart';
 import '../core/num_safe.dart';
 
@@ -140,7 +141,21 @@ class ConceptsPack {
   /// الحزمة المرفقة مع التطبيق، ثم الأحدث من المستودع إن وُجد وأصحّ.
   /// لا يُقبل البعيد إلا إذا كان رقم إصداره أعلى وخلا من الإسقاط، وإلا بقي المرفق.
   static Future<ConceptsPack> load({http.Client? client}) async {
-    final local = parse(await rootBundle.loadString('assets/concepts.json'));
+    // الحزمة المرفقة قد تغيب من بناء ما (نقص إعلان في pubspec)؛ فلا يسقط القسم
+    // كله: نجرّب المرفق، ثم الشبكة، ثم نُظهر الخطأ فقط إن فشل الاثنان.
+    ConceptsPack? local;
+    try {
+      local = parse(await rootBundle.loadString('assets/concepts.json'));
+    } catch (e) {
+      quietCatch(e);
+    }
+    if (local == null) {
+      final c = client ?? http.Client();
+      final r = await c.get(Uri.parse(remoteUrl)).timeout(const Duration(seconds: 12));
+      if (client == null) c.close();
+      if (r.statusCode == 200) return parse(utf8.decode(r.bodyBytes), origin: 'remote');
+      throw Exception('حزمة المفاهيم غير متاحة (المرفق ناقص والشبكة لم تُجب).');
+    }
     try {
       final c = client ?? http.Client();
       final r = await c.get(Uri.parse(remoteUrl)).timeout(const Duration(seconds: 8));
