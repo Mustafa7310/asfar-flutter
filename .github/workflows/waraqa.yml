@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: نماذج ورقة من Hugging Face (int8 + كاشف السطور)
+      - name: "نماذج ورقة من Hugging Face: int8 وكاشف السطور"
         run: |
           mkdir -p models/v1-int8
           curl -sL -o models/v1-int8/v1-int8.onnx https://huggingface.co/ieasybooks-org/waraqa/resolve/v1/models/v1-int8.onnx
@@ -27,7 +27,7 @@ jobs:
           tar xzf ort.tgz && ls -l "onnxruntime-linux-x64-${ORT_VERSION}/lib"
       - name: بناء مثال سطح المكتب
         run: cargo build --release --manifest-path waraqa/Cargo.toml --example ocr
-      - name: إثبات: صفحة ممسوحة عربية ← نص
+      - name: "إثبات: صفحة ممسوحة عربية إلى نص"
         run: |
           curl -sL -o page.png https://huggingface.co/ieasybooks-org/waraqa/resolve/v1/assets/example.png
           file page.png; ls -l page.png
