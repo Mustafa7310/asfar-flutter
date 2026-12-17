@@ -94,7 +94,9 @@ void _paintHighlights(Canvas c, Size s, Iterable<_Hl> hls, {BlendMode blend = Bl
       ..color = Color.fromARGB(g.key, 0, 0, 0)
       ..blendMode = blend);
     for (var i = 0; i < rects.length; i++) {
-      c.drawRRect(RRect.fromRectAndRadius(rects[i], Radius.circular(s.width * .004 + 1.5)), Paint()..color = Color(g.value[i].$1 | 0xFF000000));
+      // مستطيل مسطّح بلا زوايا مستديرة: نفس شكل التمييز في نص المقارنة والقارئ
+      // (خلفية المقطع)، فلا يختلف شكل الصورة عن شكل النص.
+      c.drawRect(rects[i], Paint()..color = Color(g.value[i].$1 | 0xFF000000));
     }
     c.restore();
   }
@@ -194,7 +196,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   bool open = false, panel = false, pageBar = false, busy = false;
   String tool = ''; // '', pen, hl
   int penColor = colors[0], hlColor = colors[6];
-  double penW = 3.5, hlAlpha = .45;
+  double penW = 3.5, hlAlpha = VerseMarks.highlightAlpha;
   int rev = 0, curPage = 1;
   Timer? _barT;
   /// ألوان القارئ تتبع ثيم التطبيق كما كانت قبل إضافة ثيم مستقل للقارئ (أُزيل بطلب المستخدم).
