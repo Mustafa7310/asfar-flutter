@@ -33,6 +33,36 @@ class PackStore {
   final version = ValueNotifier<int>(0);
 
   List<AbdPack> get enabled => [for (final p in packs) if (p.enabled) p];
+
+  /// حزمة قارئ النصوص الممسوحة إن كانت مثبتة ومفعّلة (تُظهر زر «نص» في قارئ PDF).
+  AbdPack? get ocrPack {
+    for (final p in packs) {
+      if (p.kind == 'ocr' && p.enabled) return p;
+    }
+    return null;
+  }
+
+  bool get hasOcr => ocrPack != null;
+
+  /// حزمة فهرس المخطوطات (msdata) إن كانت مثبتة ومفعّلة.
+  AbdPack? get msPack {
+    for (final p in packs) {
+      if (p.kind == 'msdata' && p.enabled) return p;
+    }
+    return null;
+  }
+
+  bool get hasMs => msPack != null;
+
+  /// الإضافات المثبتة والمفعّلة (وظيفة واحدة لكل واحدة، ولها محادثتها).
+  List<AbdPack> get addons => [for (final p in packs) if (p.kind == 'addon' && p.enabled) p];
+
+  AbdPack? addonById(String id) {
+    for (final p in packs) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
   int get enabledCount => enabled.length;
 
   Future<void> ensureLoaded() async {
@@ -98,7 +128,7 @@ class PackStore {
   /// نص يوصف به حال الإضافات في شاشة النماذج.
   String summaryLine() {
     final n = enabledCount;
-    if (n == 0) return 'الإضافات: مفيش حزمة مفعّلة. الحزم تعليمات إضافية للعبد من تبويب «الإضافات» في التنزيلات.';
+    if (n == 0) return 'الإضافات: لا توجد حزمة مفعّلة. الحزم تعليمات إضافية للعبد من تبويب «الإضافات» في التنزيلات.';
     return 'الإضافات: $n ${n == 1 ? 'حزمة مفعّلة' : 'حزم مفعّلة'} تُضاف لتعليمات العبد بعد شخصيته، وتستهلك من حدّ اليوم المجاني لأنها تطوّل الطلب.';
   }
 
@@ -110,6 +140,7 @@ class PackStore {
 /// هي ما يجعل الشاشة تعمل كمتجر: التصنيفات والترتيب والناشر.
 class PackCatalogEntry {
   final String id, title, summary, version, minApp, url, author, icon;
+  final String kind, category, iconName;
   final List<String> tracks;
   final bool featured, curated;
   final int rank;
@@ -126,11 +157,15 @@ class PackCatalogEntry {
     this.featured = false,
     this.curated = false,
     this.rank = 9999,
+    this.kind = 'instructions',
+    this.category = '',
+    this.iconName = '',
   });
 
   /// ينسخ بيانات المتجر إلى الحزمة عند التثبيت.
   AbdPack merge(AbdPack p) {
     if (author.isNotEmpty) p.author = author;
+    if (iconName.isNotEmpty) p.iconName = iconName;
     if (icon.isNotEmpty) p.icon = icon;
     p.featured = featured;
     p.curated = curated;
@@ -153,7 +188,7 @@ Future<CatalogResult> fetchPackCatalog({http.Client? client}) async {
   final c = client ?? http.Client();
   try {
     final r = await c.get(Uri.parse(kPacksCatalogUrl)).timeout(const Duration(seconds: 15));
-    if (r.statusCode == 404) return const CatalogResult([], 'كَاتَالُوج الإضافات لسه مش منشور على الموقع.');
+    if (r.statusCode == 404) return const CatalogResult([], 'فهرس الإضافات غير منشور على الموقع بعد.');
     if (r.statusCode != 200) return CatalogResult(const [], 'تعذر قراءة الكَاتَالُوج (رمز ${r.statusCode}).');
     final j = jsonDecode(utf8.decode(r.bodyBytes));
     if (j is! Map || j['packs'] is! List) return const CatalogResult([], 'صيغة الكَاتَالُوج غير معروفة.');
@@ -178,6 +213,9 @@ Future<CatalogResult> fetchPackCatalog({http.Client? client}) async {
         featured: e['featured'] == true,
         curated: e['curated'] == true,
         rank: rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999),
+        kind: kPackKinds.contains('${e['kind'] ?? ''}') ? '${e['kind']}' : 'instructions',
+        category: '${e['category'] ?? ''}'.trim(),
+        iconName: '${e['iconName'] ?? ''}'.trim(),
       ));
     }
     return CatalogResult(out, null);

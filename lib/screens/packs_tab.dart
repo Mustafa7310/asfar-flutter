@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -10,6 +11,7 @@ import '../core/log.dart';
 import '../core/theme.dart';
 import '../data/packs.dart';
 import 'dl_ui.dart';
+import 'home.dart' show svgIcon;
 
 /// أسماء المسارات كما في شاشة العبد (مفاتيح abdTracks في abd.dart).
 const packTrackLabels = <String, String>{
@@ -42,7 +44,7 @@ class _PacksTabState extends State<PacksTab> {
   int tab = 0;
   int shown = 6;
 
-  static const tabs = ['أفضل الاختيارات', 'مميزة', 'الرائجة', 'بقلم أسفار', 'المثبتة'];
+  static const tabs = ['أفضل الاختيارات', 'مميزة', 'الرائجة', 'بقلم أسفار', 'الإضافات', 'المثبتة'];
 
   @override
   void initState() {
@@ -174,7 +176,7 @@ class _PacksTabState extends State<PacksTab> {
     for (final e in catalog) {
       final local = store.packs.where((p) => p.id == e.id).firstOrNull;
       final p = local ??
-          AbdPack(id: e.id, title: e.title, instructions: '', summary: e.summary, version: e.version, minApp: e.minApp, tracks: e.tracks, author: e.author, icon: e.icon, featured: e.featured, curated: e.curated, rank: e.rank);
+          AbdPack(id: e.id, title: e.title, instructions: '', summary: e.summary, version: e.version, minApp: e.minApp, tracks: e.tracks, author: e.author, icon: e.icon, featured: e.featured, curated: e.curated, rank: e.rank, kind: e.kind, category: e.category);
       if (local != null) {
         if (p.icon.isEmpty) p.icon = e.icon;
         if (p.author.isEmpty) p.author = e.author;
@@ -265,6 +267,81 @@ class _PacksTabState extends State<PacksTab> {
         ]),
       );
 
+  /// الإضافات: وظيفة واحدة لكل إضافة، وتُفتح في محادثة خاصة بها.
+  Widget _addonsTab() {
+    // تصنيفان: إضافات التطبيق (قدرات وبيانات تغيّر عمل التطبيق نفسه) وإضافات
+    // العبد العبراني (مساعدات وظيفة واحدة تتكلم معاها في محادثة خاصة).
+    // إضافات المخطوطات (CNTR وحزمها) كانت من عملي لا من طلبه، فأمر بإزالتها من القائمة.
+    final items = _filtered(_storeItems
+        .where((p) =>
+            (p.kind == 'addon' && p.category.trim() != 'المخطوطات') || p.kind == 'ocr')
+        .toList());
+    final app = [for (final p in items) if (p.kind != 'addon') p];
+    final assistants = [for (final p in items) if (p.kind == 'addon') p];
+    if (!catalogTried && items.isEmpty) {
+      return DlCard(
+        title: const [TextSpan(text: 'الإضافات')],
+        lines: [dlLine('جارٍ تحديث المتجر… إذا لم يتوفر إنترنت، يمكنك استيراد إضافة من ملف أو إنشاء واحدة بنفسك.')],
+        actions: [DlBtn('حدّث المتجر', accent: true, onTap: _refreshCatalog)],
+      );
+    }
+    final groups = <String, List<AbdPack>>{};
+    for (final p in assistants) {
+      groups.putIfAbsent(p.category.trim().isEmpty ? 'إضافات أخرى' : p.category.trim(), () => []).add(p);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _head('الإضافات', 'قسمان: إضافات تضاف للتطبيق نفسه، وإضافات للعبد العبراني'),
+      _groupHead('إضافات التطبيق', 'قدرات وبيانات تعمل داخل التطبيق نفسه: قراءة الصور الممسوحة، وفهرس شواهد المخطوطات.', app.length),
+      if (app.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text('لا توجد إضافات تطبيق متاحة في المتجر الآن.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        )
+      else
+        for (final p in app) _storeCard(p),
+      const SizedBox(height: 14),
+      _groupHead('إضافات العبد العبراني', 'مساعدات وظيفة واحدة، لكل واحدة محادثة خاصة بها في سجل المحادثات.', assistants.length),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text('إجابات الإضافات من النموذج أو من فهرس، فراجع كل نتيجة بنفسك قبل الاعتماد عليها.', style: TextStyle(fontSize: 11, height: 1.5, color: AsfarPalette.muted)),
+      ),
+      if (assistants.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text('لا توجد إضافات في المتجر. يمكنك إنشاء واحدة بصورة واسم ووظيفة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        )
+      else
+        for (final g in groups.entries) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 4),
+            child: Row(children: [
+              Text(g.key, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+              const SizedBox(width: 6),
+              Text('${g.value.length}', style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+            ]),
+          ),
+          for (final p in g.value) _storeCard(p),
+        ],
+      const SizedBox(height: 6),
+      DlBtn('إضافة جديدة', accent: true, onTap: () => _edit()),
+    ]);
+  }
+
+  /// عنوان تصنيف داخل تبويب الإضافات، بخطّ فاصل تحته وعدد.
+  Widget _groupHead(String title, String sub, int n) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AsfarPalette.border))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+            if (n > 0) Text('$n', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+          ]),
+          const SizedBox(height: 3),
+          Text(sub, style: TextStyle(fontSize: 11.5, height: 1.5, color: AsfarPalette.muted)),
+        ]),
+      );
+
   Widget _head(String title, String sub) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -275,20 +352,21 @@ class _PacksTabState extends State<PacksTab> {
       );
 
   Widget _body() {
-    if (tab == 4) return _installedTab();
+    if (tab == 5) return _installedTab();
+    if (tab == 4) return _addonsTab();
     final items = switch (tab) { 0 => _featured, 1 => _curated, 2 => _ranked, _ => _ours };
     if (!catalogTried) {
       return DlCard(
         title: const [TextSpan(text: 'المتجر')],
-        lines: [dlLine('جارٍ تحديث المتجر… لو مفيش إنترنت، تقدر تستورد حزمة من نص أو من ملف.')],
+        lines: [dlLine('جارٍ تحديث المتجر… إذا لم يتوفر إنترنت، يمكنك استيراد حزمة من نص أو من ملف.')],
         actions: [DlBtn('حدّث المتجر', accent: true, onTap: _refreshCatalog)],
       );
     }
     if (items.isEmpty) {
       return DlCard(
-        title: const [TextSpan(text: 'مفيش حزم في هذا التصنيف')],
+        title: const [TextSpan(text: 'لا توجد حزم في هذا التصنيف')],
         lines: [
-          dlLine(catalogErr ?? (tab == 4 ? '' : 'لو المتجر مش منشور بعد، تقدر تستورد حزمة من نص أو من ملف، أو تنشئ حزمة جديدة.')),
+          dlLine(catalogErr ?? 'إذا لم يكن المتجر منشورًا بعد، يمكنك استيراد حزمة من نص أو من ملف، أو إنشاء حزمة جديدة.'),
         ],
         actions: [
           DlBtn('حدّث المتجر', onTap: _refreshCatalog),
@@ -327,7 +405,7 @@ class _PacksTabState extends State<PacksTab> {
 
   Widget _searchResults() {
     final hits = _filtered(_storeItems);
-    if (hits.isEmpty) return DlCard(title: const [TextSpan(text: 'مفيش نتائج')], lines: [dlLine('جرّب كلمة تانية من الاسم أو الوصف أو اسم الناشر.')]);
+    if (hits.isEmpty) return DlCard(title: const [TextSpan(text: 'لا توجد نتائج')], lines: [dlLine('جرّب كلمة أخرى من الاسم أو الوصف أو اسم الناشر.')]);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _head('نتائج البحث', '${hits.length} حزمة'),
       for (final p in hits) _storeCard(p),
@@ -368,6 +446,13 @@ class _PacksTabState extends State<PacksTab> {
 
   Widget _iconTile(AbdPack p) {
     const size = 56.0;
+    if (p.iconName.trim().isNotEmpty) {
+      return Container(
+        width: size, height: size, alignment: Alignment.center,
+        decoration: BoxDecoration(color: AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
+        child: svgIcon(p.iconName.trim(), AsfarPalette.accentText, 30),
+      );
+    }
     if (p.icon.startsWith('http://') || p.icon.startsWith('https://')) {
       return ClipOval(
         child: Image.network(p.icon, width: size, height: size, fit: BoxFit.cover,
@@ -490,7 +575,7 @@ class _PacksTabState extends State<PacksTab> {
       const SizedBox(height: 14),
       _head('المثبتة عندك', '${list.length} حزمة، ${store.enabledCount} مفعّلة'),
       if (list.isEmpty)
-        DlCard(title: const [TextSpan(text: 'مفيش حزم مثبتة')], lines: [dlLine('اختر حزمة من المتجر، أو استورد حزمة من نص أو من ملف.')])
+        DlCard(title: const [TextSpan(text: 'لا توجد حزم مثبتة')], lines: [dlLine('اختر حزمة من المتجر، أو استورد حزمة من نص أو من ملف.')])
       else
         for (final p in list) ...[
           DlCard(
@@ -543,7 +628,31 @@ class _PackEditorState extends State<_PackEditor> {
   late final icon = TextEditingController(text: widget.pack?.icon ?? '');
   late final author = TextEditingController(text: widget.pack?.author ?? '');
   late final tracks = [...?widget.pack?.tracks];
+  late String kind = widget.pack?.kind ?? 'instructions';
+  late String avatar = widget.pack?.avatar ?? '';
   String? err;
+
+  /// صورة الإضافة من الجهاز: تُضمَّن في الحزمة (data URL) فتبقى معها عند المشاركة.
+  Future<void> _pickAvatar() async {
+    try {
+      final res = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+      final f = res?.files.single;
+      if (f == null) return;
+      final bytes = f.bytes ?? (f.path != null ? await File(f.path!).readAsBytes() : null);
+      if (bytes == null) return;
+      final ext = (f.extension ?? 'png').toLowerCase();
+      final mime = ext == 'jpg' ? 'jpeg' : ext;
+      final url = 'data:image/$mime;base64,${base64Encode(bytes)}';
+      if (url.length > kPackAvatarMaxChars) {
+        setState(() => err = 'الصورة كبيرة (${(url.length / 1024).round()} ك.ب). اختر صورة أصغر من ٩٠ كيلوبايت.');
+        return;
+      }
+      setState(() { avatar = url; err = null; });
+    } catch (e) {
+      quietCatch(e);
+      if (mounted) setState(() => err = 'تعذر قراءة الصورة.');
+    }
+  }
 
   @override
   void dispose() {
@@ -579,6 +688,8 @@ class _PackEditorState extends State<_PackEditor> {
       'title': title.text.trim(),
       'summary': summary.text.trim(),
       'instructions': body.text.trim(),
+      if (kind != 'instructions') 'kind': kind,
+      if (avatar.trim().isNotEmpty) 'avatar': avatar.trim(),
       if (icon.text.trim().isNotEmpty) 'icon': icon.text.trim(),
       if (author.text.trim().isNotEmpty) 'author': author.text.trim(),
       if (tracks.isNotEmpty) 'tracks': tracks,
@@ -615,7 +726,10 @@ class _PackEditorState extends State<_PackEditor> {
                 controller: body,
                 minLines: 8,
                 maxLines: 16,
-                decoration: const InputDecoration(labelText: 'التعليمات', hintText: 'اكتب التعليمات بصيغة أوامر واضحة للعبد…'),
+                decoration: InputDecoration(
+                  labelText: kind == 'addon' ? 'وظيفة الإضافة' : 'التعليمات',
+                  hintText: kind == 'addon' ? 'مثال: أعطني وزن الكلمة في المعاجم وموضعها فقط.' : 'اكتب التعليمات بصيغة أوامر واضحة للعبد…',
+                ),
                 style: const TextStyle(fontSize: 13, height: 1.7),
               ),
               const SizedBox(height: 4),
@@ -624,8 +738,50 @@ class _PackEditorState extends State<_PackEditor> {
                 builder: (_, v, __) => Text('${v.text.trim().length} / $kPackMaxChars حرفًا',
                     style: TextStyle(fontSize: 11, color: v.text.trim().length > kPackMaxChars ? Colors.redAccent : AsfarPalette.muted)),
               ),
+              const SizedBox(height: 10),
+              Text('النوع', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 8, runSpacing: 6, children: [
+                for (final k in const [('instructions', 'تعليمات تُضاف للعبد'), ('addon', 'إضافة: وظيفة واحدة ومحادثة خاصة')])
+                  GestureDetector(
+                    onTap: () => setState(() => kind = k.$1),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: kind == k.$1 ? AsfarPalette.accent.withValues(alpha: .16) : AsfarPalette.inset,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: kind == k.$1 ? AsfarPalette.accent : AsfarPalette.border),
+                      ),
+                      child: Text(k.$2, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    ),
+                  ),
+              ]),
+              if (kind == 'addon') ...[
+                const SizedBox(height: 10),
+                Row(children: [
+                  Container(
+                    width: 46, height: 46, alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: AsfarPalette.inset, border: Border.all(color: AsfarPalette.border)),
+                    clipBehavior: Clip.antiAlias,
+                    child: avatar.startsWith('data:image/')
+                        ? Image.memory(base64Decode(avatar.substring(avatar.indexOf(',') + 1)), width: 46, height: 46, fit: BoxFit.cover)
+                        : avatar.startsWith('http')
+                            ? Image.network(avatar, width: 46, height: 46, fit: BoxFit.cover)
+                            : Text(avatar.isNotEmpty ? avatar : '🔧', style: const TextStyle(fontSize: 22)),
+                  ),
+                  const SizedBox(width: 10),
+                  DlBtn('صورة الإضافة', onTap: _pickAvatar),
+                  const SizedBox(width: 8),
+                  if (avatar.isNotEmpty) DlBtn('امسح الصورة', onTap: () => setState(() => avatar = '')),
+                ]),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('وظيفة الإضافة: اكتب الوظيفة الوحيدة التي تؤديها الإضافة، وتكون الإجابة قصيرة ومباشرة.',
+                      style: TextStyle(fontSize: 11, height: 1.6, color: AsfarPalette.muted)),
+                ),
+              ],
               const SizedBox(height: 8),
-              Text('المسارات (بلا اختيار = كل المسارات)', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+              Text(kind == 'addon' ? 'المسارات (تُهمل في الإضافات)' : 'المسارات (بلا اختيار = كل المسارات)', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, children: [
                 for (final t in kPackTracks)

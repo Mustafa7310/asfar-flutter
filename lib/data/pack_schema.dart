@@ -9,6 +9,13 @@ const kPackTracks = <String>['general', 'analysis', 'discussion', 'variants', 'c
 /// صيغة الحزمة.
 const kPackSchema = 'asfar.pack/1';
 
+/// أنواع الحزم: تعليمات للعبد (الافتراضي)، أو حزمة قارئ النصوص الممسوحة (OCR).
+const kPackKinds = <String>['instructions', 'ocr', 'addon', 'msdata'];
+
+/// أقصى طول لصورة الإضافة المضمّنة (data URL) — تُحفظ داخل ملف الحزمة نفسه
+/// فتبقى معها عند المشاركة، ولا تُثقل النسخة الاحتياطية.
+const kPackAvatarMaxChars = 120000;
+
 /// أقصى طول لتعليمات حزمة واحدة، وأقصى ما يُرسل منها للنموذج في الطلب الواحد.
 const kPackMaxChars = 6000;
 const kPackPromptBudget = 4000;
@@ -19,6 +26,31 @@ class AbdPack {
   bool enabled;
   String source; // catalog / import / manual
   String addedAt;
+
+  /// نوع الحزمة: 'instructions' (تعليمات للعبد) أو 'ocr' (قارئ النصوص الممسوحة)
+  /// أو 'addon' (إضافة وظيفة واحدة لها محادثتها الخاصة).
+  String kind;
+
+  /// صورة الإضافة: إيموجي، أو رابط https، أو data URL لصورة صغيرة مضمّنة.
+  String avatar;
+
+  /// أيقونة من مجموعة أيقونات التطبيق نفسها (`assets/icons/<name>.svg`)، وهي
+  /// الشكل الافتراضي لكل إضافة من إضافات أسفار. الصورة تبقى لمن يصنع إضافته.
+  String iconName;
+
+  /// قسم الإضافة في المتجر (نقد كتابي، شواهد، مخطوطات…). فارغ = «إضافات أخرى».
+  String category;
+
+  /// حزمة بيانات مخطوطات (msdata): رابط فهرس القراءات، ورخصته ونسبه.
+  String indexUrl, license, attribution;
+
+  /// إضافة تقرأ فهرس المخطوطات (msdata) لا مكتبة النصوص.
+  bool ms;
+
+  /// هل الإضافة تبحث في مكتبة المستخدم (القرآن والترجمات والسنة والتفاسير
+  /// والتقليدين والملاحظات) قبل أن تجيب؟ إن كانت true فالشواهد تُجلب من
+  /// فهرس التطبيق نفسه وتُمرَّر للنموذج، لا يخترعها.
+  bool search;
 
   /// بيانات العرض في المتجر (اختيارية، ولا تدخل تعليمات العبد):
   /// author اسم الناشر، icon إيموجي أو رابط صورة، featured/curated للتصنيف،
@@ -38,6 +70,15 @@ class AbdPack {
     this.enabled = true,
     this.source = 'import',
     this.addedAt = '',
+    this.kind = 'instructions',
+    this.avatar = '',
+    this.iconName = '',
+    this.category = '',
+    this.search = false,
+    this.ms = false,
+    this.indexUrl = '',
+    this.license = '',
+    this.attribution = '',
     this.author = '',
     this.icon = '',
     this.featured = false,
@@ -48,6 +89,15 @@ class AbdPack {
   Map<String, dynamic> toJson() => {
         'schema': kPackSchema,
         'id': id,
+        if (kind != 'instructions') 'kind': kind,
+        if (avatar.isNotEmpty) 'avatar': avatar,
+        if (iconName.isNotEmpty) 'iconName': iconName,
+        if (category.isNotEmpty) 'category': category,
+        if (search) 'search': true,
+        if (ms) 'ms': true,
+        if (indexUrl.isNotEmpty) 'indexUrl': indexUrl,
+        if (license.isNotEmpty) 'license': license,
+        if (attribution.isNotEmpty) 'attribution': attribution,
         'title': title,
         if (summary.isNotEmpty) 'summary': summary,
         'instructions': instructions,
@@ -149,6 +199,31 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
   if (icon.isNotEmpty && !(icon.startsWith('http://') || icon.startsWith('https://')) && icon.runes.length > 4) {
     return const PackParse.fail('الأيقونة icon إما إيموجي واحد أو رابط صورة https');
   }
+  var kind = '${m['kind'] ?? ''}'.trim();
+  if (kind.isEmpty) kind = 'instructions';
+  if (!kPackKinds.contains(kind)) return PackParse.fail('نوع حزمة غير معروف: $kind');
+  final iconName = '${m['iconName'] ?? ''}'.trim();
+  if (iconName.isNotEmpty && !RegExp(r'^[a-z0-9_]{3,40}$').hasMatch(iconName)) {
+    return const PackParse.fail('اسم الأيقونة iconName لازم يكون حروفًا إنجليزية صغيرة وأرقامًا و«_»');
+  }
+  final avatar = '${m['avatar'] ?? ''}'.trim();
+  if (avatar.length > kPackAvatarMaxChars) {
+    return const PackParse.fail('صورة الإضافة أكبر من المسموح؛ اختر صورة أصغر من ٩٠ كيلوبايت');
+  }
+  if (avatar.isNotEmpty && !avatar.startsWith('http://') && !avatar.startsWith('https://') && !avatar.startsWith('data:image/') && avatar.runes.length > 4) {
+    return const PackParse.fail('الصورة avatar إما إيموجي واحد أو رابط https أو صورة مضمّنة');
+  }
+  final category = '${m['category'] ?? ''}'.trim();
+  if (category.length > 40) return const PackParse.fail('القسم category أطول من ٤٠ حرفًا');
+  final search = m['search'] == true;
+  final ms = m['ms'] == true;
+  final indexUrl = '${m['indexUrl'] ?? ''}'.trim();
+  if (indexUrl.isNotEmpty && !(indexUrl.startsWith('https://') || indexUrl.startsWith('http://'))) {
+    return const PackParse.fail('رابط الفهرس indexUrl لازم يكون https');
+  }
+  final license = '${m['license'] ?? ''}'.trim();
+  final attribution = '${m['attribution'] ?? ''}'.trim();
+  if (attribution.length > 400) return const PackParse.fail('النسبة attribution أطول من ٤٠٠ حرف');
   final rankRaw = m['rank'];
   final rank = rankRaw is num ? rankRaw.toInt() : (int.tryParse('${rankRaw ?? ''}') ?? 9999);
   if (rank < 0 || rank > 9999) return const PackParse.fail('الترتيب rank لازم يكون من ٠ إلى ٩٩٩٩');
@@ -168,12 +243,44 @@ PackParse parsePack(Object? raw, {String source = 'import', String appVersion = 
     featured: m['featured'] == true,
     curated: m['curated'] == true,
     rank: rank,
+    kind: kind,
+    avatar: avatar,
+    iconName: iconName,
+    category: category,
+    search: search,
+    ms: ms,
+    indexUrl: indexUrl,
+    license: license,
+    attribution: attribution,
   ));
+}
+
+/// تعليمات الإضافة: وظيفة واحدة، وردّ قصير مباشر محدد — لا أسلوب العبد العبراني الطويل.
+/// القواعد ثابتة في التطبيق، ونص الحزمة هو الوظيفة وحدها.
+String addonSystem(AbdPack p, {String evidence = ''}) {
+  final job = p.instructions.trim();
+  final name = p.title.trim().isEmpty ? 'الإضافة' : p.title.trim();
+  final lib = evidence.trim().isEmpty
+      ? ''
+      : '\n\n# شواهد من مكتبة المستخدم (بحث محلي في التطبيق)\n'
+          'هذه نتائج البحث في مصادر المستخدم المنزَّلة على جهازه. اعتمد عليها وحدها في الشواهد، '
+          'ولا تضف شاهدًا ليس فيها، ولا تخترع موضعًا. لو لم يكن فيها ما يخص السؤال فقل: «لا توجد شواهد في مكتبتك لهذا» واذكر ما ينقص.\n'
+          '$evidence\n';
+  return 'أنت «$name»، إضافة في تطبيق أسفار، ولها وظيفة واحدة محددة فقط:\n'
+      '$job$lib\n'
+      '# قواعد الرد (إلزامية)\n'
+      '- أجب عن المطلوب داخل الوظيفة وحدها، في حدود جملة إلى ثلاث جمل أو ثلاث نقاط قصيرة، بلا مقدمات ولا خاتمة.\n'
+      '- لا تشرح منهجك ولا تعتذر ولا تكرر السؤال ولا تقترح أسئلة أخرى.\n'
+      '- أعطِ النتيجة مباشرة: الرقم أو الاسم أو الحكم أو النص المطلوب أولًا، ثم سبب واحد قصير إن لزم.\n'
+      '- لا تستشهد بمصادر ولا تفتح مواضيع جانبية إلا إذا طلبت الوظيفة ذلك صراحة.\n'
+      '- لو السؤال خارج وظيفتك فقل في سطر واحد: «وظيفتي: <الوظيفة>» واقترح سؤاله للعبد العبراني.\n'
+      '- لا تخترع معلومة؛ لو لم تكن متأكدًا قل: «لا أعرف».\n'
+      '- لغة الرد كلغة السؤال، والعربية هي الأصل.';
 }
 
 /// يبني تعليمات العبد مع الحزم المفعّلة المطابقة للمسار، بحدّ أقصى للطول.
 String buildPackPrompt(String system, List<AbdPack> packs, {required String track}) {
-  final on = [for (final p in packs) if (p.enabled && (p.tracks.isEmpty || p.tracks.contains(track))) p];
+  final on = [for (final p in packs) if (p.enabled && p.kind == 'instructions' && (p.tracks.isEmpty || p.tracks.contains(track))) p];
   if (on.isEmpty) return system;
   final b = StringBuffer(system);
   b.write('\n\n# إضافات مفعّلة (تعليمات من المستخدم)\n');
