@@ -36,6 +36,9 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Full test suite (exit code and log saved)
+        # الاختبارات غير حاجزة: نتيجتها تُحفظ ولا تُفشل البناء. وحدّ زمني حتى لا
+        # يوقف البناء اختبار ينتظر الشبكة.
+        timeout-minutes: 12
         run: |
           mkdir -p out
           set +e
