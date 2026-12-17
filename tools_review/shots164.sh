@@ -9,8 +9,18 @@ adb install -r app-release.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 home
 tap "متابعة بدون حساب" 5 || true
+
+# ١) المكتبة: القائمة ثم صفحة المكتبة (الأغلفة والأزرار)
 home; tap "المكتبة" 4
 sleep 12; cap 40_library 2
-# صفحة المكتبة: بطاقة المؤلف الأولى تحت البحث (Flutter لا يعرض نصوصًا لـuiautomator)
 adb shell input tap $CX $((H*427/1000)); sleep 6; cap 43_entry 2
 adb shell pidof $PKG > "$ART/pid_after_entry.txt" 2>/dev/null || true
+
+# ٢) فيديوهاتي وقوائم التشغيل، ثم اقتباساتي
+adb shell input tap $((W*678/1000)) $((H*162/1000)); sleep 4; cap 60_videos 2
+adb shell input tap $((W*450/1000)) $((H*162/1000)); sleep 4; cap 61_quotes 2
+
+# ٣) المفاهيم: التبويبات الثلاثة ثم صفحة مفهوم
+home; tap "المفاهيم" 5; cap 50_concepts 3
+tap "المسيحية" 3; cap 51_concepts_christianity 2
+adb shell input tap $CX $((H*320/1000)); sleep 6; cap 52_concept_page 2
