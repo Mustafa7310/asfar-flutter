@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
+import '../core/hl_text.dart';
 import '../core/nav_target.dart';
 import '../core/at_insert.dart';
 import '../core/reading_positions.dart';
@@ -505,7 +506,7 @@ class _QuranScreenState extends State<QuranScreen> {
         child: Column(children: [
           if (loading)  Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator(color: AsfarPalette.accent)),
           if (error != null) Padding(padding: const EdgeInsets.all(24), child: Text(error!, style:  TextStyle(color: AsfarPalette.muted))),
-          if (!loading && error == null) Text.rich(TextSpan(children: spans), textAlign: TextAlign.justify),
+          if (!loading && error == null) HlText(spans: spans, align: TextAlign.justify),
           if (!focus) const SizedBox(height: 20),
           if (!focus) Row(children: [
             Expanded(child: _navBtn('السورة السابقة', surah > 1 ? () => _load(surah - 1) : null, prev: true)),

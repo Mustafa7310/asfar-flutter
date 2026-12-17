@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
+import '../core/hl_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/nav_target.dart';
 import '../core/reading_positions.dart';
@@ -396,8 +397,8 @@ class _BibleScreenState extends State<BibleScreen> {
             ),
             Directionality(
               textDirection: dir,
-              child: Text.rich(
-                TextSpan(children: [
+              child: HlText(
+                spans: [
                   for (final e in verses.entries) ...[
                     ...() {
                       final noteKey = '${ver.api}|${bookIdx + 1}|$chapter|${e.key}';
@@ -452,8 +453,8 @@ class _BibleScreenState extends State<BibleScreen> {
                           ];
                     }(),
                   ],
-                ]),
-                textAlign: TextAlign.justify,
+                ],
+                align: TextAlign.justify,
               ),
             ),
             const SizedBox(height: 16),

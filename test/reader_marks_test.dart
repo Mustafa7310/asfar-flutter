@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:asfar/core/reader_marks.dart';
+import 'package:asfar/core/hl_text.dart';
 import 'package:asfar/core/verse_marks.dart';
 
 void main() {
@@ -33,15 +34,30 @@ void main() {
     expect(m2.marks.containsKey('jewish|تكوين|بركوت|1'), isFalse);
   });
 
-  test('merged spans: same color merges, different colors stay separate', () {
-    final spans = readerMarkSpans(['ا', 'ب', 'ج', 'د'], {0: 'yellow', 1: 'yellow', 3: 'red'}, const TextStyle(fontSize: 16));
-    // pieces: [ا ب][ ][ج][ ][د]
-    final texts = spans.whereType<TextSpan>().map((s) => s.text).toList();
-    expect(texts.where((t) => t == 'ا ب').length, 1);
-    expect(texts.where((t) => t == 'ج').length, 1);
-    expect(texts.where((t) => t == 'د').length, 1);
-    final merged = spans.whereType<TextSpan>().firstWhere((s) => s.text == 'ا ب');
-    expect(merged.style?.backgroundColor, ReaderMarks.hlColors['yellow']!.withValues(alpha: .45));
+  test('التمييز: لوحة واحدة وشفافية واحدة ومدى واحد لكل لون', () {
+    // اللوحة والشفافية من VerseMarks وحدهما، ولا نسخة ثانية في أي شاشة.
+    expect(ReaderMarks.hlColors['yellow'], VerseMarks.palette['yellow']);
+    expect(VerseMarks.hlColor('yellow'), VerseMarks.palette['yellow']!.withValues(alpha: VerseMarks.highlightAlpha));
+    expect(VerseMarks.hlColor(null), isNull);
+
+    final spans = <InlineSpan>[
+      TextSpan(text: 'ا ب ', style: TextStyle(backgroundColor: VerseMarks.hlColor('yellow'))),
+      const TextSpan(text: 'ج'),
+    ];
+    final runs = HlText.runsOf(spans);
+    expect(runs.length, 1);
+    expect(runs.first.start, 0);
+    expect(runs.first.end, 4);
+    // الخلفية المسطّحة تُزال من النص المرسوم، فالمستطيل المستدير هو ما يظهر.
+    expect((HlText.stripped(spans).first as TextSpan).style?.backgroundColor, const Color(0x00000000));
+  });
+
+  test('الأسماء القديمة تُرحَّل إلى اللوحة الحالية', () {
+    expect(VerseMarks.normalizeColor('yellow'), 'yellow');
+    expect(VerseMarks.normalizeColor('#FACC15'), 'yellow');
+    expect(VerseMarks.normalizeColor('amber'), 'yellow');
+    expect(VerseMarks.normalizeColor(null), 'yellow');
+    expect(VerseMarks.normalizeColor('rose'), 'pink');
   });
 
   test('runStart finds the run start', () {
