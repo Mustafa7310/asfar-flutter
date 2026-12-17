@@ -39,7 +39,9 @@ for i in $(seq 1 30); do hexact "المؤلفون" && break; swipeup; done
 cap 43_library_authors 2
 AUTH=$(after "المؤلفون"); echo "AUTHOR=$AUTH" >> "$R"
 if [ -n "$AUTH" ]; then tap "$AUTH" 8 && cap 44_author_page 3; fi
-home; tap "مقارنة" 6 || true; waitfor "التمييز" || true; sleep 10; cap 10_compare_text 3
+home; tap "مقارنة" 8 || true
+for i in $(seq 1 20); do has "التمييز" && break; sleep 5; done
+sleep 35; cap 10_compare_text 3
 tap "الاختلافات" 4 || true; cap 12_compare_diff_text 3
 home; tap "أسفار" 4; tap "التنزيلات" 6; htab "الإضافات" 6 || true; cap 83_addons 3
 echo DONE >> "$R"
