@@ -23,7 +23,7 @@ Widget libBtn(String label, VoidCallback? onTap, {bool accent = false, Color? fg
         child: IntrinsicWidth(
           child: Container(
             height: compact ? 30 : (accent ? 40 : 34),
-            padding: EdgeInsets.symmetric(horizontal: compact ? 10 : (accent ? 16 : 14)),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 8 : (accent ? 16 : 14)),
             alignment: Alignment.center,
             decoration: BoxDecoration(
                 color: accent ? AsfarPalette.accent : AsfarPalette.inset,
@@ -176,11 +176,13 @@ class BookCard extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 5, 4, 5),
-            child: Row(mainAxisSize: MainAxisSize.max, children: [
-              libBtn('فتح', onOpen, compact: true),
-              const Spacer(),
-              ...actions,
-            ]),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                libBtn('فتح', onOpen, compact: true),
+                Row(mainAxisSize: MainAxisSize.min, children: actions),
+              ],
+            ),
           ),
         ]),
       );
