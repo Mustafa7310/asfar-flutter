@@ -28,7 +28,6 @@ import 'home.dart' show svgIcon;
 import '../data/pack_schema.dart';
 import '../data/packs.dart';
 import '../data/quran_repo.dart';
-import '../data/ms_index.dart';
 import '../data/refs.dart';
 import '../data/search_engine.dart';
 import 'notebook.dart' show NotebookStore;
@@ -1036,7 +1035,6 @@ class _AbdScreenState extends State<AbdScreen> {
     final addon = activeAddon;
     // إضافة موسومة search:true تجيب شواهدها من فهرس التطبيق نفسه، لا من ذاكرة النموذج.
     var evidence = (addon != null && addon.search) ? await _libraryEvidence(_firstUserText()) : '';
-    if (addon != null && addon.ms) evidence = await _msEvidence(_firstUserText());
     final sys = addon != null
         ? addonSystem(addon, evidence: evidence)
         : PackStore.instance.injectPrompt(abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}'), track: '${lastUser['track44'] ?? 'general'}');
@@ -1099,28 +1097,6 @@ class _AbdScreenState extends State<AbdScreen> {
       quietCatch(e);
       return '';
     }
-  }
-
-  /// شواهد المخطوطات: يقرأ مرجع الآية من كلام المستخدم، ثم يجيب من فهرس CNTR
-  /// المنزَّل (قراءة → شهود). لا شيء يُخترع هنا؛ ولو مفيش مرجع أو مفيش فهرس
-  /// يرجع نصًا يقول ذلك للنموذج صراحة.
-  Future<String> _msEvidence(String question) async {
-    final pack = PackStore.instance.msPack;
-    if (pack == null) {
-      return '[لا توجد حزمة فهرس مخطوطات مثبتة. قل للمستخدم يثبّت «شواهد المخطوطات (CNTR)» من الإضافات، ولا تخترع قراءات.]';
-    }
-    final ok = await MsIndex.instance.ensureLoaded(pack);
-    if (!ok) {
-      return '[تعذر تحميل فهرس المخطوطات: ${MsIndex.instance.error ?? 'سبب غير معروف'}. قل ذلك للمستخدم بلا اختراع قراءات.]';
-    }
-    final ref = parseVerseRef(question, ParallelsData.instance.bookNames);
-    if (ref == null) {
-      return '[لم يُذكر مرجع آية صريح. اطلب من المستخدم الآية بصيغة «السفر الإصحاح: العدد»، ولا تخمّن.]';
-    }
-    final rs = MsIndex.instance.forVerse(ref.book, ref.chapter, ref.verse);
-    final label = '${ParallelsData.instance.bookNames[ref.book - 1]} ${ref.chapter}: ${ref.verse}';
-    if (rs.isEmpty) return '[لا اختلاف مسجَّل في فهرس CNTR لهذه الآية ($label). قل ذلك صريحًا.]';
-    return 'الآية: $label\n${msEvidenceText(rs)}';
   }
 
   void _stop() {
