@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/light_menu.dart';
@@ -35,10 +36,91 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
   String q = '';
   String? err;
 
+  /// عرض المكتبات: قائمة أو شبكة، محفوظ على الجهاز مع بقية أقسام المكتبة.
+  bool grid = false;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _loadViewMode();
+  }
+
+  Future<void> _loadViewMode() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString('asfar_view_mode_v1');
+      if (raw == null) return;
+      final m = jsonDecode(raw) as Map;
+      if (mounted) setState(() => grid = m['l'] == true);
+    } catch (e) {
+      quietCatch(e);
+    }
+  }
+
+  Future<void> _toggleView() async {
+    setState(() => grid = !grid);
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString('asfar_view_mode_v1');
+      Map m = {};
+      if (raw != null) m = jsonDecode(raw) as Map;
+      m['l'] = grid;
+      await p.setString('asfar_view_mode_v1', jsonEncode(m));
+    } catch (e) {
+      quietCatch(e);
+    }
+  }
+
+  /// زر تبديل العرض: حبة كاملة بنص وأيقونة، فلا يُقطع ولا يضيع بين الأزرار.
+  Widget _viewBtn() => Semantics(
+        button: true,
+        label: grid ? 'عرض قائمة' : 'عرض شبكة',
+        child: GestureDetector(
+          onTap: _toggleView,
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: AsfarPalette.inset,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: AsfarPalette.border),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(grid ? Icons.view_list_outlined : Icons.grid_view_outlined, size: 18, color: AsfarPalette.text),
+              const SizedBox(width: 6),
+              Text(grid ? 'قائمة' : 'شبكة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            ]),
+          ),
+        ),
+      );
+
+  /// بطاقة مكتبة في وضع الشبكة: صورة المؤلف أو حرفه، ثم الاسم والعدد.
+  Widget _tile(LibraryEntry l) {
+    final file = photos[l.name];
+    return GestureDetector(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LibraryEntryScreen(entry: l, photo: file))),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.border)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: file == null
+                ? Container(color: AsfarPalette.inset, alignment: Alignment.center, child: libLetterTile(l.name, side: 64))
+                : Image.asset('assets/authors/$file', fit: BoxFit.cover, errorBuilder: (_, __, ___) => libLetterTile(l.name, side: 64)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+            child: Text(displayName(l), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+            child: Text('${l.visibleBooks.length} ملف${l.otherCount > 0 ? ' · ${l.otherCount} آخر' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+          ),
+        ]),
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -100,12 +182,36 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
       if (widget.header != null) widget.header!,
       const SizedBox(height: 8),
-      _searchField(),
+      Row(children: [Expanded(child: _searchField()), const SizedBox(width: 8), _viewBtn()]),
       const SizedBox(height: 12),
-      for (final l in authors) _row(l),
-      if (sections.isNotEmpty) ...[
-        _head('الأقسام'),
-        for (final l in sections) _row(l),
+      if (grid) ...[
+        GridView.count(
+          crossAxisCount: 2,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: .82,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [for (final l in authors) _tile(l)],
+        ),
+        if (sections.isNotEmpty) ...[
+          _head('الأقسام'),
+          GridView.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: .82,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [for (final l in sections) _tile(l)],
+          ),
+        ],
+      ] else ...[
+        for (final l in authors) _row(l),
+        if (sections.isNotEmpty) ...[
+          _head('الأقسام'),
+          for (final l in sections) _row(l),
+        ],
       ],
     ]);
   }
