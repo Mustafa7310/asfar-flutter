@@ -46,6 +46,22 @@ class WaraqaInstall {
     sha: '6e58ad7b36ebe196f8dfabc26bb5a47e2dde247d8aba0c084149a00ef67af85e',
     url: 'https://huggingface.co/ieasybooks-org/waraqa/resolve/v1/book/lines.onnx',
   );
+  /// مكتبة التشغيل لأندرويد، مقتطعة من حزمة أونكس الرسمية على Maven ونشرت
+  /// كأصل مستقل: يُنزَّل منها ما يخص معمارية الجهاز فقط (٣٤٫٢ بدل ٥٥ ميجا).
+  static const runtimeBase =
+      'https://github.com/Mustafa7310/asfar-flutter/releases/download/waraqa-ort-v1/';
+  static const runtimeFiles = <String, ({String name, int bytes, String sha})>{
+    'arm64-v8a': (
+      name: 'libonnxruntime-arm64-v8a.so',
+      bytes: 34208680,
+      sha: '46e0c16cd515c62a1dd6c5994448b5413705478354bc20a756a5a82634c3ca03',
+    ),
+    'x86_64': (
+      name: 'libonnxruntime-x86_64.so',
+      bytes: 40827944,
+      sha: 'cfd9ede9b5a168750af260027a4dd012345bb407933156b9d4738c62d3454607',
+    ),
+  };
   static const ortVersion = '1.31.1';
   static const ortAar =
       'https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.31.1/onnxruntime-android-1.31.1.aar';
@@ -100,10 +116,18 @@ class WaraqaInstall {
   }
 
   static Future<void> _fetchRuntime(void Function(String stage)? onStage) async {
+    final abi = abiFolder();
+    final target = File('${(await root()).path}/lib/libonnxruntime.so');
+    final known = runtimeFiles[abi];
+    if (known != null) {
+      onStage?.call('تنزيل محرك التشغيل (${(known.bytes / 1048576).round()} م.ب)…');
+      await _fetch('$runtimeBase${known.name}', target, known.bytes, known.sha);
+      return;
+    }
+    // معمارية أخرى (٣٢ بت): من حزمة أونكس الرسمية على Maven.
     final aar = await http.get(Uri.parse(ortAar)).timeout(const Duration(minutes: 10));
     if (aar.statusCode != 200) throw WaraqaError('تعذر تنزيل محرك التشغيل (${aar.statusCode}).');
     onStage?.call('استخراج مكتبة التشغيل…');
-    final abi = abiFolder();
     final archive = await Archive.openBytes(aar.bodyBytes);
     Uint8List? so;
     try {
