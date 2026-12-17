@@ -1,0 +1,1135 @@
+{
+ "schema": "asfar.books_links/1",
+ "release": "books-v1",
+ "release_id": "487116772",
+ "generated_at": "2026-12-18",
+ "count": 125,
+ "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
+ "books": [
+  {
+   "name": "البشارة_بنبي_الإسلام_في_كتب_اليهود_والنصارى.pdf",
+   "bytes": 4267435,
+   "sha256": "06dd14fbd5db81f138830895fbc6eae5bebeec5064caaf2f26ea3ddd8ad6402e",
+   "library": "authors/سامي-عامري",
+   "asset": "d5b450884ab0b63a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d5b450884ab0b63a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1172177975607100/td6yegqvm0ex0ubhanjx76a6/___________________________________________.pdf"
+  },
+  {
+   "name": "أبانوب_عادل_من_المسيحية_إلى_الإسلام_حوار_شامل_في_شبهات_الطاعنين.pdf",
+   "bytes": 2644657,
+   "sha256": "7252811c2f315d447d8aea6e111c3d784fb7952fd6a4c19f48d5d4ac7b53eb48",
+   "library": "authors/منقذ-السقار",
+   "asset": "84e1d3372e40c37c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/84e1d3372e40c37c.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1486256467908881/a0ofw6ifqbyzdhy70zairnoo/_______________________________________________________________.pdf"
+  },
+  {
+   "name": "الاستعمار في العصر الحديث.pdf",
+   "bytes": 256603,
+   "sha256": "30e7aa8ea4b02048c5f0fb9d8b52b59d602f2bbebc6853b2dc9b6f61c90e3dda",
+   "library": "authors/منقذ-السقار",
+   "asset": "8b7ae54c72fd040f.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8b7ae54c72fd040f.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1653389872778793/d855u244qt1gq028p4yiogfz/_________________________.pdf"
+  },
+  {
+   "name": "التكفير وضوابطه.pdf",
+   "bytes": 769379,
+   "sha256": "fe8d67cedfecab067cb95613129df4210336ac30b032876f5aa92b4ab70be022",
+   "library": "authors/منقذ-السقار",
+   "asset": "97f61dcd0095dd19.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/97f61dcd0095dd19.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1200243916298064/gfbchyoy9lc57a2mu3k8hw6v/_______________.pdf"
+  },
+  {
+   "name": "الجزية.pdf",
+   "bytes": 145208,
+   "sha256": "a4fcbf70a096edc0275579715584ed685b8ab85e830b18a0e4421230a89f1104",
+   "library": "authors/منقذ-السقار",
+   "asset": "3242f29252733b55.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/3242f29252733b55.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1203563348704319/lbb0f4te919zdvt4yutkt1j3/______.pdf"
+  },
+  {
+   "name": "الحوار مع أتباع الأديان.pdf",
+   "bytes": 3193756,
+   "sha256": "a1dfa392f7b7942d3157bd91625580cbaee4c50fc8b1e6c799839aa39270b05f",
+   "library": "authors/منقذ-السقار",
+   "asset": "4f2b679182cfc6ec.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/4f2b679182cfc6ec.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1885913226092284/0f5gssw7mz07mstrpqrgnewn/_______________________.pdf"
+  },
+  {
+   "name": "الدعوة والداعية رؤية معاصرة.pdf",
+   "bytes": 3089499,
+   "sha256": "d78ee0ac75f1b87a605979d64d2c83759cb59e60bf63573dd3acf8eb305d771d",
+   "library": "authors/منقذ-السقار",
+   "asset": "5660fd8d3502231f.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5660fd8d3502231f.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1691281842455566/0lt0xuo9rvg3t4qs18yuj446/___________________________.pdf"
+  },
+  {
+   "name": "الدين_المعاملة_صفحات_من_هدي_الأسوة_الحسنة_صلى_الله_عليه_وسلم.pdf",
+   "bytes": 2442721,
+   "sha256": "2b0ba04bdd4fa01882d7be80b694cf080afe05f78eb2fbafacc0b1317aae38d3",
+   "library": "authors/منقذ-السقار",
+   "asset": "330896551506e1ac.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/330896551506e1ac.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1700988374904038/hdr82fx7jlxwt8gg4ivihial/____________________________________________________________.pdf"
+  },
+  {
+   "name": "الله جل جلاله واحد أم ثلاثة؟.pdf",
+   "bytes": 3725415,
+   "sha256": "db034608995bb75039346b1118550950bafb1106c4d855574077233c9019ab98",
+   "library": "authors/منقذ-السقار",
+   "asset": "adfa65a15dd47678.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/adfa65a15dd47678.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1881006926298011/eeulyloqw216gwvr550401yn/____________________________.pdf"
+  },
+  {
+   "name": "المناظرة الثانية - هل المسيح إله؟.pdf",
+   "bytes": 1410330,
+   "sha256": "0bfe14fc8bf83459b7a8ef2ddca878957f4b631424385c0e572df874b6d27ee1",
+   "library": "authors/منقذ-السقار",
+   "asset": "a58a8d569728a17c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a58a8d569728a17c.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2194134341189211/edjcgf2lg16lc2ul606x27q4/_________________-_______________.pdf"
+  },
+  {
+   "name": "المناظرة_الأولى_حتمية_الفداء_بين_المسيحية_والإسلام.pdf",
+   "bytes": 1121033,
+   "sha256": "4c0c4f7bad17928a5abbd70c4a843097fb7fff8f273d468b5782bf802101a6ce",
+   "library": "authors/منقذ-السقار",
+   "asset": "d1a0d41a30a27592.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d1a0d41a30a27592.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1147064704601255/a3vpcsw4twhny8bodhpg573i/__________________________________________________.pdf"
+  },
+  {
+   "name": "المناظرة_الثالثة_الوحدانية_والثالوث.pdf",
+   "bytes": 1436204,
+   "sha256": "ae089aa04b58ccc491788df87992fcd44e7eae74f6516b436ca7c881ac969c86",
+   "library": "authors/منقذ-السقار",
+   "asset": "2c586a1f32ad52a2.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/2c586a1f32ad52a2.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1903648361052603/kbnqmgdhmvq5peptk86zqabv/___________________________________.pdf"
+  },
+  {
+   "name": "المناظرة_الرابعة_صحة_الكتاب_المقدس.pdf",
+   "bytes": 1064599,
+   "sha256": "5fe1b210a55e6947404f3fb1bc518bf72296be84bf471c113ec73d5892a61d4d",
+   "library": "authors/منقذ-السقار",
+   "asset": "7b7689b4621ceeac.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/7b7689b4621ceeac.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2477983932730006/ygubtte07ocl25de7enauglp/__________________________________.pdf"
+  },
+  {
+   "name": "تعرف على الإسلام.pdf",
+   "bytes": 628320,
+   "sha256": "90123425c5e4a853ef5be9c8bcd4858fa58983c858a8f366fac711052242f20d",
+   "library": "authors/منقذ-السقار",
+   "asset": "8e33757c8325e743.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8e33757c8325e743.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1764257818753955/fmmj8uf2lm9e11dfrz8uon5k/________________.pdf"
+  },
+  {
+   "name": "تنزيه_القرآن_الكريم_عن_دعاوى_المبطلين_د_منقذ_بن_محمود_السقار.pdf",
+   "bytes": 3047974,
+   "sha256": "02ae88964cc0992edeccd002ff836bacf473bc8289ac7e40f541bc7ffee61689",
+   "library": "authors/منقذ-السقار",
+   "asset": "f5b6b124f30c7034.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f5b6b124f30c7034.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1510520831045381/58cab5xlqk8is2q0ofk8a4ly/____________________________________________________________.pdf"
+  },
+  {
+   "name": "حوار_مع_صديقي_أخريستوس_أنستي_معايير_التفريق_بين_الملاك_والشيطان.pdf",
+   "bytes": 1499518,
+   "sha256": "31714604bde38287601bc6afd265dc442591dc7498f1dc24841314365d71b91f",
+   "library": "authors/منقذ-السقار",
+   "asset": "86bfac9c42c6123a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/86bfac9c42c6123a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/3654662924718933/d37wsrk21rhrjhlan4rswpif/_______________________________________________________________.pdf"
+  },
+  {
+   "name": "حوار_مع_صديقي_جرجس_الكتاب_الأولهل_القرآن_الكريم_من_وحي_الله؟.pdf",
+   "bytes": 3050904,
+   "sha256": "e394154832c806963196a444552357ce0d55799149ad42d1f4aed73c4490043d",
+   "library": "authors/منقذ-السقار",
+   "asset": "bbcfa1d6c6dc3070.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/bbcfa1d6c6dc3070.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2537506866658822/bysyn4goqozrmlb05d22tzg6/____________________________________________________________.pdf"
+  },
+  {
+   "name": "حوار_مع_صديقي_جرجس_الكتاب_الثالث_الناسخ_والمنسوخ_بين_القرآن_الكريم.pdf",
+   "bytes": 1327226,
+   "sha256": "e91d848aff104ca6e8f4e0df1bf80653b7ec9b57efade5e3c8f05c2135eb2d94",
+   "library": "authors/منقذ-السقار",
+   "asset": "4457bffad2e05b23.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/4457bffad2e05b23.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1794173528323457/1wn9zrekkxc2mbw43mp4v9r7/__________________________________________________________________.pdf"
+  },
+  {
+   "name": "حوار_مع_صديقي_جرجس_الكتاب_الثاني_المسيح_نبي_أم_إله_؟.pdf",
+   "bytes": 1708864,
+   "sha256": "5ada0259d7612c32d95f01c67fa5949f77ef684bdb6c8deb326f954913fe1aa3",
+   "library": "authors/منقذ-السقار",
+   "asset": "565d66f99579c80b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/565d66f99579c80b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2343276569546835/ld6fah25gyamjla0gnwxu90i/____________________________________________________.pdf"
+  },
+  {
+   "name": "دلائل النبوة.pdf",
+   "bytes": 898432,
+   "sha256": "44bd424911af67cf8fc353e8b98718ff58480393c60b439050701a2a1d941a29",
+   "library": "authors/منقذ-السقار",
+   "asset": "9181c3b0083fa42a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/9181c3b0083fa42a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1171737972115302/y5oth320xk8d4yi3osv0oupz/____________.pdf"
+  },
+  {
+   "name": "غير المسلمين فى المجتمع المسلم.pdf",
+   "bytes": 416145,
+   "sha256": "393a5e22c020a726f82c2ae33f79cd3a969197726c1dfd0b1b14afb1aae5a920",
+   "library": "authors/منقذ-السقار",
+   "asset": "976df4541b92e0fc.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/976df4541b92e0fc.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1766856868493369/6w12rger93798fm3ap456uv0/______________________________.pdf"
+  },
+  {
+   "name": "لهذا أسلموا.pdf",
+   "bytes": 4920665,
+   "sha256": "70cae4c6e81e642442dfbbd04bee668bdbecb0ded577ada74a1ffd6fbfaff653",
+   "library": "authors/منقذ-السقار",
+   "asset": "965d4740674d132d.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/965d4740674d132d.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2309999690396477/y5vwisfvw1dfz3cm255cvdjk/___________.pdf"
+  },
+  {
+   "name": "مناظرة شخصية المسيح في القرآن.pdf",
+   "bytes": 7714945,
+   "sha256": "39a5be372f45fd2f695fab517d43e012966ca832a6917a8c4844fc1df5ded7c1",
+   "library": "authors/منقذ-السقار",
+   "asset": "38bf98403a6a464b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/38bf98403a6a464b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1049362578215972/8qh7r5ch544wa98t8s29k5hx/_____________________________.pdf"
+  },
+  {
+   "name": "هل افتدانا المسيح على الصليب؟.pdf",
+   "bytes": 4049862,
+   "sha256": "812b22f0baef44bf082c77cee215b26728b4bc9cde4d152cb9ad4c2a843d8c4a",
+   "library": "authors/منقذ-السقار",
+   "asset": "5bb7c35f214bfe3d.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5bb7c35f214bfe3d.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1188528454106175/ebs0o6bc40yl9g0nssb92fl2/_____________________________.pdf"
+  },
+  {
+   "name": "هل العهد الجديد كلمة الله؟.pdf",
+   "bytes": 3960029,
+   "sha256": "897b0114c6a81d3ce381676e2bd4a5f1fd05532784d8d2a20f23d3b85e4f697c",
+   "library": "authors/منقذ-السقار",
+   "asset": "6db806af01c526fb.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6db806af01c526fb.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1689175515914301/duyhydpyomvev5n3zwim2c01/__________________________.pdf"
+  },
+  {
+   "name": "هل العهد القديم كلمة الله؟.pdf",
+   "bytes": 3414527,
+   "sha256": "505489097538e64f62211a067e7d6b5f326da6f8d52e7e800d598b4d58e9a387",
+   "library": "authors/منقذ-السقار",
+   "asset": "a73b53718d7c42dd.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a73b53718d7c42dd.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1533033568921929/5x9f8cwhbi3nqhbb6nlxvrsm/__________________________.pdf"
+  },
+  {
+   "name": "هل تنبأت التوراة بصلب المسيح ؟.pdf",
+   "bytes": 3098963,
+   "sha256": "bcf296c3f3dfe8ca1fc8050efb340f8542e7db108ebf6679486d3a72a52ee1d9",
+   "library": "authors/منقذ-السقار",
+   "asset": "69ba6ab1b1c6e90a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/69ba6ab1b1c6e90a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1616204650549258/j9rs2x08dyuhrfvj1m5lj31l/______________________________.pdf"
+  },
+  {
+   "name": "هل_أعلن_المسيح_عن_ألوهيته_في_نص_أنا_الأول_والآخر.pdf",
+   "bytes": 1884969,
+   "sha256": "ca1b95ead8bb583bc99fc2625fe18bb274ce43a27feea95dd63a9c67113da397",
+   "library": "authors/منقذ-السقار",
+   "asset": "5036230df1030cc6.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5036230df1030cc6.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1068681849582075/2n5fi9mo5hhxcrqs5olir3s1/________________________________________________.pdf"
+  },
+  {
+   "name": "هل_أعلن_المسيح_عن_ألوهيته_في_نص_أنا_والآب_واحد.pdf",
+   "bytes": 2988190,
+   "sha256": "555076c6f5c2739178411a1bcc6e89a3893114670725c0ceb203784103c6656b",
+   "library": "authors/منقذ-السقار",
+   "asset": "56658ed05c513948.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/56658ed05c513948.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1185319367410540/26m7tlagetb7ng9fa71h38jq/____________________________________________.pdf"
+  },
+  {
+   "name": "هل_إنجيل_لوقا_كلام_الله؟_الدكتور_منقذ_بن_محمود_السقار_مناظرة_مع.pdf",
+   "bytes": 3382099,
+   "sha256": "48fd8550359c8bd643531b7d5695514965ebda05a6050b67ac99be3f081f3dac",
+   "library": "authors/منقذ-السقار",
+   "asset": "bcff3705db635ffe.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/bcff3705db635ffe.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1704246541365193/0jyl6zq9ukoybnwsch9sq2c3/_______________________________________________________________.pdf"
+  },
+  {
+   "name": "هل_التثليث_عقيدة_المسيح_أم_عقيدة_المجامع؟_الدكتور_مُنقذ_السقار_مناظرة.pdf",
+   "bytes": 3150309,
+   "sha256": "50118aff8c0aad3d2f575fb31b94527432a79e8acb2b687c539ba95bb267c992",
+   "library": "authors/منقذ-السقار",
+   "asset": "d287aec477e15a57.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d287aec477e15a57.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1881953676257050/umvczjtdqhlaq4y35pc8k7lm/_____________________________________________________________________.pdf"
+  },
+  {
+   "name": "هل_الكتاب_المقدس_كلام_الله؟_الدكتور_منقذ_بن_محمود_السقار_مناظرة.pdf",
+   "bytes": 3149134,
+   "sha256": "4837d9ae6777ce27d5ac2f951fd5a5373b8e95a64428fc916d72a410b9f34130",
+   "library": "authors/منقذ-السقار",
+   "asset": "e093d5115d4cf8b2.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e093d5115d4cf8b2.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1034019116431459/myvevw7pjb4jdfdl8ejuj6g1/_______________________________________________________________.pdf"
+  },
+  {
+   "name": "هل_المسيح_هو_الله؟الدكتور_مُنقذ_محمود_السقار_مناظرة_مع_القس_أسعد.pdf",
+   "bytes": 3378767,
+   "sha256": "75989c870f29d12f512816fd99294b591208b5bd15492f7f97e3209364ef2c88",
+   "library": "authors/منقذ-السقار",
+   "asset": "bc8fb317ac011172.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/bc8fb317ac011172.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2245920092624834/ag2og79890bwa7jfnpbtygjs/_________________________________________________________________.pdf"
+  },
+  {
+   "name": "هل_بشر_الكتاب_المقدس_بمحمد_صل_الله_عليه_وسلم.pdf",
+   "bytes": 6321289,
+   "sha256": "a791745b938bae7c38176f01f8de35d13edd2164c0f965a927ab97efd4cd7b2a",
+   "library": "authors/منقذ-السقار",
+   "asset": "2cc8dadb38dccd3b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/2cc8dadb38dccd3b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1195499176733311/9q8scg8i8w68zrw7nhmfkga0/____________________________________________.pdf"
+  },
+  {
+   "name": "هل_بشر_الكتاب_المقدس_بمحمد_صلى_الله_عليه_وسلم.pdf",
+   "bytes": 2281922,
+   "sha256": "66d408b871ae5262211ac43bab421f62c50fa14993c2e8f9a5bd578ec548853e",
+   "library": "authors/منقذ-السقار",
+   "asset": "ab6b8d440d944ff4.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ab6b8d440d944ff4.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2692289587872624/i6k0cfuesg2nx7i7ufgw0o2a/_____________________________________________.pdf"
+  },
+  {
+   "name": "هل_صلب_المسيح_من_خلال_الأناجيل_والعقل_والتاريخ؟.pdf",
+   "bytes": 2261984,
+   "sha256": "9ff52d97a5e458a1b2c686712f1c9a9ecb8b28f0cc94455cfcd749236372e9e2",
+   "library": "authors/منقذ-السقار",
+   "asset": "6dfcee1750f2ad27.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6dfcee1750f2ad27.pdf",
+   "source": "https://muse.ai/files/1515369078317560/29411623645199135/5jax5t7w21mon2ljyf36r4zu/________________________________________________.pdf"
+  },
+  {
+   "name": "ديدات الجزء الأول.pdf",
+   "bytes": 4242886,
+   "sha256": "871361fb059ab5076b57ae2d0cc2d62aac8b546c929dcfa985b3f32e3eaf3f2c",
+   "library": "authors/أحمد-ديدات",
+   "asset": "159a78d219569bec.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/159a78d219569bec.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2222635938610701/jk92mk6z2o9jfp6l1gzbdd7i/_________________.pdf"
+  },
+  {
+   "name": "ديدات الجزء الثالث.pdf",
+   "bytes": 4664754,
+   "sha256": "3617975808193fd05bba81eba050deacb32392a8b5f17f1bee563e7f7dcdf1d8",
+   "library": "authors/أحمد-ديدات",
+   "asset": "712f90ec0d11eccb.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/712f90ec0d11eccb.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1176443318477394/5eg9zkd1fyrclkkkzmnk4man/__________________.pdf"
+  },
+  {
+   "name": "ديدات الجزء الثاني.pdf",
+   "bytes": 8668438,
+   "sha256": "8255b01778422ef47f3c6ab9349696609ddfe5086fb37b05b0590f95b7eba25f",
+   "library": "authors/أحمد-ديدات",
+   "asset": "30aeffbce4aa1ac6.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/30aeffbce4aa1ac6.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1825586701853043/r9ruaiaqx2pu88yp77zxcojl/__________________.pdf"
+  },
+  {
+   "name": "ديدات الجزء الرابع.pdf",
+   "bytes": 3949220,
+   "sha256": "9efd0a6ff16d772c01b27d815792e2885681a1db87f5e64d4e921c33ed410235",
+   "library": "authors/أحمد-ديدات",
+   "asset": "1cbd2cf469678d17.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/1cbd2cf469678d17.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2683941518698914/e3r5kgllm24uihctbg5buq1x/__________________.pdf"
+  },
+  {
+   "name": "الأعمال الكاملة - الجزء الثالث.pdf",
+   "bytes": 4664754,
+   "sha256": "3617975808193fd05bba81eba050deacb32392a8b5f17f1bee563e7f7dcdf1d8",
+   "library": "authors/أحمد-ديدات",
+   "asset": "299efb47eced1ad5.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/299efb47eced1ad5.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1164470156318475/vx05x56jk3rl1u17jrutdkeg/________________-_____________.pdf"
+  },
+  {
+   "name": "احمد ديدات حياته - نشاطه - مناظراته.pdf",
+   "bytes": 1359559,
+   "sha256": "7b109f897a673435f28ae4e75be0caf4dbab8ef28889eaf7115789e425bfc0df",
+   "library": "authors/أحمد-ديدات",
+   "asset": "2ae79acb85700d04.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/2ae79acb85700d04.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1882719359573703/y850kqhjdgu19pbvr5cic824/_________________-_______-_________.pdf"
+  },
+  {
+   "name": "الاختيار بين الاسلام والنصرانية.pdf",
+   "bytes": 7160731,
+   "sha256": "66812fd014ef554264341ca1db6d9eec4de50f327e1a422b67c22270ac60ac16",
+   "library": "authors/أحمد-ديدات",
+   "asset": "26fccc7ec5ea7ecb.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/26fccc7ec5ea7ecb.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1647029303259133/4kc3gvigpo4v1mp94bbknt2v/_______________________________.pdf"
+  },
+  {
+   "name": "مسألة صلب المسيح بين الحقيقة والاوهام.pdf",
+   "bytes": 2881662,
+   "sha256": "26348cfc15d924d3a43b7e3acc7098a7a1063492b9ae83c2bf4d2dec8d9fc1ca",
+   "library": "authors/أحمد-ديدات",
+   "asset": "3ec897f88dbaef0f.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/3ec897f88dbaef0f.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1683481399990173/x8bjezf5prpixqc1bzcgdass/_____________________________________.pdf"
+  },
+  {
+   "name": "هل القرآن كلام الله ام الانجيل؟.pdf",
+   "bytes": 2776966,
+   "sha256": "6caa4261fc18fd9d9fe4846d830d9953dde3f4723c1e0f68da1564eb2d82923b",
+   "library": "authors/أحمد-ديدات",
+   "asset": "c78b394652893ded.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c78b394652893ded.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2764735473977104/8b7nmhbumi6gafopzg6z06s8/_______________________________.pdf"
+  },
+  {
+   "name": "المناظرة الكبرى في مقارنة الاديان بين القس سويجارت والشيخ ديدات.pdf",
+   "bytes": 4683536,
+   "sha256": "21d08cb4708918cb162bd951d41996e54fd9d7ff94ee4f5afd7f96fec204f9e8",
+   "library": "authors/أحمد-ديدات",
+   "asset": "6741c9c3e39946ce.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6741c9c3e39946ce.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1123993810697299/3cx7yoo9dw7dvzkz88mrkgte/_______________________________________________________________.pdf"
+  },
+  {
+   "name": "ديدات غير قادياني.pdf",
+   "bytes": 7581217,
+   "sha256": "9b28af6a6099c0bce1d80d852c7fb664146908f0bce2abc22f61634508aae64e",
+   "library": "authors/أحمد-ديدات",
+   "asset": "097fd9444bf1a4f3.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/097fd9444bf1a4f3.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1142245912140751/2qy3hqhzb5mjs0ibfxt6ofda/_________________.pdf"
+  },
+  {
+   "name": "أخطر المناظرات - هل مات المسيح على الصليب؟ - مناظرة بين داعية العصر الشيخ احمد ديدات والبروفيسور فلويد كلارك.pdf",
+   "bytes": 7700328,
+   "sha256": "41cb671dda1569d4307b53e12d88579b66f7d30d940b2c12daf1c7989464f517",
+   "library": "authors/أحمد-ديدات",
+   "asset": "cf8e1755cbb58264.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/cf8e1755cbb58264.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1587712679786982/dimm8knnbz6xr50frrchfqhk/_______________-___________________________-________________________________________________________________.pdf"
+  },
+  {
+   "name": "الصلب وهم ام حقيقة؟.pdf",
+   "bytes": 4857609,
+   "sha256": "6571d5c4f3e25b586e17ad36074a0f6ebdb8cd447a8c2f7c20c6bae09015a9a5",
+   "library": "authors/أحمد-ديدات",
+   "asset": "c2a756960acab7ac.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c2a756960acab7ac.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1218953923820029/ejpwwlb4zjbh8smn13b3hg4u/___________________.pdf"
+  },
+  {
+   "name": "الخلاف الحقيقي بين المسلمين والمسيحيين.pdf",
+   "bytes": 4522209,
+   "sha256": "243e766dda3ef0599b4c11bf4769c753c983455d6c664ea796f02d6fbe71822c",
+   "library": "authors/أحمد-ديدات",
+   "asset": "a756c2ec28c12b71.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a756c2ec28c12b71.pdf",
+   "source": "https://muse.ai/files/1515369078317560/970937219286993/fsk4rn9b4pjdw6jmq5mgnqiy/______________________________________.pdf"
+  },
+  {
+   "name": "شيطانية الآيات الشيطانية و كيف خدع سلمان رشدي الغرب.pdf",
+   "bytes": 3282911,
+   "sha256": "7bf89fe1d6807fbe01bb8959b5ff34029118d5cec9c3fb0e9e8d441d919d8f6a",
+   "library": "authors/أحمد-ديدات",
+   "asset": "e5364b0f9c9ddb92.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e5364b0f9c9ddb92.pdf",
+   "source": "https://muse.ai/files/1515369078317560/29360965890238869/npksgtnhhub3fsmewazpcv4d/___________________________________________________.pdf"
+  },
+  {
+   "name": "الرسول الاعظم: محمد صلى الله عليه و سلم.pdf",
+   "bytes": 372096,
+   "sha256": "bcc1db04c31db481f3821b7f2bc3f3ca78dd241f5ba7dad2f7ec582308175694",
+   "library": "authors/أحمد-ديدات",
+   "asset": "906f7322f28b9a68.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/906f7322f28b9a68.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1728731035709452/zzfzkdnxruqxv4vpei5tbbyp/_______________________________________.pdf"
+  },
+  {
+   "name": "عتاد الجهاد - خلاصة خمسون عاما من البحث عن الحقيقة.pdf",
+   "bytes": 409720,
+   "sha256": "9f02e52db25a67ac16dbb3ee6fecebb18549184b3a37b1e8a9993560fa30c9d1",
+   "library": "authors/أحمد-ديدات",
+   "asset": "40f8484f3671f47a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/40f8484f3671f47a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1059215730600230/q0fkja46no12tzavd99dps03/____________-_____________________________________.pdf"
+  },
+  {
+   "name": "المناظرة بين سواجارت و ديدات.pdf",
+   "bytes": 3106696,
+   "sha256": "bbb55812459c5202d9a076737baa907d298bc46d5a967b58c472c937a5876f40",
+   "library": "authors/أحمد-ديدات",
+   "asset": "ccdb6f8ccb3a6b77.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ccdb6f8ccb3a6b77.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1229831306378054/fo0x8b4ihg6ycgzn4wbgzm4m/____________________________.pdf"
+  },
+  {
+   "name": "حوار مع مبشر.pdf",
+   "bytes": 2108589,
+   "sha256": "0da62583998ededaeff85904bbe147b8baac557191348b07c6c8e4033184b357",
+   "library": "authors/أحمد-ديدات",
+   "asset": "e9fbf9d420be7b31.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e9fbf9d420be7b31.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1884342855903390/hpvgl4zdmjyq9vgrag60htne/____________.pdf"
+  },
+  {
+   "name": "لماذا محمد صلى الله عليه و سلم هوالاعظم.pdf",
+   "bytes": 474759,
+   "sha256": "0cd7c7f120d636ce491227323074afafd872d85c4f5d3a479d06ac47cc39deb2",
+   "library": "authors/أحمد-ديدات",
+   "asset": "89f18233f2c1eaff.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/89f18233f2c1eaff.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1059496863854663/0k0jma2fl2bipp61vchh4inu/_______________________________________.pdf"
+  },
+  {
+   "name": "مفهوم العبادة في الاسلام.pdf",
+   "bytes": 484667,
+   "sha256": "0c1aeba780a662432a6ed6a6b6ceaf703b5bd489a6fd7b054bae6f08bf3b6e39",
+   "library": "authors/أحمد-ديدات",
+   "asset": "c33395ec5a9a9594.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c33395ec5a9a9594.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1552940893398988/9e3loxez3tqj0u2688ht82y7/________________________.pdf"
+  },
+  {
+   "name": "الخمر بين المسيحية والاسلام.pdf",
+   "bytes": 635553,
+   "sha256": "8bfd3dd4ce27468a28e3448d95acbf67ff0035d260c91fe0b96264fdf813c76d",
+   "library": "authors/أحمد-ديدات",
+   "asset": "8fd7243be6132253.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8fd7243be6132253.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1706974921065774/twy4rt44txe0typvjmuh34iv/___________________________.pdf"
+  },
+  {
+   "name": "محمد [صلى الله عليه و سلم] تعظم عظماء العالم.pdf",
+   "bytes": 1893072,
+   "sha256": "aa42f5c357d64ba810b6dedb86996c9f6fb7374b3e71b2ca0d2630fcb8531a96",
+   "library": "authors/أحمد-ديدات",
+   "asset": "13ca3cd0766363bd.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/13ca3cd0766363bd.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2384913425385078/lghjk402vgmrr8w968sdyilv/____________________________________________.pdf"
+  },
+  {
+   "name": "حوار ساخن مع داعية العصر احمد ديدات.pdf",
+   "bytes": 1153516,
+   "sha256": "44f10a20a1de6a33c006d44fb215fa43f412fe5ac6cb5d160ebf163f569418b3",
+   "library": "authors/أحمد-ديدات",
+   "asset": "f821e408c8c90774.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f821e408c8c90774.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2593678817779846/p8njk082znmaz56ftrugt1ly/___________________________________.pdf"
+  },
+  {
+   "name": "مناظرتان في استكهولم بين احمد ديدات و استانلي شوبيرج.pdf",
+   "bytes": 5513530,
+   "sha256": "5b6ebd50cd088607c6ec45cc67cf19754e9d2c06bb47988b17f37c062d6837c9",
+   "library": "authors/أحمد-ديدات",
+   "asset": "7c4273893d953029.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/7c4273893d953029.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1849471272959883/b2cx2bci12l5uxbz9q79wghj/____________________________________________________.pdf"
+  },
+  {
+   "name": "حوار مع ديدات في باكستان.pdf",
+   "bytes": 679901,
+   "sha256": "4414f2fa500acae6d525b7046251b63417d5d80b0149408602be0914935c6b87",
+   "library": "authors/أحمد-ديدات",
+   "asset": "a34ed9ae88c67b40.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a34ed9ae88c67b40.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2157616568192942/a4eq647xefptao2tc2elwcdr/________________________.pdf"
+  },
+  {
+   "name": "هل المسيح هوالله ؟ و جواب الانجيل على ذلك.pdf",
+   "bytes": 1860077,
+   "sha256": "3ebc85a440fb281679e90aff7b9edbed129c987c002a57fe77805ed8237c1851",
+   "library": "authors/أحمد-ديدات",
+   "asset": "4e4b7715c947a157.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/4e4b7715c947a157.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1579001178626669/332vv8j4o87qmouarovxayjl/_________________________________________.pdf"
+  },
+  {
+   "name": "الحل الاسلامي للمشكلة العنصرية.pdf",
+   "bytes": 1595216,
+   "sha256": "e141a8240d0ab8632564ad0d991bf0f73436cc4843fd58539239f70828aca4b7",
+   "library": "authors/أحمد-ديدات",
+   "asset": "402421179c0726ff.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/402421179c0726ff.pdf",
+   "source": "https://muse.ai/files/1515369078317560/997449869801067/n0zrpqb4ja2zo3z1sd730ztf/______________________________.pdf"
+  },
+  {
+   "name": "الله في اليهودية والمسيحية والاسلام.pdf",
+   "bytes": 1671934,
+   "sha256": "c95c6d15061531efb48663df391c8f233b8811ec2ec926430e6f03dff42251ad",
+   "library": "authors/أحمد-ديدات",
+   "asset": "8734fc848866354e.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8734fc848866354e.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1521319549896299/j8fg55tg35a8daihnbeyo02g/___________________________________.pdf"
+  },
+  {
+   "name": "مسألة صلب المسيح [عليه السلام] بين الحقيقة والافتراء.pdf",
+   "bytes": 8043950,
+   "sha256": "d2d6e68d6bdaa9de7634f513e6eb23e8876e747a563c45ccbc4ff2965e57c2a9",
+   "library": "authors/أحمد-ديدات",
+   "asset": "de2aceb223d76276.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/de2aceb223d76276.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1163584736377683/eqcvik0190y6g9t076uv2vzv/____________________________________________________.pdf"
+  },
+  {
+   "name": "العرب و إسرائيل - شقاق أم وفاق.pdf",
+   "bytes": 2514710,
+   "sha256": "a13c1d6e66d1263a36cd9a92661f98a6f21991cd326b169e353fc3e3f459bef5",
+   "library": "authors/أحمد-ديدات",
+   "asset": "346b443fd7c644bb.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/346b443fd7c644bb.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1720848969689482/e60kqlka7896638o4a07hfyq/________________-_____________.pdf"
+  },
+  {
+   "name": "مناظرة العصر بين العلامة احمد ديدات والقس الدكتور انيس شروش.pdf",
+   "bytes": 3259911,
+   "sha256": "8e051286e58ccc3159a7c0f2d5d03d1a9e7ab1e19c12ce9bbf6739fc00ad3214",
+   "library": "authors/أحمد-ديدات",
+   "asset": "f1e6e716a5ce2f8b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f1e6e716a5ce2f8b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/3040272753006956/9m9mylv6hc7ll6c2vu7wzi95/___________________________________________________________.pdf"
+  },
+  {
+   "name": "هل الكتاب المقدس كلام الله؟.pdf",
+   "bytes": 1856557,
+   "sha256": "6b2b301671f462d7b3070efea2e7da7096403b6a4f84e91431768dcf697528e6",
+   "library": "authors/أحمد-ديدات",
+   "asset": "393104122e9711f9.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/393104122e9711f9.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1837588884186416/j2z6l46we3yckwqgla8f5lul/___________________________.pdf"
+  },
+  {
+   "name": "ماذا يقول الكتاب المقدس عن محمد [صلى الله عليه و سلم]؟.pdf",
+   "bytes": 1705720,
+   "sha256": "ce4e591203b8d819ab06fc96c08b604a38860f90bcc9c01684ca273043e10383",
+   "library": "authors/أحمد-ديدات",
+   "asset": "8b217bb3e7288fb0.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8b217bb3e7288fb0.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1191639893199777/5ja6pid9mjvawnx0rz2vxpm3/______________________________________________________.pdf"
+  },
+  {
+   "name": "من دحرج الحجر؟.pdf",
+   "bytes": 1733979,
+   "sha256": "52cb2b8eabcfd56fcd9536ded95733b91f6d154424cf7e916eb321d22e9687ae",
+   "library": "authors/أحمد-ديدات",
+   "asset": "c90537e3289f214b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c90537e3289f214b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2064434740869792/55p8xp3fio8posjpz7qo8ob2/______________.pdf"
+  },
+  {
+   "name": "المسلم في الصلاة - مقارنة بين صلاة المسلمين و صلاة اهل الكتاب.pdf",
+   "bytes": 817731,
+   "sha256": "f51570b841b5a422a94704f24ac47fdfd797227dad414bc4135bfd3c3e233dcc",
+   "library": "authors/أحمد-ديدات",
+   "asset": "bb9ce425c04a4c27.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/bb9ce425c04a4c27.pdf",
+   "source": "https://muse.ai/files/1515369078317560/4369231649881103/xmzy3w1j7j3uhi1htdet7vqy/_________________-___________________________________________.pdf"
+  },
+  {
+   "name": "محمد [صلى الله عليه و سلم] الخليفة الطبيعي للمسيح [عليه السلام].pdf",
+   "bytes": 2274590,
+   "sha256": "85a8b420d265df5609fe60e13424685d7fa4914c84fd43055f5551d07e456cf4",
+   "library": "authors/أحمد-ديدات",
+   "asset": "800b9530f31583ec.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/800b9530f31583ec.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1717631850095217/atpdg7kqch8z8ff68xco8hpm/_______________________________________________________________.pdf"
+  },
+  {
+   "name": "احمد ديدات بين الانجيل والقرآن.pdf",
+   "bytes": 1911447,
+   "sha256": "49525e631c3656a72be528aded42538fb1a7b891b9b464f32c9f41179d063e6e",
+   "library": "authors/أحمد-ديدات",
+   "asset": "69653cbe93183594.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/69653cbe93183594.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1218470920748774/euasrvqvi0ykr9anhefhk9kw/______________________________.pdf"
+  },
+  {
+   "name": "من المعمدانية الى الاسلام - قصة اسلام المهتدية جهادة جلكرين.pdf",
+   "bytes": 1249508,
+   "sha256": "3a83b2ed5dafb0ee4f4344131aacbd125594818a8d49cda48e6a9af0e98250c7",
+   "library": "authors/أحمد-ديدات",
+   "asset": "a8558eca7a299d08.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a8558eca7a299d08.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2212834302920141/2y2rjxxl6sw2d3ijf57h7zno/__________________________-________________________________.pdf"
+  },
+  {
+   "name": "أساقفة انجلترا والوهية المسيح [عليه السلام].pdf",
+   "bytes": 939186,
+   "sha256": "59da0d70cc1547c3951ec2e128234c3b6bdf39d874a574c5831b332c85191473",
+   "library": "authors/أحمد-ديدات",
+   "asset": "adf5f9ba1437d443.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/adf5f9ba1437d443.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1959474325035651/86ishzcwsl2lxfwquwsn7a96/___________________________________________.pdf"
+  },
+  {
+   "name": "المسيح [عليه السلام] في الاسلام.pdf",
+   "bytes": 3035347,
+   "sha256": "eb5dd9022cd74e2c93e260edc631922f2e533bd54bb20c136461623f3d0b919e",
+   "library": "authors/أحمد-ديدات",
+   "asset": "cd77e2c41a31baf5.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/cd77e2c41a31baf5.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1728244335623298/k47gmh34hy0oa1enh9wi4crl/_______________________________.pdf"
+  },
+  {
+   "name": "المناظرة الكبرى بين الشيخ احمد ديدات والقس انيس شروش.pdf",
+   "bytes": 2379109,
+   "sha256": "eeced0830e5fda1d48dd4fbc43719f90447ffe7296058638a28784c0860cc9ff",
+   "library": "authors/أحمد-ديدات",
+   "asset": "3daaeccf949af09d.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/3daaeccf949af09d.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1170430945961328/qkj8v4bt6a4k16fb3kxo7bfv/____________________________________________________.pdf"
+  },
+  {
+   "name": "القرآن معجزة المعجزات.pdf",
+   "bytes": 2094063,
+   "sha256": "2362531e0b340a300269d83a1c71518e9f072fdd6182dac4f7888f39064b2895",
+   "library": "authors/أحمد-ديدات",
+   "asset": "0f2c159642520432.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0f2c159642520432.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1148856411114574/bm6nsed87uh84yj174ehdp8r/_____________________.pdf"
+  },
+  {
+   "name": "خمسون الف خطأ في الكتاب المقدس و حوار البابا مع المسلمين.pdf",
+   "bytes": 746051,
+   "sha256": "9b64d674fcc643b5ff616ac641d6c3d9b7adfc62b2936b73e7dab36035cbda78",
+   "library": "authors/أحمد-ديدات",
+   "asset": "6a52651359a9f254.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6a52651359a9f254.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1028867549681734/9wjdcq0wy1mmcrewt9qoyonq/________________________________________________________.pdf"
+  },
+  {
+   "name": "الإنجيل كتاب أم بشارة؟.pdf",
+   "bytes": 2350632,
+   "sha256": "4765d96adbb37dfedbd352a60aa3f8886372da7fa82a4eb697339197a0b0c9f2",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "eb5cd24fc863d95a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/eb5cd24fc863d95a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1203259188704592/njrz3gkpc2klhn7jkv2aey7t/______________________.pdf"
+  },
+  {
+   "name": "الكنيسة وأسرارها السبعة.pdf",
+   "bytes": 10304071,
+   "sha256": "fa6f4b8ceb859c660d36dbde951c61de6a1ac35f1865703712af8071ef361e28",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "b5c86fff0869b6ba.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b5c86fff0869b6ba.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1707240087471911/rz5yljzj1wqr3aqc0ro2gwe7/_______________________.pdf"
+  },
+  {
+   "name": "المؤيد_القرآني_حل_لغز_البارقليط_والمؤيد_شهادة_النبوة_المحمدية_فى.pdf",
+   "bytes": 2769906,
+   "sha256": "27a2dd869ac334f2937f2f2438cf360fdcf26c3e92f709481ec8ca04cac90be0",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "b25f59e6e430bf37.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b25f59e6e430bf37.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1545904404085297/29frih68ohxli3ttvvg2uer8/________________________________________________________________.pdf"
+  },
+  {
+   "name": "المسيح عليه السلام عيسى أم يسوع؟.pdf",
+   "bytes": 2115449,
+   "sha256": "4846d247d178104622edcd01eb376b3b1f993a20493b5598c55341bc829a410e",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "4f8fe37ad673b332.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/4f8fe37ad673b332.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1666231581860771/f14aln0ojwmllaak9277xyud/________________________________.pdf"
+  },
+  {
+   "name": "المسيح والمسيا.pdf",
+   "bytes": 5701209,
+   "sha256": "1e754cae772ef3c4f73b449be2ee39cc0fea9babec34677bc59764b496288aef",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "efc66378a42a9a3c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/efc66378a42a9a3c.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2650355795476732/r8hdl14swufbpqpgitpp8li3/______________.pdf"
+  },
+  {
+   "name": "بولس صانع الأسطورة وخادم السر.pdf",
+   "bytes": 16843893,
+   "sha256": "e914aa56f564457b23b6d6546ba2ba3518156455dcff548540e7a3d99f7de6da",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "3e18330234889023.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/3e18330234889023.pdf",
+   "source": "https://muse.ai/files/1515369078317560/3093049904361713/zac2r7q1epp8hhuby8yy35rk/_____________________________.pdf"
+  },
+  {
+   "name": "تبرئة_مريم_البتول_من_دسائس_اليهود_في_الأناجيل.pdf",
+   "bytes": 3597405,
+   "sha256": "2b105e485643493e22b04c5bf0efab75c6154c89a158e1040ebb18aeb72196ec",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "4ee1eea02e7cfd89.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/4ee1eea02e7cfd89.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2167885777167349/xxh4oavzpltq90v0ui0p2jw9/_____________________________________________.pdf"
+  },
+  {
+   "name": "دين_المسيح_اسم_الدين_الذي_جاء_به_موسى_و_عيسى_عليهما_السلام.pdf",
+   "bytes": 3074365,
+   "sha256": "b47b1718c1f9b3ac931763e212df4f08c7be510d712f06ac0786e695d7e82e03",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "77cc679a6b2bf42e.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/77cc679a6b2bf42e.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1855412592453628/i4gcyh7lfra7p3qo6cepyyp8/__________________________________________________________.pdf"
+  },
+  {
+   "name": "زواج يسوع بين الحقيقة والافتراء.pdf",
+   "bytes": 997420,
+   "sha256": "db52855179c5f53db9aa7b3bc5c22f3544acec1aed5ffafa3e1c317188d0a7c4",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "65321c71aa421dca.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/65321c71aa421dca.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1196976746351695/y20px2ggjbeethzth8x4ip4u/_______________________________.pdf"
+  },
+  {
+   "name": "قضايا مثيرة في المسيحية والإسلام.pdf",
+   "bytes": 9563831,
+   "sha256": "46345e0ce97bab5ce50db5e9e3c21eb7ffd30d41fd17d01b1ba022ed47db3044",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "5321c719e7002a6e.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5321c719e7002a6e.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1151552461054826/fktifm8dr8gyaqb1nsqwtu74/________________________________.pdf"
+  },
+  {
+   "name": "قضايا_جديدة_في_المسيحية_والإسلام_ج1.pdf",
+   "bytes": 4451574,
+   "sha256": "a9e267882f1f0c8d94d8065d0bb4548a75fa348c22fa0776a28b78022d514519",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "e8cc661b6420979f.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e8cc661b6420979f.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1192298003333620/i19pj9lsyp6kye3j00tu4mr2/__________________________________1.pdf"
+  },
+  {
+   "name": "قضايا_جديدة_في_المسيحية_والإسلام_ج2.pdf",
+   "bytes": 5096963,
+   "sha256": "4d72ba839021d94916f9ca771da3afd18a1768fa1a2d09f4cd06261ce380ba99",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "9b3bcfa8662a86d7.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/9b3bcfa8662a86d7.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1923169558909845/ylpqhwlj7myivs1sd2awqhew/__________________________________2.pdf"
+  },
+  {
+   "name": "لغز_اللغة_القبطية_دراسة_تأصيلية_تاريخية.pdf",
+   "bytes": 4230806,
+   "sha256": "bd3e3de1565928a4a49191e76a0e1f4c55ece0ab3a7303602322499c39769840",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "8e3b7fc9ad5a5a87.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8e3b7fc9ad5a5a87.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1529841102347348/krkc1mc01tkv17w5qe9st9nu/_______________________________________.pdf"
+  },
+  {
+   "name": "مسحاء_كتب_العهد_الجديد_أو_يواسيع_كتب_العهد_الجديد.pdf",
+   "bytes": 4581379,
+   "sha256": "f3f919df7656f22cfc458b71159bff43db510e86e53e5b8b9e4984c5e8d61b05",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "13cb41a153146d68.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/13cb41a153146d68.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2125112391465826/xxwnms7ops0oipfllus8fjbt/_________________________________________________.pdf"
+  },
+  {
+   "name": "معالم اساسية ضاعت من المسيحية.pdf",
+   "bytes": 2395297,
+   "sha256": "3fc4e5fa1773844b81fc1eed78cbb12e8bfe0d9b0f420c59213853139ac514a8",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "20f27b217adb97e0.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/20f27b217adb97e0.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1877080296652632/2qhqlj3qqeu3dndq7hql5v4h/_____________________________.pdf"
+  },
+  {
+   "name": "نبى أرض الجنوب.pdf",
+   "bytes": 3484794,
+   "sha256": "f760e130faa1504a5e25801385db8680a1f0aa05ba4092526a5dfccb34bfda70",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "57fca64ac0e41787.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/57fca64ac0e41787.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1704538867972897/6s6t00oqsf428xzjxil8fm1f/______________.pdf"
+  },
+  {
+   "name": "هارونى_أم_داودى_ومعه_الرد_الوجيز_على_القيس_فريز.pdf",
+   "bytes": 3893647,
+   "sha256": "1b6bd150932df09d494b50affb6588a0a68ed4b66fbabb711ea044dd8abc3606",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "ecf0055f553c1e42.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ecf0055f553c1e42.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1744316870429172/a2lerq09d54cze5r8pvoar45/_______________________________________________.pdf"
+  },
+  {
+   "name": "ولكن شبه لهم.pdf",
+   "bytes": 7901701,
+   "sha256": "b93e51bd7323c69e613090e30e362c293fc645397f5bcb6d55192c069e5bdd3f",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "0cfac29e3ec55240.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0cfac29e3ec55240.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1128284586914203/o6dup2ze6qbr7sv30kgskbv8/____________.pdf"
+  },
+  {
+   "name": "يحيى أم يوحنا.pdf",
+   "bytes": 3138308,
+   "sha256": "83dad68c6f9f03a8517da09446129c1586350c6a8993879737af2c801564acfe",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "379f47d973a997a0.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/379f47d973a997a0.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1171545825274938/i7ikc84sfhrsh63zk1u0w89b/_____________.pdf"
+  },
+  {
+   "name": "يسوع النصراني الجني...مسيح بولس.pdf",
+   "bytes": 4801579,
+   "sha256": "a6ee4c76a4f2a2d13080babf51f8e84c974639991b9ff2935867960535296c2b",
+   "library": "authors/جمال-الدين-الشرقاوي",
+   "asset": "dbb7f3a726fb5d14.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/dbb7f3a726fb5d14.pdf",
+   "source": "https://muse.ai/files/1515369078317560/29741353962170610/66exa3j1xc30jhggvympncsl/___________________..._________.pdf"
+  },
+  {
+   "name": "إختلافات_في_تراجم_الكتاب_المقدس_تطورات_هامة_في_المسيحية.pdf",
+   "bytes": 4828493,
+   "sha256": "6c8121c3691dca913add05739f9a013e40805bc6d07e74727db8ddce8dfea675",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "14fec857b7a8708d.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/14fec857b7a8708d.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2058491484816905/338n8yjngl2jruby5emkumjd/_______________________________________________________.pdf"
+  },
+  {
+   "name": "إسرائيل_حرفت_الأناجيل_واخترعت_أسطورة_السامية.pdf",
+   "bytes": 3087968,
+   "sha256": "d0ef4c9561c4e60aa6497af735f7719db628c6ac7be6cc2a542374185693b6ca",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "e3bbded0d9a9c78c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e3bbded0d9a9c78c.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1608557767648857/ea9qr6k9dk6wyqhaievcemgn/____________________________________________.pdf"
+  },
+  {
+   "name": "إعجاز النظام القرآني.pdf",
+   "bytes": 3650146,
+   "sha256": "32dce1eaca7ba9cac8cbef6cbdacf921102929c4ae4e6e2c04f713a82ac7567a",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "50f70c30d9617b10.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/50f70c30d9617b10.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1124680233916628/9thms8rvyhldxrhtn2h71gft/____________________.pdf"
+  },
+  {
+   "name": "الإسلام_والأديان_الأخرى_نقاط_الإتفاق_والاختلاف.pdf",
+   "bytes": 3486227,
+   "sha256": "e823c48d45964b7a58db2042db3b7075b241d46c1d9593775b13160c8646f59f",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "82dc7add2aa3ecbd.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/82dc7add2aa3ecbd.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1887175768853592/e6sad7tsrsdlb9ij0c7yepvd/______________________________________________.pdf"
+  },
+  {
+   "name": "البرهان_المبين_في_تحريف_أسفار_السابقين.pdf",
+   "bytes": 1878635,
+   "sha256": "179e614ff6cf4be1a6ba63c1268ca7cc9765ec5e7525f6711018087fba735520",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "1c2ea615fc866af7.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/1c2ea615fc866af7.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1830732648219303/9zeu2wdjabsu5qglek9zeor6/______________________________________.pdf"
+  },
+  {
+   "name": "القرآن_لا_يشهد_لتوراة_اليهود_رد_على_مزاعم_التنصير.pdf",
+   "bytes": 8418761,
+   "sha256": "77691485c7d06c238903f9e0e1d86e777a99c53e2a92675dbf49a79d85204c57",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "93bb4de28b8c0885.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/93bb4de28b8c0885.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1487410252788365/k5d8qtjl6lq90101m9rjmcz2/_________________________________________________.pdf"
+  },
+  {
+   "name": "النبوة_والأنبياء_في_اليهودية_والمسيحية_والإسلام.pdf",
+   "bytes": 8072908,
+   "sha256": "b38a9afaaea7f0b4888212025cad43b337df43eb359517cd8e5e78ed23fed3ef",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "9d26e4bc29aac790.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/9d26e4bc29aac790.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1007708058657840/drjz91pufmthrvolw7liiey6/_______________________________________________.pdf"
+  },
+  {
+   "name": "الوحى_والملائكة_في_اليهوديّة_والمسيحية_والإسلام.pdf",
+   "bytes": 2279162,
+   "sha256": "2267420049f6054389913831aa7487e9bc0216c61743710178336ca0b8ca5581",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "47d99794ea9661b4.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/47d99794ea9661b4.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2187633028809639/mqu76kb13hub7imwx6jqs61p/______________________________________________.pdf"
+  },
+  {
+   "name": "تعدد_نساء_الأنبياء_ومكانة_المرأة_في_اليهودية_والمسيحية_والإسلام.pdf",
+   "bytes": 14096708,
+   "sha256": "454fa71972b1300bdff3db26f02a8a22ede83ca0e685c262d37573c60cf377b1",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "51af3a85c5d2b551.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/51af3a85c5d2b551.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1708242201091242/mtceak4rkndr81qfx7g1rsf5/_______________________________________________________________.pdf"
+  },
+  {
+   "name": "حقيقة التبشير بين الماضي والحاضر.pdf",
+   "bytes": 6846079,
+   "sha256": "b7aea54be6b8ec439e6d85f4787f25e6ccdf032890436f862337d638d8d4fa44",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "8b1fc5230ea8237b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8b1fc5230ea8237b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1482903174024625/3ntelc3bief751wcr8ttoi3l/________________________________.pdf"
+  },
+  {
+   "name": "رسالة_من_التوراة_إلى_مؤتمر_السلام_إبطال_مزاعم_إسرائيل_الدينية_والحاريخية.pdf",
+   "bytes": 3674158,
+   "sha256": "31bdd1b596661318d9817aedf67159f1d3f3f5316441e01b6155fb81c961deb1",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "df28948def37ddda.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/df28948def37ddda.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1797319491340555/11jsq0pc154xebtfm3nl27kl/________________________________________________________________________.pdf"
+  },
+  {
+   "name": "طائفة_الموحدين_من_المسيحيين_عبر_القرون.pdf",
+   "bytes": 1046735,
+   "sha256": "a8e27f8c7b2464ac7d5c9cdc7ffe6d36be604de2147803d8e3cf14a6d3b43837",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "02ddbcd530396a0a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/02ddbcd530396a0a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/4553031301586756/f6x5s7ia36x4m35yncrwu08w/______________________________________.pdf"
+  },
+  {
+   "name": "فلسطين بين الحقائق والأباطيل.pdf",
+   "bytes": 10763524,
+   "sha256": "1f5bec4f325197bd3988e08bc8b9ac7d46b9c5815ec7994d400b5abd330c61b4",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "f1876906f2946943.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f1876906f2946943.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1210939797937788/un2e2lnfc27qgxuw0plta04z/____________________________.pdf"
+  },
+  {
+   "name": "مناظرة بين الإسلام والنصرانية.pdf",
+   "bytes": 7802414,
+   "sha256": "fb7d95d8319be01571f07f1d5c15550b81d5d9ca8e9cbb59989865d8a37809dc",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "fd03124e8ab50e24.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/fd03124e8ab50e24.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1690338722629648/ul08ianamkp2txd0qhavuo8f/_____________________________.pdf"
+  },
+  {
+   "name": "تاريخ_انهيار_دولة_إسرائيل_ومحو_الهيكل_من_الجغرافيا_والتاريخ.pdf",
+   "bytes": 13775797,
+   "sha256": "ca0dde868bc71922d55ba54e39a98f8d3dba98b1f5325ebeacbe865f38670440",
+   "library": "authors/أحمد-عبد-الوهاب",
+   "asset": "5be72077eebc2bd1.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5be72077eebc2bd1.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2110883386261108/l1n13rd93zb57ofa4runujra/___________________________________________________________.pdf"
+  },
+  {
+   "name": "أفي الله شك؟.pdf",
+   "bytes": 1642201,
+   "sha256": "8435c233bb7a8ad97c9d6a23f361437ab791652cf1b5217d616916e6f032f60e",
+   "library": "authors/عبد-الله-العجيري",
+   "asset": "defd5ce855e76d9d.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/defd5ce855e76d9d.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1151137384434448/8utwdazh0r21m2n7un5kb4gd/____________.pdf"
+  },
+  {
+   "name": "إشكالية التوظيف الحداثي.pdf",
+   "bytes": 1898894,
+   "sha256": "ece36009bb96556b9a750041a097e4b1fcd77e7f7c4a2c6859894f8ea124bf77",
+   "library": "authors/عبد-الله-العجيري",
+   "asset": "e8280f5d235d1f22.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e8280f5d235d1f22.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1807060438092934/gf2ge4knmy7fdck5vwrj8h1v/_______________________.pdf"
+  },
+  {
+   "name": "العلمانية المؤسلمة.pdf",
+   "bytes": 8065481,
+   "sha256": "67d3bd2b402273824422b9ba9e1694a71bcdfa587d4e5b08a7ef026154cbcf78",
+   "library": "authors/عبد-الله-العجيري",
+   "asset": "34c8fd3d8892a41c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/34c8fd3d8892a41c.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1041812144945988/j2r6pvzwvhhx1spptdcxoqhb/__________________.pdf"
+  },
+  {
+   "name": "المنشقون.pdf",
+   "bytes": 4706162,
+   "sha256": "46cd0f9fa6145f31cd5d80f1fcc4ae9fe88fa9d538c61aaff39990a9c1d04a45",
+   "library": "authors/عبد-الله-العجيري",
+   "asset": "2e8729b8293a7840.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/2e8729b8293a7840.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1790797429720367/gnq66uu9yvsluzuh19uhr33a/________.pdf"
+  },
+  {
+   "name": "ترجمة ـ هيروشيما.pdf",
+   "bytes": 2738566,
+   "sha256": "b768bf972ea20c64ebb09982c9ee40397996ab0f356454dec06a2fd44642703c",
+   "library": "authors/عبد-الله-العجيري",
+   "asset": "b8357139ac4ab36e.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b8357139ac4ab36e.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1178358428383305/zys991evg352pdbma01exeyw/________________.pdf"
+  },
+  {
+   "name": "خرافة السر.pdf",
+   "bytes": 10807396,
+   "sha256": "05a10c29914b5134af0bdf9b2ea29187300867ed3fd64ff75fd2d5fe7fa7ad3c",
+   "library": "authors/عبد-الله-العجيري",
+   "asset": "70711990c12980bb.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/70711990c12980bb.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1178581888055054/aq4d1fik8ipnswohu9syq3is/__________.pdf"
+  },
+  {
+   "name": "زخرف_القول_الانحراف_الفكري_المعاصر.pdf",
+   "bytes": 11485065,
+   "sha256": "bd9d4455f6a04f7fa3f9ae8728627c59d6f3f03d51b63fc41d811bec52e9dade",
+   "library": "authors/عبد-الله-العجيري",
+   "asset": "0aeab90699bcc306.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0aeab90699bcc306.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1487593530156683/z0dpck6vh7a5vb0cu0tlsunq/__________________________________.pdf"
+  },
+  {
+   "name": "شموع النهار.pdf",
+   "bytes": 6404944,
+   "sha256": "b2931ab496aae46b6e4422eb469d8d6324a21ed4b53d7a210566e4adcf063bdb",
+   "library": "authors/عبد-الله-العجيري",
+   "asset": "9e74d91d6955a5ef.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/9e74d91d6955a5ef.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1196260216693819/70c5wg1riwydh1yq1u2jih53/___________.pdf"
+  },
+  {
+   "name": "معالم ومنارات.pdf",
+   "bytes": 5921472,
+   "sha256": "82cd831dc4e3ce0eff351d200e94b4c6e335c8f97c927a683e9ac30de7217c20",
+   "library": "authors/أحمد-ديدات",
+   "asset": "371d3c4dfde85a80.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/371d3c4dfde85a80.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1569403518355660/y91az8ai69epomqaiq3bgm5h/_____________.pdf"
+  },
+  {
+   "name": "مقاصد التدمرية.pdf",
+   "bytes": 13232464,
+   "sha256": "89213155a3f20f403573ed73e75efec0588fd34e55b0ab3d8aff76844423930a",
+   "library": "authors/عبد-الله-العجيري",
+   "asset": "94998734f2dec5f5.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/94998734f2dec5f5.pdf",
+   "source": "https://muse.ai/files/1515369078317560/3182471368624688/ltao2opv05n0ytk4tb45teko/______________.pdf"
+  }
+ ]
+}
