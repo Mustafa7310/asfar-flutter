@@ -24,6 +24,7 @@ for m in re.finditer(r'<node[^>]*>',x):
 PY
 }
 adb install -r app-release.apk
+(adb logcat -c; adb logcat -v time > "$ART/logcat.txt" 2>&1 &)
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 home
 tap "متابعة بدون حساب" 6 || true
@@ -41,7 +42,11 @@ AUTH=$(after "المؤلفون"); echo "AUTHOR=$AUTH" >> "$R"
 if [ -n "$AUTH" ]; then tap "$AUTH" 8 && cap 44_author_page 3; fi
 home; tap "مقارنة" 8 || true
 for i in $(seq 1 20); do has "التمييز" && break; sleep 5; done
-sleep 35; cap 10_compare_text 3
+sleep 20; cap 10a_compare_wait 3
+tap "الترجمات (" 6 || true; cap 10b_compare_picker 2
+tap "الأخبار السارة" 6 || true; tap "تم" 4 || true
+for i in $(seq 1 24); do has "عدد ١" && sleep 10 && break; sleep 5; done
+sleep 20; cap 10_compare_text 3
 tap "الاختلافات" 4 || true; cap 12_compare_diff_text 3
 home; tap "أسفار" 4; tap "التنزيلات" 6; htab "الإضافات" 6 || true; cap 83_addons 3
 echo DONE >> "$R"
