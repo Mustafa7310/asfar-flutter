@@ -10,6 +10,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'dart:ui' as ui;
 import 'package:url_launcher/url_launcher.dart';
@@ -53,10 +54,53 @@ class _LibraryScreenState extends State<LibraryScreen> {
   String qf = '', qcat = '';
   final burl = TextEditingController(), vurl = TextEditingController(), qurl = TextEditingController();
 
+  /// أوضاع العرض: قائمة أو شبكة، محفوظة على الجهاز، ومستقلة لكل قسم
+  /// (كتبي: المكتبات، فيديوهاتي: القوائم، اقتباساتي: المجلدات).
+  bool lgrid = false, vgrid = true, qgrid = true;
+
+  Future<void> _loadViewModes() async {
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString('asfar_view_mode_v1');
+    if (raw == null) return;
+    try {
+      final m = jsonDecode(raw) as Map;
+      if (!mounted) return;
+      setState(() {
+        lgrid = m['l'] == true;
+        vgrid = m['v'] != false;
+        qgrid = m['q'] != false;
+      });
+    } catch (e) {
+      quietCatch(e);
+    }
+  }
+
+  Future<void> _setViewMode(String k, bool grid) async {
+    setState(() {
+      if (k == 'l') {
+        lgrid = grid;
+      } else if (k == 'v') {
+        vgrid = grid;
+      } else {
+        qgrid = grid;
+      }
+    });
+    final p = await SharedPreferences.getInstance();
+    await p.setString('asfar_view_mode_v1', jsonEncode({'l': lgrid, 'v': vgrid, 'q': qgrid}));
+  }
+
+  Widget _viewToggle(String k, bool grid) => _icon(grid ? Icons.view_list_outlined : Icons.grid_view_outlined,
+      () => _setViewMode(k, !grid), tip: grid ? 'عرض قائمة' : 'عرض شبكة');
+
+  Widget _flow(List<Widget> kids, {required bool grid, double ratio = .8}) => grid
+      ? _grid(kids, ratio: ratio)
+      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final k in kids) Padding(padding: const EdgeInsets.only(bottom: 8), child: k)]);
+
   @override
   void initState() {
     super.initState();
     _load();
+    _loadViewModes();
   }
 
   @override
@@ -538,6 +582,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
     await _load();
   }
 
+  /// بطاقة مكتبة في وضع الشبكة: صورة المكتبة أو أيقونة، ثم الاسم والعدد.
+  Widget _libTile(Map<String, dynamic> f) => _card(GestureDetector(
+        onTap: () => setState(() {
+          lf = '${f['id']}';
+          msg = '';
+          menu = false;
+        }),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: libpic[f['id']] != null
+                ? Image.file(libpic[f['id']]!, fit: BoxFit.cover)
+                : Container(color: AsfarPalette.inset, alignment: Alignment.center, child: Icon(Icons.folder_outlined, size: 34, color: AsfarPalette.muted)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+            child: Text('${f['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+            child: Text(_counts(f['id']), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+          ),
+        ]),
+      ));
+
   Widget _booksView() {
     final subs = _lf(lf);
     final curF = lf.isEmpty ? null : _l(ld['folders']).where((f) => f['id'] == lf).firstOrNull;
@@ -566,6 +635,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _btn('إضافة من رابط', busy ? null : _bookLink),
             const SizedBox(width: 8),
             SizedBox(width: 200, child: _field(burl, 'رابط كتاب (Dropbox أو رابط مباشر)', ltr: true)),
+            const SizedBox(width: 8),
+            _viewToggle('l', lgrid),
           ]),
         ),
         if (cats.isNotEmpty) ...[const SizedBox(height: 10), _chips(cats, bcat, (c) => setState(() => bcat = c))],
@@ -597,6 +668,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ],
       if (msg.isNotEmpty) _muted(msg),
       const SizedBox(height: 10),
+      if (lgrid && lf.isEmpty && shown.isNotEmpty) _grid([for (final f in shown) _libTile(f)], ratio: .95),
+      if (!lgrid || lf.isNotEmpty)
       for (final f in shown)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -884,6 +957,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       const SizedBox(height: 8),
       Row(children: [
         Expanded(child: Text('قوائم التشغيل', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+        _viewToggle('v', vgrid),
+        const SizedBox(width: 4),
         _btn('+ قائمة', () async {
           final n = await _ask('اسم قائمة التشغيل');
           if (n == null) return;
@@ -895,10 +970,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         }),
       ]),
       if (folders.isEmpty) _muted('لا قوائم تشغيل بعد. أنشئ قائمة واجمع فيها فيديوهاتك.'),
-      if (folders.isNotEmpty)
-        _grid([
-          for (final f in folders) _playlistCard(f, items),
-        ], ratio: .86),
+      if (folders.isNotEmpty) _flow([for (final f in folders) _playlistCard(f, items)], grid: vgrid, ratio: .86),
       const SizedBox(height: 6),
       if (cats.isNotEmpty) ...[_chips(cats, vcat, (c) => setState(() => vcat = c), all: 'كل التصنيفات'), const SizedBox(height: 8)],
       ...grid,
@@ -1257,12 +1329,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _btn('إضافة من رابط', busy ? null : _quoteLink),
             const SizedBox(width: 8),
             SizedBox(width: 200, child: _field(qurl, 'رابط صورة أو ملف مضغوط (Dropbox أو رابط مباشر)', ltr: true)),
+            const SizedBox(width: 8),
+            _viewToggle('q', qgrid),
           ]),
         ),
         _muted('رابط ملف zip ينشئ مجلدًا جديدًا باسم الملف، ورابط صورة مفردة يُحفظ في مجلد «من الروابط».'),
         if (msg.isNotEmpty) _muted(msg),
         if (cats.isNotEmpty) _chips(cats, qcat, (c) => setState(() => qcat = c)),
-        if (shown.isNotEmpty) _grid([for (final f in shown) _qcard(f)], ratio: .9) else _muted('أنشئ مجلدًا وأضف صورك، أو ارفع ملف zip فيتحول إلى مجلد تلقائيًا.'),
+        if (shown.isNotEmpty) _flow([for (final f in shown) _qcard(f)], grid: qgrid, ratio: .9) else _muted('أنشئ مجلدًا وأضف صورك، أو ارفع ملف zip فيتحول إلى مجلد تلقائيًا.'),
       ]);
     }
     final f = _l(qd['folders']).where((x) => x['id'] == qf).firstOrNull;
@@ -1292,7 +1366,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       const SizedBox(height: 8),
       Row(children: [_btn('إضافة من رابط', busy ? null : _quoteLink), const SizedBox(width: 8), Expanded(child: _field(qurl, 'رابط صورة أو ملف مضغوط (Dropbox أو رابط مباشر)', ltr: true))]),
       const SizedBox(height: 10),
-      if (kids.isNotEmpty) ...[_grid([for (final k in kids) _qcard(k)], ratio: .9), const SizedBox(height: 10)],
+      if (kids.isNotEmpty) ...[_flow([for (final k in kids) _qcard(k)], grid: qgrid, ratio: .9), const SizedBox(height: 10)],
       if (imgs.isNotEmpty)
         GridView.count(
           crossAxisCount: 3,
@@ -1304,6 +1378,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             for (final i in imgs)
               GestureDetector(
                 onTap: () => _viewImage(imgs, i['id']),
+                onLongPress: () => _imageActions(i),
                 child: ClipRRect(borderRadius: BorderRadius.circular(12), child: qimg[i['id']] != null ? Image.file(qimg[i['id']]!, fit: BoxFit.cover, cacheWidth: 300) : Container(color: AsfarPalette.inset)),
               ),
           ],
@@ -1312,6 +1387,46 @@ class _LibraryScreenState extends State<LibraryScreen> {
         _muted('المجلد فارغ.'),
       _muted('تُحفظ الصور على الجهاز (أطول ضلع حتى 1600 بكسل) ولا تدخل في النسخة الاحتياطية. المجلدات المتداخلة حتى ${LibraryStore.maxQuoteDepth} مستويات.'),
     ]);
+  }
+
+  /// الضغط المطوّل على صورة اقتباس: نقل إلى مجلد، حذف، أو تحميل إلى معرض الجهاز.
+  Future<void> _imageActions(Map<String, dynamic> it) async {
+    final a = await showLightMenu<String>(context, const [('نقل إلى مجلد', 'move'), ('حذف', 'del'), ('تحميل إلى الجهاز', 'save')]);
+    if (a == null || !mounted) return;
+    if (a == 'move') {
+      final folders = _l(qd['folders']);
+      final opts = <(String, String)>[
+        ('بدون مجلد', ''),
+        for (final f in folders)
+          if ('${f['id']}' != '${it['folder']}') (_qpath('${f['id']}').map((x) => '${x['name']}').join(' / '), '${f['id']}'),
+      ];
+      final to = await showLightMenu<String>(context, opts);
+      if (to == null) return;
+      it['folder'] = to;
+      await LibraryStore.writeQuotes(qd);
+      await _load();
+      _say('نُقلت الصورة.');
+      return;
+    }
+    if (a == 'del') {
+      qd['images'] = _l(qd['images']).where((x) => x['id'] != it['id']).toList();
+      await LibraryStore.writeQuotes(qd);
+      await LibraryStore.delBlob('img', '${it['id']}');
+      await _load();
+      _say('حُذفت الصورة.');
+      return;
+    }
+    final f = qimg[it['id']];
+    if (f == null) {
+      _say('الصورة غير محفوظة على الجهاز.');
+      return;
+    }
+    try {
+      final ok = await const MethodChannel('asfar/media').invokeMethod<bool>('saveImage', {'path': f.path, 'name': '${it['name'] ?? 'quote'}'});
+      _say(ok == true ? 'تم حفظ الصورة في معرض الجهاز.' : 'تعذر حفظ الصورة في المعرض.');
+    } catch (e) {
+      _say('تعذر حفظ الصورة: $e');
+    }
   }
 
   Future<void> _viewImage(List<Map<String, dynamic>> imgs, String startId) async {
