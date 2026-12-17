@@ -654,10 +654,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _btn('رفع ملف مضغوط', busy ? null : _pickArchive),
             const SizedBox(width: 8),
             _btn('إضافة من رابط', busy ? null : _bookLink),
-            const SizedBox(width: 8),
-            SizedBox(width: 200, child: _field(burl, 'رابط كتاب (Dropbox أو رابط مباشر)', ltr: true)),
           ]),
         ),
+        const SizedBox(height: 8),
+        _field(burl, 'رابط كتاب (Dropbox أو رابط مباشر)', ltr: true),
         if (cats.isNotEmpty) ...[const SizedBox(height: 10), _chips(cats, bcat, (c) => setState(() => bcat = c))],
       ] else ...[
         Row(children: [
@@ -1348,10 +1348,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _btn('رفع ملف مضغوط', busy ? null : _pickZip),
             const SizedBox(width: 8),
             _btn('إضافة من رابط', busy ? null : _quoteLink),
-            const SizedBox(width: 8),
-            SizedBox(width: 200, child: _field(qurl, 'رابط صورة أو ملف مضغوط (Dropbox أو رابط مباشر)', ltr: true)),
           ]),
         ),
+        const SizedBox(height: 8),
+        _field(qurl, 'رابط صورة أو ملف مضغوط (Dropbox أو رابط مباشر)', ltr: true),
         _muted('رابط ملف zip ينشئ مجلدًا جديدًا باسم الملف، ورابط صورة مفردة يُحفظ في مجلد «من الروابط».'),
         if (msg.isNotEmpty) _muted(msg),
         if (cats.isNotEmpty) _chips(cats, qcat, (c) => setState(() => qcat = c)),
@@ -1492,17 +1492,23 @@ class _LibraryScreenState extends State<LibraryScreen> {
       );
 
   /// صف أزرار المكتبة أعلى البحث في «كتبي»: نفس أزرار مكتبة الجهاز ونفس الرابط.
-  Widget _topActions() => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          _btn('+ مكتبة جديدة', _newLibrary, accent: true),
-          const SizedBox(width: 8),
-          _btn('رفع ملف مضغوط', busy ? null : _pickArchive),
-          const SizedBox(width: 8),
-          _btn('إضافة من رابط', busy ? null : _bookLink),
-          const SizedBox(width: 8),
-          SizedBox(width: 200, child: _field(burl, 'رابط كتاب (Dropbox أو رابط مباشر)', ltr: true)),
-        ]),
+  /// حقل الرابط في سطر مستقل بعرض الشاشة، فلا يفيض الصف ولا يُقطع منه شيء.
+  Widget _topActions() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              _btn('+ مكتبة جديدة', _newLibrary, accent: true),
+              const SizedBox(width: 8),
+              _btn('رفع ملف مضغوط', busy ? null : _pickArchive),
+              const SizedBox(width: 8),
+              _btn('إضافة من رابط', busy ? null : _bookLink),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          _field(burl, 'رابط كتاب (Dropbox أو رابط مباشر)', ltr: true),
+        ],
       );
 
   /// إنشاء مكتبة جديدة من أعلى «كتبي»، ثم الانتقال إلى مكتبات الجهاز لرؤيتها.
