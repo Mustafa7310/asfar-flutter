@@ -9,7 +9,8 @@ has() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat 
 home() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 9; }
 swipeup() { adb shell input swipe "${3:-$CX}" $((H*7/10)) "${3:-$CX}" $((H*3/10)) 400; sleep 1; }
 waitfor() { for i in $(seq 1 18); do has "$1" && { echo "WAIT_OK $1" >> "$R"; return 0; }; sleep 5; done; echo "WAIT_TIMEOUT $1" >> "$R"; return 1; }
-htab() { if python3 tools_review/htap.py "$1" $W $H; then echo "HTAP_OK $1" >> "$R"; sleep "${2:-5}"; return 0; else echo "HTAP_MISSING $1" >> "$R"; return 1; fi; }
+hexact() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null | grep -q "content-desc=\"$1\""; }
+htab() { if python3 tools_review/htap.py "$1" $W $H "القراءات"; then echo "HTAP_OK $1" >> "$R"; sleep "${2:-5}"; return 0; else echo "HTAP_MISSING $1" >> "$R"; return 1; fi; }
 after() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; python3 - "$1" <<'PY'
 import re,sys
 x=open('/tmp/u.xml').read(); want=sys.argv[1]; seen=False
@@ -29,11 +30,12 @@ tap "متابعة بدون حساب" 6 || true
 cap 00_welcome 2
 home; tap "أسفار" 4; tap "التنزيلات" 6; htab "الترجمات" 5 || true
 cap 06_translations_tab 2
+tap "العربية" 5 || true
 tap "تنزيل الترجمة كاملة" 6 || true
-for i in $(seq 1 40); do has "تم تنزيلها" && break; sleep 6; done
+for i in $(seq 1 50); do has "محفوظة على هذا الجهاز" && break; sleep 6; done
 cap 07_translations_done 2
 home; tap "المكتبة" 5; cap 40_library 2
-for i in $(seq 1 15); do has "المؤلفون" && break; swipeup; done
+for i in $(seq 1 30); do hexact "المؤلفون" && break; swipeup; done
 cap 43_library_authors 2
 AUTH=$(after "المؤلفون"); echo "AUTHOR=$AUTH" >> "$R"
 if [ -n "$AUTH" ]; then tap "$AUTH" 8 && cap 44_author_page 3; fi
