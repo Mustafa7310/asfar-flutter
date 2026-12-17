@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../data/parallels_store.dart';
 import '../data/refs.dart';
+import 'concepts_tabs.dart';
 import 'pc_widgets.dart';
 import 'timeline.dart';
 
@@ -105,6 +106,21 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
           IntrinsicWidth(child: PcBtn('الخريطة', () => setState(() { mapFirst = true; timeline = true; }), h: 40)),
         ]),
         const SizedBox(height: 14),
+        // المفاهيم المصنّفة بحسب الدين: تبويبات الإسلام والمسيحية واليهودية،
+        // ببيانات حزمة قابلة للتحديث وبمراجع قابلة للتحقق.
+        GestureDetector(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(body: SafeArea(child: ConceptsTabs())))),
+          child: Container(
+            width: double.infinity, margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.accent)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('المفاهيم بحسب الدين', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+              const SizedBox(height: 6),
+              Text('ثلاثة تبويبات: الإسلام والمسيحية واليهودية. لكل مفهوم نبذة، ثم شواهده من مصادر القراءة، ثم آراء المذاهب والفرق، ثم — في المسيحية واليهودية — النصوص التي تُبطله.',
+                  style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.text)),
+            ]),
+          ),
+        ),
         if (!loaded) Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
         for (final t in topics)
           GestureDetector(
@@ -131,9 +147,9 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
   List<Widget> _detail(String t) => [
         PcTitle(t, back: 'كل المفاهيم', onBack: () { setState(() => open = null); _loadList(); }, actions: [PcBtn('تعديل', () => _edit(t))]),
         _h2('نصوص محورية'),
-        if (anchors.isEmpty) Text('مفيش نصوص محورية مرفقة للمفهوم ده. ضيف مجموعة توازٍ بموضوعه.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
+        if (anchors.isEmpty) Text('لا توجد نصوص محورية مرفقة لهذا المفهوم. أضف مجموعة توازٍ بموضوعه.', style: TextStyle(fontSize: 13, color: AsfarPalette.muted)),
         for (var i = 0; i < anchors.length; i++) RefColumn(key: ValueKey('$t-$i-${refLabel(anchors[i])}'), item: anchors[i], onOpen: _openRef, showNote: false),
-        if (anchors.isNotEmpty) Text('نقطة بداية مختارة، مش قائمة شاملة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        if (anchors.isNotEmpty) Text('نقطة بداية مختارة، وليست قائمة شاملة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         if (texts.isNotEmpty) ...[
           _h2('نصوصي'),
           for (final x in texts)
@@ -201,7 +217,7 @@ class _ConceptEditorState extends State<_ConceptEditor> {
   Future<void> _save() async {
     final parsed = [for (final l in items.text.split(RegExp(r'\n+')).map((s) => s.trim()).where((s) => s.isNotEmpty)) (l, parseRef(l))];
     final bad = [for (final p in parsed) if (p.$2 == null) p.$1];
-    if (bad.isNotEmpty) return setState(() => error = 'مش قادر أفهم: ${bad.join('، ')}');
+    if (bad.isNotEmpty) return setState(() => error = 'تعذّر الفهم: ${bad.join('، ')}');
     final texts = <(String, String)>[];
     for (final l in txt.text.split(RegExp(r'\n+')).map((s) => s.trim()).where((s) => s.isNotEmpty)) {
       final k = l.indexOf('|');
