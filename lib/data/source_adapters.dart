@@ -7,6 +7,7 @@ import 'bible_repo.dart';
 import 'bolls_repo.dart';
 import 'dl_catalog.dart';
 import 'translation_store.dart' show osisCode;
+import '../core/num_safe.dart';
 
 /// جلب إصحاح من المصادر غير HelloAO — مطابق لـ SOURCE_ADAPTERS في الموقع 0.11.0:
 /// getbible / sefaria / ntvmr، وباقي المصادر عبر bolls.life، وbeblia عبر ملفات XML.
@@ -69,7 +70,7 @@ class SourceAdapters {
     final out = <int, String>{};
     for (final row in (j['verses'] as List? ?? const [])) {
       if (row is! Map) continue;
-      final n = (row['verse'] as num?)?.toInt() ?? 0;
+      final n = asInt(row['verse']);
       final t = _strip('${row['text'] ?? ''}');
       if (n > 0 && t.isNotEmpty) out[n] = t;
     }

@@ -32,6 +32,7 @@ import '../data/refs.dart';
 import '../data/search_engine.dart';
 import 'notebook.dart' show NotebookStore;
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 // ---- storage keys: identical to the web (localStorage names) so account sync carries them ----
 const _kCfg = 'asfar_ai_config_v2'; // {endpoint, model, remember, provider37}
@@ -200,7 +201,7 @@ class AbdPrefs {
         r.userName = '${j['userName'] ?? ''}';
         r.assistantName = '${j['assistantName'] ?? ''}';
         r.detail = details.containsKey(j['detail']) ? j['detail'] : 'balanced';
-        r.font = ((j['font'] is num) ? (j['font'] as num).toInt() : 14).clamp(12, 22);
+        r.font = ((j['font'] is num) ? asInt(j['font']) : 14).clamp(12, 22);
         r.level = levels.contains(j['level']) ? j['level'] : 'متوسط';
         r.readingSources = j['readingSources'] == true;
         final c = '${j['customInstructions'] ?? ''}';
@@ -591,8 +592,8 @@ class AbdClient {
     }
     if (j is Map && j['asfar'] is Map) {
       final a = j['asfar'];
-      if (a['remaining_answers'] is num) lastRemaining = (a['remaining_answers'] as num).toInt();
-      if (a['daily_cap'] is num) lastCap = (a['daily_cap'] as num).toInt();
+      if (a['remaining_answers'] is num) lastRemaining = asInt(a['remaining_answers']);
+      if (a['daily_cap'] is num) lastCap = asInt(a['daily_cap']);
     }
     String? answer;
     if (j is Map) {

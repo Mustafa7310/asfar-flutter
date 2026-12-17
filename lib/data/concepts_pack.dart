@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 
 import 'refs.dart';
+import '../core/num_safe.dart';
 
 /// شاهد على مفهوم: مرجع فقط، ونصه يُقرأ من مصادر التطبيق عند العرض.
 /// لا يُكتب نص كتابي داخل الحزمة، فلا يمكن أن يخالف النص الذي يقرأه المستخدم.
@@ -157,7 +158,7 @@ class ConceptsPack {
   static ConceptsPack parse(String raw, {String origin = 'asset'}) {
     final dropped = <String>[];
     final doc = jsonDecode(raw) as Map<String, dynamic>;
-    final version = (doc['version'] as num?)?.toInt() ?? 0;
+    final version = asInt(doc['version']);
     final list = <ReligionConcept>[];
     for (final c in (doc['concepts'] as List? ?? const [])) {
       if (c is! Map) continue;

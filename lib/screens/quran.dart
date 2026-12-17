@@ -23,6 +23,7 @@ import '../data/qtafsir_repo.dart';
 import 'home.dart' show svgIcon;
 import 'lexical_card.dart';
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 /// Stroke icons drawn from the page's own SVG paths (24x24 box): chevrons and the focus-mode corners.
 class AsfarGlyph extends StatelessWidget {
@@ -213,7 +214,7 @@ class _QuranScreenState extends State<QuranScreen> {
     if (r != null && mounted) {
       final st = r['state'];
       if (st is Map) {
-        s = (st['s'] as num?)?.toInt() ?? 1;
+        s = asNumOrNull(st['s'])?.toInt() ?? 1;
         rk = st['r'] == 'hafs' ? null : '${st['r'] ?? ''}';
       }
     }
@@ -877,7 +878,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_fmt((it['at'] as num).toInt()), style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                Text(_fmt(asInt(it['at'])), style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
                 const SizedBox(height: 4),
                 Text((it['text'] as String).isEmpty ? 'ملاحظة فارغة' : it['text'] as String, style: TextStyle(fontSize: 13, color: AsfarPalette.text, height: 1.6)),
                 const SizedBox(height: 6),

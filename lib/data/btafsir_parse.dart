@@ -1,3 +1,5 @@
+import '../core/num_safe.dart';
+
 // Pure parsing for HelloAO commentary JSON (same rules as the page's helloAoText).
 
 String helloAoText(dynamic v) {
@@ -22,7 +24,7 @@ BChapter parseChapter(dynamic j) {
   final verses = <int, String>{};
   for (final x in content) {
     if (x is Map && x['type'] == 'verse') {
-      final n = (x['number'] as num?)?.toInt() ?? 0;
+      final n = asInt(x['number']);
       final t = helloAoText(x['content']).trim();
       if (n > 0 && t.isNotEmpty) verses[n] = t;
     }
@@ -50,10 +52,10 @@ List<BBook> parseBooks(dynamic j) {
   for (final b in rows) {
     if (b is! Map) continue;
     final code = '${b['id'] ?? ''}'.toUpperCase();
-    final n = (b['numberOfChapters'] as num?)?.toInt() ?? 0;
+    final n = asInt(b['numberOfChapters']);
     if (!canonBooks.contains(code) || n <= 0) continue;
-    final first = (b['firstChapterNumber'] as num?)?.toInt() ?? 1;
-    final last = (b['lastChapterNumber'] as num?)?.toInt() ?? n;
+    final first = asNumOrNull(b['firstChapterNumber'])?.toInt() ?? 1;
+    final last = asNumOrNull(b['lastChapterNumber'])?.toInt() ?? n;
     out.add(BBook(code, first, last < first ? n : last, helloAoText(b['introduction']).trim()));
   }
   out.sort((a, b) => canonBooks.indexOf(a.code).compareTo(canonBooks.indexOf(b.code)));

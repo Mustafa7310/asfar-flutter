@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import '../core/num_safe.dart';
 
 /// كتالوج المكتبة: مكتبات المؤلفين والأقسام، ولكل مكتبة كتبها.
 /// البيانات لا الكود: يُقرأ من المستودع ويُخزَّن على الجهاز، والمرفق مع التطبيق للصور فقط.
@@ -83,8 +84,8 @@ class LibraryCatalog {
           link: '${b['link'] ?? ''}',
           rights: '${b['rights'] ?? ''}',
           linkStatusAr: '${b['link_status_ar'] ?? ''}',
-          sizeMb: (b['size_mb'] as num?)?.toDouble() ?? 0,
-          pages: (b['pages'] as num?)?.toInt() ?? 0,
+          sizeMb: asDouble(b['size_mb']),
+          pages: asInt(b['pages']),
         ));
       }
       final links = <MapEntry<String, String>>[];
@@ -103,12 +104,12 @@ class LibraryCatalog {
         imageStatus: '${l['image_status'] ?? ''}',
         links: links,
         books: books,
-        bookCount: (l['book_count'] as num?)?.toInt() ?? books.length,
-        otherCount: (l['other_count'] as num?)?.toInt() ?? 0,
+        bookCount: asNumOrNull(l['book_count'])?.toInt() ?? books.length,
+        otherCount: asInt(l['other_count']),
       ));
     }
     final totals = doc['totals'];
-    final v = totals is Map ? (totals['entries_total'] as num?)?.toInt() ?? 0 : 0;
+    final v = totals is Map ? asInt(totals['entries_total']) : 0;
     return LibraryCatalog(out, version: v, origin: origin);
   }
 

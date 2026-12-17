@@ -876,7 +876,7 @@ class NbSpans {
               strike: e['x'] == 1,
               color: e['c'] as String?,
               bg: e['g'] as String?,
-              size: (e['z'] as num?)?.toDouble(),
+              size: asNumOrNull(e['z'])?.toDouble(),
               href: e['h'] as String?,
             ))
       ];

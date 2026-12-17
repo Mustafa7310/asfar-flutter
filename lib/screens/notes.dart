@@ -16,6 +16,7 @@ import '../data/refs.dart';
 import 'lexical_card.dart';
 import 'notebook.dart';
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 Widget _btn(String t, VoidCallback f, {bool accent = false, double h = 40}) => GestureDetector(
       onTap: f,
@@ -96,7 +97,7 @@ class _NotesScreenState extends State<NotesScreen> {
         final rawNew = p.getString(Personal.notesKey);
         if (rawNew != null) map.addAll({for (final e in (jsonDecode(rawNew) as Map).entries) e.key as String: e.value as String});
         final rawDates = p.getString(Personal.noteDatesKey);
-        if (rawDates != null) dates.addAll({for (final e in (jsonDecode(rawDates) as Map).entries) e.key as String: (e.value as num).toInt()});
+        if (rawDates != null) dates.addAll({for (final e in (jsonDecode(rawDates) as Map).entries) e.key as String: asInt(e.value)});
         for (final x in jsonDecode(legacy) as List) {
           try {
             final m = Map<String, dynamic>.from(x as Map);
@@ -122,7 +123,7 @@ class _NotesScreenState extends State<NotesScreen> {
     final rawDates = p.getString(Personal.noteDatesKey);
     if (rawDates != null) {
       try {
-        dates.addAll({for (final e in (jsonDecode(rawDates) as Map).entries) e.key as String: (e.value as num).toInt()});
+        dates.addAll({for (final e in (jsonDecode(rawDates) as Map).entries) e.key as String: asInt(e.value)});
       } catch (e) { quietCatch(e); }
     }
     // النوع الصريح dynamic ضروري: لو استُنتج Map<String, Object> تنكسر orElse في firstWhere وقت التشغيل.
@@ -1012,12 +1013,12 @@ class _SavedScreenState extends State<SavedScreen> {
   }
 
   String _savedRef(Map<String, dynamic> it) {
-    final b = (it['bookId'] as num?)?.toInt() ?? 0;
+    final b = asInt(it['bookId']);
     final pd = ParallelsData.instance;
     final bn = (b >= 1 && b <= 66) ? pd.bookNames[b - 1] : '';
     final range = it['range'];
-    final vv = range is List && range.isNotEmpty ? range.map((x) => Personal.arNum((x as num).toInt())).join('–') : Personal.arNum((it['verse'] as num?)?.toInt() ?? 0);
-    return '$bn ${Personal.arNum((it['chapter'] as num?)?.toInt() ?? 0)}:$vv';
+    final vv = range is List && range.isNotEmpty ? range.map((x) => Personal.arNum(asInt(x))).join('–') : Personal.arNum(asInt(it['verse']));
+    return '$bn ${Personal.arNum(asInt(it['chapter']))}:$vv';
   }
 
   Widget _savedItem(Map<String, dynamic> it) {
@@ -1034,9 +1035,9 @@ class _SavedScreenState extends State<SavedScreen> {
         Row(children: [
           Expanded(child: Text(title.isNotEmpty ? title : ref, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
           _itemIcon(Icons.open_in_new, 'فتح في المقارنة', () {
-            NavTarget.compareBook = ((it['bookId'] as num?)?.toInt() ?? 1) - 1;
-            NavTarget.compareChapter = (it['chapter'] as num?)?.toInt() ?? 1;
-            NavTarget.compareVerse = (it['verse'] as num?)?.toInt() ?? 1;
+            NavTarget.compareBook = (asNumOrNull(it['bookId'])?.toInt() ?? 1) - 1;
+            NavTarget.compareChapter = asNumOrNull(it['chapter'])?.toInt() ?? 1;
+            NavTarget.compareVerse = asNumOrNull(it['verse'])?.toInt() ?? 1;
             NavTarget.compareVersions = [for (final v in versions) '$v'];
             widget.onOpenCompare?.call();
           }),

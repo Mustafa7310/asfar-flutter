@@ -1,3 +1,5 @@
+import '../core/num_safe.dart';
+
 // Pure parsing for Sefaria data (no Flutter imports, so it can be tested with the plain Dart VM).
 
 /// One readable leaf of a work: a simple work has one leaf, a complex one (Tanya, Mishnah Berurah) has many.
@@ -40,9 +42,9 @@ List<JLeaf> parseLeaves(Map<String, dynamic> index) {
       }
       return;
     }
-    final depth = (n['depth'] as num?)?.toInt() ?? 1;
+    final depth = asNumOrNull(n['depth'])?.toInt() ?? 1;
     final lengths = n['lengths'];
-    final count = depth >= 2 && lengths is List && lengths.isNotEmpty ? (lengths.first as num).toInt() : null;
+    final count = depth >= 2 && lengths is List && lengths.isNotEmpty ? asInt(lengths.first) : null;
     out.add(JLeaf(ref, label, depth, [for (final a in (n['addressTypes'] as List? ?? [])) '$a'], count));
   }
 

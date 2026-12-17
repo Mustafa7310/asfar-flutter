@@ -17,6 +17,7 @@ import '../data/compare_export.dart';
 import '../data/pdf_text_layer.dart';
 import 'home.dart' show svgIcon;
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 /// علامات صفحة PDF: خطوط قلم وتظليل كلمات، بإحداثيات نسبية (٠..١) فتتبع تكبير الصفحة.
 class _Stroke {
@@ -25,7 +26,7 @@ class _Stroke {
   final List<Offset> pts;
   _Stroke(this.color, this.w, this.pts);
   Map<String, dynamic> toJson() => {'c': color, 'w': w, 'p': [for (final p in pts) [p.dx, p.dy]]};
-  static _Stroke fromJson(Map j) => _Stroke(j['c'] as int, (j['w'] as num).toDouble(), [for (final p in j['p'] as List) Offset((p[0] as num).toDouble(), (p[1] as num).toDouble())]);
+  static _Stroke fromJson(Map j) => _Stroke(j['c'] as int, asDouble(j['w']), [for (final p in j['p'] as List) Offset(asDouble(p[0]), asDouble(p[1]))]);
 }
 
 int _hlSeq = 0;
@@ -40,7 +41,7 @@ class _Hl {
   String text;
   _Hl(this.color, this.rects, {String? id, this.text = ''}) : id = id ?? _newHlId();
   Map<String, dynamic> toJson() => {'c': color, 'r': [for (final r in rects) [r.left, r.top, r.right, r.bottom]], 'i': id, 't': text};
-  static _Hl fromJson(Map j) => _Hl(j['c'] as int, [for (final r in j['r'] as List) Rect.fromLTRB((r[0] as num).toDouble(), (r[1] as num).toDouble(), (r[2] as num).toDouble(), (r[3] as num).toDouble())], id: j['i'] as String?, text: (j['t'] as String?) ?? '');
+  static _Hl fromJson(Map j) => _Hl(j['c'] as int, [for (final r in j['r'] as List) Rect.fromLTRB(asDouble(r[0]), asDouble(r[1]), asDouble(r[2]), asDouble(r[3]))], id: j['i'] as String?, text: (j['t'] as String?) ?? '');
 }
 
 /// سطر أعيد بناؤه من طبقة نص الملف: مستطيله النسبي (٠..١) ونصه واتجاهه.

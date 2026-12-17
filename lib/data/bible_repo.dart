@@ -4,6 +4,7 @@ import 'bolls_repo.dart';
 import 'disk_cache.dart';
 import 'translation_store.dart';
 import 'beblia_repo.dart';
+import '../core/num_safe.dart';
 
 class BibleVersion {
   final String api, name, shortName;
@@ -63,7 +64,7 @@ class BibleRepo {
   Future<List<BibleBook>> books(String api) async {
     final raw = await _get('$base/$api/books.json', 'asfar_bible_books_$api');
     final rows = jsonDecode(raw)['books'] as List;
-    return [for (final b in rows) BibleBook(b['id'], (b['commonName'] ?? b['name']).toString(), (b['numberOfChapters'] as num).toInt())];
+    return [for (final b in rows) BibleBook(b['id'], (b['commonName'] ?? b['name']).toString(), asInt(b['numberOfChapters']))];
   }
 
   /// Verse number -> text, parsed like the page's parseChapterPayload.
@@ -73,7 +74,7 @@ class BibleRepo {
     final out = <int, String>{};
     for (final row in content) {
       if (row is! Map || row['type'] != 'verse') continue;
-      final n = (row['number'] as num?)?.toInt() ?? 0;
+      final n = asInt(row['number']);
       if (n <= 0) continue;
       var t = '';
       final c = row['content'];

@@ -782,7 +782,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Widget _videosView() {
     final cats = <String>{for (final i in _l(vd['items'])) if ((i['cat'] ?? '').toString().isNotEmpty) i['cat'].toString()}.toList();
-    final list = _l(vd['items']).where((i) => (vf.isEmpty || i['folder'] == vf) && (vcat.isEmpty || i['cat'] == vcat)).toList()..sort((a, b) => ((b['at'] ?? 0) as num).compareTo((a['at'] ?? 0) as num));
+    final list = _l(vd['items']).where((i) => (vf.isEmpty || i['folder'] == vf) && (vcat.isEmpty || i['cat'] == vcat)).toList()..sort((a, b) => asInt(b['at']).compareTo(asInt(a['at'])));
     final folders = _l(vd['folders']);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Expanded(child: _field(vurl, 'الصق رابط الفيديو هنا', ltr: true)), const SizedBox(width: 8), _btn(busy ? 'جارٍ الجلب…' : 'إضافة', busy ? null : _addVideo, accent: true)]),
@@ -1196,7 +1196,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       qf = '';
       return _quotesView();
     }
-    final imgs = _l(qd['images']).where((i) => i['folder'] == qf).toList()..sort((a, b) => ((a['at'] ?? 0) as num).compareTo((b['at'] ?? 0) as num));
+    final imgs = _l(qd['images']).where((i) => i['folder'] == qf).toList()..sort((a, b) => asInt(a['at']).compareTo(asInt(b['at'])));
     final kids = _qk(qf);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [

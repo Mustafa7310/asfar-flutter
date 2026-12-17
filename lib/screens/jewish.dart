@@ -124,7 +124,7 @@ class _JewishScreenState extends State<JewishScreen> {
           final ms = (jewishCollections[work.id] ?? []).where((x) => x.$1 == m['m']);
           member = ms.isNotEmpty ? ms.first : null;
         }
-        await _openWork(wantLeaf: m['l'] as String?, wantVer: m['v'] as String?, wantSec: (m['s'] as num?)?.toInt());
+        await _openWork(wantLeaf: m['l'] as String?, wantVer: m['v'] as String?, wantSec: asNumOrNull(m['s'])?.toInt());
         return;
       }
     } catch (e) { quietCatch(e); }

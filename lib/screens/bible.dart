@@ -85,8 +85,8 @@ class _BibleScreenState extends State<BibleScreen> {
           final api = '${st['v'] ?? ''}';
           final match = bibleVersions.where((x) => x.api == api);
           if (match.isNotEmpty) ver = match.first;
-          bookIdx = ((st['b'] as num?)?.toInt() ?? 1) - 1;
-          chapter = (st['c'] as num?)?.toInt() ?? 1;
+          bookIdx = (asNumOrNull(st['b'])?.toInt() ?? 1) - 1;
+          chapter = asNumOrNull(st['c'])?.toInt() ?? 1;
         }
       }
     }

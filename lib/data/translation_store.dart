@@ -11,6 +11,7 @@ import 'bible_repo.dart';
 import 'bolls_repo.dart';
 import 'dl_catalog.dart';
 import 'downloader.dart' show dlErrorText;
+import '../core/num_safe.dart';
 
 /// Offline store for downloaded Bible translations, mirroring the page's IndexedDB
 /// translation records: {id, name, source, downloadedAt, complete, chapters, emptyChapters}.
@@ -223,8 +224,8 @@ class TranslationDownloader {
       final books = (jsonDecode((await _get('${BibleRepo.base}/$api/books.json')).body)['books'] as List);
       bookChapters = [
         for (final bk in books)
-          if (osisIndex('${bk['id']}') > 0 && ((bk['numberOfChapters'] as num?) ?? 0) > 0)
-            (osisIndex('${bk['id']}'), (bk['numberOfChapters'] as num).toInt()),
+          if (osisIndex('${bk['id']}') > 0 && asInt(bk['numberOfChapters']) > 0)
+            (osisIndex('${bk['id']}'), asInt(bk['numberOfChapters'])),
       ];
       for (final bk in books) {
         final i = osisIndex('${bk['id']}');
@@ -235,8 +236,8 @@ class TranslationDownloader {
       final root = jsonDecode((await _get('https://api.getbible.net/v2/$api.json', secs: 120)).body);
       bookChapters = [
         for (final bk in (root['books'] as List? ?? []))
-          if (bk is Map && (bk['nr'] as num?) != null && (bk['chapters'] as List? ?? []).isNotEmpty)
-            ((bk['nr'] as num).toInt(), (bk['chapters'] as List).length),
+          if (bk is Map && asNumOrNull(bk['nr']) != null && (bk['chapters'] as List? ?? []).isNotEmpty)
+            (asInt(bk['nr']), (bk['chapters'] as List).length),
       ];
     } else {
       final start = v.ntOnly ? 40 : 1;
@@ -294,8 +295,8 @@ class TranslationDownloader {
               final body = jsonDecode((await _get('https://api.getbible.net/v2/$api/${job.$1}/${job.$2}.json')).body);
               map = {
                 for (final row in (body['verses'] as List? ?? []))
-                  if (row is Map && ((row['verse'] as num?) ?? 0) > 0 && '${row['text'] ?? ''}'.trim().isNotEmpty)
-                    (row['verse'] as num).toInt(): '${row['text']}'.replaceAll(RegExp(r'<[^>]+>'), '').replaceAll(RegExp(r'\s+'), ' ').trim(),
+                  if (row is Map && asInt(row['verse']) > 0 && '${row['text'] ?? ''}'.trim().isNotEmpty)
+                    asInt(row['verse']): '${row['text']}'.replaceAll(RegExp(r'<[^>]+>'), '').replaceAll(RegExp(r'\s+'), ' ').trim(),
               };
             } else {
               map = await BollsRepo().chapter(v.id, job.$1, job.$2);

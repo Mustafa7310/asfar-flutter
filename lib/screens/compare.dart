@@ -31,6 +31,7 @@ import 'lexical_card.dart';
 import '../data/original_lang.dart' show bookCodes;
 import '../data/quran_repo.dart' show arabicDigits, stripTashkeel;
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 /// A translation entry in the comparison: the installed BibleVersion when the app has one,
 /// otherwise a live-catalog (HelloAO) edition fetched straight from the API.
@@ -504,9 +505,9 @@ class CompareScreenState extends State<CompareScreen> {
     if (r == null || !mounted) return;
     final st = r['state'];
     if (st is Map) {
-      bookIdx = (st['b'] as num?)?.toInt() ?? 0;
-      chapter = (st['c'] as num?)?.toInt() ?? 1;
-      verse = (st['r'] as num?)?.toInt() ?? 1;
+      bookIdx = asInt(st['b']);
+      chapter = asNumOrNull(st['c'])?.toInt() ?? 1;
+      verse = asNumOrNull(st['r'])?.toInt() ?? 1;
       final vs = st['vs'];
       if (vs is List && vs.isNotEmpty) {
         selected

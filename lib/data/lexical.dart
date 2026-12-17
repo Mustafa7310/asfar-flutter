@@ -9,6 +9,7 @@ import 'analysis_catalog.g.dart';
 import 'ling_online.dart';
 import 'original_lang.dart';
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 /// البطاقة اللغوية (the web's asfar20 inspector): word + language + position + root/morph/meaning
 /// from the positional layers (MAQAM / فاندايك الموسومة / TAHOT / TAGNT), the lexicons, or online dictionaries
@@ -65,7 +66,7 @@ class LexicalNote {
   final int createdAt;
   const LexicalNote(this.id, this.text, this.context, this.section, this.label, this.createdAt);
   Map<String, dynamic> toJson() => {'id': id, 'text': text, 'context': context, 'section': section, 'label': label, 'createdAt': createdAt};
-  static LexicalNote fromJson(Map m) => LexicalNote('${m['id'] ?? ''}', '${m['text'] ?? ''}', '${m['context'] ?? ''}', '${m['section'] ?? ''}', '${m['label'] ?? ''}', (m['createdAt'] as num?)?.toInt() ?? 0);
+  static LexicalNote fromJson(Map m) => LexicalNote('${m['id'] ?? ''}', '${m['text'] ?? ''}', '${m['context'] ?? ''}', '${m['section'] ?? ''}', '${m['label'] ?? ''}', asInt(m['createdAt']));
 }
 
 const _osis = [
@@ -206,7 +207,7 @@ class LexicalService {
     final start = norm(full.substring(0, ts[wordIndex].start)).length;
     final spans = [
       for (final x in (v[1] as List))
-        if (x is List && x.length >= 4 && start >= norm(vt.substring(0, (x[0] as num).toInt().clamp(0, vt.length))).length && start < norm(vt.substring(0, (x[1] as num).toInt().clamp(0, vt.length))).length) x,
+        if (x is List && x.length >= 4 && start >= norm(vt.substring(0, asInt(x[0]).clamp(0, vt.length))).length && start < norm(vt.substring(0, asInt(x[1]).clamp(0, vt.length))).length) x,
     ];
     if (spans.length != 1) return const [];
     return [for (final m in RegExp(r'[HG]\d{4}[A-Z]?').allMatches('${spans[0][3]}')) m[0]!];
@@ -221,7 +222,7 @@ class LexicalService {
       final start = norm(full.substring(0, ts[wordIndex].start)).length;
       final vt = '${v[0]}';
       for (final x in (v[1] as List)) {
-        if (x is List && x.length >= 4 && start >= norm(vt.substring(0, (x[0] as num).toInt().clamp(0, vt.length))).length && start < norm(vt.substring(0, (x[1] as num).toInt().clamp(0, vt.length))).length) {
+        if (x is List && x.length >= 4 && start >= norm(vt.substring(0, asInt(x[0]).clamp(0, vt.length))).length && start < norm(vt.substring(0, asInt(x[1]).clamp(0, vt.length))).length) {
           e.meaning = 'ارتباط عبارة في ترجمة فاندايك: ${x[2]}. ليس جذرًا عربيًا ولا تحليلًا صرفيًا عربيًا.';
           break;
         }

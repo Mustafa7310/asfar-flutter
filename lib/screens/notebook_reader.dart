@@ -8,6 +8,7 @@ import '../data/notebook_export.dart';
 import 'notebook.dart' show NotebookStore;
 import 'notebook_editor.dart';
 import 'notebook_pages.dart';
+import '../core/num_safe.dart';
 
 /// شاشة قراءة البحث كما في الموقع (showRead41): شريط فيه العودة والعنوان وتعديل
 /// وتصدير وحذف، ثم البحث كصفحات A4 مرقّمة بمقاس الورقة، وتكبير/تصغير الصور.
@@ -47,7 +48,7 @@ class _NotebookReaderState extends State<NotebookReader> {
   void initState() {
     super.initState();
     doc = NbDoc.parse(pages);
-    base = (n['baseFont'] is num ? (n['baseFont'] as num).toDouble() : 17).clamp(12.0, 30.0).toDouble();
+    base = (n['baseFont'] is num ? asDouble(n['baseFont']) : 17).clamp(12.0, 30.0).toDouble();
     numbers = n['numbers'] != false;
     authorPlace = '${n['authorPlace'] ?? 'below'}';
     _layout();

@@ -52,9 +52,9 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
     final st = r?['state'];
     if (st is Map) {
       slug = (st['slug'] ?? slug).toString();
-      s = (st['s'] as num?)?.toInt() ?? 1;
-      a = (st['a'] as num?)?.toInt() ?? 1;
-      _pendingOffset = (r!['offset'] as num?)?.toDouble() ?? 0;
+      s = asNumOrNull(st['s'])?.toInt() ?? 1;
+      a = asNumOrNull(st['a'])?.toInt() ?? 1;
+      _pendingOffset = asDouble(r!['offset']);
     }
   }
 
