@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/light_menu.dart';
@@ -139,9 +140,9 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
   }
 }
 
-Widget _icon(IconData i, String tip, VoidCallback onTap) => IconButton(
+Widget _icon(IconData i, String tip, VoidCallback onTap, {Color? color}) => IconButton(
       onPressed: onTap,
-      icon: Icon(i, size: 20, color: AsfarPalette.muted),
+      icon: Icon(i, size: 20, color: color ?? AsfarPalette.muted),
       tooltip: tip,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 34, minHeight: 34),

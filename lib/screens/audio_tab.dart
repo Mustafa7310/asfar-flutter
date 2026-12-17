@@ -181,7 +181,7 @@ class _AudioTabState extends State<AudioTab> {
       case 2:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _crumb('صوتيات الكتاب المقدس'),
-          const Expanded(child: SingleChildScrollView(child: _bibleTranslations(context))),
+          Expanded(child: SingleChildScrollView(child: _bibleTranslations(context))),
         ]);
       case 3:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -216,7 +216,7 @@ class _AudioTabState extends State<AudioTab> {
           title: const [TextSpan(text: 'صوتيات القرآن الكريم')],
           lines: [
             dlLine('السور كاملة بصوت عبد الباسط عبد الصمد، مرتلًا ومجوّدًا، بثًّا أو تنزيلًا للإصحاحات والسور.'),
-            dlLine(kQuranAudioCredit, size: 11.5),
+            dlPara(kQuranAudioCredit, size: 11.5),
           ],
           actions: [DlBtn('فتح القائمة', onTap: () => setState(() => view = 1))],
         ),
@@ -225,7 +225,7 @@ class _AudioTabState extends State<AudioTab> {
           title: const [TextSpan(text: 'صوتيات الكتاب المقدس')],
           lines: [
             dlLine('لكل ترجمة صوتية قائمتها الفرعية: الأسفار والإصحاحات، بثًّا أو تنزيلًا.'),
-            dlLine('المتاح صوتيًا الآن: $kBibleAudioTranslation', size: 11.5),
+            dlPara('المتاح صوتيًا الآن: $kBibleAudioTranslation', size: 11.5),
           ],
           actions: [DlBtn('الترجمات الصوتية', onTap: () => setState(() => view = 2))],
         ),
@@ -249,8 +249,8 @@ class _AudioTabState extends State<AudioTab> {
       DlCard(
         title: [TextSpan(text: kBibleAudioTranslation)],
         lines: [
-          dlLine(kBibleAudioCredit, size: 11.5),
-          dlLine('الترخيص CC BY-SA 4.0، والمصدر: Open.Bible — $kBibleAudioSourceUrl', size: 11.5),
+          dlPara(kBibleAudioCredit, size: 11.5),
+          dlPara('الترخيص CC BY-SA 4.0، والمصدر: Open.Bible — $kBibleAudioSourceUrl', size: 11.5),
           if (idx != null)
             dlLine('${idx.byBook.length} سفرًا و$chapters إصحاحًا. السفر الذي لا تسجيل له في الفهرس لا يظهر.'),
         ],
