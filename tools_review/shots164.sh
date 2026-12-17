@@ -32,16 +32,12 @@ tap "متابعة بدون حساب" 6 || true
 home; tap "المكتبة" 5
 waitfor "ابحث عن مؤلف" || true
 sleep 3; cap 40_library 2; dumpx u_library
-# صفحة المكتبة: نضغط البطاقة ونتحقق من ظهور «فتح» في شبكة الكتب
-for i in 1 2 3; do tapcard; sleep 4; has "فتح" && break; done
-cap 43_entry 2; dumpx u_entry
+# صفحة المكتبة: بطاقة المؤلف الأولى تحت البحث (الضغط بالإحداثيات: Flutter لا يعرض نصوصًا لـuiautomator)
+adb shell input tap $CX $((H*427/1000)); sleep 5; cap 43_entry 2; dumpx u_entry
 # ورقة النبذة واللينكات من زر «!»
 tap "نبذة المؤلف" 5; cap 44_author_sheet 2; dumpx u_sheet
 adb shell input keyevent 4; sleep 2
-adb shell input keyevent 4; sleep 2
+# رجوع إلى القائمة ثم التمرير إلى الأقسام
+adb shell input keyevent 4; sleep 3
 adb shell input swipe $CX $((H*8/10)) $CX $((H*3/10)) 500; sleep 2; cap 46_sections 2
 adb shell input swipe $CX $((H*8/10)) $CX $((H*3/10)) 500; sleep 2; cap 47_sections2 2
-# الإضافات: الدرج ← التنزيلات ← تبويب الإضافات
-home; tap "أسفار" 4; tap "التنزيلات" 7; waitfor "الإضافات" || true; cap 81_downloads 2
-tap "الإضافات" 6; cap 83_addons 3; dumpx u_addons
-adb shell input swipe $CX $((H*7/10)) $CX $((H*4/10)) 500; sleep 2; cap 84_addons_scrolled 2
