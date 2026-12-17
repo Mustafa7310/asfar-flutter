@@ -1,0 +1,213 @@
+import 'dart:ffi';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:ffi/ffi.dart';
+import 'package:http/http.dart' as http;
+import 'package:koni_archive/koni_archive.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../core/log.dart';
+
+/// خطأ في محرك «ورقة» المحلي، برسالة عربية جاهزة للعرض.
+class WaraqaError implements Exception {
+  final String message;
+  const WaraqaError(this.message);
+  @override
+  String toString() => message;
+}
+
+/// تنزيل ملف مع التحقق من الحجم والبصمة، فلا يُقبل ملف ناقص أو مبدَّل.
+Future<void> _fetch(String url, File to, int bytes, String sha) async {
+  final r = await http.get(Uri.parse(url)).timeout(const Duration(minutes: 10));
+  if (r.statusCode != 200) throw WaraqaError('تعذر التنزيل (${r.statusCode}) من $url');
+  final data = r.bodyBytes;
+  if (data.length != bytes) throw WaraqaError('الملف ناقص: ${data.length} بدل $bytes بايت.');
+  if (sha256.convert(data).toString() != sha) throw WaraqaError('بصمة الملف لا تطابق المثبت.');
+  await to.parent.create(recursive: true);
+  await to.writeAsBytes(data, flush: true);
+}
+
+/// تثبيت محرك ورقة: نموذجا القراءة والكشف، ومكتبة onnxruntime لأندرويد.
+///
+/// كلها تُنزَّل مع الإضافة لا مع التطبيق: ١٤٫٤ + ٤٫٨ ميجا للنماذج، ومكتبة
+/// التشغيل من حزمة أونكس الرسمية على Maven. وبعد التثبيت يعمل بلا اتصال.
+class WaraqaInstall {
+  static const v1Int8 = (
+    name: 'v1-int8.onnx',
+    bytes: 14430201,
+    sha: '37acb6288f5d557b0dbf16cbd864baa7aedd6cd10e630fbf8f4f2b5ce5b9f8a6',
+    url: 'https://huggingface.co/ieasybooks-org/waraqa/resolve/v1/models/v1-int8.onnx',
+  );
+  static const lines = (
+    name: 'lines.onnx',
+    bytes: 4826590,
+    sha: '6e58ad7b36ebe196f8dfabc26bb5a47e2dde247d8aba0c084149a00ef67af85e',
+    url: 'https://huggingface.co/ieasybooks-org/waraqa/resolve/v1/book/lines.onnx',
+  );
+  static const ortVersion = '1.31.1';
+  static const ortAar =
+      'https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.31.1/onnxruntime-android-1.31.1.aar';
+
+  static Future<Directory> root() async =>
+      Directory('${(await getApplicationSupportDirectory()).path}/waraqa');
+
+  static Future<Directory> modelDir() async => Directory('${(await root()).path}/v1-int8');
+
+  /// مجلد المكتبة داخل حزمة أونكس بحسب معمارية الجهاز الحالي.
+  static String abiFolder() {
+    switch (Abi.current()) {
+      case Abi.androidArm64:
+        return 'arm64-v8a';
+      case Abi.androidX64:
+        return 'x86_64';
+      case Abi.androidArm:
+        return 'armeabi-v7a';
+      case Abi.androidIA32:
+        return 'x86';
+      default:
+        return 'arm64-v8a';
+    }
+  }
+
+  /// مكتبة onnxruntime المستخرجة من حزمة أونكس، أو null قبل التثبيت.
+  static Future<File?> runtimeLib() async {
+    final f = File('${(await root()).path}/lib/libonnxruntime.so');
+    return await f.exists() && await f.length() > 1000000 ? f : null;
+  }
+
+  static Future<bool> isInstalled() async {
+    final d = await modelDir();
+    final a = File('${d.path}/${v1Int8.name}');
+    final b = File('${d.path}/${lines.name}');
+    if (!await a.exists() || !await b.exists()) return false;
+    if (await a.length() != v1Int8.bytes || await b.length() != lines.bytes) return false;
+    return await runtimeLib() != null;
+  }
+
+  /// ينزّل كل ما يحتاجه المحرك. `onStage` نص المرحلة للعرض في الواجهة.
+  static Future<void> install({void Function(String stage)? onStage}) async {
+    final d = await modelDir();
+    await d.create(recursive: true);
+    onStage?.call('تنزيل قارئ الأسطر (١٤ م.ب)…');
+    await _fetch(v1Int8.url, File('${d.path}/${v1Int8.name}'), v1Int8.bytes, v1Int8.sha);
+    onStage?.call('تنزيل كاشف السطور (٤٫٨ م.ب)…');
+    await _fetch(lines.url, File('${d.path}/${lines.name}'), lines.bytes, lines.sha);
+    onStage?.call('تنزيل محرك التشغيل (أونكس)…');
+    await _fetchRuntime(onStage);
+    onStage?.call('تم تثبيت محرك ورقة.');
+  }
+
+  static Future<void> _fetchRuntime(void Function(String stage)? onStage) async {
+    final aar = await http.get(Uri.parse(ortAar)).timeout(const Duration(minutes: 10));
+    if (aar.statusCode != 200) throw WaraqaError('تعذر تنزيل محرك التشغيل (${aar.statusCode}).');
+    onStage?.call('استخراج مكتبة التشغيل…');
+    final abi = abiFolder();
+    final archive = await Archive.openBytes(aar.bodyBytes);
+    Uint8List? so;
+    try {
+      for (final e in archive.entries) {
+        if (e.type != ArchiveEntryType.file) continue;
+        if (!e.path.endsWith('$abi/libonnxruntime.so')) continue;
+        so = await archive.readBytes(e);
+        break;
+      }
+    } finally {
+      await archive.close();
+    }
+    if (so == null || so.length < 1000000) {
+      throw WaraqaError('لم تُوجد مكتبة onnxruntime لمعمارية $abi في حزمة أونكس.');
+    }
+    final f = File('${(await root()).path}/lib/libonnxruntime.so');
+    await f.parent.create(recursive: true);
+    await f.writeAsBytes(so, flush: true);
+  }
+
+  static Future<void> remove() async {
+    try {
+      final r = await root();
+      if (await r.exists()) await r.delete(recursive: true);
+    } catch (e) {
+      quietCatch(e);
+    }
+  }
+}
+
+/// محرك ورقة المحلي: صفحة ممسوحة ← نص عربي، بلا اتصال وبلا مفتاح.
+class WaraqaEngine {
+  WaraqaEngine._(this._handle, this._lib);
+
+  final Pointer<Void> _handle;
+  final DynamicLibrary _lib;
+  static WaraqaEngine? _open;
+
+  static WaraqaEngine? get current => _open;
+
+  static Future<WaraqaEngine> open() async {
+    if (_open != null) return _open!;
+    if (!await WaraqaInstall.isInstalled()) {
+      throw const WaraqaError('محرك ورقة غير مثبت. ثبّته من تبويب التنزيلات ← الإضافات.');
+    }
+    final dir = await WaraqaInstall.modelDir();
+    final lib = await WaraqaInstall.runtimeLib();
+    final DynamicLibrary dylib;
+    try {
+      dylib = DynamicLibrary.open('libwaraqa_ffi.so');
+    } catch (e) {
+      throw WaraqaError('تعذر تحميل مكتبة ورقة: $e');
+    }
+    final openF = dylib.lookupFunction<Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>, Int32),
+        Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>, int)>('waraqa_open');
+    final dirP = dir.path.toNativeUtf8();
+    final libP = (lib?.path ?? '').toNativeUtf8();
+    Pointer<Void> h;
+    try {
+      h = openF(dirP, libP, 1);
+    } finally {
+      malloc.free(dirP);
+      malloc.free(libP);
+    }
+    if (h == nullptr) throw WaraqaError(_lastError(dylib));
+    return _open = WaraqaEngine._(h, dylib);
+  }
+
+  static String _lastError(DynamicLibrary lib) {
+    try {
+      final f = lib.lookupFunction<Pointer<Utf8> Function(), Pointer<Utf8> Function()>('waraqa_last_error');
+      final p = f();
+      if (p == nullptr) return 'خطأ غير معروف في محرك ورقة.';
+      final s = p.toDartString();
+      lib.lookupFunction<Void Function(Pointer<Utf8>), void Function(Pointer<Utf8>)>('waraqa_free_string')(p);
+      return s;
+    } catch (_) {
+      return 'خطأ غير معروف في محرك ورقة.';
+    }
+  }
+
+  /// نص الصفحة كاملًا من صورة PNG أو JPEG.
+  String pageText(Uint8List image) {
+    final f = _lib.lookupFunction<Pointer<Utf8> Function(Pointer<Void>, Pointer<Uint8>, Size),
+        Pointer<Utf8> Function(Pointer<Void>, Pointer<Uint8>, int)>('waraqa_page_text');
+    final buf = malloc.allocate<Uint8>(image.length);
+    try {
+      buf.asTypedList(image.length).setAll(0, image);
+      final res = f(_handle, buf, image.length);
+      if (res == nullptr) throw WaraqaError(_lastError(_lib));
+      final text = res.toDartString();
+      _lib.lookupFunction<Void Function(Pointer<Utf8>), void Function(Pointer<Utf8>)>('waraqa_free_string')(res);
+      return text;
+    } finally {
+      malloc.free(buf);
+    }
+  }
+
+  void close() {
+    try {
+      _lib.lookupFunction<Void Function(Pointer<Void>), void Function(Pointer<Void>)>('waraqa_close')(_handle);
+    } catch (e) {
+      quietCatch(e);
+    }
+    _open = null;
+  }
+}
