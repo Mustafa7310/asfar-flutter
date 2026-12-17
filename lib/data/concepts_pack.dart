@@ -39,13 +39,32 @@ class ReligionConcept {
   });
 }
 
+/// رابط على مستوى الشاهد: توافق بين شاهد وشاهد من دين آخر، أو تعارض مع نص
+/// إسلامي ردّ عليه. بيانات لا كود: تُزاد في الحزمة بلا إصدار تطبيق.
+/// [a] الشاهد الذي يحمل الوسم، و[b] الطرف الآخر. ولا يُقبل رابط مرجعه غير مفهوم.
+class WitnessLink {
+  final String a, b, kind, by, note; // kind: concord | refute — by: quran | sunna
+  final bool verified;
+  final Ref? pa, pb;
+  const WitnessLink({
+    required this.a, required this.b, required this.kind, this.by = '', this.note = '',
+    this.verified = false, this.pa, this.pb,
+  });
+  bool get isConcord => kind == 'concord';
+  bool get isQuran => by == 'quran';
+  /// الطرف المقابل للشاهد [ref] في هذا الرابط.
+  String other(String ref) => a == ref ? b : a;
+}
+
 /// حزمة المفاهيم: بيانات لا كود، تُحدَّث بلا إصدار تطبيق.
 class ConceptsPack {
   final int version;
   final List<ReligionConcept> concepts;
   final List<String> dropped;
   final String origin; // asset | remote
-  const ConceptsPack(this.version, this.concepts, this.dropped, {this.origin = 'asset'});
+  /// فهرس الشواهد: توافقات وردود على مستوى الشاهد نفسه، لا على مستوى المفهوم.
+  final List<WitnessLink> links;
+  const ConceptsPack(this.version, this.concepts, this.dropped, {this.origin = 'asset', this.links = const []});
 
   static const religions = ['islam', 'christianity', 'judaism'];
   static const statusNames = {'solid': 'مكتمل', 'in_progress': 'قيد الإكمال', 'needs_work': 'يحتاج عمل'};
@@ -68,6 +87,30 @@ class ConceptsPack {
   /// عنوان الحزمة المنشورة على فرع packs (خارج فروع البناء، فلا يُشغّل إصدارًا):
   /// تُحدَّث هناك فتصل للتطبيق بلا إصدار جديد.
   static const remoteUrl = 'https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/packs/concepts.json';
+
+  /// مفتاح مقارنة المراجع: بلا فراغات زائدة، فتُطابق الحزمة نفسها بنفسها.
+  static String refKey(String ref) => ref.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+  /// التوافقات المسجّلة للشاهد [ref] مع شواهد من أديان أخرى.
+  List<WitnessLink> concordOf(String ref) {
+    final k = refKey(ref);
+    return [for (final l in links) if (l.isConcord && refKey(l.a) == k) l];
+  }
+
+  /// الردود المسجّلة على الشاهد [ref] من نص إسلامي (قرآن أو سنة).
+  List<WitnessLink> refutesOf(String ref) {
+    final k = refKey(ref);
+    return [for (final l in links) if (!l.isConcord && refKey(l.a) == k) l];
+  }
+
+  /// المفهوم الذي ورد فيه هذا الشاهد، لعرض سياقه في نافذة الروابط.
+  ReligionConcept? conceptOfRef(String ref) {
+    final k = refKey(ref);
+    for (final c in concepts) {
+      if (c.evidences.any((e) => refKey(e.ref) == k) || c.refutations.any((e) => refKey(e.ref) == k)) return c;
+    }
+    return null;
+  }
 
   List<ReligionConcept> of(String religion) => [for (final c in concepts) if (c.religion == religion) c];
 
@@ -168,6 +211,26 @@ class ConceptsPack {
         ],
       ));
     }
-    return ConceptsPack(version, list, dropped, origin: origin);
+    final links = <WitnessLink>[];
+    for (final l in (doc['witness_links'] as List? ?? const [])) {
+      if (l is! Map) continue;
+      final a = '${l['a'] ?? ''}'.trim(), b = '${l['b'] ?? ''}'.trim();
+      final kind = '${l['kind'] ?? ''}'.trim();
+      final by = '${l['by'] ?? ''}'.trim();
+      final pa = parseRef(a), pb = parseRef(b);
+      if (a.isEmpty || b.isEmpty || pa == null || pb == null || (kind != 'concord' && kind != 'refute')) {
+        dropped.add('رابط شاهد غير مفهوم: $a ↔ $b');
+        continue;
+      }
+      if (kind == 'refute' && by != 'quran' && by != 'sunna') {
+        dropped.add('ردّ بلا مصدر إسلامي معروف: $a — $b');
+        continue;
+      }
+      links.add(WitnessLink(
+        a: a, b: b, kind: kind, by: by, note: '${l['note'] ?? ''}',
+        verified: l['verified'] == true, pa: pa, pb: pb,
+      ));
+    }
+    return ConceptsPack(version, list, dropped, origin: origin, links: links);
   }
 }

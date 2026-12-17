@@ -173,14 +173,14 @@ class ConceptPage extends StatelessWidget {
           _section('نبذة'),
           _para(concept.summary),
           if (concept.evidences.isNotEmpty) _section('الشواهد من مصادر القراءة'),
-          for (final e in concept.evidences) EvidenceTile(e),
+          for (final e in concept.evidences) EvidenceTile(e, pack: pack),
           if (concept.views.isNotEmpty) _section('آراء المذاهب والفرق'),
           for (final v in concept.views) ...[
             _ViewTile(v),
             if (v.parsedRef != null)
               Padding(
                 padding: const EdgeInsets.only(right: 10, bottom: 4),
-                child: EvidenceTile(ConceptEvidence(v.sourceRef, note: 'نص مصدر الرأي المذكور أعلاه', parsed: v.parsedRef)),
+                child: EvidenceTile(ConceptEvidence(v.sourceRef, note: 'نص مصدر الرأي المذكور أعلاه', parsed: v.parsedRef), pack: pack),
               ),
           ],
           if ((pack?.relatedOf(concept) ?? const <ReligionConcept>[]).isNotEmpty) ...[
@@ -211,7 +211,7 @@ class ConceptPage extends StatelessWidget {
           ],
           if (concept.refutations.isNotEmpty) ...[
             _section('نصوص تُبطل هذا المفهوم'),
-            for (final e in concept.refutations) EvidenceTile(e),
+            for (final e in concept.refutations) EvidenceTile(e, pack: pack),
           ],
           const SizedBox(height: 14),
           Text('كل نص هنا يُقرأ من مصادر التطبيق نفسها عند العرض، والمراجع المعلّمة «يحتاج تحققًا» لم تُراجع صفحتها بعد.',
@@ -231,7 +231,10 @@ class ConceptPage extends StatelessWidget {
 
 class EvidenceTile extends StatefulWidget {
   final ConceptEvidence e;
-  const EvidenceTile(this.e, {super.key});
+  /// الحزمة لفهرس الشواهد: توافقات وردود. تمريرها يفعّل الوسوم؛ وغيابها
+  /// (كما في نافذة الروابط نفسها) يعرض النص بلا وسوم متداخلة.
+  final ConceptsPack? pack;
+  const EvidenceTile(this.e, {super.key, this.pack});
   @override
   State<EvidenceTile> createState() => _EvidenceTileState();
 }
@@ -260,6 +263,117 @@ class _EvidenceTileState extends State<EvidenceTile> {
     if (mounted) setState(() => busy = false);
   }
 
+  List<WitnessLink> get _concord => widget.pack?.concordOf(widget.e.ref) ?? const [];
+  List<WitnessLink> get _refutes => widget.pack?.refutesOf(widget.e.ref) ?? const [];
+
+  /// وسوم الشاهد: «من متوافقات الوحي» للتوافق، و«صححه القرآن» أو «صححته
+  /// الأحاديث» للردّ. كل وسم يفتح نافذة بالنصوص المقابلة من المصادر.
+  List<Widget> get _badges {
+    final out = <Widget>[];
+    if (_concord.isNotEmpty) {
+      out.add(_chip('من متوافقات الوحي', _concord.any((l) => !l.verified), () => _openLinks(concord: true)));
+    }
+    if (_refutes.isNotEmpty) {
+      final byQuran = _refutes.any((l) => l.isQuran);
+      out.add(_chip(byQuran ? 'صححه القرآن' : 'صححته الأحاديث',
+          _refutes.any((l) => !l.verified), () => _openLinks(concord: false)));
+    }
+    return out;
+  }
+
+  Widget _chip(String text, bool needsCheck, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+          decoration: BoxDecoration(
+            color: AsfarPalette.accent.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: AsfarPalette.accent.withValues(alpha: .45)),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(needsCheck ? Icons.help_outline : Icons.link, size: 13, color: AsfarPalette.accentText),
+            const SizedBox(width: 5),
+            Text(text, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+            if (needsCheck) ...[
+              const SizedBox(width: 6),
+              Text('يحتاج تحققًا', style: TextStyle(fontSize: 9.5, color: AsfarPalette.muted)),
+            ],
+          ]),
+        ),
+      );
+
+  void _openLinks({required bool concord}) {
+    final pack = widget.pack;
+    if (pack == null) return;
+    final list = concord ? _concord : _refutes;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AsfarPalette.bg,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: .72,
+          minChildSize: .4,
+          maxChildSize: .95,
+          builder: (_, scroll) => ListView(
+            controller: scroll,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            children: [
+              Row(children: [
+                Expanded(
+                  child: Text(concord ? 'من متوافقات الوحي' : 'نصوص تتعارض معه وتردّ عليه',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                ),
+                GestureDetector(onTap: () => Navigator.pop(context), child: Icon(Icons.close, size: 20, color: AsfarPalette.muted)),
+              ]),
+              const SizedBox(height: 4),
+              Text('الشاهد: ${widget.e.parsed?.label ?? widget.e.ref}',
+                  style: TextStyle(fontSize: 12, height: 1.7, color: AsfarPalette.muted)),
+              const SizedBox(height: 12),
+              for (final l in list) _peer(pack, l, concord),
+              const SizedBox(height: 8),
+              Text('كل نص هنا يُقرأ من مصادر التطبيق نفسها. والوسم المعلَّم «يحتاج تحققًا» لم تُراجع صفحته بعد.',
+                  style: TextStyle(fontSize: 11, height: 1.7, color: AsfarPalette.muted)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _peer(ConceptsPack pack, WitnessLink l, bool concord) {
+    final ref = l.other(widget.e.ref);
+    final parsed = concord ? (ref == l.a ? l.pa : l.pb) : l.pb;
+    final concept = pack.conceptOfRef(ref);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AsfarPalette.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: AsfarPalette.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Text(parsed?.label ?? ref,
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+          ),
+          if (concept != null)
+            Text('${ConceptsPack.religionNames[concept.religion] ?? ''} · ${concept.title}',
+                style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
+        ]),
+        if (l.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(l.note, style: TextStyle(fontSize: 11.5, height: 1.7, color: AsfarPalette.muted))),
+        if (!l.verified)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('يحتاج تحققًا', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+          ),
+        const SizedBox(height: 6),
+        EvidenceTile(ConceptEvidence(ref, note: '', parsed: parsed)),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.only(bottom: 10),
@@ -271,6 +385,7 @@ class _EvidenceTileState extends State<EvidenceTile> {
             if (text != null) Text(text!.source, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
           ]),
           if (widget.e.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(widget.e.note, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted))),
+          if (_badges.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Wrap(spacing: 6, runSpacing: 6, children: _badges)),
           const SizedBox(height: 6),
           if (busy) Text('جارٍ قراءة النص…', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
           if (err != null) Text(err!, style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
