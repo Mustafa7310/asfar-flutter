@@ -17,6 +17,8 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: حارس النوع في البيانات (حاجز)
+        run: flutter test --no-pub test/data_numeric_fields_test.dart
       - name: اختبارات وحدة (غير حاجزة)
         run: |
           mkdir -p out
