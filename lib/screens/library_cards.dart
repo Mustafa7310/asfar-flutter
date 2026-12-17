@@ -75,14 +75,14 @@ Widget libLetterTile(String name, {double side = 52}) => Container(
         gradient: RadialGradient(
           center: const Alignment(0, -.25),
           radius: .95,
-          colors: [AsfarPalette.accent.withValues(alpha: .07), AsfarPalette.inset],
+          colors: [AsfarPalette.accent.withValues(alpha: .05), AsfarPalette.card],
         ),
       ),
-      padding: EdgeInsets.all(side * .12),
+      padding: EdgeInsets.all(side * .16),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(libLetterOf(name),
-            style: TextStyle(fontSize: side * .40, fontWeight: FontWeight.w800, color: AsfarPalette.accent, height: 1)),
+            style: TextStyle(fontSize: side * .30, fontWeight: FontWeight.w800, color: AsfarPalette.accent, height: 1)),
       ),
     );
 
