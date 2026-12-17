@@ -444,40 +444,46 @@ class _PacksTabState extends State<PacksTab> {
         Expanded(child: _storeCard(p)),
       ]);
 
-  Widget _iconTile(AbdPack p) {
-    const size = 56.0;
-    if (p.iconName.trim().isNotEmpty) {
-      return Container(
-        width: size, height: size, alignment: Alignment.center,
-        decoration: BoxDecoration(color: AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
-        child: svgIcon(p.iconName.trim(), AsfarPalette.accentText, 30),
-      );
+  /// أيقونة الإضافة: خطية من مجموعة التطبيق نفسها (assets/icons)، بسماكة واحدة
+  /// وبلا تعبئة وبلا ألوان: لا إيموجي ملوّن ولا صور، بنفس نمط أيقونات الأقسام.
+  static const _iconById = <String, String>{
+    'naqd-nassi-steps': 'add_manuscript',
+    'farq-tarjamaat': 'add_translate',
+    'haykal-radd': 'add_shubha',
+  };
+  static const _iconByTrack = <String, String>{
+    'variants': 'add_variant',
+    'compare': 'add_translate',
+    'analysis': 'add_evidence',
+    'discussion': 'add_shubha',
+    'canon': 'add_canon',
+    'roots': 'add_root',
+    'sources': 'add_reference',
+    'general': 'add_idea',
+  };
+
+  /// اسم الأيقونة الخطية: ما في البيانات أولًا، ثم ما يطابق معرّف الحزمة،
+  /// ثم مسارها، وإلا أيقونة الفكرة. لا يُرسم إيموجي ولا صورة ملوّنة أبدًا.
+  String _iconName(AbdPack p) {
+    final n = p.iconName.trim();
+    if (n.isNotEmpty) return n;
+    final byId = _iconById[p.id];
+    if (byId != null) return byId;
+    for (final t in p.tracks) {
+      final m = _iconByTrack[t];
+      if (m != null) return m;
     }
-    if (p.icon.startsWith('http://') || p.icon.startsWith('https://')) {
-      return ClipOval(
-        child: Image.network(p.icon, width: size, height: size, fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => _letterTile(p, size)),
-      );
-    }
-    if (p.icon.trim().isNotEmpty) {
-      return Container(
-        width: size, height: size, alignment: Alignment.center,
-        decoration: BoxDecoration(color: AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
-        child: Text(p.icon, style: const TextStyle(fontSize: 26)),
-      );
-    }
-    return _letterTile(p, size);
+    return 'add_idea';
   }
 
-  Widget _letterTile(AbdPack p, double size) {
-    final hue = (p.id.hashCode.abs() % 6);
-    final colors = [0xFF3F51B5, 0xFF00897B, 0xFF8E24AA, 0xFFE53935, 0xFFFB8C00, 0xFF43A047];
-    final c = Color(colors[hue]);
-    final ch = p.title.trim().isEmpty ? 'إ' : p.title.trim().characters.first;
+  Widget _iconTile(AbdPack p) {
+    const size = 56.0;
     return Container(
-      width: size, height: size, alignment: Alignment.center,
-      decoration: BoxDecoration(color: c.withValues(alpha: .22), shape: BoxShape.circle, border: Border.all(color: c.withValues(alpha: .5))),
-      child: Text(ch, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: AsfarPalette.inset, shape: BoxShape.circle, border: Border.all(color: AsfarPalette.border)),
+      child: svgIcon(_iconName(p), AsfarPalette.text, 30),
     );
   }
 
