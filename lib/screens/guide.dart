@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/theme.dart';
+import '../data/sources_log.dart';
 import '../data/guide_data.dart';
 import 'guide_mentor_sheet.dart';
 
@@ -240,10 +242,113 @@ List<Widget> sourceCards() => [
         ),
     ];
 
-/// Kept for the old route; the drawer no longer lists it (the content lives in the guide).
-class SourcesScreen extends StatelessWidget {
+/// صفحة «المصادر والمراجع»: أولًا ما ورد في إجابات المساعد والإضافات (يُجمع تلقائيًا
+/// من نص الإجابة)، ثم بطاقات التراخيص والمصادر الثابتة.
+class SourcesScreen extends StatefulWidget {
   const SourcesScreen({super.key});
+  @override
+  State<SourcesScreen> createState() => _SourcesScreenState();
+}
+
+class _SourcesScreenState extends State<SourcesScreen> {
+  List<SourceRef> refs = const [];
+  bool loaded = false;
 
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 28), children: sourceCards());
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final r = await SourcesLog.load();
+    if (!mounted) return;
+    setState(() {
+      refs = r;
+      loaded = true;
+    });
+  }
+
+  Future<void> _clear() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('مسح المراجع المجموعة؟', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        content: Text('تُمسح القائمة وحدها، ولا تُحذف المحادثات ولا بطاقات التراخيص.',
+            style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.muted)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('مسح')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await SourcesLog.clear();
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 28), children: [
+        Row(children: [
+          Expanded(
+            child: Text('مراجع من إجابات المساعد',
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+          ),
+          if (refs.isNotEmpty)
+            TextButton(onPressed: _clear, child: Text('مسح', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
+        ]),
+        const SizedBox(height: 6),
+        Text(
+          refs.isEmpty
+              ? 'كل مرجع أو رابط يظهر في إجابة المساعد أو إحدى الإضافات يُجمع هنا تلقائيًا، فتقرأه في مكان واحد بدل أن تبحث عنه في المحادثات.'
+              : 'ما ورد في الإجابات من مراجع وروابط، بلا تكرار. المساعد لا يتحقق من محتواها، فارجع إلى المصدر نفسه.',
+          style: TextStyle(fontSize: 12, height: 1.8, color: AsfarPalette.muted),
+        ),
+        const SizedBox(height: 10),
+        if (!loaded)
+          const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))))
+        else
+          for (final r in refs) _refRow(r),
+        const SizedBox(height: 22),
+        Text('التراخيص والمصادر', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+        const SizedBox(height: 10),
+        ...sourceCards(),
+      ]);
+
+  Widget _refRow(SourceRef r) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Container(
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            color: AsfarPalette.card,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AsfarPalette.border),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(r.text, style: TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.text)),
+                if (r.from.isNotEmpty || r.url.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    [if (r.from.isNotEmpty) r.from, if (r.url.isNotEmpty) r.url].join(' · '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted),
+                  ),
+                ],
+              ]),
+            ),
+            if (r.url.isNotEmpty)
+              IconButton(
+                onPressed: () => launchUrl(Uri.parse(r.url), mode: LaunchMode.externalApplication),
+                icon: Icon(Icons.open_in_new, size: 17, color: AsfarPalette.muted),
+                tooltip: 'فتح الرابط',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              ),
+          ]),
+        ),
+      );
 }

@@ -30,6 +30,7 @@ import '../data/packs.dart';
 import '../data/quran_repo.dart';
 import '../data/refs.dart';
 import '../data/search_engine.dart';
+import '../data/sources_log.dart';
 import 'notebook.dart' show NotebookStore;
 import '../core/log.dart';
 
@@ -1050,6 +1051,8 @@ class _AbdScreenState extends State<AbdScreen> {
         a += '\n\n### مصادر لزيادة الاطلاع\n${links.isNotEmpty ? '${links.map((m) => '- [${m.group(1)}](${m.group(2)})').join('\n')}\n\nروابط وردت في الإجابة، لم يتحقق التطبيق من محتواها أو توفرها.' : 'لم تتوفر مراجع إضافية موثوقة يمكن عرضها في هذه الإجابة. التطبيق لا يجري بحث ويب تلقائيًا.'}';
       }
       msgs.add({'role': 'assistant', 'content': a});
+      // كل مرجع يظهر في الإجابة يُجمع في صفحة «المصادر والمراجع»، لا يبقى في المحادثة وحدها.
+      unawaited(SourcesLog.addAll(sourcesFromAnswer(a, chat: activeAddon?.title ?? prefs.displayName)));
       if (AbdClient.isFreeEndpoint(cfg.endpoint)) {
         final left = AbdClient.lastRemaining, cap = AbdClient.lastCap;
         status = left == null
