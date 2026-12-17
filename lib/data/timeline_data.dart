@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/services.dart' show rootBundle;
 import 'refs.dart';
+import '../core/num_safe.dart';
 
 /// مصادر الخط الزمني والخريطة الخمسة + لون ثابت لكل مصدر مشترك بين العرضين.
 class TlSource {
@@ -38,12 +39,12 @@ class TlItem {
         type: '${j['t'] ?? 'event'}',
         name: '${j['n'] ?? ''}',
         note: '${j['d'] ?? ''}',
-        y1: (j['y1'] as num? ?? 0).toInt(),
-        y2: (j['y2'] as num? ?? 0).toInt(),
+        y1: asInt(j['y1']),
+        y2: asInt(j['y2']),
         refs: [for (final r in (j['r'] as List? ?? const [])) '$r'],
         extra: j['x'] as String?,
-        lat: (j['la'] as num?)?.toDouble(),
-        lon: (j['lo'] as num?)?.toDouble(),
+        lat: asNumOrNull(j['la'])?.toDouble(),
+        lon: asNumOrNull(j['lo'])?.toDouble(),
       );
 }
 
@@ -81,15 +82,15 @@ class TimelineStore {
           src: _trackSrc['${e[0]}'] ?? 'bible',
           type: 'event',
           name: '${e[1]}',
-          y1: (e[2] as num).toInt(),
-          y2: (e[3] as num).toInt(),
+          y1: asInt(e[2]),
+          y2: asInt(e[3]),
           note: '${e[4]}',
           refs: List<String>.from(e[5] as List),
           extra: e.length > 6 ? e[6] as String : null,
         ),
       for (final p in d.points)
         if (!packPlaces.contains('${p[0]}'))
-          TlItem(src: _pointSrc['${p[0]}'] ?? 'bible', type: 'place', name: '${p[0]}', lat: (p[1] as num).toDouble(), lon: (p[2] as num).toDouble()),
+          TlItem(src: _pointSrc['${p[0]}'] ?? 'bible', type: 'place', name: '${p[0]}', lat: asDouble(p[1]), lon: asDouble(p[2])),
     ];
   }
 

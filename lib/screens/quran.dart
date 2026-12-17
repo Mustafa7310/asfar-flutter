@@ -23,6 +23,7 @@ import '../data/qtafsir_repo.dart';
 import 'home.dart' show svgIcon;
 import 'lexical_card.dart';
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 /// Stroke icons drawn from the page's own SVG paths (24x24 box): chevrons and the focus-mode corners.
 class AsfarGlyph extends StatelessWidget {
@@ -213,7 +214,7 @@ class _QuranScreenState extends State<QuranScreen> {
     if (r != null && mounted) {
       final st = r['state'];
       if (st is Map) {
-        s = (st['s'] as num?)?.toInt() ?? 1;
+        s = asNumOrNull(st['s'])?.toInt() ?? 1;
         rk = st['r'] == 'hafs' ? null : '${st['r'] ?? ''}';
       }
     }
@@ -360,9 +361,7 @@ class _QuranScreenState extends State<QuranScreen> {
           final w = m[0]!;
           spans.add(TextSpan(
               text: w,
-              style: base.copyWith(
-                  backgroundColor: hi != null ? VerseMarks.hlColor(hi) : null,
-                  color: hi != null ? VerseMarks.textOn(hi) : base.color),
+              style: base.copyWith(backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
               recognizer: TapGestureRecognizer()
                 ..onTap = () => showLexicalInspect(
                       context,
@@ -381,14 +380,10 @@ class _QuranScreenState extends State<QuranScreen> {
         if (pos < t.length) spans.add(TextSpan(text: t.substring(pos), style: base));
         spans.add(TextSpan(text: ' ', style: base));
       } else {
-        spans.add(TextSpan(
-            text: '$t ',
-            style: base.copyWith(
-                backgroundColor: hi != null ? VerseMarks.hlColor(hi) : null,
-                color: hi != null ? VerseMarks.textOn(hi) : base.color)));
+        spans.add(TextSpan(text: '$t ', style: base.copyWith(backgroundColor: hi != null ? VerseMarks.colors[hi] : null)));
       }
       // The page's number button has 2px side padding and the verse span 1.76px; the gap between spans is a normal space.
-      final hiBg = hi != null ? VerseMarks.hlColor(hi) : null;
+      final hiBg = hi != null ? VerseMarks.colors[hi] : null;
       // الفراغات حول رقم الآية نصوص بنفس خلفية التمييز (لا عناصر WidgetSpan) فلا تظهر فجوات في التظليل.
       spans.add(TextSpan(text: '\u200A', style: base.copyWith(backgroundColor: hiBg, letterSpacing: 1)));
       final noted = (notes[noteKey] ?? '').isNotEmpty;
@@ -883,7 +878,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_fmt((it['at'] as num).toInt()), style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                Text(_fmt(asInt(it['at'])), style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
                 const SizedBox(height: 4),
                 Text((it['text'] as String).isEmpty ? 'ملاحظة فارغة' : it['text'] as String, style: TextStyle(fontSize: 13, color: AsfarPalette.text, height: 1.6)),
                 const SizedBox(height: 6),

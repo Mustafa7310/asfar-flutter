@@ -1,8 +1,14 @@
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/light_menu.dart';
+import '../core/log.dart';
 import '../core/theme.dart';
 import '../data/library_catalog.dart';
 import '../data/library_local.dart';
@@ -170,6 +176,58 @@ String sizeLabel(LibraryBook b) {
   if (b.sizeMb >= 100) return '${b.sizeMb.round()} م.ب';
   return '${b.sizeMb.toStringAsFixed(1)} م.ب';
 }
+
+/// رابط غلاف الكتاب إن كان الكتالوج يعطي رابطًا مباشرًا، وإلا فراغ.
+String coverUrl(LibraryBook b) {
+  final c = b.cover.trim();
+  return c.startsWith('http://') || c.startsWith('https://') ? c : '';
+}
+
+/// غلاف الكتاب: يُنزَّل مرة واحدة ويُحفظ على الجهاز، فلا يُطلب من الشبكة ثانية.
+class CoverCache {
+  static final _mem = <String, File>{};
+
+  static Future<File?> get(String url) async {
+    final hit = _mem[url];
+    if (hit != null && await hit.exists()) return hit;
+    try {
+      final dir = Directory('${(await getApplicationSupportDirectory()).path}/covers');
+      await dir.create(recursive: true);
+      final name = sha1.convert(url.codeUnits).toString();
+      final f = File('${dir.path}/$name.img');
+      if (await f.exists() && await f.length() > 512) {
+        _mem[url] = f;
+        return f;
+      }
+      final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 25));
+      if (r.statusCode != 200 || r.bodyBytes.length < 512) return null;
+      await f.writeAsBytes(r.bodyBytes, flush: true);
+      _mem[url] = f;
+      return f;
+    } catch (e) {
+      quietCatch(e);
+      return null;
+    }
+  }
+}
+
+/// وجه الغلاف البديل حين لا صورة: شكل أنيق بلا مربّع أسود فاضي — أيقونة كتاب
+/// وصيغة الملف، ولا يتكرر العنوان (العنوان مرة واحدة تحت البطاقة).
+Widget bookCoverFallback(LibraryBook b) => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF23252B), Color(0xFF17181C)]),
+        ),
+        alignment: Alignment.center,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.menu_book_outlined, size: 26, color: AsfarPalette.muted.withValues(alpha: .75)),
+          const SizedBox(height: 8),
+          Text(b.format.trim().isEmpty ? 'كتاب' : b.format.trim().toUpperCase(),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: .5, color: AsfarPalette.muted)),
+        ]),
+      );
 
 /// المنصة من نص الرابط: مفتاح للأيقونة واسم للعرض.
 (String, String) _platform(String label, String url) {
@@ -482,17 +540,7 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
     );
   }
 
-  /// وجه الغلاف البديل حين لا صورة: صيغة الملف، لا العنوان (العنوان مرة واحدة تحت البطاقة).
-  Widget _titleFace(LibraryBook b) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Text(b.format.trim().isEmpty ? 'كتاب' : b.format.trim().toUpperCase(),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AsfarPalette.muted)),
-        ),
-      );
+  Widget _titleFace(LibraryBook b) => bookCoverFallback(b);
 
   /// بطاقة الكتاب: بنفس بطاقة كتاب الجهاز (نصف قطر ١٦، الغلاف يملأ الأعلى،
   /// العنوان مرة واحدة، سطر الصيغة والحجم، ثم «فتح» وأزرار الشاشة).
@@ -505,9 +553,7 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
         if (sizeLabel(b).isNotEmpty) sizeLabel(b),
         if (!b.openable) 'مغلق',
       ].join(' · '),
-      cover: coverAsset(b) != null
-          ? Image.asset(coverAsset(b)!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: AsfarPalette.inset, child: _titleFace(b)))
-          : Container(color: AsfarPalette.inset, child: _titleFace(b)),
+      cover: _BookCover(book: b),
       onOpen: b.openable ? () => _open(context, b) : null,
       actions: [
         busy == b.id
@@ -533,5 +579,63 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
     }
     if (!context.mounted) return;
     _say('الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.');
+  }
+}
+
+/// غلاف الكتاب في الشبكة: من الأصل المرفق إن وُجد، أو من رابط الكتالوج بعد
+/// تنزيله وحفظه على الجهاز، وإلا الوجه البديل. لا مربّع أسود فاضي.
+class _BookCover extends StatefulWidget {
+  const _BookCover({required this.book});
+  final LibraryBook book;
+  @override
+  State<_BookCover> createState() => _BookCoverState();
+}
+
+class _BookCoverState extends State<_BookCover> {
+  File? file;
+  bool done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolve();
+  }
+
+  Future<void> _resolve() async {
+    final url = coverUrl(widget.book);
+    if (url.isEmpty) {
+      if (mounted) setState(() => done = true);
+      return;
+    }
+    final f = await CoverCache.get(url);
+    if (!mounted) return;
+    setState(() {
+      file = f;
+      done = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = coverAsset(widget.book);
+    if (asset != null) {
+      return Image.asset(asset, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _downloaded());
+    }
+    return _downloaded();
+  }
+
+  Widget _downloaded() {
+    final f = file;
+    if (f != null) {
+      return Image.file(f, fit: BoxFit.cover, errorBuilder: (_, __, ___) => bookCoverFallback(widget.book));
+    }
+    if (!done) {
+      return Container(
+        color: AsfarPalette.inset,
+        alignment: Alignment.center,
+        child: const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+      );
+    }
+    return bookCoverFallback(widget.book);
   }
 }

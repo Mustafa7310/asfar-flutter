@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 /// جدول فروق القراءات للروايات العشرين (quranpedia.net qiraat.json.gz) —
 /// فروق الكلمات ومن يقرأ بها، وليس نص الرواية كاملاً. يطابق سكربت p96 في الويب.
@@ -52,7 +53,7 @@ class QiraatData {
       rows[k as String] = (v as List)
           .map((w) => QiraatWord(
                 w[0] as String,
-                (w[1] as List).map((x) => QiraatWordVar(x[0] as String, (x[1] as List).map((i) => (i as num).toInt()).toList())).toList(),
+                (w[1] as List).map((x) => QiraatWordVar(x[0] as String, (x[1] as List).map((i) => asInt(i)).toList())).toList(),
               ))
           .toList();
     });
@@ -88,7 +89,7 @@ Map<String, dynamic> _processRaw(String body) {
             final id = rawi?['id'];
             if (id == null) continue;
             rawis['$id'] = '${rawi['name'] ?? ''} عن ${rawi['qiraa']?['short_name'] ?? ''}';
-            ids.add((id as num).toInt());
+            ids.add(asInt(id));
           }
           return [(v['qiraa_text'] ?? '').toString(), ids];
         }).toList(),

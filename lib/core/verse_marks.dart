@@ -12,6 +12,7 @@ import 'theme.dart';
 import 'light_menu.dart';
 import 'verse_audio.dart';
 import '../core/log.dart';
+import 'num_safe.dart';
 
 /// Verse highlights and notes in the web's 0.11.0 formats so account sync carries them:
 /// asfar_verse_highlights_v1 {noteKey: color}, asfar_verse_notes_v1 {noteKey: text},
@@ -122,7 +123,7 @@ class VerseMarks {
     final rawD = p.getString(Personal.noteDatesKey);
     if (rawD != null) {
       try {
-        dates.addAll({for (final e in (jsonDecode(rawD) as Map).entries) e.key as String: (e.value as num).toInt()});
+        dates.addAll({for (final e in (jsonDecode(rawD) as Map).entries) e.key as String: asInt(e.value)});
       } catch (e) { quietCatch(e); }
     }
     if (text == null || text.trim().isEmpty) {
@@ -486,7 +487,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(DateTime.fromMillisecondsSinceEpoch((it['at'] as num).toInt()).toString().substring(0, 16), style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                          Text(DateTime.fromMillisecondsSinceEpoch(asInt(it['at'])).toString().substring(0, 16), style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
                           const SizedBox(height: 4),
                           Text((it['text'] as String?)?.isNotEmpty == true ? it['text'] as String : 'ملاحظة فارغة', style: TextStyle(fontSize: 13, color: AsfarPalette.text, height: 1.6)),
                           const SizedBox(height: 6),

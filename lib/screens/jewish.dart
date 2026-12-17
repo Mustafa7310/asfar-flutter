@@ -16,6 +16,7 @@ import '../data/quran_repo.dart' show arabicDigits;
 import 'church.dart' show asfarFocusMode, focusButton, focusScope;
 import 'home.dart' show svgIcon;
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 const _langNames = {'he': 'العبرية', 'en': 'الإنجليزية', 'ar': 'العربية', 'arc': 'الآرامية', 'de': 'الألمانية', 'fr': 'الفرنسية', 'es': 'الإسبانية', 'ru': 'الروسية', 'yi': 'اليديشية', 'la': 'اللاتينية', 'grc': 'اليونانية'};
 String _lang(String c) => _langNames[c] ?? c;
@@ -124,7 +125,7 @@ class _JewishScreenState extends State<JewishScreen> {
           final ms = (jewishCollections[work.id] ?? []).where((x) => x.$1 == m['m']);
           member = ms.isNotEmpty ? ms.first : null;
         }
-        await _openWork(wantLeaf: m['l'] as String?, wantVer: m['v'] as String?, wantSec: (m['s'] as num?)?.toInt());
+        await _openWork(wantLeaf: m['l'] as String?, wantVer: m['v'] as String?, wantSec: asNumOrNull(m['s'])?.toInt());
         return;
       }
     } catch (e) { quietCatch(e); }

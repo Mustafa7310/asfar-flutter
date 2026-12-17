@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import '../core/num_safe.dart';
 
 /// كتالوج تسجيلات الكتاب المقدس المرخّصة من Open.Bible.
 /// لا يُستضاف منه شيء: التطبيق ينزّل من المصدر مباشرة برخصة كل لغة وإسنادها.
@@ -68,7 +69,7 @@ class AudioCatalog {
         if (a is! Map) continue;
         final id = '${a['id'] ?? ''}'.trim();
         if (id.isEmpty) continue;
-        arts.add(AudioArtifact(id: id, file: '${a['file'] ?? ''}', bytes: (a['bytes'] as num?)?.toInt() ?? 0));
+        arts.add(AudioArtifact(id: id, file: '${a['file'] ?? ''}', bytes: asInt(a['bytes'])));
       }
       if (arts.isEmpty) continue;
       list.add(AudioBible(

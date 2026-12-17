@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'disk_cache.dart';
+import '../core/num_safe.dart';
 
 /// bolls.life text source the page uses for SVD (Van Dyck) and other translations (VERSIONS source "bolls").
 /// Book ids are the page's 1..66, same as ctx.BOOKS. Chapters are cached per chapter.
@@ -41,9 +42,9 @@ class BollsRepo {
     final a = jsonDecode(raw);
     if (a is List) {
       for (final row in a) {
-        if (row is Map && ((row['verse'] as num?) ?? 0) > 0) {
+        if (row is Map && asInt(row['verse']) > 0) {
           final t = clean((row['text'] ?? '').toString());
-          if (t.isNotEmpty) out[(row['verse'] as num).toInt()] = t;
+          if (t.isNotEmpty) out[asInt(row['verse'])] = t;
         }
       }
     }

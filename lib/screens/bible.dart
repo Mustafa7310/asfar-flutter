@@ -24,6 +24,7 @@ import '../data/related_refs.g.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
 import 'translation_picker.dart';
+import '../core/num_safe.dart';
 
 class BibleScreen extends StatefulWidget {
   final VoidCallback onSourceBack;
@@ -85,8 +86,8 @@ class _BibleScreenState extends State<BibleScreen> {
           final api = '${st['v'] ?? ''}';
           final match = bibleVersions.where((x) => x.api == api);
           if (match.isNotEmpty) ver = match.first;
-          bookIdx = ((st['b'] as num?)?.toInt() ?? 1) - 1;
-          chapter = (st['c'] as num?)?.toInt() ?? 1;
+          bookIdx = (asNumOrNull(st['b'])?.toInt() ?? 1) - 1;
+          chapter = asNumOrNull(st['c'])?.toInt() ?? 1;
         }
       }
     }
@@ -463,7 +464,7 @@ class _BibleScreenState extends State<BibleScreen> {
                             ),
                             TextSpan(
                               text: '﴿${ver.rtl ? arabicDigits(e.key) : e.key}﴾ ',
-                              style: TextStyle(fontSize: asfarBody(fontSize * .78), height: 2.2, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400, backgroundColor: hi != null ? VerseMarks.hlColor(hi) : null),
+                              style: TextStyle(fontSize: asfarBody(fontSize * .78), height: 2.2, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400, backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
                               recognizer: TapGestureRecognizer()..onTap = openActions,
                             ),
                             TextSpan(
@@ -471,8 +472,8 @@ class _BibleScreenState extends State<BibleScreen> {
                               style: TextStyle(
                                   fontSize: asfarBody(fontSize),
                                   height: 2.2,
-                                  color: hi != null ? VerseMarks.textOn(hi) : AsfarPalette.text,
-                                  backgroundColor: hi != null ? VerseMarks.hlColor(hi) : null),
+                                  color: AsfarPalette.text,
+                                  backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
                             ),
                           ];
                     }(),

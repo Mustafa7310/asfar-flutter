@@ -5,6 +5,7 @@ import 'bible_repo.dart';
 import 'bolls_repo.dart';
 import 'hadith_store.dart';
 import 'parallels_data.g.dart';
+import '../core/num_safe.dart';
 
 /// Chapter counts of the 66 books in the page's order (ctx.BOOKS ids 1..66).
 const _chapters = [50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14, 3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22];
@@ -34,7 +35,7 @@ class Ref {
   const Ref(this.c, {this.b = 0, this.ch = 0, this.v1 = 0, this.v2 = 0, this.s = 0, this.a1 = 0, this.a2 = 0, this.bi = 0, this.n = 0, this.ref = '', this.label = '', this.summary = '', this.url = '', this.note = ''});
 
   factory Ref.fromJson(Map j) {
-    int i(String k) => (j[k] as num?)?.toInt() ?? 0;
+    int i(String k) => asInt(j[k]);
     String t(String k) => (j[k] ?? '').toString();
     return Ref(j['c'].toString(), b: i('b'), ch: i('ch'), v1: i('v1'), v2: i('v2'), s: i('s'), a1: i('a1'), a2: i('a2'), bi: i('bi'), n: i('n'), ref: t('ref'), label: t('label'), summary: t('summary'), url: t('url'), note: t('note'));
   }

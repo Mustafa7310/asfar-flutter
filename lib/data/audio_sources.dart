@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import '../core/num_safe.dart';
 
 /// روابط الصوت ونسب المصادر في مكان واحد.
 ///
@@ -103,8 +104,8 @@ class BibleAudioIndex {
           book: book,
           chapter: ch.toInt(),
           url: url,
-          duration: c['duration'] is num ? (c['duration'] as num).toDouble() : 0,
-          bytes: c['bytes'] is num ? (c['bytes'] as num).toInt() : 0,
+          duration: c['duration'] is num ? asDouble(c['duration']) : 0,
+          bytes: c['bytes'] is num ? asInt(c['bytes']) : 0,
         ));
       }
       if (list.isNotEmpty) byBook[book] = list..sort((a, b) => a.chapter.compareTo(b.chapter));

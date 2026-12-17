@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../core/theme.dart';
 import '../core/verse_marks.dart';
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 /// المشاريع البحثية وبطاقات المراجعة بنفس مفاتيح الموقع (asfar_projects_v1 / asfar_srs_v1)
 /// حتى تدخل في النسخة الاحتياطية المشتركة: مشروع = {id,title,question,evidence:[{ref,text}],
@@ -52,10 +53,10 @@ class ProjectsStore {
       c['int'] = 0;
       c['due'] = DateTime.now().millisecondsSinceEpoch + 10 * 60 * 1000;
     } else {
-      final reps = ((c['reps'] as num?)?.toInt() ?? 0) + 1;
-      final ease0 = (c['ease'] as num?)?.toDouble() ?? 2.5;
+      final reps = (asInt(c['reps'])) + 1;
+      final ease0 = asNumOrNull(c['ease'])?.toDouble() ?? 2.5;
       final ease = math.max(1.3, ease0 + 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
-      final prev = (c['int'] as num?)?.toInt() ?? 6;
+      final prev = asNumOrNull(c['int'])?.toInt() ?? 6;
       final int_ = reps == 1 ? 1 : reps == 2 ? 6 : (prev * ease).round();
       c['reps'] = reps;
       c['ease'] = ease;
@@ -288,7 +289,7 @@ class ProjectsTabState extends State<ProjectsTab> {
     final p = await ProjectsStore.projects();
     final c = await ProjectsStore.cards();
     final now = DateTime.now().millisecondsSinceEpoch;
-    if (mounted) setState(() { ps = p; cardCount = c.length; due = c.where((x) => ((x['due'] as num?) ?? 0) <= now).length; });
+    if (mounted) setState(() { ps = p; cardCount = c.length; due = c.where((x) => (asNumOrNull(x['due']) ?? 0) <= now).length; });
   }
 
   /// مشروع جديد: يسأل عن العنوان بنافذة موحدة ثم يفتحه.
@@ -647,7 +648,7 @@ class _ReviewCardsScreenState extends State<ReviewCardsScreen> {
 
   List<Map<String, dynamic>> get _due {
     final now = DateTime.now().millisecondsSinceEpoch;
-    return cs.where((c) => ((c['due'] as num?) ?? 0) <= now).toList();
+    return cs.where((c) => (asNumOrNull(c['due']) ?? 0) <= now).toList();
   }
 
   Future<void> _grade(int q) async {

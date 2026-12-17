@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'jewish_parse.dart';
+import '../core/num_safe.dart';
 
 const _sefaria = 'https://www.sefaria.org/api';
 const _headers = {'Accept': 'application/json'};
@@ -17,7 +18,7 @@ class JSaved {
   const JSaved(this.title, this.lang, this.versionTitle, this.family, this.license, this.file, this.bytes);
   Map<String, dynamic> toJson() => {'t': title, 'l': lang, 'v': versionTitle, 'f': family, 'c': license, 'file': file, 'b': bytes};
   static JSaved from(Map<String, dynamic> m) =>
-      JSaved('${m['t']}', '${m['l']}', '${m['v']}', '${m['f']}', '${m['c']}', '${m['file']}', (m['b'] as num?)?.toInt() ?? 0);
+      JSaved('${m['t']}', '${m['l']}', '${m['v']}', '${m['f']}', '${m['c']}', '${m['file']}', asInt(m['b']));
 }
 
 /// Jewish tradition from Sefaria: versions and structure are read live, sections one at a time (cached in memory);

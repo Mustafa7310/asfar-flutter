@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'sync_crypto.dart';
 import 'sync_merge.dart';
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 /// Worker used by the web app (free Cloudflare Workers + D1). Same value as API_BASE in index.html.
 const String kAsfarApiBase = 'https://asfar-auth-staging.m21884621-4e8.workers.dev';
@@ -209,7 +210,7 @@ class AsfarSync {
       await storage.write(kOwnerKey, id);
     }
     _encKey = keys.encKey;
-    _expiresAt = (res['expiresAt'] is num) ? (res['expiresAt'] as num).toInt() : DateTime.now().millisecondsSinceEpoch + 14400000;
+    _expiresAt = (res['expiresAt'] is num) ? asInt(res['expiresAt']) : DateTime.now().millisecondsSinceEpoch + 14400000;
     account = AccountInfo(id, (info['name'] ?? '').toString(), (info['username'] ?? '').toString());
     await storage.write(kAccountKey, jsonEncode({'id': id, 'name': account!.name, 'username': account!.username}));
     await storage.write(kSessionKey, jsonEncode({'id': id, 'auth': keys.auth, 'enc': b64uEnc(keys.encKey)}));
@@ -250,7 +251,7 @@ class AsfarSync {
         rethrow;
       }
       _encKey = b64uDec(enc);
-      _expiresAt = (res['expiresAt'] is num) ? (res['expiresAt'] as num).toInt() : DateTime.now().millisecondsSinceEpoch + 14400000;
+      _expiresAt = (res['expiresAt'] is num) ? asInt(res['expiresAt']) : DateTime.now().millisecondsSinceEpoch + 14400000;
       account = AccountInfo(id, (info['name'] ?? savedAccount['name'] ?? '').toString(), (info['username'] ?? savedAccount['username'] ?? '').toString());
       await storage.write(kAccountKey, jsonEncode({'id': id, 'name': account!.name, 'username': account!.username}));
       _emit(SyncPhase.done, 'تم تسجيل الدخول تلقائيًا.');
@@ -450,7 +451,7 @@ class AsfarSync {
 
   /// Uploads the merged set. Keys this client does not know stay exactly as the account has them.
   Future<void> _upload(AccountInfo a, Uint8List key, Map<String, dynamic> remote, Map<String, String> remoteStrings, Map<String, String> mergedStrings, Map<String, dynamic> meta) async {
-    var revision = (remote['revision'] as num?)?.toInt() ?? 0;
+    var revision = asInt(remote['revision']);
     final hasPayload = remote['payload'] != null;
     final full = <String, String>{
       for (final e in remoteStrings.entries) if (!kSyncKeys.contains(e.key)) e.key: e.value,
@@ -469,7 +470,7 @@ class AsfarSync {
             'لم تُحذف بياناتك الأصلية. قلّل الصور أو النصوص الكبيرة ثم أعد المحاولة.');
       }
       final saved = await _api('POST', '/v2/sync', {'revision': revision, 'payload': env});
-      revision = (saved['revision'] as num?)?.toInt() ?? revision + 1;
+      revision = asNumOrNull(saved['revision'])?.toInt() ?? revision + 1;
     }
     meta[a.id] = {'revision': revision, 'entries': _parse(mergedStrings)};
     await storage.write(kSyncMetaKey, jsonEncode(meta));

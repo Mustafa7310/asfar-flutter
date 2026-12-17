@@ -14,6 +14,7 @@ import '../data/hadith_store.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 class SunnaScreen extends StatefulWidget {
   final VoidCallback onSourceBack, onDownloads;
@@ -62,8 +63,8 @@ class _SunnaScreenState extends State<SunnaScreen> {
       await _open(b);
       if (!mounted) return;
     }
-    setState(() { sec = (st['s'] ?? '').toString(); chap = (st['c'] ?? '').toString(); page = (st['p'] as num?)?.toInt() ?? 0; });
-    final off = (r['offset'] as num?)?.toDouble() ?? 0;
+    setState(() { sec = (st['s'] ?? '').toString(); chap = (st['c'] ?? '').toString(); page = asInt(st['p']); });
+    final off = asDouble(r['offset']);
     if (off <= 0) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
@@ -194,7 +195,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
     if (raw != null) { try { map.addAll({for (final e in (jsonDecode(raw) as Map).entries) e.key as String: '${e.value}'}); } catch (e) { quietCatch(e); } }
     final dates = <String, int>{};
     final rawD = p.getString(Personal.noteDatesKey);
-    if (rawD != null) { try { dates.addAll({for (final e in (jsonDecode(rawD) as Map).entries) e.key as String: (e.value as num).toInt()}); } catch (e) { quietCatch(e); } }
+    if (rawD != null) { try { dates.addAll({for (final e in (jsonDecode(rawD) as Map).entries) e.key as String: asInt(e.value)}); } catch (e) { quietCatch(e); } }
     final key = 'HADITH|${cur?.id ?? ''}|${h.n}';
     final at = DateTime.now().millisecondsSinceEpoch;
     map[key] = t;

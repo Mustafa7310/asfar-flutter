@@ -28,6 +28,8 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
   Map<String, _Summary> sums = {};
   String? open;
   bool timeline = false, mapFirst = false;
+  // المفاهيم تفتح على تبويبات الأديان مباشرة؛ قائمة الموضوعات القديمة تبقى خلف زر.
+  bool tabsFirst = true;
   // detail data
   List<Ref> anchors = [];
   List<(String, String)> texts = [];
@@ -91,6 +93,9 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (open == null && tabsFirst) {
+      return ConceptsTabs(onOpenTopics: () => setState(() => tabsFirst = false));
+    }
     if (timeline) return TimelineView(onClose: () => setState(() => timeline = false), onConcepts: () => setState(() => timeline = false), onOpenRef: widget.onOpenRef, initialMap: mapFirst);
     return ListView(padding: const EdgeInsets.fromLTRB(16, 23, 16, 20), children: open == null ? _list() : _detail(open!));
   }
@@ -106,21 +111,15 @@ class _ConceptsScreenState extends State<ConceptsScreen> {
           IntrinsicWidth(child: PcBtn('الخريطة', () => setState(() { mapFirst = true; timeline = true; }), h: 40)),
         ]),
         const SizedBox(height: 14),
-        // المفاهيم المصنّفة بحسب الدين: تبويبات الإسلام والمسيحية واليهودية،
-        // ببيانات حزمة قابلة للتحديث وبمراجع قابلة للتحقق.
-        GestureDetector(
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Scaffold(body: SafeArea(child: ConceptsTabs())))),
-          child: Container(
-            width: double.infinity, margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(16), border: Border.all(color: AsfarPalette.accent)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('المفاهيم بحسب الدين', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
-              const SizedBox(height: 6),
-              Text('ثلاثة تبويبات: الإسلام والمسيحية واليهودية. لكل مفهوم نبذة، ثم شواهده من مصادر القراءة، ثم آراء المذاهب والفرق، ثم — في المسيحية واليهودية — النصوص التي تُبطله.',
-                  style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.text)),
-            ]),
+        // العودة إلى تبويبات الأديان: هي الصفحة الأولى للمفاهيم، وهذه قائمة
+        // الموضوعات القديمة (النصوص المحورية والمواضع والملاحظات).
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: IntrinsicWidth(
+            child: PcBtn('المفاهيم بحسب الدين', () => setState(() => tabsFirst = true), accent: true, h: 40),
           ),
         ),
+        const SizedBox(height: 14),
         if (!loaded) Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
         for (final t in topics)
           GestureDetector(

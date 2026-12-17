@@ -10,6 +10,7 @@ import 'sync_client.dart' show SyncStorage, SyncException, SyncPhase, SyncState,
 import 'sync_crypto.dart';
 import 'sync_merge.dart';
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 const String kDriveFileName = 'asfar-personal-v1.json';
 
@@ -260,7 +261,7 @@ class DriveSync {
     _fileId = id;
     _etag = meta.headers['etag'];
     final mj = jsonDecode(utf8.decode(meta.bodyBytes));
-    if (mj is Map && mj['version'] is num) _revision = (mj['version'] as num).toInt();
+    if (mj is Map && mj['version'] is num) _revision = asInt(mj['version']);
     final media = await _send((t) => _http.get(
           Uri.parse('$_base/$id?alt=media'),
           headers: {'Authorization': 'Bearer $t', 'Accept': 'application/json'},
@@ -269,7 +270,7 @@ class DriveSync {
     final doc = jsonDecode(utf8.decode(media.bodyBytes));
     if (doc is! Map<String, dynamic>) throw SyncException('نسخة Drive غير مفهومة. لم يُكتب شيء.');
     _hasRemote = doc['payload'] is Map;
-    _revision = (doc['revision'] is num) ? (doc['revision'] as num).toInt() : _revision;
+    _revision = (doc['revision'] is num) ? asInt(doc['revision']) : _revision;
     return doc;
   }
 
@@ -300,7 +301,7 @@ class DriveSync {
     final j = jsonDecode(utf8.decode(res.bodyBytes));
     if (j is Map) {
       if (j['id'] != null) _fileId = '${j['id']}';
-      if (j['version'] is num) _revision = (j['version'] as num).toInt();
+      if (j['version'] is num) _revision = asInt(j['version']);
     }
     _etag = res.headers['etag'] ?? _etag;
     _hasRemote = true;

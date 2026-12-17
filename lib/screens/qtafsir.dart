@@ -12,6 +12,7 @@ import '../data/qtafsir_repo.dart';
 import '../data/quran_repo.dart';
 import 'home.dart' show svgIcon;
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 class QTafsirScreen extends StatefulWidget {
   final VoidCallback onSourceBack;
@@ -52,9 +53,9 @@ class _QTafsirScreenState extends State<QTafsirScreen> {
     final st = r?['state'];
     if (st is Map) {
       slug = (st['slug'] ?? slug).toString();
-      s = (st['s'] as num?)?.toInt() ?? 1;
-      a = (st['a'] as num?)?.toInt() ?? 1;
-      _pendingOffset = (r!['offset'] as num?)?.toDouble() ?? 0;
+      s = asNumOrNull(st['s'])?.toInt() ?? 1;
+      a = asNumOrNull(st['a'])?.toInt() ?? 1;
+      _pendingOffset = asDouble(r!['offset']);
     }
   }
 

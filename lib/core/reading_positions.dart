@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/log.dart';
+import 'num_safe.dart';
 
 /// حفظ موضع القراءة لكل الأقسام (قراره، دفعة ٢ بند ٧) بنفس مفاتيح الموقع
 /// (asfar_reading_positions_v1 / asfar_last_reading_section_v1) حتى تدخل في
@@ -119,7 +120,7 @@ class ReadingPositionSaver {
     if (r == null || _disposed) return;
     final saved = r['state'];
     if (saved is! Map || saved.toString() != state().toString()) return;
-    final off = (r['offset'] as num?)?.toDouble() ?? 0;
+    final off = asDouble(r['offset']);
     if (off <= 0) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_disposed || !controller.hasClients) return;

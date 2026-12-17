@@ -24,6 +24,7 @@ import 'original_lang.dart';
 import 'refs.dart';
 import 'translation_store.dart';
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 /// محرك البحث الشامل — منقول عن searchAll و executeUnifiedSearch في asfar011.html (0.11.0).
 ///
@@ -364,10 +365,10 @@ class SearchEngine {
       final surahs = await _quranCorpus();
       for (final s in surahs) {
         if (s is! Map) continue;
-        final snum = (s['number'] as num?)?.toInt() ?? 0;
+        final snum = asInt(s['number']);
         for (final a in (s['ayahs'] as List? ?? const [])) {
           if (a is! Map) continue;
-          final n = (a['numberInSurah'] as num?)?.toInt() ?? 0;
+          final n = asInt(a['numberInSurah']);
           _add(out, seen, m, 'القرآن الكريم', '${a['text'] ?? ''}', '${s['name'] ?? ''} $n', SearchTarget.quran(snum, n));
         }
       }
@@ -446,7 +447,7 @@ class SearchEngine {
     final out = <int, String>{};
     for (final row in content) {
       if (row is! Map || row['type'] != 'verse') continue;
-      final n = (row['number'] as num?)?.toInt() ?? 0;
+      final n = asInt(row['number']);
       if (n <= 0) continue;
       var t = '';
       final c = row['content'];
@@ -513,11 +514,11 @@ class SearchEngine {
       final chs = <int, Map<int, String>>{};
       for (final c in (b['chapters'] as List?) ?? const []) {
         if (c is! Map || c['chapter'] is! Map) continue;
-        final chn = (c['chapter']['number'] as num?)?.toInt() ?? 0;
+        final chn = asInt(c['chapter']['number']);
         final verses = <int, String>{};
         for (final row in (c['chapter']['content'] as List?) ?? const []) {
           if (row is! Map || row['type'] != 'verse') continue;
-          final n = (row['number'] as num?)?.toInt() ?? 0;
+          final n = asInt(row['number']);
           final t = '${row['text'] ?? ''}'.replaceAll(RegExp(r'\s+'), ' ').trim();
           if (n > 0 && t.isNotEmpty) verses[n] = t;
         }
@@ -952,8 +953,8 @@ class SearchEngine {
         if (matches is! List) continue;
         for (final x in matches) {
           if (x is! Map) continue;
-          final s = (x['surah']?['number'] as num?)?.toInt() ?? 1;
-          final n = (x['numberInSurah'] as num?)?.toInt() ?? 1;
+          final s = asInt(x['surah']?['number'], fallback: 1);
+          final n = asNumOrNull(x['numberInSurah'])?.toInt() ?? 1;
           unique['$s|$n'] = SearchHit('القرآن الكريم', '${x['surah']?['name'] ?? ''} — الآية ${arNum(n)}', '${x['text'] ?? ''}',
               target: SearchTarget.quran(s, n));
         }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../core/num_safe.dart';
 
 String _numStr(double d) => d == d.roundToDouble() ? '${d.round()}' : d.toStringAsFixed(1);
 
@@ -876,7 +877,7 @@ class NbSpans {
               strike: e['x'] == 1,
               color: e['c'] as String?,
               bg: e['g'] as String?,
-              size: (e['z'] as num?)?.toDouble(),
+              size: asNumOrNull(e['z'])?.toDouble(),
               href: e['h'] as String?,
             ))
       ];

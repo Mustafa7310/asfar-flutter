@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'downloader.dart';
 import 'hadith_arsec.g.dart';
+import '../core/num_safe.dart';
 
 class HadithBook {
   final String id, name, sha, url; // url empty = fawazahmed0 JSON; otherwise an OpenITI markdown file
@@ -82,10 +83,16 @@ HadithData _parseJson(String raw) {
       for (final y in (x['grades'] as List? ?? const []))
         if (y is Map) ('${y['name'] ?? ''}', '${y['grade'] ?? ''}'),
     ];
-    h.add(Hadith(((x['arabicnumber'] ?? x['hadithnumber']) as num).toInt(), x['text'] as String, g, k, c));
+    // `hadithnumber` رقم صحيح في كل الكتب؛ و`arabicnumber` في صحيح مسلم نص
+    // مرجعي مثل "8.01" (٧٢١٩ حديثًا) أو غائب، فلا يصلح معرّفًا رقميًا.
+    h.add(Hadith(asInt(x['hadithnumber'] ?? x['arabicnumber']), '${x['text'] ?? ''}', g, k, c));
   }
   return HadithData(sections, {}, h);
 }
+
+/// مدخل الاختبار: نفس مسار التحليل الذي يقرأ به التطبيق ملفات الأحاديث.
+@visibleForTesting
+HadithData parseHadithJsonForTest(String raw) => _parseJson(raw);
 
 /// Port of the page's parseOI (0.11.0): books (كتاب) and chapters (باب) from OpenITI headings,
 /// paragraphs that start with the running hadith number.

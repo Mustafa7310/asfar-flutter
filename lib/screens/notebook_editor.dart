@@ -13,6 +13,7 @@ import '../data/notebook_doc.dart';
 import '../data/notebook_export.dart';
 import 'notebook.dart' show NotebookStore;
 import 'notebook_pages.dart';
+import '../core/num_safe.dart';
 
 /// محرّر البحث كما في الموقع: شريط تنسيق (لون الكلمات، تمييز، سميك، خط تحت، حجم
 /// الخط، إضافة سطر، أرقام الصفحات، مرجع، صورة، موضع الصورة والتفافها، تراجع)،
@@ -74,7 +75,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
     color = RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch('${n['color'] ?? ''}') ? '${n['color']}' : '#6876cd';
     authorPlace = ['above', 'below', 'end'].contains(n['authorPlace']) ? '${n['authorPlace']}' : 'below';
     numbers = n['numbers'] != false;
-    base = (n['baseFont'] is num ? (n['baseFont'] as num).toDouble() : 17).clamp(12.0, 30.0).toDouble();
+    base = (n['baseFont'] is num ? asDouble(n['baseFont']) : 17).clamp(12.0, 30.0).toDouble();
     final pages = n['pages'] is List ? [for (final p in n['pages'] as List) '$p'] : <String>[''];
     doc = NbDoc.parse(pages);
     for (final b in doc.blocks) {
