@@ -7,6 +7,7 @@ import 'dart:io' show SocketException;
 
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
+import '../core/verse_marks.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -256,7 +257,8 @@ class CompareScreenState extends State<CompareScreen> {
   bool highlightMode = false;
   String highlightColor = 'yellow';
   Map<String, Map<int, String>> highlights = {}; // "api|bookIdx|chapter|verse" -> word index -> color
-  static const hlColors = {'yellow': Color(0xFFFACC15), 'red': Color(0xFFEF4444), 'green': Color(0xFF22C55E), 'blue': Color(0xFF3B82F6)};
+  /// اللوحة المشتركة نفسها التي ترسم بها بقية الشاشات.
+  static const hlColors = VerseMarks.palette;
   static const hlNames = {'yellow': 'أصفر', 'red': 'أحمر', 'green': 'أخضر', 'blue': 'أزرق'};
   // فحص لغوي: tap a word for its lexical card (the page's asfar20 inspector)
   bool inspectorMode = false;

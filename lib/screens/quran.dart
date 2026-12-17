@@ -359,7 +359,9 @@ class _QuranScreenState extends State<QuranScreen> {
           final w = m[0]!;
           spans.add(TextSpan(
               text: w,
-              style: base.copyWith(backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
+              style: base.copyWith(
+                  backgroundColor: hi != null ? VerseMarks.hlColor(hi) : null,
+                  color: hi != null ? VerseMarks.textOn(hi) : base.color),
               recognizer: TapGestureRecognizer()
                 ..onTap = () => showLexicalInspect(
                       context,
@@ -378,10 +380,14 @@ class _QuranScreenState extends State<QuranScreen> {
         if (pos < t.length) spans.add(TextSpan(text: t.substring(pos), style: base));
         spans.add(TextSpan(text: ' ', style: base));
       } else {
-        spans.add(TextSpan(text: '$t ', style: base.copyWith(backgroundColor: hi != null ? VerseMarks.colors[hi] : null)));
+        spans.add(TextSpan(
+            text: '$t ',
+            style: base.copyWith(
+                backgroundColor: hi != null ? VerseMarks.hlColor(hi) : null,
+                color: hi != null ? VerseMarks.textOn(hi) : base.color)));
       }
       // The page's number button has 2px side padding and the verse span 1.76px; the gap between spans is a normal space.
-      final hiBg = hi != null ? VerseMarks.colors[hi] : null;
+      final hiBg = hi != null ? VerseMarks.hlColor(hi) : null;
       // الفراغات حول رقم الآية نصوص بنفس خلفية التمييز (لا عناصر WidgetSpan) فلا تظهر فجوات في التظليل.
       spans.add(TextSpan(text: '\u200A', style: base.copyWith(backgroundColor: hiBg, letterSpacing: 1)));
       final noted = (notes[noteKey] ?? '').isNotEmpty;

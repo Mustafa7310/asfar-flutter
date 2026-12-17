@@ -20,7 +20,8 @@ class ReaderMarks {
   /// 'jewish' أو 'church' أو 'qtafsir' أو 'btafsir' أو 'sunna'.
   final String section;
 
-  static const hlColors = {'yellow': Color(0xFFFACC15), 'red': Color(0xFFEF4444), 'green': Color(0xFF22C55E), 'blue': Color(0xFF3B82F6)};
+  /// اللوحة المشتركة (VerseMarks.palette) لا نسخة ثانية هنا.
+  static const hlColors = VerseMarks.palette;
   static const colorOrder = ['yellow', 'red', 'green', 'blue'];
 
   final Map<String, Map<int, String>> marks = {};
@@ -165,7 +166,7 @@ Widget readerMarkText({
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
           decoration: BoxDecoration(
-            color: ReaderMarks.hlColors[color]?.withValues(alpha: .45),
+            color: VerseMarks.hlColor(color),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text([for (var i = r.$1; i < r.$2; i++) ws[i]].join(' '), style: style),
