@@ -7,7 +7,9 @@ import '../data/refs.dart';
 /// قسم المفاهيم بتبويباته الثلاثة: الإسلام، المسيحية، اليهودية.
 /// البيانات من حزمة `assets/concepts.json`، وكل شاهد يُقرأ نصه من مصادر التطبيق.
 class ConceptsTabs extends StatefulWidget {
-  const ConceptsTabs({super.key});
+  /// زر اختياري للعودة إلى قائمة الموضوعات القديمة (النصوص والمواضع والملاحظات).
+  final VoidCallback? onOpenTopics;
+  const ConceptsTabs({super.key, this.onOpenTopics});
   @override
   State<ConceptsTabs> createState() => _ConceptsTabsState();
 }
@@ -32,6 +34,17 @@ class _ConceptsTabsState extends State<ConceptsTabs> {
   Widget build(BuildContext context) {
     final p = pack;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+        child: Row(children: [
+          Expanded(child: Text('المفاهيم بحسب الدين', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+          if (widget.onOpenTopics != null)
+            GestureDetector(
+              onTap: widget.onOpenTopics,
+              child: Text('الموضوعات والخط الزمني', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+            ),
+        ]),
+      ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
         child: Row(children: [
@@ -72,8 +85,10 @@ class _ConceptsTabsState extends State<ConceptsTabs> {
       if (p != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-          child: Text('مكتمل ${p.completedCount} · قيد الإكمال ${p.inProgressCount}',
-              style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+          child: Text(
+              '${p.concepts.length} مفهومًا في ${p.byCategory(p.concepts).length} بابًا · '
+              '${ConceptsPack.religions.map((r) => '${ConceptsPack.religionNames[r]} ${p.of(r).length}').join(' · ')}',
+              style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
         ),
       if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
       if (p == null && error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
@@ -168,10 +183,6 @@ class ConceptPage extends StatelessWidget {
                 child: EvidenceTile(ConceptEvidence(v.sourceRef, note: 'نص مصدر الرأي المذكور أعلاه', parsed: v.parsedRef)),
               ),
           ],
-          if (concept.refutations.isNotEmpty) ...[
-            _section('نصوص تُبطل هذا المفهوم'),
-            for (final e in concept.refutations) EvidenceTile(e),
-          ],
           if ((pack?.relatedOf(concept) ?? const <ReligionConcept>[]).isNotEmpty) ...[
             _section('مفاهيم ذات صلة'),
             for (final r in pack!.relatedOf(concept))
@@ -197,6 +208,10 @@ class ConceptPage extends StatelessWidget {
                   ]),
                 ),
               ),
+          ],
+          if (concept.refutations.isNotEmpty) ...[
+            _section('نصوص تُبطل هذا المفهوم'),
+            for (final e in concept.refutations) EvidenceTile(e),
           ],
           const SizedBox(height: 14),
           Text('كل نص هنا يُقرأ من مصادر التطبيق نفسها عند العرض، والمراجع المعلّمة «يحتاج تحققًا» لم تُراجع صفحتها بعد.',
