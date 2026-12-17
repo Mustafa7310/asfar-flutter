@@ -7,6 +7,14 @@ import 'dart:convert';
 const kPackTracks = <String>['general', 'analysis', 'discussion', 'variants', 'compare', 'canon', 'sources', 'roots'];
 
 /// صيغة الحزمة.
+/// صيغة ملف الإضافة (asfar.pack/1): ملف JSON واحد، وأصغره أربعة حقول:
+///   schema       «asfar.pack/1» — إلزامي.
+///   id           حروف إنجليزية صغيرة وأرقام و«-» أو «_»، من ٣ إلى ٤٠ — إلزامي.
+///   title        اسم الإضافة، من ٢ إلى ٨٠ حرفًا — إلزامي.
+///   instructions تعليمات وظيفتها الواحدة، ٢٠ حرفًا على الأقل — إلزامي.
+///   avatar       صورة الإضافة كـdata URL أو رابط https — اختياري، وبها تُميَّز عند المشاركة.
+///   summary, author, version, minApp, kind, tracks, iconName — اختيارية.
+/// الاستيراد يتحقق من كل حقل ويرفض الملف الناقص أو المخالف برسالة عربية تسمّي الحقل.
 const kPackSchema = 'asfar.pack/1';
 
 /// أنواع الحزم: تعليمات للعبد (الافتراضي)، أو حزمة قارئ النصوص الممسوحة (OCR).
