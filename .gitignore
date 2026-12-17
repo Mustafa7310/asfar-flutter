@@ -49,3 +49,7 @@ app.*.map.json
 android/key.properties
 android/app/release.jks
 *.jks
+
+# Rust build output and generated native libs
+waraqa/target/
+android/app/src/main/jniLibs/

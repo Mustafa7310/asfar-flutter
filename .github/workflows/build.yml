@@ -34,6 +34,17 @@ jobs:
           echo "$KS_B64" | base64 -d > android/app/release.jks
           printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KS_ALIAS" "$KS_PASS" > android/key.properties
       - run: flutter pub get
+      - name: أدوات رست لمحرك ورقة
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - name: بناء محرك ورقة (Rust) داخل مكتبات أندرويد
+        # محرك OCR العربي يُبنى من مجلد waraqa ويوضع في jniLibs، ونماذجه تُنزَّل مع الإضافة.
+        run: |
+          cargo install cargo-ndk --locked
+          cd waraqa
+          cargo ndk -t arm64-v8a -t x86_64 -o ../android/app/src/main/jniLibs build --release
+          ls -l ../android/app/src/main/jniLibs/*
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Full test suite (exit code and log saved)
         # الاختبارات غير حاجزة: نتيجتها تُحفظ ولا تُفشل البناء. وحدّ زمني حتى لا
