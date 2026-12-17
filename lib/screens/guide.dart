@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../data/guide_data.dart';
+import 'guide_mentor_sheet.dart';
 
 /// دليل الاستخدام: the 0.11.0 guide. A home (intro + section directory) and one
 /// panel per section, like the page's section-guide with data-guide-panel panes.
@@ -119,6 +120,25 @@ class _GuideScreenState extends State<GuideScreen> {
           Text(guideHome[8].t, style: _h2),
           const SizedBox(height: 10),
           Text(before.t, style: _body),
+        ]),
+      ),
+      const SizedBox(height: 20),
+      Container(
+        width: double.infinity, padding: const EdgeInsets.all(16), decoration: _cardDeco(),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('مُرشد الدليل', style: _h2),
+          const SizedBox(height: 8),
+          Text('اسأل عن أي شاشة أو زر في التطبيق، فيشرح الخطوات من دليل التطبيق نفسه، ويقول «لا أعرف» لما ليس في الدليل.',
+              style: _body),
+          const SizedBox(height: 12),
+          GestureDetector(
+            onTap: () => showGuideMentor(context),
+            child: Container(
+              height: 40, alignment: Alignment.center,
+              decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(12)),
+              child: Text('اسأل المُرشد', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.onAccent)),
+            ),
+          ),
         ]),
       ),
       const SizedBox(height: 20),
