@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 
 /// نص متدفق بتمييز على المقاطع نفسها: خلفية المقطع هي التمييز، فالمربّع يتحرك
 /// مع الكلمة حيث كانت، والمقاطع المتجاورة على السطر نفسه تلتحم بلا فاصل.
@@ -70,6 +71,22 @@ class HlText extends StatelessWidget {
     }
     return out;
   }
+
+  /// نسخة النص بلا خلفيات مسطّحة (لاختبارات المنطق: هل التمييز خلفية مقطع؟).
+  static List<InlineSpan> stripped(List<InlineSpan> spans, {bool keepWidgets = false}) => [
+        for (final s in spans)
+          if (s is TextSpan)
+            TextSpan(
+              text: s.text,
+              style: s.style?.backgroundColor == null ? s.style : s.style!.copyWith(backgroundColor: const Color(0x00000000)),
+              recognizer: s.recognizer,
+              children: s.children,
+            )
+          else if (keepWidgets)
+            s
+          else
+            const TextSpan(text: ''),
+      ];
 
   @override
   Widget build(BuildContext context) {
