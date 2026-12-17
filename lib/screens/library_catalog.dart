@@ -140,6 +140,20 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
   }
 }
 
+/// أيقونة صف أزرار بطاقة الكتاب: مقاس ثابت صغير، فلا يفيض الصف ولا يُقطع «فتح».
+Widget _actIcon(IconData i, String tip, VoidCallback onTap, {Color? color}) => Tooltip(
+      message: tip,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 18,
+        child: SizedBox(
+          width: 26,
+          height: 30,
+          child: Icon(i, size: 17, color: color ?? AsfarPalette.muted),
+        ),
+      ),
+    );
+
 Widget _icon(IconData i, String tip, VoidCallback onTap, {Color? color, bool tight = false}) => IconButton(
       onPressed: onTap,
       icon: Icon(i, size: tight ? 17 : 20, color: color ?? AsfarPalette.muted),
@@ -501,12 +515,12 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 6),
                 child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
               )
-            : _icon(isLocal ? Icons.check : Icons.download_outlined, isLocal ? 'منزَّل' : 'تحميل',
+            : _actIcon(isLocal ? Icons.check : Icons.download_outlined, isLocal ? 'منزَّل' : 'تحميل',
                 isLocal ? () => _say('الكتاب منزَّل على الجهاز، وتجده في «على الجهاز».') : () => _download(b),
-                color: isLocal ? AsfarPalette.accent : null, tight: true),
-        _icon(Icons.edit_outlined, 'تعديل', () => _rename(b), tight: true),
-        _icon(Icons.drive_file_move_outline, 'نقل', () => _move(b), tight: true),
-        _icon(Icons.delete_outline, 'حذف', () => _delete(b), tight: true),
+                color: isLocal ? AsfarPalette.accent : null),
+        _actIcon(Icons.edit_outlined, 'تعديل', () => _rename(b)),
+        _actIcon(Icons.drive_file_move_outline, 'نقل', () => _move(b)),
+        _actIcon(Icons.delete_outline, 'حذف', () => _delete(b)),
       ],
     );
   }
