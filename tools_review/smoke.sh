@@ -28,6 +28,9 @@ adb install -r app-release.apk
 (adb logcat -v time '*:W' > "$ART/logcat.txt" 2>&1 &)
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 home
+# شاشة الترحيب تحجب كل الشاشات بعدها: تجاوزها بلا حساب قبل أي لقطة.
+tap "متابعة بدون حساب" 6 || true
+cap 00_welcome 2
 cap 01_home 3
 chk home_tile_compare "مقارنة الترجمات"
 chk home_no_farouq_wording_tile "الاختلافات بين الترجمات"
