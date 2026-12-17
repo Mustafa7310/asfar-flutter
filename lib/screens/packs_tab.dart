@@ -467,7 +467,16 @@ class _PacksTabState extends State<PacksTab> {
     'naqd-nassi-steps': 'add_manuscript',
     'farq-tarjamaat': 'add_translate',
     'haykal-radd': 'add_shubha',
+    'ocr-reader': 'addon_waraqa',
   };
+  /// الأيقونات المتاحة للتفريق عند التصادم، بلا تكرار.
+  static const _pool = <String>[
+    'add_manuscript', 'add_translate', 'add_shubha', 'addon_waraqa', 'add_variant', 'add_cause',
+    'add_canon', 'add_evidence', 'add_idea', 'add_story', 'add_counter', 'add_tradition', 'add_hadith',
+    'add_siglum', 'add_witnesses', 'add_dating', 'add_parallel', 'add_theme', 'add_doctrine', 'add_claim',
+    'add_grade', 'add_word', 'add_root', 'add_usage', 'add_citation', 'add_reference', 'add_locate',
+  ];
+  static final _assigned = <String, String>{};
   static const _iconByTrack = <String, String>{
     'variants': 'add_variant',
     'compare': 'add_translate',
@@ -482,15 +491,30 @@ class _PacksTabState extends State<PacksTab> {
   /// اسم الأيقونة الخطية: ما في البيانات أولًا، ثم ما يطابق معرّف الحزمة،
   /// ثم مسارها، وإلا أيقونة الفكرة. لا يُرسم إيموجي ولا صورة ملوّنة أبدًا.
   String _iconName(AbdPack p) {
-    final n = p.iconName.trim();
-    if (n.isNotEmpty) return n;
-    final byId = _iconById[p.id];
-    if (byId != null) return byId;
-    for (final t in p.tracks) {
-      final m = _iconByTrack[t];
-      if (m != null) return m;
+    final cached = _assigned[p.id];
+    if (cached != null) return cached;
+    var want = _iconById[p.id] ?? p.iconName.trim();
+    if (want.isEmpty) {
+      for (final t in p.tracks) {
+        final m = _iconByTrack[t];
+        if (m != null) {
+          want = m;
+          break;
+        }
+      }
     }
-    return 'add_idea';
+    if (want.isEmpty) want = 'add_idea';
+    // لكل إضافة أيقونتها: لا تتكرر أيقونة واحدة لإضافتين في القائمة.
+    final used = _assigned.values.toSet();
+    if (used.contains(want)) {
+      for (final i in _pool) {
+        if (!used.contains(i)) {
+          want = i;
+          break;
+        }
+      }
+    }
+    return _assigned[p.id] = want;
   }
 
   Widget _iconTile(AbdPack p) {
