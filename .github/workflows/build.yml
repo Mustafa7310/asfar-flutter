@@ -38,11 +38,12 @@ jobs:
       - name: Full test suite (exit code and log saved)
         # الاختبارات غير حاجزة: نتيجتها تُحفظ ولا تُفشل البناء. وحدّ زمني حتى لا
         # يوقف البناء اختبار ينتظر الشبكة.
-        timeout-minutes: 12
+        timeout-minutes: 15
+        continue-on-error: true
         run: |
           mkdir -p out
           set +e
-          flutter test --no-pub > out/test_log.txt 2>&1
+          timeout 600 flutter test --no-pub > out/test_log.txt 2>&1
           echo "flutter test exit code: $?" | tee out/test_exit.txt
           tail -5 out/test_log.txt
           exit 0
