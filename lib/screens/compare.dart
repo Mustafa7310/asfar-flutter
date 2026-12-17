@@ -230,7 +230,7 @@ class CompareScreenState extends State<CompareScreen> {
     for (var k = 0; k < ws.length; k++) {
       starts.add(pos);
       final diff = isDiff?.call(k) ?? false;
-      final col = VerseMarks.hlColor(hl[k]);
+      final col = VerseMarks.colors[hl[k]];
       if (col != null) {
         runs.add((start: pos, end: pos + ws[k].length, color: col));
       } else if (diff) {
