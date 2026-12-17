@@ -16,21 +16,21 @@ Color hexColor(String hex) {
 }
 
 /// زر المكتبة المشترك (نفس الشكل في كل شاشات المكتبة).
-Widget libBtn(String label, VoidCallback? onTap, {bool accent = false, Color? fg}) => GestureDetector(
+Widget libBtn(String label, VoidCallback? onTap, {bool accent = false, Color? fg, bool compact = false}) => GestureDetector(
       onTap: onTap,
       child: Opacity(
         opacity: onTap == null ? .5 : 1,
         child: IntrinsicWidth(
           child: Container(
-            height: accent ? 40 : 34,
-            padding: EdgeInsets.symmetric(horizontal: accent ? 16 : 14),
+            height: compact ? 30 : (accent ? 40 : 34),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 10 : (accent ? 16 : 14)),
             alignment: Alignment.center,
             decoration: BoxDecoration(
                 color: accent ? AsfarPalette.accent : AsfarPalette.inset,
                 borderRadius: BorderRadius.circular(accent ? 14 : 10)),
             child: Text(label,
                 style: TextStyle(
-                    fontSize: 13.2,
+                    fontSize: compact ? 12 : 13.2,
                     fontWeight: FontWeight.w700,
                     color: accent ? AsfarPalette.onAccent : (fg ?? AsfarPalette.text))),
           ),
@@ -175,9 +175,9 @@ class BookCard extends StatelessWidget {
             ]),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
-            child: Row(children: [
-              libBtn('فتح', onOpen),
+            padding: const EdgeInsets.fromLTRB(4, 5, 4, 5),
+            child: Row(mainAxisSize: MainAxisSize.max, children: [
+              libBtn('فتح', onOpen, compact: true),
               const Spacer(),
               ...actions,
             ]),
