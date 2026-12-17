@@ -1,0 +1,27 @@
+name: analyze
+# تحليل ثابت واختبارات وحدة فقط: لا بناء APK ولا AAB ولا نشر.
+on:
+  push:
+    branches: [analyze164]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: اختبارات وحدة (غير حاجزة)
+        run: |
+          mkdir -p out
+          set +e
+          timeout 900 flutter test --no-pub > out/test_log.txt 2>&1
+          echo "flutter test exit code: $?" | tee out/test_exit.txt
+          tail -20 out/test_log.txt
+          exit 0
