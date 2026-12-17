@@ -1,0 +1,20 @@
+[package]
+name = "waraqa_ffi"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "واجهة C لمحرك «ورقة» (OCR عربي يعمل بلا اتصال) لتطبيق أسفار"
+
+[lib]
+name = "waraqa_ffi"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+waraqa = { version = "0.1.1", default-features = false }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

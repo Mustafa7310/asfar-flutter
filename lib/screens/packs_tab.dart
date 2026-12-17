@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../core/log.dart';
 import '../core/theme.dart';
 import '../data/packs.dart';
+import '../data/waraqa.dart';
 import 'dl_ui.dart';
 import 'home.dart' show svgIcon;
 
@@ -88,7 +89,22 @@ class _PacksTabState extends State<PacksTab> {
     if (!mounted) return;
     setState(() => busy = false);
     if (p == null) return _say('تعذر تثبيت «${e.title}»: $err');
-    await _install(e.merge(p));
+    final pack = e.merge(p);
+    await _install(pack);
+    // إضافة قراءة النصوص الممسوحة: محرك ورقة ونماذجه تُنزَّل معها لا مع التطبيق.
+    if (pack.kind == 'ocr') {
+      if (!mounted) return;
+      setState(() => busy = true);
+      try {
+        await WaraqaInstall.install(onStage: (stage) {
+          if (mounted) setState(() => msg = stage);
+        });
+      } catch (err) {
+        if (mounted) _say('ثُبّتت الإضافة، لكن تعذر تنزيل محرك ورقة: $err');
+      } finally {
+        if (mounted) setState(() => busy = false);
+      }
+    }
   }
 
   Future<void> _remove(AbdPack p) async {
@@ -107,6 +123,7 @@ class _PacksTabState extends State<PacksTab> {
     );
     if (ok != true) return;
     await store.remove(p.id);
+    if (p.kind == 'ocr') await WaraqaInstall.remove();
     if (mounted) setState(() => msg = 'حُذفت «${p.title}».');
   }
 

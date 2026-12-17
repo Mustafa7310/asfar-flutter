@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/pack_schema.dart';
+import '../data/waraqa.dart';
 import '../data/packs.dart';
 import '../screens/abd.dart';
 import 'log.dart';
@@ -78,6 +79,23 @@ class OcrStore {
 /// المستخدم في إعدادات العبد العبراني (لازم يقبل الصور)، بتعليمات حزمة OCR
 /// المثبتة من الإضافات. الصفحة وحدها هي ما يخرج من الجهاز، والنص يرجع ويُحفظ محليًا.
 class OcrEngine {
+  /// هل محرك «ورقة» المحلي مثبت؟ إن كان فالنص يُقرأ على الجهاز بلا نموذج ولا مفتاح.
+  static Future<bool> localReady() async {
+    try {
+      return await WaraqaInstall.isInstalled();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// نص الصفحة بمحرك ورقة المحلي (أوفلاين، بلا مفتاح ولا كوتا).
+  static Future<String> pageLocal(Uint8List png) async {
+    final engine = await WaraqaEngine.open();
+    final text = engine.pageText(png).trim();
+    if (text.isEmpty) throw const OcrFailure('لم يُقرأ نص في هذه الصفحة. جرّب صفحة أوضح أو صورة أكبر.');
+    return text;
+  }
+
   OcrEngine._();
 
   static const askText =

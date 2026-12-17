@@ -1,0 +1,61 @@
+name: waraqa
+# إثبات محرك «ورقة» قبل دمجه في التطبيق: بناء على سطح المكتب وقراءة صفحة عربية
+# حقيقية إلى نص، وبناء مكتبة أندرويد arm64. لا ينشر شيئًا.
+on:
+  push:
+    branches: [waraqa]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  ORT_VERSION: 1.31.1
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: "نماذج ورقة من Hugging Face: int8 وكاشف السطور"
+        run: |
+          mkdir -p models/v1-int8
+          curl -sL -o models/v1-int8/v1-int8.onnx https://huggingface.co/ieasybooks-org/waraqa/resolve/v1/models/v1-int8.onnx
+          curl -sL -o models/v1-int8/lines.onnx https://huggingface.co/ieasybooks-org/waraqa/resolve/v1/book/lines.onnx
+          ls -l models/v1-int8 && sha256sum models/v1-int8/*
+      - name: onnxruntime لسطح المكتب
+        run: |
+          curl -sL -o ort.tgz "https://github.com/microsoft/onnxruntime/releases/download/v${ORT_VERSION}/onnxruntime-linux-x64-${ORT_VERSION}.tgz"
+          tar xzf ort.tgz && ls -l "onnxruntime-linux-x64-${ORT_VERSION}/lib"
+      - name: بناء مثال سطح المكتب
+        run: cargo build --release --manifest-path waraqa/Cargo.toml --example ocr
+      - name: "إثبات: صفحة ممسوحة عربية إلى نص"
+        run: |
+          curl -sL -o page.png https://huggingface.co/ieasybooks-org/waraqa/resolve/v1/assets/example.png
+          file page.png; ls -l page.png
+          ORT_DYLIB_PATH="$PWD/onnxruntime-linux-x64-${ORT_VERSION}/lib/libonnxruntime.so" \
+            ./waraqa/target/release/examples/ocr models/v1-int8 page.png | tee waraqa_proof.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: waraqa-proof
+          path: waraqa_proof.txt
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-linux-android }
+      - uses: nttld/setup-ndk@v1
+        with: { ndk-version: r27c }
+      - name: cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - name: بناء مكتبة أندرويد arm64
+        run: |
+          cd waraqa
+          cargo ndk -t arm64-v8a -o ../out/jniLibs build --release
+          ls -l ../out/jniLibs/arm64-v8a
+          file ../out/jniLibs/arm64-v8a/*.so
+      - name: onnxruntime أندرويد arm64 من Maven
+        run: |
+          curl -sL -o ort.aar "https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/${ORT_VERSION}/onnxruntime-android-${ORT_VERSION}.aar"
+          unzip -o -q ort.aar -d ort_aar
+          find ort_aar -name '*.so' -exec ls -l {} \;

@@ -931,7 +931,10 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
       return;
     }
     final pn = ctrl.pageNumber ?? curPage;
-    final ready = await OcrEngine.ready();
+    // محرك «ورقة» المحلي إن كان مثبتًا: قراءة على الجهاز بلا نموذج ولا مفتاح ولا إرسال صورة.
+    final local = await OcrEngine.localReady();
+    if (!mounted) return;
+    final ready = local ? null : await OcrEngine.ready();
     if (!mounted) return;
     if (ready != null) {
       _toast(ready);
@@ -939,7 +942,9 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     }
     final cfg = await AbdConfig.load();
     if (!mounted) return;
-    final ok = await showDialog<bool>(
+    final ok = local
+        ? true
+        : await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
         backgroundColor: AsfarPalette.card,
@@ -960,7 +965,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     try {
       final png = await _renderPage(pn, withMarks: false);
       if (png == null) throw const OcrFailure('تعذر تجهيز صورة الصفحة.');
-      final text = await OcrEngine.page(png, pack: pack);
+      final text = local ? await OcrEngine.pageLocal(png) : await OcrEngine.page(png, pack: pack);
       await _ocr.put(pn, text);
       _pageFutures.remove(pn);
       _pageTexts.remove(pn);
