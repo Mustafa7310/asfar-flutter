@@ -65,6 +65,9 @@ class BubbleOverlayService : Service() {
     private lateinit var wm: WindowManager
     private lateinit var prefs: SharedPreferences
     private var nbView: View? = null
+    /** نسبة موضع الفقاعة من عرض النافذة، من جهة القراءة. */
+    private val ANCHOR_FRAC = 0.25f
+
     private var nbParams: WindowManager.LayoutParams? = null
     private var abdParams: WindowManager.LayoutParams? = null
     private var openOrigX = 0
@@ -242,6 +245,32 @@ class BubbleOverlayService : Service() {
         return addOverlay(fl, p)
     }
 
+    /**
+     * مرساة الفقاعة الثابتة: خط الربع أفقيًا من جهة القراءة (اليمين في العربية)
+     * ومنتصف الارتفاع رأسيًا. نسبية لا بكسلات، فتتحرك مع تغيّر العرض.
+     */
+    private fun anchorX(winX: Int, winW: Int, size: Int): Int {
+        val left = winX + winW * (1f - ANCHOR_FRAC) - size / 2f
+        val maxX = (resources.displayMetrics.widthPixels - size).coerceAtLeast(0)
+        return left.toInt().coerceIn(0, maxX)
+    }
+
+    private fun anchorY(size: Int): Int =
+        (resources.displayMetrics.heightPixels / 2 - size / 2).coerceAtLeast(0)
+
+    /** يثبّت الفقاعة على المرساة فوق النافذة المفتوحة، ويتبع تغيّر عرضها. */
+    private fun syncBubbleToPanel() {
+        val pp = panelParams ?: return
+        val kind = panelKind ?: return
+        val bp = if (kind == "ai") abdParams else nbParams
+        val bv = if (kind == "ai") abdView else nbView
+        if (bp == null || bv == null) return
+        val size = dp(34f)
+        bp.x = anchorX(pp.x, pp.width, size)
+        bp.y = (pp.y - size - dp(6f)).coerceAtLeast(0)
+        try { wm.updateViewLayout(bv, bp) } catch (_: Exception) {}
+    }
+
     /** y so the bubble's bottom edge sits bottomDp above the screen bottom. */
     private fun defaultY(size: Int, bottomDp: Int): Int {
         val h = resources.displayMetrics.heightPixels
@@ -376,14 +405,15 @@ class BubbleOverlayService : Service() {
         val bubP = (if (kind == "ai") abdParams else nbParams)
         val bubV = (if (kind == "ai") abdView else nbView)
         val bsize = dp(34f)
-        // The bubble jumps to mid-screen and the window opens right under it.
+        // الفقاعة إلى مرساتها الثابتة (خط الربع أفقيًا، منتصف الشاشة رأسيًا)،
+        // والنافذة تُفتح تحتها ومركزها تحت مركزها.
         openOrigX = bubP?.x ?: 0; openOrigY = bubP?.y ?: 0; openBubbleSize = bsize
         if (bubP != null && bubV != null) {
-            bubP.x = ((maxW - bsize) / 2).coerceAtLeast(0)
-            bubP.y = (maxH / 2 - bsize / 2).coerceAtLeast(0)
+            bubP.x = anchorX(0, maxW, bsize)
+            bubP.y = anchorY(bsize)
             try { wm.updateViewLayout(bubV, bubP) } catch (_: Exception) {}
         }
-        val topY = (bubP?.y ?: dp(72f)) + bsize + dp(6f)
+        val topY = (bubP?.y ?: anchorY(bsize)) + bsize + dp(6f)
         val w = prefs.getInt("win_w2", (maxW * 0.80f).toInt()).coerceIn(minW, maxW)
         val h = prefs.getInt("win_h2", (maxH * 0.75f).toInt()).coerceIn(minH, (maxH - topY).coerceAtLeast(minH))
 
@@ -408,7 +438,7 @@ class BubbleOverlayService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
-            x = ((maxW - w) / 2).coerceAtLeast(0)
+            x = ((bubP?.x ?: 0) + bsize / 2 - w / 2).coerceIn(0, (maxW - w).coerceAtLeast(0))
             y = topY
         }
 
@@ -493,10 +523,12 @@ class BubbleOverlayService : Service() {
                     p.width = (startW + (e.rawX - downX).toInt()).coerceIn(minW, (m.widthPixels - p.x).coerceAtLeast(minW))
                     p.height = (startH + (e.rawY - downY).toInt()).coerceIn(minH, (m.heightPixels - p.y).coerceAtLeast(minH))
                     try { wm.updateViewLayout(target, p) } catch (_: Exception) {}
+                    syncBubbleToPanel()
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     prefs.edit().putInt("win_w2", p.width).putInt("win_h2", p.height).apply()
+                    syncBubbleToPanel()
                     true
                 }
                 else -> false

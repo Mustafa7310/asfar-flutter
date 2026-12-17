@@ -21,9 +21,9 @@ import '../core/log.dart';
 
 /// Why a bubble could not be shown. [message] is the UI text.
 enum BubbleProblem {
-  noOverlay('لازم تسمح لأسفار تظهر فوق التطبيقات التانية عشان الفقاعة تشتغل.'),
+  noOverlay('يجب السماح لأسفار بالظهور فوق التطبيقات الأخرى لكي تعمل الفقاعة.'),
   addFailed('النظام رفض يعرض الفقاعة. اتأكد إن إذن الظهور فوق التطبيقات التانية متفعّل.'),
-  startFailed('الفقاعة ماقدرتش تشتغل دلوقتي. افتح أسفار وجرّب تشغّلها تاني.'),
+  startFailed('تعذّر تشغيل الفقاعة الآن. افتح أسفار وحاول تشغيلها مرة أخرى.'),
   miuiBackground(
     'تليفونك بيخبّي الفقاعة أول ما تخرج من أسفار. فعّل «عرض النوافذ المنبثقة أثناء التشغيل في الخلفية» '
     'من إعدادات أسفار، وفعّل كمان «التشغيل التلقائي» وخلّي توفير الطاقة «بدون قيود».',
@@ -442,12 +442,15 @@ class _BubbleNoteScreenState extends State<BubbleNoteScreen> {
             Expanded(child: TextField(controller: title, onChanged: (_) => _persist(), style: TextStyle(color: AsfarPalette.text), decoration: _dec('العنوان'))),
             const SizedBox(width: 8),
             // Save is an icon beside the title field, at the left.
+            // الحفظ أيقونة وحدها بلون الثيم، بلا دائرة ملوّنة حولها.
             GestureDetector(
               onTap: _save,
-              child: Container(
-                width: 46, height: 46,
-                decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle),
-                child: Icon(saved ? Icons.check_rounded : Icons.save_outlined, color: AsfarPalette.onAccent, size: 22, semanticLabel: saved ? 'تم الحفظ في النوتة' : 'حفظ'),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                child: Icon(saved ? Icons.check_rounded : Icons.save_outlined,
+                    color: AsfarPalette.accentText, size: 26,
+                    semanticLabel: saved ? 'تم الحفظ في النوتة' : 'حفظ'),
               ),
             ),
           ]),
