@@ -89,8 +89,29 @@ class _LibraryScreenState extends State<LibraryScreen> {
     await p.setString('asfar_view_mode_v1', jsonEncode({'l': lgrid, 'v': vgrid, 'q': qgrid}));
   }
 
-  Widget _viewToggle(String k, bool grid) => _icon(grid ? Icons.view_list_outlined : Icons.grid_view_outlined,
-      () => _setViewMode(k, !grid), tip: grid ? 'عرض قائمة' : 'عرض شبكة');
+  /// زر تبديل العرض: حبة كاملة بارتفاع ٣٦ وأيقونة ونص، فلا يُقطع ولا يضيع
+  /// وسط الأزرار، ومقاس لمسه واضح.
+  Widget _viewBtn(String k, bool grid) => Semantics(
+        button: true,
+        label: grid ? 'عرض قائمة' : 'عرض شبكة',
+        child: GestureDetector(
+          onTap: () => _setViewMode(k, !grid),
+          child: Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: AsfarPalette.inset,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: AsfarPalette.border),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(grid ? Icons.view_list_outlined : Icons.grid_view_outlined, size: 17, color: AsfarPalette.text),
+              const SizedBox(width: 6),
+              Text(grid ? 'قائمة' : 'شبكة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+            ]),
+          ),
+        ),
+      );
 
   Widget _flow(List<Widget> kids, {required bool grid, double ratio = .8}) => grid
       ? _grid(kids, ratio: ratio)
@@ -628,7 +649,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            _viewToggle('l', lgrid),
+            _viewBtn('l', lgrid),
             const SizedBox(width: 8),
             _btn('+ مكتبة جديدة', newFolder, accent: true),
             const SizedBox(width: 8),
@@ -956,7 +977,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (msg.isNotEmpty) _muted(msg),
       const SizedBox(height: 8),
       Row(children: [
-        _viewToggle('v', vgrid),
+        _viewBtn('v', vgrid),
         const SizedBox(width: 8),
         Expanded(child: Text('قوائم التشغيل', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
         _btn('+ قائمة', () async {
@@ -1322,7 +1343,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
-            _viewToggle('q', qgrid),
+            _viewBtn('q', qgrid),
             const SizedBox(width: 8),
             _btn('+ مجلد جديد', () => _newQFolder(''), accent: true),
             const SizedBox(width: 8),
