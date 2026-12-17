@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 373,
+ "count": 375,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
  "books": [
   {
@@ -3362,6 +3362,24 @@
    "asset": "a798ce28894aa1b9.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a798ce28894aa1b9.pdf",
    "source": "https://muse.ai/files/1515369078317560/1163660503105005/q6a19gwfo2v97sm23dj83z5x/______________3.pdf"
+  },
+  {
+   "name": "لماذا أنا مسلم؟ وديع أحمد فتحي.pdf",
+   "bytes": 524700,
+   "sha256": "7b678b1a8da6f9caaa7a9d52678f85388458d7348a83d2e9a80772e37d8c0004",
+   "library": "authors/وديع-فتحي",
+   "asset": "8be1970006bc6858.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8be1970006bc6858.pdf",
+   "source": "https://muse.ai/files/1515369078317560/29398514719799797/20o19mkl4tgt04yzgk9vph1n/______________________________.pdf"
+  },
+  {
+   "name": "تحريف_من_أجل_الكنيسة_تعاليم_أم_تقاليد.pdf",
+   "bytes": 1291722,
+   "sha256": "dd86f4a188575847973359ca80c3c21752e1d4ab20a241ae0dff1394da587232",
+   "library": "authors/أبو-عمار-الأثري",
+   "asset": "fc71788758dde6e4.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/fc71788758dde6e4.pdf",
+   "source": "https://muse.ai/files/1515369078317560/4650022125213790/o4yu7x9z1rs163uaskfhwxzn/_____________________________________.pdf"
   }
  ]
 }
