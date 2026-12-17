@@ -628,6 +628,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
+            _viewToggle('l', lgrid),
+            const SizedBox(width: 8),
             _btn('+ مكتبة جديدة', newFolder, accent: true),
             const SizedBox(width: 8),
             _btn('رفع ملف مضغوط', busy ? null : _pickArchive),
@@ -635,8 +637,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _btn('إضافة من رابط', busy ? null : _bookLink),
             const SizedBox(width: 8),
             SizedBox(width: 200, child: _field(burl, 'رابط كتاب (Dropbox أو رابط مباشر)', ltr: true)),
-            const SizedBox(width: 8),
-            _viewToggle('l', lgrid),
           ]),
         ),
         if (cats.isNotEmpty) ...[const SizedBox(height: 10), _chips(cats, bcat, (c) => setState(() => bcat = c))],
@@ -956,9 +956,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (msg.isNotEmpty) _muted(msg),
       const SizedBox(height: 8),
       Row(children: [
-        Expanded(child: Text('قوائم التشغيل', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
         _viewToggle('v', vgrid),
-        const SizedBox(width: 4),
+        const SizedBox(width: 8),
+        Expanded(child: Text('قوائم التشغيل', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
         _btn('+ قائمة', () async {
           final n = await _ask('اسم قائمة التشغيل');
           if (n == null) return;
@@ -1322,6 +1322,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
+            _viewToggle('q', qgrid),
+            const SizedBox(width: 8),
             _btn('+ مجلد جديد', () => _newQFolder(''), accent: true),
             const SizedBox(width: 8),
             _btn('رفع ملف مضغوط', busy ? null : _pickZip),
@@ -1329,8 +1331,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _btn('إضافة من رابط', busy ? null : _quoteLink),
             const SizedBox(width: 8),
             SizedBox(width: 200, child: _field(qurl, 'رابط صورة أو ملف مضغوط (Dropbox أو رابط مباشر)', ltr: true)),
-            const SizedBox(width: 8),
-            _viewToggle('q', qgrid),
           ]),
         ),
         _muted('رابط ملف zip ينشئ مجلدًا جديدًا باسم الملف، ورابط صورة مفردة يُحفظ في مجلد «من الروابط».'),

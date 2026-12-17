@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -178,9 +179,20 @@ String sizeLabel(LibraryBook b) {
 }
 
 /// رابط غلاف الكتاب إن كان الكتالوج يعطي رابطًا مباشرًا، وإلا فراغ.
+/// عنوان أصول الأغلفة: نفس الملفات المرفقة، مرفوعة في إصدار واحد، فتُقرأ من
+/// الشبكة وتُحفظ على الجهاز حين لا تُقرأ من المرفقات.
+const coversBase = 'https://github.com/Mustafa7310/asfar-flutter/releases/download/covers-v1/';
+
+/// رابط غلاف الكتاب: من الكتالوج إن كان رابطًا، أو مشتقًا من مسار الغلاف
+/// (`authors/س/ملف.jpg` بعد حذف مقطع covers) ببصمة SHA-1 هي اسم الأصل.
 String coverUrl(LibraryBook b) {
   final c = b.cover.trim();
-  return c.startsWith('http://') || c.startsWith('https://') ? c : '';
+  if (c.startsWith('http://') || c.startsWith('https://')) return c;
+  if (c.isEmpty || !c.toLowerCase().endsWith('.jpg')) return '';
+  final parts = c.split('/').where((x) => x.isNotEmpty && x != 'covers').toList();
+  if (parts.length < 2) return '';
+  final h = sha1.convert(utf8.encode(parts.join('/'))).toString().substring(0, 16);
+  return '${coversBase}c_$h.jpg';
 }
 
 /// غلاف الكتاب: يُنزَّل مرة واحدة ويُحفظ على الجهاز، فلا يُطلب من الشبكة ثانية.
