@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'book_viewer.dart';
 import 'pdf_marks.dart';
 import '../core/abd_inbound.dart';
 import 'abd.dart' show AbdAttachment;
@@ -406,9 +407,31 @@ class _LibraryScreenState extends State<LibraryScreen> {
             },
           ))));
       if (mounted) setState(() {});
+    } else if (opensInApp(f['name'].toString())) {
+      // epub وdocx وcbz تُفتح داخل التطبيق لا في تطبيق خارجي.
+      await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => BookViewerPage(path: file.path, title: f['name'].toString())));
+      if (mounted) setState(() {});
     } else {
-      // epub, docx, cbz...: hand the file to a reader app installed on the phone
-      await Share.shareXFiles([XFile(file.path, name: f['name'])]);
+      // ما لا يُعرض داخل التطبيق (مثل exe): رسالة صريحة وخيار الإرسال لغيره.
+      await showDialog<void>(
+        context: context,
+        builder: (d) => AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('لا يُفتح داخل التطبيق', style: TextStyle(fontSize: 16, color: AsfarPalette.text)),
+          content: Text(unsupportedNote(f['name'].toString()),
+              style: TextStyle(fontSize: 13.5, height: 1.8, color: AsfarPalette.muted)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق')),
+            TextButton(
+                onPressed: () {
+                  Navigator.pop(d);
+                  Share.shareXFiles([XFile(file.path, name: f['name'].toString())]);
+                },
+                child: const Text('إرسال إلى تطبيق آخر')),
+          ],
+        ),
+      );
     }
   }
 
