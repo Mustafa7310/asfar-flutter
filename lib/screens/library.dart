@@ -1283,6 +1283,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
         },
       );
 
+  /// صف أزرار المكتبة أعلى البحث في «كتبي»: نفس أزرار مكتبة الجهاز ونفس الرابط.
+  Widget _topActions() => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
+          _btn('+ مكتبة جديدة', _newLibrary, accent: true),
+          const SizedBox(width: 8),
+          _btn('رفع ملف مضغوط', busy ? null : _pickArchive),
+          const SizedBox(width: 8),
+          _btn('إضافة من رابط', busy ? null : _bookLink),
+          const SizedBox(width: 8),
+          SizedBox(width: 200, child: _field(burl, 'رابط كتاب (Dropbox أو رابط مباشر)', ltr: true)),
+        ]),
+      );
+
+  /// إنشاء مكتبة جديدة من أعلى «كتبي»، ثم الانتقال إلى مكتبات الجهاز لرؤيتها.
+  Future<void> _newLibrary() async {
+    final n = await _ask('اسم المكتبة');
+    if (n == null) return;
+    (ld['folders'] as List).add({'id': LibraryStore.uid(), 'name': n, 'parent': ''});
+    await LibraryStore.writeLibrary(ld);
+    await _load();
+    if (mounted) setState(() => catalogView = false);
+  }
+
   /// تبويب واحد فقط: «على الجهاز». الشاشة الأساسية هي مكتبات الكتالوج،
   /// والضغط على التبويب يبدّل إلى مكتبات المستخدم، والضغط ثانية يعود إلى الكتالوج.
   Widget _catalogSwitch() => Padding(
@@ -1308,7 +1332,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         const SizedBox(height: 12),
         _resume(),
         _catalogSwitch(),
-        const Expanded(child: LibraryCatalogScreen(embedded: true)),
+        Expanded(child: LibraryCatalogScreen(embedded: true, header: _topActions())),
       ]);
     }
     return ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [
