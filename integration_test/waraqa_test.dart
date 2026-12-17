@@ -35,7 +35,7 @@ void main() {
     final ocrMs = watch.elapsedMilliseconds;
 
     // ignore: avoid_print
-    print('WARAQA_DEVICE open=${openMs}ms ocr=${ocrMs}ms chars=${text.trim().characters.length}');
+    print('WARAQA_DEVICE open=${openMs}ms ocr=${ocrMs}ms chars=${text.trim().length}');
     // ignore: avoid_print
     print('WARAQA_TEXT_START\n$text\nWARAQA_TEXT_END');
     expect(text.trim().isNotEmpty, isTrue);
