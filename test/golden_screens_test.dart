@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({'asfar_first_run_done_v1': true});
   for (final id in ['library', 'notes', 'saved', 'compare', 'sunna', 'ai', 'parallels', 'concepts', 'church', 'jewish', 'tafsir_bible', 'database', 'guide', 'sources']) {
     testWidgets('screen $id', (tester) async {
       tester.view.physicalSize = const Size(824, 1830);
@@ -18,8 +18,8 @@ void main() {
         final l = FontLoader('AsfarMessiri')..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
         await l.load();
         final body = FontLoader('Roboto')
-          ..addFont(File('/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))
-          ..addFont(File('/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+          ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))
+          ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
         await body.load();
       });
       final key = GlobalKey();
