@@ -55,6 +55,33 @@ Widget libCard({required Widget child, String? colorHex, VoidCallback? onTap}) {
   );
 }
 
+/// حرفان من اسم العائلة: تُحذف «ال» التعريف ثم يُؤخذ أول حرفين، بدل صورة المؤلف الغائبة.
+String libLetterOf(String name) {
+  final w = name.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+  if (w.isEmpty) return '؟';
+  var last = w.last;
+  if (last.length > 3 && last.startsWith('ال')) last = last.substring(2);
+  return last.length >= 2 ? last.substring(0, 2) : last;
+}
+
+/// مربّع الحرف البديل: نفس مقاس الغلاف، وخلفية متدرّجة بلون التمييز.
+Widget libLetterTile(String name, {double side = 52}) => Container(
+      width: side,
+      height: side,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AsfarPalette.accent.withValues(alpha: .28)),
+        gradient: RadialGradient(
+          center: const Alignment(0, -.25),
+          radius: .95,
+          colors: [AsfarPalette.accent.withValues(alpha: .17), AsfarPalette.bg],
+        ),
+      ),
+      child: Text(libLetterOf(name),
+          style: TextStyle(fontSize: side * .38, fontWeight: FontWeight.w800, color: AsfarPalette.accent, height: 1)),
+    );
+
 /// بطاقة المكتبة: صورة/غلاف ٥٢، اسم ١٥ عريض، سطر العدد ١٢٫٥ باهت، ثم أزرار الشاشة.
 /// تُستعمل لمكتبات الجهاز ومكتبات الكتالوج بلا فرق.
 class LibraryCard extends StatelessWidget {
@@ -63,6 +90,7 @@ class LibraryCard extends StatelessWidget {
     required this.name,
     required this.meta,
     this.cover,
+    this.letter,
     this.tags = const [],
     this.colorHex,
     this.onTap,
@@ -72,6 +100,9 @@ class LibraryCard extends StatelessWidget {
   final String name;
   final String meta;
   final Widget? cover;
+
+  /// اسم يُرسم حرفه البديل حين لا صورة (صورة المؤلف الغائبة).
+  final String? letter;
   final List<Widget> tags;
   final String? colorHex;
   final VoidCallback? onTap;
@@ -84,10 +115,13 @@ class LibraryCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(children: [
-            if (cover != null)
+            if (cover != null || letter != null)
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 10),
-                child: ClipRRect(borderRadius: BorderRadius.circular(10), child: SizedBox(width: 52, height: 52, child: cover)),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(width: 52, height: 52, child: cover ?? libLetterTile(letter!, side: 52)),
+                ),
               ),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -129,7 +163,10 @@ class BookCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
+              SizedBox(
+                width: double.infinity,
+                child: Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
+              ),
               Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
             ]),
           ),
