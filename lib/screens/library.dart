@@ -1307,19 +1307,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (mounted) setState(() => catalogView = false);
   }
 
-  /// تبويب واحد فقط: «على الجهاز». الشاشة الأساسية هي مكتبات الكتالوج،
-  /// والضغط على التبويب يبدّل إلى مكتبات المستخدم، والضغط ثانية يعود إلى الكتالوج.
+  /// زرّا العرض: «الكتالوج» و«على الجهاز» كما في صورته، والمختار عليه علامة.
   Widget _catalogSwitch() => Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: ChoiceChip(
-            label: Text('على الجهاز', style: TextStyle(fontSize: 11.5, color: AsfarPalette.text)),
-            selected: !catalogView,
-            backgroundColor: AsfarPalette.inset,
-            selectedColor: AsfarPalette.accent.withValues(alpha: .22),
-            onSelected: (_) => setState(() => catalogView = !catalogView),
+        child: Row(children: [
+          _chip('الكتالوج', catalogView, () => setState(() => catalogView = true)),
+          const SizedBox(width: 8),
+          _chip('على الجهاز', !catalogView, () => setState(() => catalogView = false)),
+        ]),
+      );
+
+  Widget _chip(String label, bool on, VoidCallback onTap) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          decoration: BoxDecoration(
+            color: on ? AsfarPalette.accent.withValues(alpha: .22) : AsfarPalette.inset,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: on ? AsfarPalette.accent.withValues(alpha: .55) : AsfarPalette.border),
           ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (on) ...[Icon(Icons.check, size: 15, color: AsfarPalette.accentText), const SizedBox(width: 5)],
+            Text(label,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? AsfarPalette.accentText : AsfarPalette.text)),
+          ]),
         ),
       );
 
