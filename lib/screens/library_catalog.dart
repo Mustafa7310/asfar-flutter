@@ -226,8 +226,15 @@ Future<void> showAuthorSheet(BuildContext context, LibraryEntry l, String? photo
       backgroundColor: AsfarPalette.card,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
-        final counts = <String, int>{};
+        // الرابط نفسه لا يُعرض مرتين: تُطبَّع الروابط (بلا استعلام) ويُحذف المكرر.
+        final seen = <String>{};
+        final links = <MapEntry<String, String>>[];
         for (final k in l.links) {
+          final key = '${_platform(k.key, k.value).$1}|${k.value.split('?').first.replaceAll(RegExp(r'/+$'), '')}';
+          if (seen.add(key)) links.add(k);
+        }
+        final counts = <String, int>{};
+        for (final k in links) {
           final p = _platform(k.key, k.value).$1;
           counts[p] = (counts[p] ?? 0) + 1;
         }
@@ -274,7 +281,7 @@ Future<void> showAuthorSheet(BuildContext context, LibraryEntry l, String? photo
                     spacing: 14,
                     runSpacing: 14,
                     children: [
-                      for (final k in l.links)
+                      for (final k in links)
                         _linkCircle(ctx, k, (counts[_platform(k.key, k.value).$1] ?? 0) > 1),
                     ],
                   ),
@@ -304,11 +311,14 @@ Widget _linkCircle(BuildContext context, MapEntry<String, String> k, bool showHa
         const SizedBox(height: 6),
         Text(p.$2, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: AsfarPalette.text)),
         if (showHandle)
-          Text(_handle(k.value),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9, color: AsfarPalette.muted)),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(_handle(k.value),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 9, color: AsfarPalette.muted)),
+          ),
       ]),
     ),
   );

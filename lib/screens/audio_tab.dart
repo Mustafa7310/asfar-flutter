@@ -166,38 +166,111 @@ class _AudioTabState extends State<AudioTab> {
     }
   }
 
-  int seg = 0; // ٠ = القرآن، ١ = الكتاب المقدس
+  /// ٠ = القائمتان الرئيستان، ١ = صوتيات القرآن، ٢ = ترجمات صوت الكتاب المقدس، ٣ = أسفار ترجمة.
+  int view = 0;
+  int audioTranslation = 0;
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
-        child: Row(children: [
-          _segBtn('القرآن', 0),
-          const SizedBox(width: 8),
-          _segBtn('الكتاب المقدس', 1),
-        ]),
-      ),
-      if (seg == 0) const QuranAudioSection() else _bible(context),
-    ]);
+    switch (view) {
+      case 1:
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _crumb('صوتيات القرآن الكريم'),
+          const Expanded(child: SingleChildScrollView(child: QuranAudioSection())),
+        ]);
+      case 2:
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _crumb('صوتيات الكتاب المقدس'),
+          const Expanded(child: SingleChildScrollView(child: _bibleTranslations(context))),
+        ]);
+      case 3:
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _crumb(kBibleAudioTranslation),
+          Expanded(child: SingleChildScrollView(child: _bible(context))),
+        ]);
+      default:
+        return SingleChildScrollView(child: _home(context));
+    }
   }
 
-  Widget _segBtn(String t, int i) => GestureDetector(
-        onTap: () => setState(() => seg = i),
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: seg == i ? AsfarPalette.text : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
-            border: seg == i ? null : Border.all(color: AsfarPalette.border),
+  /// سطر الرجوع وعنوان القسم، بنفس شكل شاشات التنزيلات.
+  Widget _crumb(String title) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
+        child: Row(children: [
+          IconButton(
+            onPressed: () => setState(() => view = view == 3 ? 2 : 0),
+            icon: Icon(Icons.arrow_back, size: 20, color: AsfarPalette.text),
+            tooltip: 'رجوع',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
           ),
-          child: Text(t,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: seg == i ? AsfarPalette.bg : AsfarPalette.muted)),
-        ),
+          const SizedBox(width: 6),
+          Expanded(child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+        ]),
       );
+
+  /// القائمتان الرئيستان في تبويب الصوت، بنفس نظام قوائم اللغات في تبويب الترجمات.
+  Widget _home(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const SizedBox(height: 4),
+        DlCard(
+          title: const [TextSpan(text: 'صوتيات القرآن الكريم')],
+          lines: [
+            dlLine('السور كاملة بصوت عبد الباسط عبد الصمد، مرتلًا ومجوّدًا، بثًّا أو تنزيلًا للإصحاحات والسور.'),
+            dlLine(kQuranAudioCredit, size: 11.5),
+          ],
+          actions: [DlBtn('فتح القائمة', onTap: () => setState(() => view = 1))],
+        ),
+        const SizedBox(height: 10),
+        DlCard(
+          title: const [TextSpan(text: 'صوتيات الكتاب المقدس')],
+          lines: [
+            dlLine('لكل ترجمة صوتية قائمتها الفرعية: الأسفار والإصحاحات، بثًّا أو تنزيلًا.'),
+            dlLine('المتاح صوتيًا الآن: $kBibleAudioTranslation', size: 11.5),
+          ],
+          actions: [DlBtn('الترجمات الصوتية', onTap: () => setState(() => view = 2))],
+        ),
+        const SizedBox(height: 10),
+        DlCard(
+          title: const [TextSpan(text: 'لغات أخرى')],
+          lines: [dlLine('تسجيلات الكتاب المقدس المرخّصة بلغات أخرى، تُنزَّل من مصدرها مباشرة برخصتها وإسنادها.')],
+          actions: [
+            DlBtn('قائمة اللغات', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AudioLanguagesScreen()))),
+          ],
+        ),
+        if (msg != null) ...[const SizedBox(height: 10), DlCard(title: const [TextSpan(text: 'الحالة')], lines: [dlLine(msg!)])],
+        const SizedBox(height: 24),
+      ]);
+
+  /// قائمة الترجمات الصوتية للكتاب المقدس: كل ترجمة لها قائمتها الفرعية.
+  Widget _bibleTranslations(BuildContext context) {
+    final idx = index;
+    final chapters = idx?.byBook.values.expand((e) => e).length ?? 0;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      DlCard(
+        title: [TextSpan(text: kBibleAudioTranslation)],
+        lines: [
+          dlLine(kBibleAudioCredit, size: 11.5),
+          dlLine('الترخيص CC BY-SA 4.0، والمصدر: Open.Bible — $kBibleAudioSourceUrl', size: 11.5),
+          if (idx != null)
+            dlLine('${idx.byBook.length} سفرًا و$chapters إصحاحًا. السفر الذي لا تسجيل له في الفهرس لا يظهر.'),
+        ],
+        actions: [
+          DlBtn(
+            idx == null && loading ? 'جارٍ التحميل…' : 'فتح القائمة',
+            onTap: () => setState(() {
+              audioTranslation = 0;
+              view = 3;
+            }),
+          ),
+        ],
+      ),
+      if (err != null) ...[
+        const SizedBox(height: 10),
+        DlCard(title: const [TextSpan(text: 'الصوت غير متاح')], lines: [dlLine(err!)], actions: [DlBtn('أعد المحاولة', onTap: _load)]),
+      ],
+      const SizedBox(height: 24),
+    ]);
+  }
 
   Widget _bible(BuildContext context) {
     if (loading) return const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()));
@@ -225,15 +298,6 @@ class _AudioTabState extends State<AudioTab> {
             dlBadge('${done.length} منزَّل', accent: true),
           ]),
       ]),
-      const SizedBox(height: 10),
-      DlCard(
-        title: const [TextSpan(text: 'لغات أخرى')],
-        lines: [dlLine('تسجيلات الكتاب المقدس المرخّصة بلغات أخرى، تُنزَّل من مصدرها مباشرة برخصتها وإسنادها.')],
-        actions: [
-          DlBtn('قائمة اللغات', onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AudioLanguagesScreen()))),
-        ],
-      ),
       if (msg != null) ...[const SizedBox(height: 10), DlCard(title: const [TextSpan(text: 'الحالة')], lines: [dlLine(msg!)])],
       if (err != null) ...[
         const SizedBox(height: 10),

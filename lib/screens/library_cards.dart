@@ -71,15 +71,19 @@ Widget libLetterTile(String name, {double side = 52}) => Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AsfarPalette.accent.withValues(alpha: .28)),
+        border: Border.all(color: AsfarPalette.accent.withValues(alpha: .35)),
         gradient: RadialGradient(
           center: const Alignment(0, -.25),
           radius: .95,
-          colors: [AsfarPalette.accent.withValues(alpha: .17), AsfarPalette.bg],
+          colors: [AsfarPalette.accent.withValues(alpha: .07), AsfarPalette.inset],
         ),
       ),
-      child: Text(libLetterOf(name),
-          style: TextStyle(fontSize: side * .38, fontWeight: FontWeight.w800, color: AsfarPalette.accent, height: 1)),
+      padding: EdgeInsets.all(side * .12),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(libLetterOf(name),
+            style: TextStyle(fontSize: side * .40, fontWeight: FontWeight.w800, color: AsfarPalette.accent, height: 1)),
+      ),
     );
 
 /// بطاقة المكتبة: صورة/غلاف ٥٢، اسم ١٥ عريض، سطر العدد ١٢٫٥ باهت، ثم أزرار الشاشة.
