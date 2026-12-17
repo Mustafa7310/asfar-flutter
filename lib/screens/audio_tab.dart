@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../core/log.dart';
@@ -8,10 +6,46 @@ import '../core/verse_audio.dart';
 import '../data/audio_sources.dart';
 import '../data/downloader.dart';
 import '../data/refs.dart' show ParallelsData;
+import 'audio_languages.dart';
 import 'audio_quran_section.dart';
 import 'dl_ui.dart';
 
-/// أسماء أسفار العهد الجديد بالعربية لترتيب قسم الصوت (الرموز كما في الفهرس).
+/// ترتيب أسفار الكتاب المقدس كاملًا (٦٦ سفرًا) برموز USFM، فقسم الصوت يعرض
+/// العهد القديم والجديد بترتيبهما الصحيح وأسمائهما العربية من بيانات التطبيق.
+const _usfm66 = [
+  'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL',
+  'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV',
+];
+
+/// أسفار زائدة تحملها بعض الترجمات والمخطوطات ولا تدخل في الستة والستين.
+/// تُعرض باسمها ولا تُحذف، لأن قائمة الأسفار خاصية المصدر لا عدد ثابت.
+const _extraNames = <String, String>{
+  'TOB': 'طوبيا', 'JDT': 'يهوديت', 'ESG': 'تتمة أستير', 'WIS': 'الحكمة', 'SIR': 'يشوع بن سيراخ',
+  'BAR': 'باروك', 'LJE': 'رسالة إرميا', 'S3Y': 'صلاة الأزريا', 'SUS': 'قصة سوسنة', 'BEL': 'بل والتنين',
+  '1MA': 'المكابيون الأول', '2MA': 'المكابيون الثاني', '1ES': 'عزرا الأول', '2ES': 'عزرا الثاني',
+  'MAN': 'صلاة منسى', 'PS2': 'المزمور ١٥١', 'DAG': 'دانيال (اليونانية)', 'ADE': 'تتمة دانيال',
+};
+
+/// ترتيب العرض: العهد القديم، ثم الأسفار الزائدة، ثم العهد الجديد.
+const _audioOrder = [
+  'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL',
+  'TOB', 'JDT', 'ESG', 'WIS', 'SIR', 'BAR', 'LJE', 'S3Y', 'SUS', 'BEL', '1MA', '2MA', '1ES', '2ES', 'MAN', 'PS2', 'DAG', 'ADE',
+  'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV',
+];
+
+/// اسم السفر بالعربية: الزائد باسمه، والمعروف من أسماء التطبيق، وإلا الرمز كما هو.
+String _bookName(String code) {
+  final extra = _extraNames[code];
+  if (extra != null) return extra;
+  final i = _usfm66.indexOf(code);
+  if (i >= 0) {
+    final names = ParallelsData.instance.bookNames;
+    if (i < names.length) return names[i];
+  }
+  return _ntNames[code] ?? code;
+}
+
+/// أسماء أسفار العهد الجديد بالعربية (تبقى للتوافق مع ما قبل العهد القديم).
 const _ntNames = <String, String>{
   'MAT': 'متى',
   'MRK': 'مرقس',
@@ -107,7 +141,7 @@ class _AudioTabState extends State<AudioTab> {
       if (!mounted) return;
       setState(() {
         prog.remove(key);
-        msg = 'تعذر تنزيل «${_ntNames[c.book] ?? c.book} $c.chapter». جرّب تاني، والتنزيل بيكمل من حيث وقف.';
+        msg = 'تعذر تنزيل «${_bookName(c.book)} $c.chapter». حاول مرة أخرى، والتنزيل يكمل من حيث توقف.';
       });
     }
   }
@@ -119,7 +153,7 @@ class _AudioTabState extends State<AudioTab> {
       await _download(c);
       if (!mounted) return;
     }
-    if (mounted) setState(() => msg = 'نزل السفر كاملًا وبيشتغل بلا إنترنت.');
+    if (mounted) setState(() => msg = 'نزل السفر كاملًا ويعمل بلا إنترنت.');
   }
 
   Future<void> _delete(BibleChapterAudio c) async {
@@ -171,9 +205,18 @@ class _AudioTabState extends State<AudioTab> {
     final books = (idx?.byBook.keys.toList() ?? <String>[])..sort((a, b) => _order(a).compareTo(_order(b)));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DlIntro('صوت الكتاب المقدس', [
-        dlPara('صوت الإصحاح كاملًا، لا الآية: التطبيق يشغّله بالبث من أوله بدون تنزيل. تنزيل السفر اختياري عشان يشتغل بلا إنترنت.'),
+        dlPara('صوت الإصحاح كاملًا، لا الآية: التطبيق يشغّله بالبث من أوله بدون تنزيل. تنزيل السفر اختياري ليعمل بلا إنترنت.'),
         dlPara(kBibleAudioCredit),
         dlPara('الترخيص CC BY-SA 4.0، والمصدر: Open.Bible — ${kBibleAudioSourceUrl}', size: 11.5),
+        if (idx != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'القائمة تعرض ما في فهرس الصوت فعلًا: ${idx.byBook.length} سفرًا و${idx.byBook.values.expand((e) => e).length} إصحاحًا. '
+              'السفر الذي لا تسجيل له في الفهرس لا يظهر ولا يُعرض له زر تشغيل أو تنزيل، ولا يفترض التطبيق عددًا ثابتًا للأسفار.',
+              style: TextStyle(fontSize: 11.5, height: 1.5, color: AsfarPalette.muted),
+            ),
+          ),
         if (idx != null)
           Wrap(spacing: 8, runSpacing: 8, children: [
             dlBadge('${idx.byBook.length} سفرًا'),
@@ -182,6 +225,15 @@ class _AudioTabState extends State<AudioTab> {
             dlBadge('${done.length} منزَّل', accent: true),
           ]),
       ]),
+      const SizedBox(height: 10),
+      DlCard(
+        title: const [TextSpan(text: 'لغات أخرى')],
+        lines: [dlLine('تسجيلات الكتاب المقدس المرخّصة بلغات أخرى، تُنزَّل من مصدرها مباشرة برخصتها وإسنادها.')],
+        actions: [
+          DlBtn('قائمة اللغات', onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AudioLanguagesScreen()))),
+        ],
+      ),
       if (msg != null) ...[const SizedBox(height: 10), DlCard(title: const [TextSpan(text: 'الحالة')], lines: [dlLine(msg!)])],
       if (err != null) ...[
         const SizedBox(height: 10),
@@ -194,8 +246,7 @@ class _AudioTabState extends State<AudioTab> {
   }
 
   int _order(String code) {
-    const order = ['MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV'];
-    final i = order.indexOf(code);
+    final i = _audioOrder.indexOf(code);
     return i < 0 ? 999 : i;
   }
 
@@ -208,11 +259,11 @@ class _AudioTabState extends State<AudioTab> {
       padding: const EdgeInsets.only(bottom: 10),
       child: DlCard(
         title: [
-          TextSpan(text: '${_ntNames[book] ?? book} · $book'),
+          TextSpan(text: '${_bookName(book)} · $book'),
           dlTagSpan('${chs.length} إصحاحًا'),
           if (have == chs.length) dlTagSpan('منزَّل') else if (have > 0) dlTagSpan('$have منزَّل'),
         ],
-        lines: [dlLine('${_mb(bytes)} · ${have == chs.length ? 'بيشتغل بلا إنترنت' : 'بثّ من الإنترنت، والتنزيل اختياري'}')],
+        lines: [dlLine('${_mb(bytes)} · ${have == chs.length ? 'يعمل بلا إنترنت' : 'بثّ من الإنترنت، والتنزيل اختياري'}')],
         extra: Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

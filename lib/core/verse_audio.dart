@@ -125,7 +125,7 @@ class VerseAudio {
   /// صوت الإصحاح كاملًا من أوله: من الملف المنزَّل إن وُجد، وإلا بالبث.
   Future<void> playBibleChapter(String book, int chapter) async {
     if (!bibleAudioReady) {
-      state.value = const VerseAudioState(error: 'صوت الكتاب المقدس لسه مش منشور.');
+      state.value = const VerseAudioState(error: 'صوت الكتاب المقدس غير منشور بعد.');
       return;
     }
     state.value = state.value.copy(loading: true, error: null);
@@ -133,7 +133,7 @@ class VerseAudio {
     if (idx == null) return;
     final c = idx.chapter(book, chapter);
     if (c == null) {
-      state.value = state.value.copy(loading: false, playing: false, error: 'مفيش صوت للإصحاح ده.');
+      state.value = state.value.copy(loading: false, playing: false, error: 'لا يوجد صوت لهذا الإصحاح.');
       return;
     }
     final local = await _localChapter(book, chapter);
