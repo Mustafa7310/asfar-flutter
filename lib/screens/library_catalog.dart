@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/light_menu.dart';
+import '../core/log.dart';
 import '../core/theme.dart';
 import '../data/library_catalog.dart';
 import '../data/library_local.dart';
