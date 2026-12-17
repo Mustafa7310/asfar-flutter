@@ -146,6 +146,29 @@ class VerseAudio {
     );
   }
 
+  /// ملف السورة المنزَّل من قسم الصوت في التنزيلات.
+  Future<String?> _localSurah(int surah) async {
+    try {
+      final path = await Downloader().pathOf(quranSurahFileName(surah));
+      return await File(path).exists() ? path : null;
+    } catch (e) {
+      quietCatch(e);
+      return null;
+    }
+  }
+
+  /// تلاوة سورة كاملة: من الملف المنزَّل إن وُجد، وإلا بالبث من المصدر.
+  Future<void> playQuranSurah(int surah, {String name = ''}) async {
+    final local = await _localSurah(surah);
+    await _play(
+      kind: VerseAudioKind.quran,
+      label: 'سورة ${name.isEmpty ? surah : name} — كاملة',
+      credit: kQuranAudioCredit,
+      url: local == null ? quranSurahUrl(surah) : null,
+      path: local,
+    );
+  }
+
   Future<void> toggle() async {
     if (state.value.playing) {
       await _player.pause();

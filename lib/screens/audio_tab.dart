@@ -7,6 +7,8 @@ import '../core/theme.dart';
 import '../core/verse_audio.dart';
 import '../data/audio_sources.dart';
 import '../data/downloader.dart';
+import '../data/refs.dart' show ParallelsData;
+import 'audio_quran_section.dart';
 import 'dl_ui.dart';
 
 /// أسماء أسفار العهد الجديد بالعربية لترتيب قسم الصوت (الرموز كما في الفهرس).
@@ -130,8 +132,40 @@ class _AudioTabState extends State<AudioTab> {
     }
   }
 
+  int seg = 0; // ٠ = القرآن، ١ = الكتاب المقدس
+
   @override
   Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
+        child: Row(children: [
+          _segBtn('القرآن', 0),
+          const SizedBox(width: 8),
+          _segBtn('الكتاب المقدس', 1),
+        ]),
+      ),
+      if (seg == 0) const QuranAudioSection() else _bible(context),
+    ]);
+  }
+
+  Widget _segBtn(String t, int i) => GestureDetector(
+        onTap: () => setState(() => seg = i),
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: seg == i ? AsfarPalette.text : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+            border: seg == i ? null : Border.all(color: AsfarPalette.border),
+          ),
+          child: Text(t,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: seg == i ? AsfarPalette.bg : AsfarPalette.muted)),
+        ),
+      );
+
+  Widget _bible(BuildContext context) {
     if (loading) return const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()));
     final idx = index;
     final books = (idx?.byBook.keys.toList() ?? <String>[])..sort((a, b) => _order(a).compareTo(_order(b)));
