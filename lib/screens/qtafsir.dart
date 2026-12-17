@@ -12,6 +12,7 @@ import '../data/qtafsir_repo.dart';
 import '../data/quran_repo.dart';
 import 'home.dart' show svgIcon;
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 class QTafsirScreen extends StatefulWidget {
   final VoidCallback onSourceBack;

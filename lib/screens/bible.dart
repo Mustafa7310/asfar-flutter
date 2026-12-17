@@ -24,6 +24,7 @@ import '../data/related_refs.g.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'home.dart' show svgIcon;
 import 'translation_picker.dart';
+import '../core/num_safe.dart';
 
 class BibleScreen extends StatefulWidget {
   final VoidCallback onSourceBack;

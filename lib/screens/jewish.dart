@@ -16,6 +16,7 @@ import '../data/quran_repo.dart' show arabicDigits;
 import 'church.dart' show asfarFocusMode, focusButton, focusScope;
 import 'home.dart' show svgIcon;
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 const _langNames = {'he': 'العبرية', 'en': 'الإنجليزية', 'ar': 'العربية', 'arc': 'الآرامية', 'de': 'الألمانية', 'fr': 'الفرنسية', 'es': 'الإسبانية', 'ru': 'الروسية', 'yi': 'اليديشية', 'la': 'اللاتينية', 'grc': 'اليونانية'};
 String _lang(String c) => _langNames[c] ?? c;

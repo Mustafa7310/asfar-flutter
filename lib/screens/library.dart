@@ -20,6 +20,7 @@ import '../data/library_store.dart';
 import '../core/iter.dart';
 import '../core/log.dart';
 import 'library_catalog.dart';
+import '../core/num_safe.dart';
 
 /// المكتبة: كتبي (nested folders of files), فيديوهاتي (links with title/thumbnail), اقتباساتي (image folders).
 /// Mirrors the web "p99" library. Data keys: asfar_library_v1 / asfar_videos_v1 / asfar_quotes_v1 (see LibraryStore).

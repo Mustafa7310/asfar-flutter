@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../core/num_safe.dart';
 
 String _numStr(double d) => d == d.roundToDouble() ? '${d.round()}' : d.toStringAsFixed(1);
 
