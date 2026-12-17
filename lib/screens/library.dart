@@ -780,67 +780,30 @@ class _LibraryScreenState extends State<LibraryScreen> {
     );
   }
 
+  /// فيديوهاتي: المجلدات صارت «قوائم تشغيل» بشكل يوتيوب — غلاف من أول فيديو،
+  /// والاسم، وعدد الفيديوهات في شريط أسفل الغلاف. والضغط عليها يفتحها بفيديوهاتها
+  /// بنفس بطاقات الفيديو الحالية.
   Widget _videosView() {
-    final cats = <String>{for (final i in _l(vd['items'])) if ((i['cat'] ?? '').toString().isNotEmpty) i['cat'].toString()}.toList();
-    final list = _l(vd['items']).where((i) => (vf.isEmpty || i['folder'] == vf) && (vcat.isEmpty || i['cat'] == vcat)).toList()..sort((a, b) => asInt(b['at']).compareTo(asInt(a['at'])));
+    final items = _l(vd['items']);
     final folders = _l(vd['folders']);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [Expanded(child: _field(vurl, 'الصق رابط الفيديو هنا', ltr: true)), const SizedBox(width: 8), _btn(busy ? 'جارٍ الجلب…' : 'إضافة', busy ? null : _addVideo, accent: true)]),
-      if (msg.isNotEmpty) _muted(msg),
-      const SizedBox(height: 8),
-      Row(children: [
-        Expanded(
-          child: LightDropdown<String>(
-            isExpanded: true,
-            dropdownColor: AsfarPalette.card,
-            value: folders.any((f) => f['id'] == vf) ? vf : '',
-            items: [DropdownMenuItem(value: '', child: Text('كل المجلدات', style: TextStyle(color: AsfarPalette.text))), for (final f in folders) DropdownMenuItem(value: f['id'] as String, child: Text(f['name'], style: TextStyle(color: AsfarPalette.text)))],
-            onChanged: (v) => setState(() { vf = v ?? ''; confirm = ''; }),
-          ),
-        ),
-        const SizedBox(width: 8),
-        _btn('+ مجلد', () async {
-          final n = await _ask('اسم المجلد');
-          if (n == null) return;
-          final f = {'id': LibraryStore.uid(), 'name': n};
-          (vd['folders'] as List).add(f);
-          await LibraryStore.writeVideos(vd);
-          vf = f['id']!;
-          await _load();
-        }),
-      ]),
-      if (vf.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Wrap(spacing: 8, runSpacing: 8, children: [
-            _btn('إعادة تسمية', () async {
-              final f = folders.where((x) => x['id'] == vf).firstOrNullX;
-              if (f == null) return;
-              final n = await _ask('اسم المجلد', initial: f['name']);
-              if (n == null) return;
-              f['name'] = n;
-              await LibraryStore.writeVideos(vd);
-              await _load();
-            }),
-            _btn(confirm == 'vf' ? 'تأكيد حذف المجلد' : 'حذف المجلد', () async {
-              if (confirm != 'vf') return setState(() => confirm = 'vf');
-              vd['folders'] = folders.where((f) => f['id'] != vf).toList();
-              for (final i in _l(vd['items'])) {
-                if (i['folder'] == vf) i['folder'] = '';
-              }
-              await LibraryStore.writeVideos(vd);
-              vf = '';
-              confirm = '';
-              await _load();
-            }),
-          ]),
-        ),
-      if (cats.isNotEmpty) ...[const SizedBox(height: 8), _chips(cats, vcat, (c) => setState(() => vcat = c), all: 'كل التصنيفات')],
-      const SizedBox(height: 8),
-      if (list.isEmpty) _muted('لا توجد فيديوهات هنا بعد. الصق رابط فيديو من يوتيوب أو غيره لتظهر صورته وعنوانه.'),
-      if (list.isNotEmpty)
+    final open = folders.where((f) => f['id'] == vf).firstOrNull;
+    final cats = <String>{for (final i in items) if ((i['cat'] ?? '').toString().isNotEmpty) i['cat'].toString()}.toList();
+    final shown = items
+        .where((i) => (vf.isEmpty || i['folder'] == vf) && (vcat.isEmpty || i['cat'] == vcat))
+        .toList()
+      ..sort((a, b) => asInt(b['at']).compareTo(asInt(a['at'])));
+
+    final addRow = Row(children: [
+      Expanded(child: _field(vurl, 'الصق رابط الفيديو هنا', ltr: true)),
+      const SizedBox(width: 8),
+      _btn(busy ? 'جارٍ الجلب…' : 'إضافة', busy ? null : _addVideo, accent: true),
+    ]);
+
+    final grid = [
+      if (shown.isEmpty) _muted('لا توجد فيديوهات هنا بعد. الصق رابط فيديو من يوتيوب أو غيره لتظهر صورته وعنوانه.'),
+      if (shown.isNotEmpty)
         _grid([
-          for (final it in list)
+          for (final it in shown)
             _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               GestureDetector(
                 onTap: () => launchUrl(Uri.parse(it['url']), mode: LaunchMode.externalApplication),
@@ -871,8 +834,118 @@ class _LibraryScreenState extends State<LibraryScreen> {
               ]),
             ])),
         ], ratio: .78),
+    ];
+
+    // داخل قائمة تشغيل مفتوحة: رأس بالرجوع والاسم والعدد، ثم فيديوهاتها.
+    if (open != null) {
+      final count = items.where((i) => i['folder'] == vf).length;
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          _icon(Icons.arrow_forward, () => setState(() { vf = ''; confirm = ''; }), tip: 'رجوع إلى قوائم التشغيل'),
+          const SizedBox(width: 4),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${open['name']}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text('قائمة تشغيل · $count فيديو', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+          ])),
+          _icon(Icons.edit_outlined, () async {
+            final n = await _ask('اسم القائمة', initial: open['name']);
+            if (n == null) return;
+            open['name'] = n;
+            await LibraryStore.writeVideos(vd);
+            await _load();
+          }, tip: 'إعادة تسمية'),
+          _icon(Icons.delete_outline, () async {
+            if (confirm != 'vf') return setState(() => confirm = 'vf');
+            vd['folders'] = folders.where((f) => f['id'] != vf).toList();
+            for (final i in _l(vd['items'])) {
+              if (i['folder'] == vf) i['folder'] = '';
+            }
+            await LibraryStore.writeVideos(vd);
+            vf = '';
+            confirm = '';
+            await _load();
+          }, tip: confirm == 'vf' ? 'تأكيد حذف القائمة' : 'حذف القائمة'),
+        ]),
+        const SizedBox(height: 8),
+        addRow,
+        if (msg.isNotEmpty) _muted(msg),
+        if (cats.isNotEmpty) ...[const SizedBox(height: 8), _chips(cats, vcat, (c) => setState(() => vcat = c), all: 'كل التصنيفات')],
+        const SizedBox(height: 8),
+        ...grid,
+        _muted('الصور المصغّرة تُحفظ نسخًا صغيرة على الجهاز. القوائم والروابط تدخل في النسخة الاحتياطية.'),
+      ]);
+    }
+
+    // الصفحة الأولى: قوائم التشغيل بشكل يوتيوب، ثم كل الفيديوهات.
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      addRow,
+      if (msg.isNotEmpty) _muted(msg),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: Text('قوائم التشغيل', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+        _btn('+ قائمة', () async {
+          final n = await _ask('اسم قائمة التشغيل');
+          if (n == null) return;
+          final f = {'id': LibraryStore.uid(), 'name': n};
+          (vd['folders'] as List).add(f);
+          await LibraryStore.writeVideos(vd);
+          vf = f['id']!;
+          await _load();
+        }),
+      ]),
+      if (folders.isEmpty) _muted('لا قوائم تشغيل بعد. أنشئ قائمة واجمع فيها فيديوهاتك.'),
+      if (folders.isNotEmpty)
+        _grid([
+          for (final f in folders) _playlistCard(f, items),
+        ], ratio: .86),
+      const SizedBox(height: 6),
+      if (cats.isNotEmpty) ...[_chips(cats, vcat, (c) => setState(() => vcat = c), all: 'كل التصنيفات'), const SizedBox(height: 8)],
+      ...grid,
       _muted('الصور المصغّرة تُحفظ نسخًا صغيرة على الجهاز. القوائم والروابط تدخل في النسخة الاحتياطية.'),
     ]);
+  }
+
+  /// بطاقة قائمة تشغيل بشكل يوتيوب: غلاف ١٦:٩ من أول فيديو، وشريط داكن أسفل
+  /// الغلاف فيه أيقونة القائمة وعدد الفيديوهات، ثم اسم القائمة وسطر «قائمة تشغيل».
+  Widget _playlistCard(Map<String, dynamic> f, List<Map<String, dynamic>> items) {
+    final inside = items.where((i) => i['folder'] == f['id']).toList()..sort((a, b) => asInt(b['at']).compareTo(asInt(a['at'])));
+    final first = inside.firstOrNull;
+    final cover = first == null
+        ? null
+        : (vthumb[first['id']] != null
+            ? Image.file(vthumb[first['id']]!, fit: BoxFit.cover)
+            : ((first['thumbUrl'] ?? '').toString().isNotEmpty
+                ? Image.network(first['thumbUrl'], fit: BoxFit.cover, errorBuilder: (_, __, ___) => _placeholder(first['title'], first['src']))
+                : _placeholder(first['title'], first['src'])));
+    return _card(GestureDetector(
+      onTap: () => setState(() { vf = '${f['id']}'; confirm = ''; }),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        AspectRatio(
+          aspectRatio: 16 / 9,
+          child: Stack(fit: StackFit.expand, children: [
+            if (cover != null) cover else Container(color: AsfarPalette.inset, alignment: Alignment.center, child: Icon(Icons.playlist_play, size: 34, color: AsfarPalette.muted)),
+            Positioned(
+              bottom: 6,
+              left: 6,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(color: const Color(0xCC000000), borderRadius: BorderRadius.circular(4)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.playlist_play, size: 14, color: Colors.white),
+                  const SizedBox(width: 4),
+                  Text('${inside.length} فيديو', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                ]),
+              ),
+            ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+          child: Text('${f['name']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+        ),
+        Padding(padding: const EdgeInsets.fromLTRB(8, 2, 8, 6), child: Text('قائمة تشغيل', style: TextStyle(fontSize: 11, color: AsfarPalette.muted))),
+      ]),
+    ));
   }
 
   // ================= quotes (image folders) =================
