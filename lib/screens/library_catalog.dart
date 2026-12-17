@@ -145,7 +145,7 @@ Widget _icon(IconData i, String tip, VoidCallback onTap, {Color? color, bool tig
       icon: Icon(i, size: tight ? 17 : 20, color: color ?? AsfarPalette.muted),
       tooltip: tip,
       padding: EdgeInsets.zero,
-      constraints: BoxConstraints(minWidth: tight ? 27 : 34, minHeight: tight ? 27 : 34),
+      constraints: BoxConstraints(minWidth: tight ? 24 : 34, minHeight: tight ? 27 : 34),
       visualDensity: VisualDensity.compact,
     );
 
