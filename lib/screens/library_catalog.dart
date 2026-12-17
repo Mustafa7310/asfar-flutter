@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/light_menu.dart';
 import '../core/theme.dart';
 import '../data/library_catalog.dart';
+import '../data/library_local.dart';
+import '../data/library_store.dart';
 import 'library_cards.dart';
 
-/// تبويب «كتبي» بالنظام الجديد: مكتبات المؤلفين والأقسام من الكتالوج،
-/// ولكل مكتبة صفحتها: نبذة المؤلف ولينكاته وشبكة كتبه بأغلفتها إن وُجدت.
+/// تبويب «كتبي»: بطاقة «كمّل من حيث وقفت»، ثم أزرار المكتبة، ثم البحث، ثم
+/// مكتبات المؤلفين (بصورة أو بحرف)، ثم الأقسام. ولكل مكتبة صفحتها: كتبها
+/// بأغلفتها وأزرارها. والنبذة واللينكات في ورقة مستقلة تُفتح من «!».
 class LibraryCatalogScreen extends StatefulWidget {
-  const LibraryCatalogScreen({super.key, this.embedded = false});
+  const LibraryCatalogScreen({super.key, this.embedded = false, this.header});
   final bool embedded;
+
+  /// صف الأزرار الذي ترسمه الشاشة الأم (مكتبة الجهاز) ويُعرض أعلى البحث.
+  final Widget? header;
   @override
   State<LibraryCatalogScreen> createState() => _LibraryCatalogScreenState();
 }
@@ -62,30 +69,35 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
     );
   }
 
+  Widget _searchField() => TextField(
+        style: TextStyle(fontSize: 13.5, color: AsfarPalette.text),
+        decoration: InputDecoration(
+          hintText: 'ابحث عن مؤلف أو قسم موضوعي',
+          hintStyle: TextStyle(fontSize: 13, color: AsfarPalette.muted),
+          prefixIcon: Icon(Icons.search, size: 20, color: AsfarPalette.muted),
+          isDense: true,
+          filled: true,
+          fillColor: AsfarPalette.inset,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide(color: AsfarPalette.border)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide(color: AsfarPalette.border)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide(color: AsfarPalette.accent.withValues(alpha: .7))),
+        ),
+        onChanged: (t) => setState(() => q = t.trim()),
+      );
+
   Widget _list(LibraryCatalog c) {
     final authors = [for (final l in c.authors) if (q.isEmpty || l.name.contains(q)) l];
     final sections = [for (final l in c.sections) if (q.isEmpty || l.name.contains(q)) l];
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-      TextField(
-        style: TextStyle(fontSize: 13.5, color: AsfarPalette.text),
-        decoration: InputDecoration(
-          hintText: 'ابحث في المكتبات…',
-          hintStyle: TextStyle(fontSize: 13, color: AsfarPalette.muted),
-          isDense: true, filled: true, fillColor: AsfarPalette.inset,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
-        ),
-        onChanged: (t) => setState(() => q = t.trim()),
-      ),
-      const SizedBox(height: 10),
-      Text('${c.authors.length} مكتبة مؤلف و${c.sections.length} قسمًا. الكتالوج يُحدَّث من الشبكة ويُخزَّن على الجهاز.',
-          style: TextStyle(fontSize: 11.5, height: 1.7, color: AsfarPalette.muted)),
+      if (widget.header != null) widget.header!,
+      const SizedBox(height: 8),
+      _searchField(),
+      const SizedBox(height: 12),
+      for (final l in authors) _row(l),
       if (sections.isNotEmpty) ...[
         _head('الأقسام'),
         for (final l in sections) _row(l),
-      ],
-      if (authors.isNotEmpty) ...[
-        _head('المؤلفون'),
-        for (final l in authors) _row(l),
       ],
     ]);
   }
@@ -95,39 +107,322 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
         child: Text(t, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
       );
 
+  /// اسم المكتبة كما يُعرض: مكتبات المؤلفين تُسبق بـ«مكتبة»، والأقسام بأسمائها.
+  static String displayName(LibraryEntry l) => l.isAuthor ? 'مكتبة ${l.name}' : l.name;
+
   /// بطاقة المكتبة: المكوّن المشترك نفسه الذي ترسم به مكتبة الجهاز، لا نسخة تشبهه.
   Widget _row(LibraryEntry l) {
     final file = photos[l.name];
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: LibraryCard(
-        name: l.name,
-        meta: '${l.visibleBooks.length} ملفًا${l.otherCount > 0 ? ' · ${l.otherCount} أخرى' : ''}',
+        name: displayName(l),
+        meta: '${l.visibleBooks.length} ملف${l.otherCount > 0 ? ' · ${l.otherCount} ملف آخر' : ''}',
         cover: file == null
             ? null
-            : Image.asset('assets/authors/$file', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            : Image.asset('assets/authors/$file', fit: BoxFit.cover, errorBuilder: (_, __, ___) => libLetterTile(l.name)),
+        letter: file == null ? l.name : null,
+        trailing: [
+          _icon(Icons.info_outline, 'نبذة المؤلف', () => showAuthorSheet(context, l, file)),
+          _icon(Icons.more_horiz, 'خيارات', () async {
+            final a = await showLightMenu<String>(context, const [('نبذة المؤلف', 'bio'), ('نسخ اسم المكتبة', 'copy')]);
+            if (a == 'bio') {
+              if (context.mounted) showAuthorSheet(context, l, file);
+            } else if (a == 'copy') {
+              await Clipboard.setData(ClipboardData(text: displayName(l)));
+            }
+          }),
+        ],
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LibraryEntryScreen(entry: l, photo: file))),
       ),
     );
   }
 }
 
+Widget _icon(IconData i, String tip, VoidCallback onTap) => IconButton(
+      onPressed: onTap,
+      icon: Icon(i, size: 20, color: AsfarPalette.muted),
+      tooltip: tip,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+      visualDensity: VisualDensity.compact,
+    );
+
 /// حجم الكتاب كما يُعرض على البطاقة؛ فراغ إذا لم يكن في الكتالوج حجم، فلا يُكتب رقم مخترع.
 String sizeLabel(LibraryBook b) {
   if (b.sizeMb <= 0) return '';
   if (b.sizeMb >= 1024) return '${(b.sizeMb / 1024).toStringAsFixed(2)} جيجا';
-  if (b.sizeMb >= 100) return '${b.sizeMb.round()} ميجا';
-  return '${b.sizeMb.toStringAsFixed(1)} ميجا';
+  if (b.sizeMb >= 100) return '${b.sizeMb.round()} م.ب';
+  return '${b.sizeMb.toStringAsFixed(1)} م.ب';
 }
 
-class LibraryEntryScreen extends StatelessWidget {
+/// المنصة من نص الرابط: مفتاح للأيقونة واسم للعرض.
+(String, String) _platform(String label, String url) {
+  final l = label.trim();
+  final u = url.toLowerCase();
+  if (l.contains('يوتيوب') || l.contains('فيديو') || u.contains('youtu')) return ('youtube', 'يوتيوب');
+  if (l == 'X' || l.contains('إكس') || l.contains('تويتر') || u.contains('x.com') || u.contains('twitter')) return ('x', 'X');
+  if (l.contains('فيسبوك') || u.contains('facebook')) return ('facebook', 'فيسبوك');
+  if (l.contains('تليجرام') || l.contains('تيليجرام') || u.contains('t.me') || u.contains('telegram')) return ('telegram', 'تيليجرام');
+  if (l.contains('إنستجرام') || l.contains('انستجرام') || u.contains('instagram')) return ('instagram', 'إنستجرام');
+  return ('web', l.isEmpty ? 'رابط' : l);
+}
+
+/// ما يميّز حسابين على المنصة نفسها: المعرّف من الرابط لا اسم المنصة المكرر.
+String _handle(String url) {
+  final u = Uri.tryParse(url);
+  if (u == null) return '';
+  if (u.host.contains('youtu.be')) return 'فيديو';
+  final seg = u.pathSegments.where((s) => s.isNotEmpty).toList();
+  if (seg.isEmpty) return u.host.replaceFirst('www.', '');
+  if (seg.contains('channel')) return 'قناة';
+  if (seg.contains('user') && seg.length > 1) return '@${seg[seg.indexOf('user') + 1]}';
+  final last = seg.last;
+  return last.startsWith('@') ? last : '@$last';
+}
+
+/// أيقونات المنصات: مرسومة هنا بلا حزمة خارجية.
+Widget _brand(String key, Color c, double s) {
+  switch (key) {
+    case 'instagram':
+      return CustomPaint(size: Size(s, s), painter: _InstaPainter(c));
+    case 'telegram':
+      return Icon(Icons.send, size: s, color: c);
+    case 'youtube':
+      return Icon(Icons.smart_display, size: s, color: c);
+    case 'x':
+      return Icon(Icons.close, size: s, color: c);
+    case 'facebook':
+      return Icon(Icons.facebook, size: s, color: c);
+    default:
+      return Icon(Icons.public, size: s, color: c);
+  }
+}
+
+class _InstaPainter extends CustomPainter {
+  _InstaPainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round;
+    final r = RRect.fromRectAndRadius(Rect.fromLTWH(1, 1, size.width - 2, size.height - 2), const Radius.circular(6));
+    canvas.drawRRect(r, p);
+    canvas.drawCircle(Offset(size.width / 2, size.height / 2), size.width * .22, p);
+    canvas.drawCircle(Offset(size.width * .76, size.height * .24), size.width * .055, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _InstaPainter old) => old.color != color;
+}
+
+/// ورقة النبذة واللينكات: صورة المؤلف وحرفه، نبذة، ثم «تابعه على» بأيقونات المنصات.
+Future<void> showAuthorSheet(BuildContext context, LibraryEntry l, String? photo) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AsfarPalette.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) {
+        final counts = <String, int>{};
+        for (final k in l.links) {
+          final p = _platform(k.key, k.value).$1;
+          counts[p] = (counts[p] ?? 0) + 1;
+        }
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AsfarPalette.border, borderRadius: BorderRadius.circular(2)))),
+                const SizedBox(height: 16),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(_LibraryCatalogScreenState.displayName(l),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+                      const SizedBox(height: 5),
+                      Text('مكتبة المؤلف · ${l.visibleBooks.length} ملف · ${l.otherCount} مجلد',
+                          style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                    ]),
+                  ),
+                  const SizedBox(width: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: photo == null
+                          ? libLetterTile(l.name, side: 56)
+                          : Image.asset('assets/authors/$photo', fit: BoxFit.cover, errorBuilder: (_, __, ___) => libLetterTile(l.name, side: 56)),
+                    ),
+                  ),
+                ]),
+                if (l.bio.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(l.bio, style: TextStyle(fontSize: 12.5, height: 1.9, color: AsfarPalette.text)),
+                ],
+                if (l.links.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Text('تابعه على', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 14,
+                    children: [
+                      for (final k in l.links)
+                        _linkCircle(ctx, k, (counts[_platform(k.key, k.value).$1] ?? 0) > 1),
+                    ],
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        );
+      },
+    );
+
+Widget _linkCircle(BuildContext context, MapEntry<String, String> k, bool showHandle) {
+  final p = _platform(k.key, k.value);
+  return InkWell(
+    onTap: () => launchUrl(Uri.parse(k.value), mode: LaunchMode.externalApplication),
+    borderRadius: BorderRadius.circular(30),
+    child: SizedBox(
+      width: 68,
+      child: Column(children: [
+        Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: AsfarPalette.inset, border: Border.all(color: AsfarPalette.border)),
+          child: _brand(p.$1, AsfarPalette.text, 20),
+        ),
+        const SizedBox(height: 6),
+        Text(p.$2, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: AsfarPalette.text)),
+        if (showHandle)
+          Text(_handle(k.value),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 9, color: AsfarPalette.muted)),
+      ]),
+    ),
+  );
+}
+
+/// صفحة مكتبة المؤلف: بطاقة المكتبة أعلاها، ثم شبكة كتبها بأغلفتها وأزرارها.
+class LibraryEntryScreen extends StatefulWidget {
   final LibraryEntry entry;
   final String? photo;
   const LibraryEntryScreen({super.key, required this.entry, this.photo});
+  @override
+  State<LibraryEntryScreen> createState() => _LibraryEntryScreenState();
+}
+
+class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
+  Set<String> local = {};
+  String busy = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLocal();
+  }
+
+  Future<void> _loadLocal() async {
+    await LibraryLocal.load();
+    if (!mounted) return;
+    setState(() => local = {for (final f in LibraryLocal.files) LibraryLocal.base('${f['name']}')});
+  }
+
+  bool _isLocal(LibraryBook b) => local.contains(LibraryLocal.base(b.title));
+
+  void _say(String m) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  }
+
+  Future<void> _download(LibraryBook b) async {
+    if (!b.openable) return;
+    if (!b.hasLink) {
+      _say('هذا الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.');
+      return;
+    }
+    setState(() => busy = b.id);
+    try {
+      final name = await LibraryLocal.download(_LibraryCatalogScreenState.displayName(widget.entry),
+          title: b.title, link: b.link, format: b.format);
+      await _loadLocal();
+      _say('نُزّل «$name» إلى مكتبة الجهاز، وتجده في «على الجهاز».');
+    } catch (e) {
+      _say(LibraryStore.linkFail(e));
+    } finally {
+      if (mounted) setState(() => busy = '');
+    }
+  }
+
+  Future<void> _rename(LibraryBook b) async {
+    final f = LibraryLocal.find(b.title);
+    if (f == null) return _notLocal('تعديل');
+    final c = TextEditingController(text: '${f['name']}');
+    final n = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('اسم الملف', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        content: TextField(controller: c, autofocus: true, style: TextStyle(fontSize: 13.5, color: AsfarPalette.text)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (n == null || n.isEmpty) return;
+    await LibraryLocal.rename(b.title, n);
+    await _loadLocal();
+    _say('حُفظ الاسم الجديد.');
+  }
+
+  Future<void> _move(LibraryBook b) async {
+    if (LibraryLocal.find(b.title) == null) return _notLocal('نقل');
+    final opts = <(String, String)>[('المكتبة (بلا مجلد)', ''), for (final f in LibraryLocal.folders) ('${f['name']}', '${f['id']}')];
+    final a = await showLightMenu<String>(context, opts);
+    if (a == null) return;
+    await LibraryLocal.moveTo(b.title, a);
+    await _loadLocal();
+    _say('نُقل الملف.');
+  }
+
+  Future<void> _delete(LibraryBook b) async {
+    if (LibraryLocal.find(b.title) == null) return _notLocal('حذف');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('حذف الملف من الجهاز', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        content: Text('سيُحذف «${b.title}» من مكتبة الجهاز. الكتاب يبقى في الكتالوج ويمكن تنزيله ثانية.',
+            style: TextStyle(fontSize: 12.5, height: 1.8, color: AsfarPalette.muted)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حذف', style: TextStyle(color: Color(0xFFEF4444)))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await LibraryLocal.remove(b.title);
+    await _loadLocal();
+    _say('حُذف الملف من الجهاز.');
+  }
+
+  void _notLocal(String what) =>
+      _say('هذا الملف من الكتالوج وليس على الجهاز، فلا يمكن $whatه الآن. نزّله أولًا بزر التنزيل.');
 
   @override
   Widget build(BuildContext context) {
-    final books = entry.visibleBooks;
+    final e = widget.entry;
+    final books = e.visibleBooks;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -136,35 +431,18 @@ class LibraryEntryScreen extends StatelessWidget {
           backgroundColor: AsfarPalette.bg,
           elevation: 0,
           iconTheme: IconThemeData(color: AsfarPalette.text),
-          title: Text(entry.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+          title: Text(_LibraryCatalogScreenState.displayName(e), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
         ),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (photo != null)
-              ClipOval(child: Image.asset('assets/authors/$photo', width: 56, height: 56, fit: BoxFit.cover)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${books.length} ملفًا${entry.otherCount > 0 ? ' · ${entry.otherCount} ملفًا آخر' : ''}',
-                    style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                if (entry.bio.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(entry.bio, style: TextStyle(fontSize: 12.5, height: 1.85, color: AsfarPalette.text)),
-                ],
-              ]),
-            ),
-          ]),
-          if (entry.links.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final l in entry.links)
-                ActionChip(
-                  label: Text(l.key, style: TextStyle(fontSize: 11.5, color: AsfarPalette.text)),
-                  backgroundColor: AsfarPalette.inset,
-                  onPressed: () => launchUrl(Uri.parse(l.value), mode: LaunchMode.externalApplication),
-                ),
-            ]),
-          ],
+          LibraryCard(
+            name: _LibraryCatalogScreenState.displayName(e),
+            meta: '${books.length} ملف${e.otherCount > 0 ? ' · ${e.otherCount} ملف آخر' : ''}',
+            cover: widget.photo == null
+                ? null
+                : Image.asset('assets/authors/${widget.photo}', fit: BoxFit.cover, errorBuilder: (_, __, ___) => libLetterTile(e.name)),
+            letter: widget.photo == null ? e.name : null,
+            trailing: [_icon(Icons.more_horiz, 'خيارات', () => showAuthorSheet(context, e, widget.photo))],
+          ),
           const SizedBox(height: 14),
           GridView.builder(
             shrinkWrap: true,
@@ -191,21 +469,35 @@ class LibraryEntryScreen extends StatelessWidget {
       );
 
   /// بطاقة الكتاب: بنفس بطاقة كتاب الجهاز (نصف قطر ١٦، الغلاف يملأ الأعلى،
-  /// الاسم ١٣، سطر الصيغة والحجم ١١٫٥، ثم زر بعرض البطاقة) فلا شكلين مختلفين.
-  Widget _book(BuildContext context, LibraryBook b) => BookCard(
-        title: b.title,
-        meta: [
-          if (b.format.isNotEmpty) b.format.toUpperCase(),
-          if (b.pages > 0) '${b.pages} صفحة',
-          if (sizeLabel(b).isNotEmpty) sizeLabel(b),
-          if (!b.openable) 'مغلق',
-          if (b.openable && !b.hasLink) 'بلا رابط',
-        ].join(' · '),
-        cover: coverAsset(b) != null
-            ? Image.asset(coverAsset(b)!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: AsfarPalette.inset, child: _titleFace(b)))
-            : Container(color: AsfarPalette.inset, child: _titleFace(b)),
-        onOpen: b.openable ? () => _open(context, b) : null,
-      );
+  /// العنوان مرة واحدة، سطر الصيغة والحجم، ثم «فتح» وأزرار الشاشة).
+  Widget _book(BuildContext context, LibraryBook b) {
+    final isLocal = _isLocal(b);
+    return BookCard(
+      title: b.title,
+      meta: [
+        if (b.format.isNotEmpty) b.format.toUpperCase(),
+        if (sizeLabel(b).isNotEmpty) sizeLabel(b),
+        if (!b.openable) 'مغلق',
+      ].join(' · '),
+      cover: coverAsset(b) != null
+          ? Image.asset(coverAsset(b)!, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: AsfarPalette.inset, child: _titleFace(b)))
+          : Container(color: AsfarPalette.inset, child: _titleFace(b)),
+      onOpen: b.openable ? () => _open(context, b) : null,
+      actions: [
+        busy == b.id
+            ? const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              )
+            : _icon(isLocal ? Icons.check : Icons.download_outlined, isLocal ? 'منزَّل' : 'تحميل',
+                isLocal ? () => _say('الكتاب منزَّل على الجهاز، وتجده في «على الجهاز».') : () => _download(b),
+                color: isLocal ? AsfarPalette.accent : null),
+        _icon(Icons.edit_outlined, 'تعديل', () => _rename(b)),
+        _icon(Icons.drive_file_move_outline, 'نقل', () => _move(b)),
+        _icon(Icons.delete_outline, 'حذف', () => _delete(b)),
+      ],
+    );
+  }
 
   Future<void> _open(BuildContext context, LibraryBook b) async {
     if (!b.openable) return;
@@ -214,7 +506,6 @@ class LibraryEntryScreen extends StatelessWidget {
       return;
     }
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.')));
+    _say('الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.');
   }
 }
