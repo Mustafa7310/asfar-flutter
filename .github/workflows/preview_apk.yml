@@ -3,6 +3,8 @@ name: preview-apk
 # لا ينشئ إصدارًا ولا يرفع شيئًا بنفسه؛ الإصدار المسبق يُنشأ يدويًا من الأرتيفاكت.
 on:
   workflow_dispatch:
+  push:
+    branches: [preview-apk]
 permissions:
   contents: read
 jobs:
