@@ -1,6 +1,6 @@
 {
  "v": 1,
- "generated_at": "2026-12-19T01:12:05Z",
+ "generated_at": "2026-12-19T01:17:58Z",
  "note": "كَاتَالُوج اقتباسات أسفار: مجلدات وصور تُحمَّل عند الطلب وتُحفظ على الجهاز.",
  "folders": [
   {
@@ -82,6 +82,118 @@
    "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-d32ea2a225-a23b8a82ef4c.jpg",
    "note": "",
    "count": 69
+  },
+  {
+   "id": "q-770c974ec0",
+   "name": "في رجوع اليهود",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-8d4276e5f165.jpg",
+   "note": "",
+   "count": 69
+  },
+  {
+   "id": "q-a68d47ee74",
+   "name": "المسيح التاريخي",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "note": "",
+   "count": 67
+  },
+  {
+   "id": "q-3cc97eb7be",
+   "name": "مجهولية كاتب سفر يشوغ",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "note": "",
+   "count": 56
+  },
+  {
+   "id": "q-abe40d5a83",
+   "name": "قوانين الكنائس المبكرة",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "note": "",
+   "count": 54
+  },
+  {
+   "id": "q-18837ed9ba",
+   "name": "هل_اتفق_المسيحيون_والآباء_الأوائل_على_كتابٍ_مقدس_واحد",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-fb5e72e2c492.jpg",
+   "note": "",
+   "count": 47
+  },
+  {
+   "id": "q-68121a9cb5",
+   "name": "جريج_دي_أليرت،_رؤية_علوية_للأسفار_المقدسة_سلطة_النص_الكتابي_وتكوين",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-46cb146d60a4.jpg",
+   "note": "",
+   "count": 40
+  },
+  {
+   "id": "q-e2e6b614f3",
+   "name": "من هو منشئ المسيحية",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-8c40f2b8286e.jpg",
+   "note": "",
+   "count": 39
+  },
+  {
+   "id": "q-aa770b3653",
+   "name": "نشيد الأنشاد",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-8124ea5b0fd5.png",
+   "note": "",
+   "count": 37
+  },
+  {
+   "id": "q-e88bda357d",
+   "name": "قوانين زعماء الإصلاح",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "note": "",
+   "count": 36
+  },
+  {
+   "id": "q-ba95a2449f",
+   "name": "اين هو إنجيل المسيح",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-1cfb542a7560.jpg",
+   "note": "",
+   "count": 31
+  },
+  {
+   "id": "q-a9e296088a",
+   "name": "من الذى جعله مقدس",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-43b04b6b41e8.jpg",
+   "note": "",
+   "count": 30
+  },
+  {
+   "id": "q-dc37ec9d50",
+   "name": "تاريخ بن محبوب",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-d4106b45a4d6.jpg",
+   "note": "",
+   "count": 30
+  },
+  {
+   "id": "q-87276f5687",
+   "name": "أسماء الكتبة اضيفت لاحقاً",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-83e5a753c9de.jpg",
+   "note": "",
+   "count": 30
+  },
+  {
+   "id": "q-96c99a22d4",
+   "name": "روايات_الآلام_والقيامة_بحسب_الإنجيليين_الأربعة_ـ_الأب_بيير_بنوا",
+   "cat": "اقتباسات",
+   "cover": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-ce1276930cf3.jpg",
+   "note": "",
+   "count": 29
   }
  ],
  "images": [
@@ -8235,6 +8347,4766 @@
    "name": "5",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-d32ea2a225-80d610fbe5f3.jpg",
    "bytes": 106298,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-8d4276e5f165",
+   "folder": "q-770c974ec0",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-8d4276e5f165.jpg",
+   "bytes": 152740,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-d91b60af49b3",
+   "folder": "q-770c974ec0",
+   "name": "10",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-d91b60af49b3.jpg",
+   "bytes": 158674,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-e5af8dbd046f",
+   "folder": "q-770c974ec0",
+   "name": "11",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-e5af8dbd046f.jpg",
+   "bytes": 151519,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-c350861c9625",
+   "folder": "q-770c974ec0",
+   "name": "12",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-c350861c9625.jpg",
+   "bytes": 159360,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-902938586207",
+   "folder": "q-770c974ec0",
+   "name": "13",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-902938586207.jpg",
+   "bytes": 169519,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-f192453dd484",
+   "folder": "q-770c974ec0",
+   "name": "14",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-f192453dd484.jpg",
+   "bytes": 157570,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-ed3762edbf88",
+   "folder": "q-770c974ec0",
+   "name": "15",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-ed3762edbf88.jpg",
+   "bytes": 152348,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-a12059bc684d",
+   "folder": "q-770c974ec0",
+   "name": "16",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-a12059bc684d.jpg",
+   "bytes": 154952,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-5d5047529d46",
+   "folder": "q-770c974ec0",
+   "name": "17",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-5d5047529d46.jpg",
+   "bytes": 151280,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-06410790a8cf",
+   "folder": "q-770c974ec0",
+   "name": "18",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-06410790a8cf.jpg",
+   "bytes": 155660,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-64878007c48f",
+   "folder": "q-770c974ec0",
+   "name": "19",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-64878007c48f.jpg",
+   "bytes": 155956,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-f5978a26a241",
+   "folder": "q-770c974ec0",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-f5978a26a241.jpg",
+   "bytes": 151749,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-b923d3e0a368",
+   "folder": "q-770c974ec0",
+   "name": "20",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-b923d3e0a368.jpg",
+   "bytes": 146192,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-fc3ae288e4f1",
+   "folder": "q-770c974ec0",
+   "name": "21",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-fc3ae288e4f1.jpg",
+   "bytes": 158621,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-1ecaa53ae700",
+   "folder": "q-770c974ec0",
+   "name": "22",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-1ecaa53ae700.jpg",
+   "bytes": 165445,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-86ba3a98f460",
+   "folder": "q-770c974ec0",
+   "name": "23",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-86ba3a98f460.jpg",
+   "bytes": 160450,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-1a8e4f17bca4",
+   "folder": "q-770c974ec0",
+   "name": "24",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-1a8e4f17bca4.jpg",
+   "bytes": 158669,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-f35faa370607",
+   "folder": "q-770c974ec0",
+   "name": "25",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-f35faa370607.jpg",
+   "bytes": 159170,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-860c490ac52f",
+   "folder": "q-770c974ec0",
+   "name": "26",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-860c490ac52f.jpg",
+   "bytes": 161391,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-6ad0dc442e83",
+   "folder": "q-770c974ec0",
+   "name": "27",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-6ad0dc442e83.jpg",
+   "bytes": 142409,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-f5ebf50e36aa",
+   "folder": "q-770c974ec0",
+   "name": "28",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-f5ebf50e36aa.jpg",
+   "bytes": 163547,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-dbcd0052bab8",
+   "folder": "q-770c974ec0",
+   "name": "29",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-dbcd0052bab8.jpg",
+   "bytes": 164422,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-006850ceead6",
+   "folder": "q-770c974ec0",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-006850ceead6.jpg",
+   "bytes": 165738,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-5d44f0c437bb",
+   "folder": "q-770c974ec0",
+   "name": "30",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-5d44f0c437bb.jpg",
+   "bytes": 162313,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-a3a3f605d916",
+   "folder": "q-770c974ec0",
+   "name": "31",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-a3a3f605d916.jpg",
+   "bytes": 159865,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-5f3859f60787",
+   "folder": "q-770c974ec0",
+   "name": "32",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-5f3859f60787.jpg",
+   "bytes": 162821,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-3f5adc650236",
+   "folder": "q-770c974ec0",
+   "name": "33",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-3f5adc650236.jpg",
+   "bytes": 167982,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-1450685be3a7",
+   "folder": "q-770c974ec0",
+   "name": "34",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-1450685be3a7.jpg",
+   "bytes": 159696,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-4396a78f8675",
+   "folder": "q-770c974ec0",
+   "name": "35",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-4396a78f8675.jpg",
+   "bytes": 156562,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-e7e58847b559",
+   "folder": "q-770c974ec0",
+   "name": "36",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-e7e58847b559.jpg",
+   "bytes": 167930,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-054efcc15b50",
+   "folder": "q-770c974ec0",
+   "name": "37",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-054efcc15b50.jpg",
+   "bytes": 164980,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-41858dd390b8",
+   "folder": "q-770c974ec0",
+   "name": "39",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-41858dd390b8.jpg",
+   "bytes": 156665,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-3fe13098f940",
+   "folder": "q-770c974ec0",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-3fe13098f940.jpg",
+   "bytes": 163492,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-a19efc186ff9",
+   "folder": "q-770c974ec0",
+   "name": "40",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-a19efc186ff9.jpg",
+   "bytes": 152922,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-7cf084110e2d",
+   "folder": "q-770c974ec0",
+   "name": "41",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-7cf084110e2d.jpg",
+   "bytes": 165237,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-79257f46960b",
+   "folder": "q-770c974ec0",
+   "name": "42",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-79257f46960b.jpg",
+   "bytes": 163763,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-accbe236e140",
+   "folder": "q-770c974ec0",
+   "name": "43",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-accbe236e140.jpg",
+   "bytes": 147845,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-41998d953abc",
+   "folder": "q-770c974ec0",
+   "name": "44",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-41998d953abc.jpg",
+   "bytes": 162793,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-6ac57b09ec32",
+   "folder": "q-770c974ec0",
+   "name": "45",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-6ac57b09ec32.jpg",
+   "bytes": 163065,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-ca636d7312ba",
+   "folder": "q-770c974ec0",
+   "name": "46",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-ca636d7312ba.jpg",
+   "bytes": 155404,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-938045c212b1",
+   "folder": "q-770c974ec0",
+   "name": "47",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-938045c212b1.jpg",
+   "bytes": 137090,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-a293c146480e",
+   "folder": "q-770c974ec0",
+   "name": "48",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-a293c146480e.jpg",
+   "bytes": 180280,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-c2c275f83304",
+   "folder": "q-770c974ec0",
+   "name": "49",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-c2c275f83304.jpg",
+   "bytes": 159247,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-b8101ca67a34",
+   "folder": "q-770c974ec0",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-b8101ca67a34.jpg",
+   "bytes": 163492,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-1f0cb6bbaae4",
+   "folder": "q-770c974ec0",
+   "name": "50",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-1f0cb6bbaae4.jpg",
+   "bytes": 160800,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-da588db82076",
+   "folder": "q-770c974ec0",
+   "name": "51",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-da588db82076.jpg",
+   "bytes": 160821,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-a2f518f7a5db",
+   "folder": "q-770c974ec0",
+   "name": "52",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-a2f518f7a5db.jpg",
+   "bytes": 164076,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-95e407eba5f7",
+   "folder": "q-770c974ec0",
+   "name": "53",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-95e407eba5f7.jpg",
+   "bytes": 160654,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-782baccaae6e",
+   "folder": "q-770c974ec0",
+   "name": "54",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-782baccaae6e.jpg",
+   "bytes": 141966,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-ee25d7012f55",
+   "folder": "q-770c974ec0",
+   "name": "55",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-ee25d7012f55.jpg",
+   "bytes": 158738,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-51ad2c9d97a3",
+   "folder": "q-770c974ec0",
+   "name": "56",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-51ad2c9d97a3.jpg",
+   "bytes": 157935,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-d62d6a2615c1",
+   "folder": "q-770c974ec0",
+   "name": "57",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-d62d6a2615c1.jpg",
+   "bytes": 156636,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-95d904ccc452",
+   "folder": "q-770c974ec0",
+   "name": "58",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-95d904ccc452.jpg",
+   "bytes": 160328,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-bb998e2cad77",
+   "folder": "q-770c974ec0",
+   "name": "59",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-bb998e2cad77.jpg",
+   "bytes": 158626,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-5e0b2e3decb7",
+   "folder": "q-770c974ec0",
+   "name": "6",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-5e0b2e3decb7.jpg",
+   "bytes": 160362,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-9aa36977af5d",
+   "folder": "q-770c974ec0",
+   "name": "60",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-9aa36977af5d.jpg",
+   "bytes": 155836,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-8f7559796162",
+   "folder": "q-770c974ec0",
+   "name": "61",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-8f7559796162.jpg",
+   "bytes": 161183,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-8ae6b7f49e1b",
+   "folder": "q-770c974ec0",
+   "name": "62",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-8ae6b7f49e1b.jpg",
+   "bytes": 158976,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-ed4a0c64749d",
+   "folder": "q-770c974ec0",
+   "name": "63",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-ed4a0c64749d.jpg",
+   "bytes": 159454,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-de8ce473dc71",
+   "folder": "q-770c974ec0",
+   "name": "64",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-de8ce473dc71.jpg",
+   "bytes": 161071,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-6ac28dacc76c",
+   "folder": "q-770c974ec0",
+   "name": "65",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-6ac28dacc76c.jpg",
+   "bytes": 156604,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-532f527e8698",
+   "folder": "q-770c974ec0",
+   "name": "66",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-532f527e8698.jpg",
+   "bytes": 172676,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-bb1af4928b14",
+   "folder": "q-770c974ec0",
+   "name": "67",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-bb1af4928b14.jpg",
+   "bytes": 165473,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-11d633589016",
+   "folder": "q-770c974ec0",
+   "name": "68",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-11d633589016.jpg",
+   "bytes": 160750,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-be3abf2463e1",
+   "folder": "q-770c974ec0",
+   "name": "69",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-be3abf2463e1.jpg",
+   "bytes": 161942,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-3a81a91ac918",
+   "folder": "q-770c974ec0",
+   "name": "70",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-3a81a91ac918.jpg",
+   "bytes": 169515,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-4f8cddc1f32c",
+   "folder": "q-770c974ec0",
+   "name": "71",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-4f8cddc1f32c.jpg",
+   "bytes": 150240,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-4d41edde8c68",
+   "folder": "q-770c974ec0",
+   "name": "8",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-4d41edde8c68.jpg",
+   "bytes": 161103,
+   "source": "muse"
+  },
+  {
+   "id": "q-770c974ec0-be463868536c",
+   "folder": "q-770c974ec0",
+   "name": "الغلاف",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-770c974ec0-be463868536c.jpg",
+   "bytes": 168488,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 76592,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 155333,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 128430,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7463e145c19c",
+   "folder": "q-a68d47ee74",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7463e145c19c.jpg",
+   "bytes": 116778,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-4e27c06bf3ec",
+   "folder": "q-a68d47ee74",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-4e27c06bf3ec.jpg",
+   "bytes": 119952,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-1fce02a371bf",
+   "folder": "q-a68d47ee74",
+   "name": "6",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-1fce02a371bf.jpg",
+   "bytes": 141406,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-92f028f58a1c",
+   "folder": "q-a68d47ee74",
+   "name": "7",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-92f028f58a1c.jpg",
+   "bytes": 125100,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-1bc40b246333",
+   "folder": "q-a68d47ee74",
+   "name": "8",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-1bc40b246333.jpg",
+   "bytes": 106796,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 91500,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 234456,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 97373,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 80441,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 115676,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 111037,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 101861,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 83697,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7463e145c19c",
+   "folder": "q-a68d47ee74",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7463e145c19c.jpg",
+   "bytes": 106804,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 130617,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 149555,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 224686,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 138635,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 34332,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 168780,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 168808,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7463e145c19c",
+   "folder": "q-a68d47ee74",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7463e145c19c.jpg",
+   "bytes": 159395,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-4e27c06bf3ec",
+   "folder": "q-a68d47ee74",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-4e27c06bf3ec.jpg",
+   "bytes": 178166,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-1fce02a371bf",
+   "folder": "q-a68d47ee74",
+   "name": "6",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-1fce02a371bf.jpg",
+   "bytes": 174050,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-92f028f58a1c",
+   "folder": "q-a68d47ee74",
+   "name": "7",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-92f028f58a1c.jpg",
+   "bytes": 166120,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 268516,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 155100,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 153561,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 147040,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 81887,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 132761,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 97373,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 86296,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 99863,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7463e145c19c",
+   "folder": "q-a68d47ee74",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7463e145c19c.jpg",
+   "bytes": 36935,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 239189,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 228164,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 224686,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 131227,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 118405,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 104835,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 130313,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7463e145c19c",
+   "folder": "q-a68d47ee74",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7463e145c19c.jpg",
+   "bytes": 132133,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 97373,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 86296,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 99863,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7463e145c19c",
+   "folder": "q-a68d47ee74",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7463e145c19c.jpg",
+   "bytes": 36935,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 248251,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 121507,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 164199,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7463e145c19c",
+   "folder": "q-a68d47ee74",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7463e145c19c.jpg",
+   "bytes": 140242,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 215624,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 78160,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-05b312ed70b6",
+   "folder": "q-a68d47ee74",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-05b312ed70b6.jpg",
+   "bytes": 144389,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7463e145c19c",
+   "folder": "q-a68d47ee74",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7463e145c19c.jpg",
+   "bytes": 151291,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-4e27c06bf3ec",
+   "folder": "q-a68d47ee74",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-4e27c06bf3ec.jpg",
+   "bytes": 136811,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-1fce02a371bf",
+   "folder": "q-a68d47ee74",
+   "name": "6",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-1fce02a371bf.jpg",
+   "bytes": 146463,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-92f028f58a1c",
+   "folder": "q-a68d47ee74",
+   "name": "7",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-92f028f58a1c.jpg",
+   "bytes": 155854,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 238236,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 232686,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 66320,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 79131,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-7e74dcc0e956",
+   "folder": "q-a68d47ee74",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-7e74dcc0e956.jpg",
+   "bytes": 91500,
+   "source": "muse"
+  },
+  {
+   "id": "q-a68d47ee74-fdde48a25c5e",
+   "folder": "q-a68d47ee74",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a68d47ee74-fdde48a25c5e.jpg",
+   "bytes": 222457,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 247481,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 147837,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-ab08319feb15",
+   "folder": "q-3cc97eb7be",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-ab08319feb15.jpg",
+   "bytes": 145974,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 262280,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 122178,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 447688,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 193776,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-464df3985f0e",
+   "folder": "q-3cc97eb7be",
+   "name": "photo_٢٠٢١-٠٤-٢٨_٢٢-٤٨-٣٠",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-464df3985f0e.jpg",
+   "bytes": 140513,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 27871,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 114436,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-ab08319feb15",
+   "folder": "q-3cc97eb7be",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-ab08319feb15.jpg",
+   "bytes": 137966,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-3fc1f7c249f3",
+   "folder": "q-3cc97eb7be",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-3fc1f7c249f3.jpg",
+   "bytes": 96843,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 141909,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 185225,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 93088,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 171432,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 247481,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 82359,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 129738,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 60652,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 79299,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 196816,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 36609,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 95752,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-ab08319feb15",
+   "folder": "q-3cc97eb7be",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-ab08319feb15.jpg",
+   "bytes": 106853,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 65852,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 162653,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 106853,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 141076,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 171085,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 447688,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 214558,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 114476,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 98224,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 40502,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 193734,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 97684,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 180841,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-ab08319feb15",
+   "folder": "q-3cc97eb7be",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-ab08319feb15.jpg",
+   "bytes": 171065,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 238934,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 162207,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 187252,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 172294,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 85885,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 149657,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-ab08319feb15",
+   "folder": "q-3cc97eb7be",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-ab08319feb15.jpg",
+   "bytes": 135520,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 27871,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 125058,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-ab08319feb15",
+   "folder": "q-3cc97eb7be",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-ab08319feb15.jpg",
+   "bytes": 111944,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 143937,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 177926,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 69778,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 95653,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-ab08319feb15",
+   "folder": "q-3cc97eb7be",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-ab08319feb15.jpg",
+   "bytes": 136793,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-56f90a52e98d",
+   "folder": "q-3cc97eb7be",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-56f90a52e98d.jpg",
+   "bytes": 40981,
+   "source": "muse"
+  },
+  {
+   "id": "q-3cc97eb7be-5d5ba957f484",
+   "folder": "q-3cc97eb7be",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-3cc97eb7be-5d5ba957f484.jpg",
+   "bytes": 193871,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 142241,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 129173,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-040411f7e2d2",
+   "folder": "q-abe40d5a83",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-040411f7e2d2.jpg",
+   "bytes": 125172,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-51b84796192e",
+   "folder": "q-abe40d5a83",
+   "name": "رفض رؤيا يوحنا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-51b84796192e.jpg",
+   "bytes": 209892,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 425453,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-454a99eb151a",
+   "folder": "q-abe40d5a83",
+   "name": "السيريانية والأرمنية تقر قانونية رسالة بولس الثالثة لأهل كورنثوس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-454a99eb151a.jpg",
+   "bytes": 108932,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 67214,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 221025,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 174858,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 188032,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-040411f7e2d2",
+   "folder": "q-abe40d5a83",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-040411f7e2d2.jpg",
+   "bytes": 162629,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 147040,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 114300,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-040411f7e2d2",
+   "folder": "q-abe40d5a83",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-040411f7e2d2.jpg",
+   "bytes": 96356,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 223806,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 123559,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-040411f7e2d2",
+   "folder": "q-abe40d5a83",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-040411f7e2d2.jpg",
+   "bytes": 136470,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 71331,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 133594,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 130179,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 183333,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 24826,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 152574,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 86178,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 135215,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 86178,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 120789,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-040411f7e2d2",
+   "folder": "q-abe40d5a83",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-040411f7e2d2.jpg",
+   "bytes": 116107,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-e6ca4674f28a",
+   "folder": "q-abe40d5a83",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-e6ca4674f28a.jpg",
+   "bytes": 145715,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a9427cef3676",
+   "folder": "q-abe40d5a83",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a9427cef3676.jpg",
+   "bytes": 125126,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 142241,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 129173,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-040411f7e2d2",
+   "folder": "q-abe40d5a83",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-040411f7e2d2.jpg",
+   "bytes": 125172,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 247481,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 103254,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 238934,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 225046,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 166103,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 119634,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-040411f7e2d2",
+   "folder": "q-abe40d5a83",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-040411f7e2d2.jpg",
+   "bytes": 127543,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-e6ca4674f28a",
+   "folder": "q-abe40d5a83",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-e6ca4674f28a.jpg",
+   "bytes": 109258,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 39867,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 213101,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 135536,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 192618,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-040411f7e2d2",
+   "folder": "q-abe40d5a83",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-040411f7e2d2.jpg",
+   "bytes": 167705,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 172875,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 28832,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-040411f7e2d2",
+   "folder": "q-abe40d5a83",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-040411f7e2d2.jpg",
+   "bytes": 110620,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 39867,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 213101,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-a8a14cad22a2",
+   "folder": "q-abe40d5a83",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-a8a14cad22a2.jpg",
+   "bytes": 39867,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-afeebb909509",
+   "folder": "q-abe40d5a83",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-afeebb909509.jpg",
+   "bytes": 213101,
+   "source": "muse"
+  },
+  {
+   "id": "q-abe40d5a83-51b84796192e",
+   "folder": "q-abe40d5a83",
+   "name": "رفض رؤيا يوحنا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-abe40d5a83-51b84796192e.jpg",
+   "bytes": 209892,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-fb5e72e2c492",
+   "folder": "q-18837ed9ba",
+   "name": "آمن آباء الكنيسة القدامى بما يُسمى إنجيل متى العبرى فقد عرفه  القديس بابياس والق",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-fb5e72e2c492.jpg",
+   "bytes": 198719,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-58bd769f815d",
+   "folder": "q-18837ed9ba",
+   "name": "إن قانونية هذا الكتاب لم تتم فى وقت واحد بل استمرت مدة طويلة",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-58bd769f815d.jpg",
+   "bytes": 146317,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-3801191fba67",
+   "folder": "q-18837ed9ba",
+   "name": "إنجيل منسوب ليعقوب التلميذ رفضته الكنيسة اللاتينية بينما آمنت بقانونيته وبقدسيته",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-3801191fba67.jpg",
+   "bytes": 261632,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-6042c7bdbba4",
+   "folder": "q-18837ed9ba",
+   "name": "استقر قبول سفر الرؤيا فى القرن الثالث عشر",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-6042c7bdbba4.jpg",
+   "bytes": 351814,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-00720dac090a",
+   "folder": "q-18837ed9ba",
+   "name": "اعمال بولس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-00720dac090a.jpg",
+   "bytes": 223997,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-d64ca5294500",
+   "folder": "q-18837ed9ba",
+   "name": "اكلميندس السكندري لا يتقبس من فليمون وبطرس ويوحنا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-d64ca5294500.jpg",
+   "bytes": 389637,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-436529ff179f",
+   "folder": "q-18837ed9ba",
+   "name": "اكلميندس السكندري يؤمن بالراعي هرماس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-436529ff179f.jpg",
+   "bytes": 176547,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-84ac15d9a4a0",
+   "folder": "q-18837ed9ba",
+   "name": "اكلميندس السكندري يؤمن برسالة برنابا وبطرس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-84ac15d9a4a0.jpg",
+   "bytes": 265490,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-19a7ca1c9438",
+   "folder": "q-18837ed9ba",
+   "name": "اكلميندس السكندري يؤمن برنابا ورؤيا بطرس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-19a7ca1c9438.jpg",
+   "bytes": 195352,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-5561f756b144",
+   "folder": "q-18837ed9ba",
+   "name": "اكلميندس السكندري يؤمن بقانونية رسالة برنابا ورسائل كلمندس الرومانى",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-5561f756b144.jpg",
+   "bytes": 155239,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-0f2d13d3a60c",
+   "folder": "q-18837ed9ba",
+   "name": "اكلميندس السكندري يرفض رسالة بطرس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-0f2d13d3a60c.jpg",
+   "bytes": 315719,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-aed8ce4e11ef",
+   "folder": "q-18837ed9ba",
+   "name": "اكلميندس السكندري يستشهد بكلمينت والراعي هرماس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-aed8ce4e11ef.jpg",
+   "bytes": 397572,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-8632edb7eb27",
+   "folder": "q-18837ed9ba",
+   "name": "اكلميندس السكندري يكذب على الكتاب المقدس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-8632edb7eb27.jpg",
+   "bytes": 217488,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-4afef30fdf29",
+   "folder": "q-18837ed9ba",
+   "name": "اكلميندس السكندري ينقل نصوص لا نعرفها اليوم",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-4afef30fdf29.jpg",
+   "bytes": 333314,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-7a1ed60d8665",
+   "folder": "q-18837ed9ba",
+   "name": "اكلميندس السكندري",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-7a1ed60d8665.jpg",
+   "bytes": 154537,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-b7a4e506ae3e",
+   "folder": "q-18837ed9ba",
+   "name": "اكليمندس السكندري لم يضم 2بطرس و رسالة يعقوب للعهد الجديد",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-b7a4e506ae3e.jpg",
+   "bytes": 213825,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-897325b1ea68",
+   "folder": "q-18837ed9ba",
+   "name": "الاناجيل تم قبول قانويتها فى اخر القرن الثاني فى الغرب",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-897325b1ea68.jpg",
+   "bytes": 184104,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-6c7a3e8b11e0",
+   "folder": "q-18837ed9ba",
+   "name": "الاوائل لم يشترطوا الالهام فى القانونية",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-6c7a3e8b11e0.jpg",
+   "bytes": 425878,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-5e0298ae84ed",
+   "folder": "q-18837ed9ba",
+   "name": "العلامة أوريجانوس مثلا لا يؤمن برسالة يوحنا الثانية والثالثة ورسالة بطرس الثانية",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-5e0298ae84ed.jpg",
+   "bytes": 204343,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-e27336e19510",
+   "folder": "q-18837ed9ba",
+   "name": "القديس جيروم كان يشك في قانونية رسالة يهوذا لأن كاتبها كان ينقل النبوءات من الأس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-e27336e19510.jpg",
+   "bytes": 305201,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-e393a00fc6eb",
+   "folder": "q-18837ed9ba",
+   "name": "القديس ديديموس الضرير هو وأكليمنضس السكندري كانوا يؤمنون بقانونية رسالتي",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-e393a00fc6eb.jpg",
+   "bytes": 174170,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-8a58ae652def",
+   "folder": "q-18837ed9ba",
+   "name": "القديس كيرلس الأورشليمي (ت 386م) يرفض قدسية سفر الرؤيا ، ويراه مزورا مدسوساً",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-8a58ae652def.jpg",
+   "bytes": 153912,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-9d44997a5ef2",
+   "folder": "q-18837ed9ba",
+   "name": "الكنيسة الأولى رفضت سفر باروخ واعتبرته غير قانوني بينما نجد أن الكنيسة الآن تؤمن",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-9d44997a5ef2.jpg",
+   "bytes": 159800,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-9b991d8df683",
+   "folder": "q-18837ed9ba",
+   "name": "الكنيسة المصرية كانت تؤمن بقانونية إنجيل العبرانيين الذى كان يستعمله الناصريون",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-9b991d8df683.jpg",
+   "bytes": 233562,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-c81e927c5882",
+   "folder": "q-18837ed9ba",
+   "name": "الكنيسة هي الحاكم عل القانون",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-c81e927c5882.jpg",
+   "bytes": 180411,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-866036271089",
+   "folder": "q-18837ed9ba",
+   "name": "تبلغ عدد الأسفار القانونية في الكنيسة الحبشية حسب التقليد 81 كتاباً قانونياً",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-866036271089.jpg",
+   "bytes": 142385,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-4b565c90aa03",
+   "folder": "q-18837ed9ba",
+   "name": "ثم نجد أن الآباء الأوائل كانوا يؤمنون بقانونية رسالة إرميا بينما الآباء المعاصري",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-4b565c90aa03.jpg",
+   "bytes": 183505,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-847fae67462e",
+   "folder": "q-18837ed9ba",
+   "name": "ثم نجد أن القديس أثناسيوس الرسولي كان يؤمن أن عدد أسفار العدد القديم 22 سفراً فق",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-847fae67462e.jpg",
+   "bytes": 116847,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-409548762abd",
+   "folder": "q-18837ed9ba",
+   "name": "ثم ينقل لنا حجة التاريخ الكنسي  يوسابيوس القيصري عن الكنيسة الأولى أنها رفضت رسا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-409548762abd.jpg",
+   "bytes": 161166,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-3dde41486027",
+   "folder": "q-18837ed9ba",
+   "name": "رؤيا بطرس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-3dde41486027.jpg",
+   "bytes": 245455,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-7e73d2040cce",
+   "folder": "q-18837ed9ba",
+   "name": "سفر الرؤيا قبل القرن الرابع الميلادي",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-7e73d2040cce.jpg",
+   "bytes": 183896,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-8a6139e623e7",
+   "folder": "q-18837ed9ba",
+   "name": "فالكنيسة الغربية مثلاً كانت لا تعترف بقانونية الرسالة الى العبرانيين",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-8a6139e623e7.jpg",
+   "bytes": 155010,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-96dfb134cb25",
+   "folder": "q-18837ed9ba",
+   "name": "قانون ابيفانيوس يقبل رسالة ارميا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-96dfb134cb25.jpg",
+   "bytes": 274129,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-49f4fe6f0f81",
+   "folder": "q-18837ed9ba",
+   "name": "قانون اثناسيوس رفض حكمة ابن سيراخ، أستير، يهوديت، طوبيا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-49f4fe6f0f81.jpg",
+   "bytes": 180742,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-29c2a2d314cc",
+   "folder": "q-18837ed9ba",
+   "name": "قانون اثناسيوس يقبل اخنوخ",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-29c2a2d314cc.jpg",
+   "bytes": 360632,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-7bb907597fb1",
+   "folder": "q-18837ed9ba",
+   "name": "قوانين ابن العسال تضيف المكابيين",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-7bb907597fb1.jpg",
+   "bytes": 204567,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-b9053b2f1e0d",
+   "folder": "q-18837ed9ba",
+   "name": "كتاب الراعي هرماس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-b9053b2f1e0d.jpg",
+   "bytes": 131244,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-8f442d972567",
+   "folder": "q-18837ed9ba",
+   "name": "لا نتوقع أن نجد في القرن الأول أن العهد الجديد قد تم الاقتباس منه كمصدر قانوني",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-8f442d972567.jpg",
+   "bytes": 327105,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-2ffc7205acac",
+   "folder": "q-18837ed9ba",
+   "name": "متى اجتمعت الكنيسة على القانون",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-2ffc7205acac.jpg",
+   "bytes": 94448,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-602a2e6ac309",
+   "folder": "q-18837ed9ba",
+   "name": "من هو أول أب من الآباء عَرف العهد الجديد مكون من27 سفراً",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-602a2e6ac309.jpg",
+   "bytes": 124385,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-9eefa540a476",
+   "folder": "q-18837ed9ba",
+   "name": "وأما الكنيسة السورية فقد كانت تقبل كتاب يسمى الدياطسرون بدلا من الأناجيل الأربعة",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-9eefa540a476.jpg",
+   "bytes": 186765,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-701e5147d7cb",
+   "folder": "q-18837ed9ba",
+   "name": "وتتوالى الشهادات فنجد أن القديس يوستينوس الشهيد",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-701e5147d7cb.jpg",
+   "bytes": 158212,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-abd13e8a1447",
+   "folder": "q-18837ed9ba",
+   "name": "وتتوالى المفاجئات فنرى في المجموع الصفوي لابن العسال أن المؤمنين في الكنيسة الأو",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-abd13e8a1447.jpg",
+   "bytes": 103448,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-de91e7bcc6ff",
+   "folder": "q-18837ed9ba",
+   "name": "وعلاوة على ذلك فإن الكنيسة الأولى آمنت بقانونية الراعي هرماس ووضعته في مصاف سفري",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-de91e7bcc6ff.jpg",
+   "bytes": 180942,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-e59fd4c2cd86",
+   "folder": "q-18837ed9ba",
+   "name": "وكانت الكنيسة المصرية تؤمن بإنجيل المصريين وتعبره سفراً قانونياً فأين ذلك الإنجي",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-e59fd4c2cd86.jpg",
+   "bytes": 226518,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-41e6bc7b75b0",
+   "folder": "q-18837ed9ba",
+   "name": "يظن البعض بسذاجة والكلام للأب عدنان طرابلسي  انه كان لدى الكنيسة الأولى 27 سفرا ",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-41e6bc7b75b0.jpg",
+   "bytes": 122894,
+   "source": "muse"
+  },
+  {
+   "id": "q-18837ed9ba-4e30eda23928",
+   "folder": "q-18837ed9ba",
+   "name": "يوحنا لم يكن معروف حتي القرن الثاني",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-18837ed9ba-4e30eda23928.jpg",
+   "bytes": 193815,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-46cb146d60a4",
+   "folder": "q-68121a9cb5",
+   "name": "ص، 102",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-46cb146d60a4.jpg",
+   "bytes": 550646,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-6562d2d92898",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 104",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-6562d2d92898.jpg",
+   "bytes": 673474,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-93633086b468",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 105",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-93633086b468.jpg",
+   "bytes": 600560,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-92ec58f0cfc2",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 107",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-92ec58f0cfc2.jpg",
+   "bytes": 628421,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-26bdf2092870",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 109",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-26bdf2092870.jpg",
+   "bytes": 594924,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-8e1f33b8c83a",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 114",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-8e1f33b8c83a.jpg",
+   "bytes": 649674,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-8678b4fd264c",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 117",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-8678b4fd264c.jpg",
+   "bytes": 582383,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-05d807a7f993",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 120",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-05d807a7f993.jpg",
+   "bytes": 589594,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-eaf27f343066",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 132",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-eaf27f343066.jpg",
+   "bytes": 591553,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-3b22d8fa0e38",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 137",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-3b22d8fa0e38.jpg",
+   "bytes": 657518,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-6c382febbad1",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 14",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-6c382febbad1.jpg",
+   "bytes": 623475,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-ca19d558e80f",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 159",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-ca19d558e80f.jpg",
+   "bytes": 636916,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-c7d2389901e5",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 160",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-c7d2389901e5.jpg",
+   "bytes": 648119,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-55ac84191766",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 161",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-55ac84191766.jpg",
+   "bytes": 507018,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-d6572699dca2",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 162",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-d6572699dca2.jpg",
+   "bytes": 649756,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-21090a3b5fb1",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 163 ، 164",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-21090a3b5fb1.jpg",
+   "bytes": 141263,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-99ef5bac437f",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 163",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-99ef5bac437f.jpg",
+   "bytes": 670148,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-8aea7b3d9934",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 164",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-8aea7b3d9934.jpg",
+   "bytes": 641185,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-71c2b77cf873",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 171",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-71c2b77cf873.jpg",
+   "bytes": 642167,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-59e0c89eb0d4",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 172",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-59e0c89eb0d4.jpg",
+   "bytes": 638609,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-d4d0949e2037",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 183",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-d4d0949e2037.jpg",
+   "bytes": 584421,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-3aeb974f720a",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 187",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-3aeb974f720a.jpg",
+   "bytes": 720895,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-bce6f86bd12b",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 194",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-bce6f86bd12b.jpg",
+   "bytes": 651838,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-381cd4060a04",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 207",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-381cd4060a04.jpg",
+   "bytes": 616529,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-6473adb2c057",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 210",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-6473adb2c057.jpg",
+   "bytes": 702531,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-65bfa181c80c",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 211",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-65bfa181c80c.jpg",
+   "bytes": 601112,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-a74762c4236a",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 212",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-a74762c4236a.jpg",
+   "bytes": 642800,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-935db29b16a8",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 213",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-935db29b16a8.jpg",
+   "bytes": 684673,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-93bfa4312b04",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 221",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-93bfa4312b04.jpg",
+   "bytes": 720129,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-f53135ba1d5c",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 249",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-f53135ba1d5c.jpg",
+   "bytes": 766940,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-536ed649d6e2",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 50",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-536ed649d6e2.jpg",
+   "bytes": 630453,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-fc7f398b6ab3",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 54",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-fc7f398b6ab3.jpg",
+   "bytes": 661273,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-97d27037e644",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 62",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-97d27037e644.jpg",
+   "bytes": 623563,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-cff7ee69de7b",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 71",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-cff7ee69de7b.jpg",
+   "bytes": 562560,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-891b6b549251",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 73",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-891b6b549251.jpg",
+   "bytes": 531429,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-fdcdf674edc9",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 79",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-fdcdf674edc9.jpg",
+   "bytes": 608397,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-3e4c4b7d0b39",
+   "folder": "q-68121a9cb5",
+   "name": "صـ 81",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-3e4c4b7d0b39.jpg",
+   "bytes": 599545,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-13319848475a",
+   "folder": "q-68121a9cb5",
+   "name": "صـ108",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-13319848475a.jpg",
+   "bytes": 618412,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-8ded9ebe8c60",
+   "folder": "q-68121a9cb5",
+   "name": "صـ185",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-8ded9ebe8c60.jpg",
+   "bytes": 610266,
+   "source": "muse"
+  },
+  {
+   "id": "q-68121a9cb5-994c3f4a390e",
+   "folder": "q-68121a9cb5",
+   "name": "صـ250",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-68121a9cb5-994c3f4a390e.jpg",
+   "bytes": 668845,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-8c40f2b8286e",
+   "folder": "q-e2e6b614f3",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-8c40f2b8286e.jpg",
+   "bytes": 180602,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-9c8ab8289c9d",
+   "folder": "q-e2e6b614f3",
+   "name": "10",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-9c8ab8289c9d.jpg",
+   "bytes": 208096,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-741a8fe48461",
+   "folder": "q-e2e6b614f3",
+   "name": "11",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-741a8fe48461.jpg",
+   "bytes": 219468,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-40e6943d726e",
+   "folder": "q-e2e6b614f3",
+   "name": "12",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-40e6943d726e.jpg",
+   "bytes": 166581,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-3ec8dd5ac5f5",
+   "folder": "q-e2e6b614f3",
+   "name": "13",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-3ec8dd5ac5f5.jpg",
+   "bytes": 189706,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-f88acbca83c6",
+   "folder": "q-e2e6b614f3",
+   "name": "14",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-f88acbca83c6.jpg",
+   "bytes": 205637,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-19c0b57cd544",
+   "folder": "q-e2e6b614f3",
+   "name": "15",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-19c0b57cd544.jpg",
+   "bytes": 219044,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-33f215b5d97d",
+   "folder": "q-e2e6b614f3",
+   "name": "16",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-33f215b5d97d.jpg",
+   "bytes": 207453,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-9d2a4bd003fa",
+   "folder": "q-e2e6b614f3",
+   "name": "17",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-9d2a4bd003fa.jpg",
+   "bytes": 223233,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-643468e2fa17",
+   "folder": "q-e2e6b614f3",
+   "name": "18",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-643468e2fa17.jpg",
+   "bytes": 194263,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-4b59a06b4c92",
+   "folder": "q-e2e6b614f3",
+   "name": "19",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-4b59a06b4c92.jpg",
+   "bytes": 165935,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-8cebacf0ecfd",
+   "folder": "q-e2e6b614f3",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-8cebacf0ecfd.jpg",
+   "bytes": 189373,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-cd1063ae711c",
+   "folder": "q-e2e6b614f3",
+   "name": "20",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-cd1063ae711c.jpg",
+   "bytes": 216093,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-846770b42e7b",
+   "folder": "q-e2e6b614f3",
+   "name": "21",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-846770b42e7b.jpg",
+   "bytes": 221781,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-7e923aff3823",
+   "folder": "q-e2e6b614f3",
+   "name": "22",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-7e923aff3823.jpg",
+   "bytes": 200359,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-b695c842d6a0",
+   "folder": "q-e2e6b614f3",
+   "name": "23",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-b695c842d6a0.jpg",
+   "bytes": 175539,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-c098d46b6032",
+   "folder": "q-e2e6b614f3",
+   "name": "24",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-c098d46b6032.jpg",
+   "bytes": 209674,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-c0917962235f",
+   "folder": "q-e2e6b614f3",
+   "name": "25",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-c0917962235f.jpg",
+   "bytes": 191289,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-2637669f6257",
+   "folder": "q-e2e6b614f3",
+   "name": "26",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-2637669f6257.jpg",
+   "bytes": 212086,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-efe3e994224b",
+   "folder": "q-e2e6b614f3",
+   "name": "27",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-efe3e994224b.jpg",
+   "bytes": 200970,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-80972c15d615",
+   "folder": "q-e2e6b614f3",
+   "name": "28",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-80972c15d615.jpg",
+   "bytes": 207609,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-135bc5a85f77",
+   "folder": "q-e2e6b614f3",
+   "name": "29",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-135bc5a85f77.jpg",
+   "bytes": 202084,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-70efe19296bb",
+   "folder": "q-e2e6b614f3",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-70efe19296bb.jpg",
+   "bytes": 205255,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-c0714d04f090",
+   "folder": "q-e2e6b614f3",
+   "name": "30",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-c0714d04f090.jpg",
+   "bytes": 160702,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-7717879e9143",
+   "folder": "q-e2e6b614f3",
+   "name": "31",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-7717879e9143.jpg",
+   "bytes": 183951,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-b092ec0fb30d",
+   "folder": "q-e2e6b614f3",
+   "name": "32",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-b092ec0fb30d.jpg",
+   "bytes": 214271,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-2c6935fc2542",
+   "folder": "q-e2e6b614f3",
+   "name": "33",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-2c6935fc2542.jpg",
+   "bytes": 200578,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-324cf173c7f2",
+   "folder": "q-e2e6b614f3",
+   "name": "34",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-324cf173c7f2.jpg",
+   "bytes": 210796,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-3abfbf27f572",
+   "folder": "q-e2e6b614f3",
+   "name": "35",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-3abfbf27f572.jpg",
+   "bytes": 214680,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-2d82e764d2f3",
+   "folder": "q-e2e6b614f3",
+   "name": "36",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-2d82e764d2f3.jpg",
+   "bytes": 206052,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-aa4597265c66",
+   "folder": "q-e2e6b614f3",
+   "name": "37",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-aa4597265c66.jpg",
+   "bytes": 214943,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-fd358576769a",
+   "folder": "q-e2e6b614f3",
+   "name": "38",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-fd358576769a.jpg",
+   "bytes": 207348,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-e2df9e1fea00",
+   "folder": "q-e2e6b614f3",
+   "name": "39",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-e2df9e1fea00.jpg",
+   "bytes": 186902,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-ca0de56edb19",
+   "folder": "q-e2e6b614f3",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-ca0de56edb19.jpg",
+   "bytes": 211523,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-9133746728be",
+   "folder": "q-e2e6b614f3",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-9133746728be.jpg",
+   "bytes": 210766,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-9d5d4d9c6966",
+   "folder": "q-e2e6b614f3",
+   "name": "6",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-9d5d4d9c6966.jpg",
+   "bytes": 207212,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-d610f95dcb85",
+   "folder": "q-e2e6b614f3",
+   "name": "7",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-d610f95dcb85.jpg",
+   "bytes": 206473,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-e7dc21dc6794",
+   "folder": "q-e2e6b614f3",
+   "name": "8",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-e7dc21dc6794.jpg",
+   "bytes": 212226,
+   "source": "muse"
+  },
+  {
+   "id": "q-e2e6b614f3-1796e9214caf",
+   "folder": "q-e2e6b614f3",
+   "name": "9",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e2e6b614f3-1796e9214caf.jpg",
+   "bytes": 215229,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-8124ea5b0fd5",
+   "folder": "q-aa770b3653",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-8124ea5b0fd5.png",
+   "bytes": 39167,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-553b5b09034f",
+   "folder": "q-aa770b3653",
+   "name": "10",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-553b5b09034f.png",
+   "bytes": 102547,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-2c387603025b",
+   "folder": "q-aa770b3653",
+   "name": "12",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-2c387603025b.png",
+   "bytes": 50768,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-98528254e096",
+   "folder": "q-aa770b3653",
+   "name": "13",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-98528254e096.png",
+   "bytes": 64734,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-b3bfb78004c1",
+   "folder": "q-aa770b3653",
+   "name": "14",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-b3bfb78004c1.png",
+   "bytes": 243170,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-0963e8087a8d",
+   "folder": "q-aa770b3653",
+   "name": "15",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-0963e8087a8d.png",
+   "bytes": 116430,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-3ed514573f49",
+   "folder": "q-aa770b3653",
+   "name": "16",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-3ed514573f49.png",
+   "bytes": 35375,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-5211366e962c",
+   "folder": "q-aa770b3653",
+   "name": "17.",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-5211366e962c.png",
+   "bytes": 44981,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-ecaddba4e314",
+   "folder": "q-aa770b3653",
+   "name": "18",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-ecaddba4e314.png",
+   "bytes": 56250,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-c1adab7ce0c3",
+   "folder": "q-aa770b3653",
+   "name": "19.",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-c1adab7ce0c3.png",
+   "bytes": 159445,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-0042ea108fed",
+   "folder": "q-aa770b3653",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-0042ea108fed.png",
+   "bytes": 36754,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-389f58d00900",
+   "folder": "q-aa770b3653",
+   "name": "20",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-389f58d00900.png",
+   "bytes": 231286,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-3c26cd5fc596",
+   "folder": "q-aa770b3653",
+   "name": "21",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-3c26cd5fc596.png",
+   "bytes": 32363,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-6c6fb103fea8",
+   "folder": "q-aa770b3653",
+   "name": "22",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-6c6fb103fea8.png",
+   "bytes": 30021,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-dd3854b0638b",
+   "folder": "q-aa770b3653",
+   "name": "23",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-dd3854b0638b.png",
+   "bytes": 33040,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-c275fc74ed4c",
+   "folder": "q-aa770b3653",
+   "name": "24",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-c275fc74ed4c.png",
+   "bytes": 58741,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-1c5d14f596f2",
+   "folder": "q-aa770b3653",
+   "name": "25",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-1c5d14f596f2.png",
+   "bytes": 106751,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-0a85d1f981f3",
+   "folder": "q-aa770b3653",
+   "name": "26",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-0a85d1f981f3.png",
+   "bytes": 41093,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-9f99f8fbf3f9",
+   "folder": "q-aa770b3653",
+   "name": "27",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-9f99f8fbf3f9.png",
+   "bytes": 23076,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-9d1375d09122",
+   "folder": "q-aa770b3653",
+   "name": "28",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-9d1375d09122.png",
+   "bytes": 28001,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-f1a82de97bed",
+   "folder": "q-aa770b3653",
+   "name": "29",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-f1a82de97bed.png",
+   "bytes": 43792,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-c3f5ba40b881",
+   "folder": "q-aa770b3653",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-c3f5ba40b881.png",
+   "bytes": 28240,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-d577801af632",
+   "folder": "q-aa770b3653",
+   "name": "30",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-d577801af632.png",
+   "bytes": 37378,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-c784f5073b4e",
+   "folder": "q-aa770b3653",
+   "name": "31",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-c784f5073b4e.png",
+   "bytes": 45650,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-7cd0db1a8ab8",
+   "folder": "q-aa770b3653",
+   "name": "32",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-7cd0db1a8ab8.png",
+   "bytes": 134911,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-33385e19805b",
+   "folder": "q-aa770b3653",
+   "name": "33",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-33385e19805b.png",
+   "bytes": 67407,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-9ca71060ecfd",
+   "folder": "q-aa770b3653",
+   "name": "34",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-9ca71060ecfd.png",
+   "bytes": 42324,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-63978c1d51cf",
+   "folder": "q-aa770b3653",
+   "name": "35",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-63978c1d51cf.png",
+   "bytes": 279469,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-a3f17b0fea08",
+   "folder": "q-aa770b3653",
+   "name": "36",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-a3f17b0fea08.png",
+   "bytes": 150474,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-28deb027a791",
+   "folder": "q-aa770b3653",
+   "name": "37",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-28deb027a791.png",
+   "bytes": 157977,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-ac39ae1b0204",
+   "folder": "q-aa770b3653",
+   "name": "38",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-ac39ae1b0204.png",
+   "bytes": 51123,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-90a3da69ac1c",
+   "folder": "q-aa770b3653",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-90a3da69ac1c.png",
+   "bytes": 57532,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-517ec37ebdf6",
+   "folder": "q-aa770b3653",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-517ec37ebdf6.png",
+   "bytes": 42041,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-bb4c0d1a36ac",
+   "folder": "q-aa770b3653",
+   "name": "6",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-bb4c0d1a36ac.png",
+   "bytes": 320003,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-ccd3294d4a79",
+   "folder": "q-aa770b3653",
+   "name": "7",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-ccd3294d4a79.png",
+   "bytes": 155989,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-c102c335e741",
+   "folder": "q-aa770b3653",
+   "name": "8",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-c102c335e741.png",
+   "bytes": 48564,
+   "source": "muse"
+  },
+  {
+   "id": "q-aa770b3653-c18ad02d2383",
+   "folder": "q-aa770b3653",
+   "name": "9",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-aa770b3653-c18ad02d2383.png",
+   "bytes": 53240,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 121636,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 117205,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-7aee0988e83a",
+   "folder": "q-e88bda357d",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-7aee0988e83a.jpg",
+   "bytes": 128684,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-a7f3003b2044",
+   "folder": "q-e88bda357d",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-a7f3003b2044.jpg",
+   "bytes": 134276,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-a491ec1149e1",
+   "folder": "q-e88bda357d",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-a491ec1149e1.jpg",
+   "bytes": 129080,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 161575,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 118114,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 262280,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 172920,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 132089,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 99467,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 86178,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 120789,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-7aee0988e83a",
+   "folder": "q-e88bda357d",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-7aee0988e83a.jpg",
+   "bytes": 116107,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-a7f3003b2044",
+   "folder": "q-e88bda357d",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-a7f3003b2044.jpg",
+   "bytes": 145715,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-a491ec1149e1",
+   "folder": "q-e88bda357d",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-a491ec1149e1.jpg",
+   "bytes": 125126,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 134814,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 132690,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-7aee0988e83a",
+   "folder": "q-e88bda357d",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-7aee0988e83a.jpg",
+   "bytes": 116118,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 53678,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 168121,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-7aee0988e83a",
+   "folder": "q-e88bda357d",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-7aee0988e83a.jpg",
+   "bytes": 133697,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-a7f3003b2044",
+   "folder": "q-e88bda357d",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-a7f3003b2044.jpg",
+   "bytes": 117298,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 142241,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 142939,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 144330,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 183026,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 36770,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 201870,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-76be027fc673",
+   "folder": "q-e88bda357d",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-76be027fc673.jpg",
+   "bytes": 86178,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-84d417163ffe",
+   "folder": "q-e88bda357d",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-84d417163ffe.jpg",
+   "bytes": 120789,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-7aee0988e83a",
+   "folder": "q-e88bda357d",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-7aee0988e83a.jpg",
+   "bytes": 116107,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-a7f3003b2044",
+   "folder": "q-e88bda357d",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-a7f3003b2044.jpg",
+   "bytes": 145715,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-a491ec1149e1",
+   "folder": "q-e88bda357d",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-a491ec1149e1.jpg",
+   "bytes": 125126,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-1c7f9d659392",
+   "folder": "q-e88bda357d",
+   "name": "الغلاف",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-1c7f9d659392.jpg",
+   "bytes": 34859,
+   "source": "muse"
+  },
+  {
+   "id": "q-e88bda357d-d5ef495cea61",
+   "folder": "q-e88bda357d",
+   "name": "زونجلي يكاد يرفض رؤيا يوحنا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-e88bda357d-d5ef495cea61.jpg",
+   "bytes": 179636,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-1cfb542a7560",
+   "folder": "q-ba95a2449f",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-1cfb542a7560.jpg",
+   "bytes": 117580,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-779b82ba689d",
+   "folder": "q-ba95a2449f",
+   "name": "10",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-779b82ba689d.jpg",
+   "bytes": 109692,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-4d27a7068cef",
+   "folder": "q-ba95a2449f",
+   "name": "11",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-4d27a7068cef.jpg",
+   "bytes": 98459,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-d67963e718ac",
+   "folder": "q-ba95a2449f",
+   "name": "12",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-d67963e718ac.jpg",
+   "bytes": 122182,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-bd77779abdc8",
+   "folder": "q-ba95a2449f",
+   "name": "13",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-bd77779abdc8.jpg",
+   "bytes": 112351,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-fa56ea0415c7",
+   "folder": "q-ba95a2449f",
+   "name": "14",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-fa56ea0415c7.jpg",
+   "bytes": 123972,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-538e680824ee",
+   "folder": "q-ba95a2449f",
+   "name": "15",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-538e680824ee.jpg",
+   "bytes": 132376,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-0e86464ccdf6",
+   "folder": "q-ba95a2449f",
+   "name": "16",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-0e86464ccdf6.jpg",
+   "bytes": 86498,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-a0c91009b128",
+   "folder": "q-ba95a2449f",
+   "name": "17",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-a0c91009b128.jpg",
+   "bytes": 110207,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-c2f91b68ec12",
+   "folder": "q-ba95a2449f",
+   "name": "18",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-c2f91b68ec12.jpg",
+   "bytes": 122590,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-a7bbbf0419ff",
+   "folder": "q-ba95a2449f",
+   "name": "19",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-a7bbbf0419ff.jpg",
+   "bytes": 98352,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-251eb3b451a4",
+   "folder": "q-ba95a2449f",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-251eb3b451a4.jpg",
+   "bytes": 89757,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-ef7a1c93bf5c",
+   "folder": "q-ba95a2449f",
+   "name": "20",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-ef7a1c93bf5c.jpg",
+   "bytes": 133331,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-55819f1ca141",
+   "folder": "q-ba95a2449f",
+   "name": "21",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-55819f1ca141.jpg",
+   "bytes": 89602,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-93a8ff389fb4",
+   "folder": "q-ba95a2449f",
+   "name": "22",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-93a8ff389fb4.jpg",
+   "bytes": 80318,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-fae1b44ae132",
+   "folder": "q-ba95a2449f",
+   "name": "23",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-fae1b44ae132.jpg",
+   "bytes": 108282,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-3b0d663d0266",
+   "folder": "q-ba95a2449f",
+   "name": "24",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-3b0d663d0266.jpg",
+   "bytes": 62180,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-f9066e64f32c",
+   "folder": "q-ba95a2449f",
+   "name": "25",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-f9066e64f32c.jpg",
+   "bytes": 73770,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-450189fe2df4",
+   "folder": "q-ba95a2449f",
+   "name": "26",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-450189fe2df4.jpg",
+   "bytes": 126598,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-aed10f387361",
+   "folder": "q-ba95a2449f",
+   "name": "27",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-aed10f387361.jpg",
+   "bytes": 125820,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-a800fd1ef7f5",
+   "folder": "q-ba95a2449f",
+   "name": "28",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-a800fd1ef7f5.jpg",
+   "bytes": 131125,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-f2b8785adb14",
+   "folder": "q-ba95a2449f",
+   "name": "29",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-f2b8785adb14.jpg",
+   "bytes": 126121,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-43e994b15981",
+   "folder": "q-ba95a2449f",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-43e994b15981.jpg",
+   "bytes": 121497,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-67dda41e4b5c",
+   "folder": "q-ba95a2449f",
+   "name": "30",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-67dda41e4b5c.jpg",
+   "bytes": 81018,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-274b498b970b",
+   "folder": "q-ba95a2449f",
+   "name": "31",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-274b498b970b.jpg",
+   "bytes": 117580,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-51bfa76340c9",
+   "folder": "q-ba95a2449f",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-51bfa76340c9.jpg",
+   "bytes": 90651,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-9584c734b8e5",
+   "folder": "q-ba95a2449f",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-9584c734b8e5.jpg",
+   "bytes": 75709,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-e77b55f12cda",
+   "folder": "q-ba95a2449f",
+   "name": "6",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-e77b55f12cda.jpg",
+   "bytes": 67525,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-cd68fef21a33",
+   "folder": "q-ba95a2449f",
+   "name": "7",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-cd68fef21a33.jpg",
+   "bytes": 114859,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-338602bb8a97",
+   "folder": "q-ba95a2449f",
+   "name": "8",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-338602bb8a97.jpg",
+   "bytes": 133872,
+   "source": "muse"
+  },
+  {
+   "id": "q-ba95a2449f-3aa94c30fc76",
+   "folder": "q-ba95a2449f",
+   "name": "9",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-ba95a2449f-3aa94c30fc76.jpg",
+   "bytes": 132346,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-43b04b6b41e8",
+   "folder": "q-a9e296088a",
+   "name": "استنتاج وحي إنجيل يوحنا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-43b04b6b41e8.jpg",
+   "bytes": 296509,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-c3a880ac45f8",
+   "folder": "q-a9e296088a",
+   "name": "العمل ناقص وغير محكم",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-c3a880ac45f8.jpg",
+   "bytes": 451723,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-e275137d783f",
+   "folder": "q-a9e296088a",
+   "name": "الكتاب المقدس كتاب غريب ومحير 2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-e275137d783f.jpg",
+   "bytes": 284903,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-75286a5e5eef",
+   "folder": "q-a9e296088a",
+   "name": "الكتاب المقدس كتاب غريب ومحير",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-75286a5e5eef.jpg",
+   "bytes": 510847,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-62b1991b706a",
+   "folder": "q-a9e296088a",
+   "name": "الكتّاب لم يكونوا واعين بأنهم بكتبون أسفارا مقدسة 2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-62b1991b706a.jpg",
+   "bytes": 217567,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-4bd5f63fc9f5",
+   "folder": "q-a9e296088a",
+   "name": "الكتّاب لم يكونوا واعين بأنهم بكتبون أسفارا مقدسة",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-4bd5f63fc9f5.jpg",
+   "bytes": 348884,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-01f049ef10c5",
+   "folder": "q-a9e296088a",
+   "name": "ثيؤفيلس أول من قال بوحي العهد الجديد",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-01f049ef10c5.jpg",
+   "bytes": 361275,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-e2f3a59bba71",
+   "folder": "q-a9e296088a",
+   "name": "دائما بين الأصل والترجمة فرق ظاهر",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-e2f3a59bba71.jpg",
+   "bytes": 351050,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-9fbc6535038c",
+   "folder": "q-a9e296088a",
+   "name": "رسائل بولس كانت آنية فكان من المستبعد أن تكون وحي",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-9fbc6535038c.jpg",
+   "bytes": 179762,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-8e084a4ecc17",
+   "folder": "q-a9e296088a",
+   "name": "رسالة ميخا لم تأت بشئ مبتكر",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-8e084a4ecc17.jpg",
+   "bytes": 213408,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-f074145157c2",
+   "folder": "q-a9e296088a",
+   "name": "سفرا أخبار الأيام تجميع جرنالات افراد الملوك وتقاليد اليهود",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-f074145157c2.jpg",
+   "bytes": 247402,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-33ad1914bb4e",
+   "folder": "q-a9e296088a",
+   "name": "ظاهريًا ما في الأخبار تكرار ممل لما في صموئيل والملوك",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-33ad1914bb4e.jpg",
+   "bytes": 236832,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-2a8f9de9ce1a",
+   "folder": "q-a9e296088a",
+   "name": "فهي لم تمتلك أي سلطة في أيام وضعها",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-2a8f9de9ce1a.jpg",
+   "bytes": 372945,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-e1e6bae77a3b",
+   "folder": "q-a9e296088a",
+   "name": "في نهاية سفر الملوك الأول ثغرة تقطع رواية ملك احزيا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-e1e6bae77a3b.jpg",
+   "bytes": 280781,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-af84a184aa14",
+   "folder": "q-a9e296088a",
+   "name": "قراءة سفر حزقيال قراءة مملة وصعبة",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-af84a184aa14.jpg",
+   "bytes": 182081,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-bc49a462ee2d",
+   "folder": "q-a9e296088a",
+   "name": "لا يتكلم العهد القديم عن الالهام",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-bc49a462ee2d.jpg",
+   "bytes": 334192,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-6a874630bc14",
+   "folder": "q-a9e296088a",
+   "name": "لم تدون أسفار العهد الجديد لتكون كتاباً مقدساً في الأساس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-6a874630bc14.jpg",
+   "bytes": 113973,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-d0ad101bfcd2",
+   "folder": "q-a9e296088a",
+   "name": "لم تكتب أسفار العهد الجديد على أنها وحي مقدس",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-d0ad101bfcd2.jpg",
+   "bytes": 198166,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-e07b5cd614cf",
+   "folder": "q-a9e296088a",
+   "name": "لم يكن أحد من كتبة الأسفار يخطر بباله أن كلماته ستصبح سفرًا مقدسًا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-e07b5cd614cf.jpg",
+   "bytes": 408236,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-738d4ff3f4c7",
+   "folder": "q-a9e296088a",
+   "name": "لم يكن أحد من كتبة الاسفار يعرف أن كلماته ستصبح سفرًا مقدسًا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-738d4ff3f4c7.jpg",
+   "bytes": 492353,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-f8fa5bf63e2f",
+   "folder": "q-a9e296088a",
+   "name": "ليس كل الكتاب المقدس متساويًا",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-f8fa5bf63e2f.jpg",
+   "bytes": 289992,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-303011c0865d",
+   "folder": "q-a9e296088a",
+   "name": "ليس لدينا فى العهد الجديد نصوص تبرز رسميا أنه ملهم",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-303011c0865d.jpg",
+   "bytes": 344022,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-bfcafc3a56a3",
+   "folder": "q-a9e296088a",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-bfcafc3a56a3.jpg",
+   "bytes": 130073,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-48d99c8fad26",
+   "folder": "q-a9e296088a",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-48d99c8fad26.jpg",
+   "bytes": 96721,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-3864e2f47048",
+   "folder": "q-a9e296088a",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-3864e2f47048.jpg",
+   "bytes": 113807,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-c9ae9785a5b3",
+   "folder": "q-a9e296088a",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-c9ae9785a5b3.jpg",
+   "bytes": 126170,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-4fd5503f7baf",
+   "folder": "q-a9e296088a",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-4fd5503f7baf.jpg",
+   "bytes": 110830,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-f5fac9bc1ffa",
+   "folder": "q-a9e296088a",
+   "name": "6",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-f5fac9bc1ffa.jpg",
+   "bytes": 130118,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-ac4f360a71a5",
+   "folder": "q-a9e296088a",
+   "name": "7",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-ac4f360a71a5.jpg",
+   "bytes": 100935,
+   "source": "muse"
+  },
+  {
+   "id": "q-a9e296088a-34251af07578",
+   "folder": "q-a9e296088a",
+   "name": "8",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-a9e296088a-34251af07578.jpg",
+   "bytes": 109859,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-d4106b45a4d6",
+   "folder": "q-dc37ec9d50",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-d4106b45a4d6.jpg",
+   "bytes": 93440,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-9e64afd11659",
+   "folder": "q-dc37ec9d50",
+   "name": "10",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-9e64afd11659.jpg",
+   "bytes": 100925,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-c375b7138d2f",
+   "folder": "q-dc37ec9d50",
+   "name": "11",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-c375b7138d2f.jpg",
+   "bytes": 106120,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-ab6d09dae860",
+   "folder": "q-dc37ec9d50",
+   "name": "12",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-ab6d09dae860.jpg",
+   "bytes": 136870,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-5ba87f5b3517",
+   "folder": "q-dc37ec9d50",
+   "name": "13",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-5ba87f5b3517.jpg",
+   "bytes": 104012,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-f76432e69742",
+   "folder": "q-dc37ec9d50",
+   "name": "14",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-f76432e69742.jpg",
+   "bytes": 133209,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-d47a77a4341f",
+   "folder": "q-dc37ec9d50",
+   "name": "15",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-d47a77a4341f.jpg",
+   "bytes": 130719,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-dd1b07c6099f",
+   "folder": "q-dc37ec9d50",
+   "name": "16",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-dd1b07c6099f.jpg",
+   "bytes": 140628,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-c0df77c6e035",
+   "folder": "q-dc37ec9d50",
+   "name": "17",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-c0df77c6e035.jpg",
+   "bytes": 153934,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-2ca75d33f386",
+   "folder": "q-dc37ec9d50",
+   "name": "18",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-2ca75d33f386.jpg",
+   "bytes": 108662,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-06dbf0199aea",
+   "folder": "q-dc37ec9d50",
+   "name": "19",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-06dbf0199aea.jpg",
+   "bytes": 108178,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-72593ce36f83",
+   "folder": "q-dc37ec9d50",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-72593ce36f83.jpg",
+   "bytes": 99364,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-afab279a7e7f",
+   "folder": "q-dc37ec9d50",
+   "name": "20",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-afab279a7e7f.jpg",
+   "bytes": 99187,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-7d0067a01a7a",
+   "folder": "q-dc37ec9d50",
+   "name": "21",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-7d0067a01a7a.jpg",
+   "bytes": 119644,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-65a0acc44563",
+   "folder": "q-dc37ec9d50",
+   "name": "22",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-65a0acc44563.jpg",
+   "bytes": 154574,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-a0ba6eb08c3c",
+   "folder": "q-dc37ec9d50",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-a0ba6eb08c3c.jpg",
+   "bytes": 105012,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-08c37cd90234",
+   "folder": "q-dc37ec9d50",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-08c37cd90234.jpg",
+   "bytes": 145571,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-82798d3e6d9f",
+   "folder": "q-dc37ec9d50",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-82798d3e6d9f.jpg",
+   "bytes": 181327,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-22a5d7305950",
+   "folder": "q-dc37ec9d50",
+   "name": "6",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-22a5d7305950.jpg",
+   "bytes": 158055,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-19e288080141",
+   "folder": "q-dc37ec9d50",
+   "name": "7",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-19e288080141.jpg",
+   "bytes": 132960,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-3380c57da439",
+   "folder": "q-dc37ec9d50",
+   "name": "8",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-3380c57da439.jpg",
+   "bytes": 124550,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-de8f6ae6bc15",
+   "folder": "q-dc37ec9d50",
+   "name": "9",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-de8f6ae6bc15.jpg",
+   "bytes": 131239,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-d4106b45a4d6",
+   "folder": "q-dc37ec9d50",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-d4106b45a4d6.jpg",
+   "bytes": 141073,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-72593ce36f83",
+   "folder": "q-dc37ec9d50",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-72593ce36f83.jpg",
+   "bytes": 128381,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-d4106b45a4d6",
+   "folder": "q-dc37ec9d50",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-d4106b45a4d6.jpg",
+   "bytes": 116286,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-72593ce36f83",
+   "folder": "q-dc37ec9d50",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-72593ce36f83.jpg",
+   "bytes": 130939,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-d4106b45a4d6",
+   "folder": "q-dc37ec9d50",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-d4106b45a4d6.jpg",
+   "bytes": 136422,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-72593ce36f83",
+   "folder": "q-dc37ec9d50",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-72593ce36f83.jpg",
+   "bytes": 157150,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-a0ba6eb08c3c",
+   "folder": "q-dc37ec9d50",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-a0ba6eb08c3c.jpg",
+   "bytes": 151577,
+   "source": "muse"
+  },
+  {
+   "id": "q-dc37ec9d50-08c37cd90234",
+   "folder": "q-dc37ec9d50",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-dc37ec9d50-08c37cd90234.jpg",
+   "bytes": 237591,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-83e5a753c9de",
+   "folder": "q-87276f5687",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-83e5a753c9de.jpg",
+   "bytes": 195470,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-c382db88fa95",
+   "folder": "q-87276f5687",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-c382db88fa95.jpg",
+   "bytes": 258967,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-be801dcc2a69",
+   "folder": "q-87276f5687",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-be801dcc2a69.jpg",
+   "bytes": 437118,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-93aefaefeb8d",
+   "folder": "q-87276f5687",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-93aefaefeb8d.jpg",
+   "bytes": 434510,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-738b71cb6bb6",
+   "folder": "q-87276f5687",
+   "name": "5",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-738b71cb6bb6.jpg",
+   "bytes": 183169,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-d374c0b9ba4a",
+   "folder": "q-87276f5687",
+   "name": "6",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-d374c0b9ba4a.jpg",
+   "bytes": 242883,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-a2bfe0673ae7",
+   "folder": "q-87276f5687",
+   "name": "7",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-a2bfe0673ae7.jpg",
+   "bytes": 156106,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-d7da4764360c",
+   "folder": "q-87276f5687",
+   "name": "8",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-d7da4764360c.jpg",
+   "bytes": 122894,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-83e5a753c9de",
+   "folder": "q-87276f5687",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-83e5a753c9de.jpg",
+   "bytes": 195570,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-c382db88fa95",
+   "folder": "q-87276f5687",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-c382db88fa95.jpg",
+   "bytes": 147614,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-be801dcc2a69",
+   "folder": "q-87276f5687",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-be801dcc2a69.jpg",
+   "bytes": 123215,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-83e5a753c9de",
+   "folder": "q-87276f5687",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-83e5a753c9de.jpg",
+   "bytes": 212385,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-c382db88fa95",
+   "folder": "q-87276f5687",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-c382db88fa95.jpg",
+   "bytes": 158444,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-83e5a753c9de",
+   "folder": "q-87276f5687",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-83e5a753c9de.jpg",
+   "bytes": 48165,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-c382db88fa95",
+   "folder": "q-87276f5687",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-c382db88fa95.jpg",
+   "bytes": 76192,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-be801dcc2a69",
+   "folder": "q-87276f5687",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-be801dcc2a69.jpg",
+   "bytes": 114045,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-93aefaefeb8d",
+   "folder": "q-87276f5687",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-93aefaefeb8d.jpg",
+   "bytes": 112992,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-83e5a753c9de",
+   "folder": "q-87276f5687",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-83e5a753c9de.jpg",
+   "bytes": 118405,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-c382db88fa95",
+   "folder": "q-87276f5687",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-c382db88fa95.jpg",
+   "bytes": 136191,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-83e5a753c9de",
+   "folder": "q-87276f5687",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-83e5a753c9de.jpg",
+   "bytes": 120109,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-c382db88fa95",
+   "folder": "q-87276f5687",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-c382db88fa95.jpg",
+   "bytes": 172085,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-be801dcc2a69",
+   "folder": "q-87276f5687",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-be801dcc2a69.jpg",
+   "bytes": 151590,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-83e5a753c9de",
+   "folder": "q-87276f5687",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-83e5a753c9de.jpg",
+   "bytes": 104996,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-c382db88fa95",
+   "folder": "q-87276f5687",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-c382db88fa95.jpg",
+   "bytes": 170588,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-83e5a753c9de",
+   "folder": "q-87276f5687",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-83e5a753c9de.jpg",
+   "bytes": 135536,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-c382db88fa95",
+   "folder": "q-87276f5687",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-c382db88fa95.jpg",
+   "bytes": 167163,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-be801dcc2a69",
+   "folder": "q-87276f5687",
+   "name": "3",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-be801dcc2a69.jpg",
+   "bytes": 217804,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-93aefaefeb8d",
+   "folder": "q-87276f5687",
+   "name": "4",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-93aefaefeb8d.jpg",
+   "bytes": 201659,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-83e5a753c9de",
+   "folder": "q-87276f5687",
+   "name": "1",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-83e5a753c9de.jpg",
+   "bytes": 264215,
+   "source": "muse"
+  },
+  {
+   "id": "q-87276f5687-c382db88fa95",
+   "folder": "q-87276f5687",
+   "name": "2",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-87276f5687-c382db88fa95.jpg",
+   "bytes": 105402,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-ce1276930cf3",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 102",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-ce1276930cf3.jpg",
+   "bytes": 508372,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-93d9934a2e3c",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 104",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-93d9934a2e3c.jpg",
+   "bytes": 485843,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-fa38998cbc26",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 147",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-fa38998cbc26.jpg",
+   "bytes": 534822,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-1213f6910ed8",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 148",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-1213f6910ed8.jpg",
+   "bytes": 575831,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-01febb0dcc15",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 168",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-01febb0dcc15.jpg",
+   "bytes": 479728,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-e57f64a3c760",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 174",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-e57f64a3c760.jpg",
+   "bytes": 559280,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-fb8c77b1688c",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 175",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-fb8c77b1688c.jpg",
+   "bytes": 540060,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-53e885ea80d4",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 176",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-53e885ea80d4.jpg",
+   "bytes": 505884,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-e43d4c7ef3df",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 197",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-e43d4c7ef3df.jpg",
+   "bytes": 517801,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-73898c16c58d",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 201",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-73898c16c58d.jpg",
+   "bytes": 602000,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-871f00799895",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 226",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-871f00799895.jpg",
+   "bytes": 622441,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-b5e463826233",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 253",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-b5e463826233.jpg",
+   "bytes": 570644,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-be4bbb80d3da",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 254",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-be4bbb80d3da.jpg",
+   "bytes": 541417,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-ed8bc27416f0",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 289",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-ed8bc27416f0.jpg",
+   "bytes": 492899,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-53a383c17609",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 302",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-53a383c17609.jpg",
+   "bytes": 470415,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-9d455ec913e2",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 303",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-9d455ec913e2.jpg",
+   "bytes": 410394,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-27d14c77b63d",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 324",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-27d14c77b63d.jpg",
+   "bytes": 699079,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-faff9a941bfc",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 60",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-faff9a941bfc.jpg",
+   "bytes": 684742,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-db8d9504434e",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 8 (مقدمة المعرب)",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-db8d9504434e.jpg",
+   "bytes": 588759,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-7b3c27c16c79",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 84",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-7b3c27c16c79.jpg",
+   "bytes": 595365,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-ad849c7e8bc5",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 87",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-ad849c7e8bc5.jpg",
+   "bytes": 518546,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-991d7e1089b0",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 89",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-991d7e1089b0.jpg",
+   "bytes": 574600,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-a4b63faa84b0",
+   "folder": "q-96c99a22d4",
+   "name": "صـ 96",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-a4b63faa84b0.jpg",
+   "bytes": 578524,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-8a3c0ae2d966",
+   "folder": "q-96c99a22d4",
+   "name": "صــ 103",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-8a3c0ae2d966.jpg",
+   "bytes": 496828,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-a627d432e55c",
+   "folder": "q-96c99a22d4",
+   "name": "صــ 151",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-a627d432e55c.jpg",
+   "bytes": 642076,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-fb331324e2e5",
+   "folder": "q-96c99a22d4",
+   "name": "صــ 227",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-fb331324e2e5.jpg",
+   "bytes": 619577,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-91914c945891",
+   "folder": "q-96c99a22d4",
+   "name": "صــ 248",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-91914c945891.jpg",
+   "bytes": 573022,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-0842b3168048",
+   "folder": "q-96c99a22d4",
+   "name": "صــ 287",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-0842b3168048.jpg",
+   "bytes": 406770,
+   "source": "muse"
+  },
+  {
+   "id": "q-96c99a22d4-3e689ba0c24d",
+   "folder": "q-96c99a22d4",
+   "name": "صــ 99",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/quotes-v1/q-96c99a22d4-3e689ba0c24d.jpg",
+   "bytes": 608470,
    "source": "muse"
   }
  ]
