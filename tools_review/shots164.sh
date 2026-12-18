@@ -17,9 +17,8 @@ sleep 12; cap 40_library 2
 adb shell input tap $CX $((H*500/1000)); sleep 6; cap 43_entry 2
 adb shell pidof $PKG > "$ART/pid_after_entry.txt" 2>/dev/null || true
 
-# ٢) فيديوهاتي وقوائم التشغيل، ثم اقتباساتي (بعد الرجوع إلى جذر المكتبة)
-adb shell input keyevent 4; sleep 3
-adb shell input keyevent 4; sleep 2
+# ٢) فيديوهاتي وقوائم التشغيل، ثم اقتباساتي — من جذر المكتبة عبر الرئيسية
+home; tap "المكتبة" 4; sleep 6
 adb shell input tap $((W*678/1000)) $((H*162/1000)); sleep 5; cap 60_videos 2
 adb shell input tap $((W*450/1000)) $((H*162/1000)); sleep 5; cap 61_quotes 2
 
