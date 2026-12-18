@@ -1,0 +1,69 @@
+name: preview-apk
+# معاينة داخلية للمستخدم: يبني APK arm64-v8a موقّعًا ويتركه أرتيفاكت فقط.
+# لا ينشئ إصدارًا ولا يرفع شيئًا بنفسه؛ الإصدار المسبق يُنشأ يدويًا من الأرتيفاكت.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version from pubspec
+        run: |
+          LINE="$(grep '^version:' pubspec.yaml | head -1)"
+          VER="$(echo "$LINE" | cut -d: -f2 | cut -d+ -f1 | tr -d ' \r')"
+          CODE="$(echo "$LINE" | cut -d: -f2 | cut -d+ -f2 | tr -d ' \r')"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          echo "$KS_B64" | base64 -d > android/app/release.jks
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KS_ALIAS" "$KS_PASS" > android/key.properties
+      - run: flutter pub get
+      - name: أدوات رست لمحرك ورقة
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: بناء محرك ورقة (Rust) لـ arm64
+        run: |
+          cargo install cargo-ndk --locked
+          cd waraqa
+          cargo ndk -t arm64-v8a -o ../android/app/src/main/jniLibs build --release
+          ls -l ../android/app/src/main/jniLibs/*
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Build arm64-v8a APK (signed v1+v2+v3)
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          flutter build apk --release --target-platform android-arm64
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/arm_raw.apk
+          zip -q -d /tmp/arm_raw.apk 'lib/armeabi-v7a/*' 'lib/x86_64/*' 'lib/x86/*' 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' 'META-INF/MANIFEST.MF' || true
+          $BT/zipalign -f -P 16 4 /tmp/arm_raw.apk /tmp/arm_aligned.apk
+          KS_ALIAS_V=$(grep '^keyAlias=' android/key.properties | cut -d= -f2-)
+          mkdir -p dist
+          $BT/apksigner sign --ks android/app/release.jks --ks-key-alias "$KS_ALIAS_V" --ks-pass env:KS_PASS --key-pass env:KS_PASS --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "dist/asfar-${VER}-${CODE}-preview-arm64-v8a.apk" /tmp/arm_aligned.apk
+          $BT/apksigner verify -v --print-certs "dist/asfar-${VER}-${CODE}-preview-arm64-v8a.apk" | tee out_arm64_sig.txt
+          grep -q "v2 scheme (APK Signature Scheme v2): true" out_arm64_sig.txt
+          $BT/aapt2 dump badging "dist/asfar-${VER}-${CODE}-preview-arm64-v8a.apk" | grep -E "versionName|versionCode|native-code" | tee out_arm64_version.txt
+          grep -q "versionName='$VER'" out_arm64_version.txt && grep -q "versionCode='$CODE'" out_arm64_version.txt
+          grep -q "native-code: 'arm64-v8a'$" out_arm64_version.txt
+          ls -l dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview-arm64
+          path: |
+            dist/*.apk
+            out_arm64_version.txt
+            out_arm64_sig.txt
