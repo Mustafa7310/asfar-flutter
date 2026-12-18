@@ -8,20 +8,34 @@ import '../core/num_safe.dart';
 
 /// كتالوج المكتبة: مكتبات المؤلفين والأقسام، ولكل مكتبة كتبها.
 /// البيانات لا الكود: يُقرأ من المستودع ويُخزَّن على الجهاز، والمرفق مع التطبيق للصور فقط.
+/// جزء من ملف كبير قُسِّم على أصول متعددة في الإصدار (حد GitHub جيجابايتان للأصل).
+/// التطبيق ينزّل الأجزاء بالترتيب ويلصقها في ملف واحد، فلا يرى المستخدم التقسيم.
+class LibraryPart {
+  final String url, asset;
+  final int bytes;
+  const LibraryPart({required this.url, required this.asset, required this.bytes});
+}
+
 class LibraryBook {
   final String id, title, filename, format, state, path, cover, link, rights, linkStatusAr;
   final double sizeMb;
   final int pages;
+  final List<LibraryPart> parts;
   const LibraryBook({
     required this.id, required this.title, required this.filename, required this.format,
     required this.state, required this.path, required this.cover, required this.link,
     required this.rights, required this.linkStatusAr, required this.sizeMb, required this.pages,
+    this.parts = const [],
   });
 
   /// ما لا يُعرض كتابًا قابلًا للفتح: المحجوب والمغلق.
   bool get hidden => state == 'unavailable';
   bool get openable => !hidden && state != 'closed';
   bool get hasLink => link.trim().isNotEmpty && link.startsWith('http');
+  /// ملف مقسّم أجزاء: يُنزَّل ويُلصق في ملف واحد على الجهاز.
+  bool get hasParts => parts.length > 1;
+  /// كل روابط التنزيل: الجزء الأول هو الرابط العام، والباقي في parts.
+  List<String> get downloadUrls => hasParts ? [for (final p in parts) p.url] : (hasLink ? [link] : const []);
 }
 
 /// مسار الغلاف داخل المرفقات: الكتالوج يكتب authors/س/ملف.jpg، والمرفق assets/covers/س/ملف.jpg.
@@ -86,6 +100,15 @@ class LibraryCatalog {
           linkStatusAr: '${b['link_status_ar'] ?? ''}',
           sizeMb: asDouble(b['size_mb']),
           pages: asInt(b['pages']),
+          parts: [
+            for (final q in (b['parts'] as List? ?? const []))
+              if (q is Map && '\${q['url'] ?? ''}'.trim().startsWith('http'))
+                LibraryPart(
+                  url: '\${q['url']}'.trim(),
+                  asset: '\${q['asset'] ?? ''}',
+                  bytes: asInt(q['bytes']),
+                ),
+          ],
         ));
       }
       final links = <MapEntry<String, String>>[];

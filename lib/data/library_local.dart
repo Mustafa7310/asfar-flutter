@@ -1,3 +1,8 @@
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+
 import 'library_store.dart';
 
 /// نسخة كتاب الكتالوج على الجهاز: تنزيلها، وإدارتها داخل مكتبة الجهاز نفسها.
@@ -53,6 +58,48 @@ class LibraryLocal {
       'folder': folder,
       'name': name,
       'size': got.bytes.length,
+      'at': DateTime.now().millisecondsSinceEpoch,
+      'th': false,
+    });
+    await LibraryStore.writeLibrary(_lib);
+    return name;
+  }
+
+  /// ملف مقسّم أجزاء (أكبر من حد الأصل الواحد): تُنزَّل الأجزاء بالترتيب إلى
+  /// ملف مؤقت ثم تُلصق كملف واحد في مكتبة الجهاز، فلا يرى المستخدم التقسيم.
+  static Future<String> downloadParts(String folderName, {required String title, required List<String> urls, String format = ''}) async {
+    if (urls.isEmpty) throw Exception('لا توجد أجزاء للتنزيل');
+    final tmpDir = await getTemporaryDirectory();
+    final tmp = File('${tmpDir.path}/asfar_part_${DateTime.now().microsecondsSinceEpoch}.bin');
+    final client = http.Client();
+    final sink = tmp.openWrite();
+    var first = '';
+    try {
+      for (final u in urls) {
+        final req = http.Request('GET', Uri.parse(LibraryStore.directUrl(u)));
+        final resp = await client.send(req).timeout(const Duration(minutes: 30));
+        if (resp.statusCode != 200) throw Exception('رد الخادم برمز ${resp.statusCode}');
+        if (first.isEmpty) first = resp.headers['content-disposition'] ?? '';
+        await sink.addStream(resp.stream);
+      }
+    } finally {
+      await sink.flush();
+      await sink.close();
+      client.close();
+    }
+    if (!await tmp.exists() || await tmp.length() == 0) throw Exception('الملف فارغ');
+    var name = title.trim();
+    final ext = format.trim().isNotEmpty ? format.trim().toLowerCase() : 'pdf';
+    if (LibraryStore.ext(name) != ext) name = '$name.$ext';
+    final folder = _folder(folderName);
+    final id = LibraryStore.uid();
+    await LibraryStore.putBlobFromFile('book', id, tmp.path);
+    await tmp.delete();
+    files.add(<String, dynamic>{
+      'id': id,
+      'folder': folder,
+      'name': name,
+      'size': await (await LibraryStore.blobFile('book', id)).length(),
       'at': DateTime.now().millisecondsSinceEpoch,
       'th': false,
     });

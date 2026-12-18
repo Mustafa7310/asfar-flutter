@@ -549,14 +549,17 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
 
   Future<void> _download(LibraryBook b) async {
     if (!b.openable) return;
-    if (!b.hasLink) {
+    if (!b.hasLink && !b.hasParts) {
       _say('هذا الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.');
       return;
     }
     setState(() => busy = b.id);
     try {
-      final name = await LibraryLocal.download(_LibraryCatalogScreenState.displayName(widget.entry),
-          title: b.title, link: b.link, format: b.format);
+      final name = b.hasParts
+          ? await LibraryLocal.downloadParts(_LibraryCatalogScreenState.displayName(widget.entry),
+              title: b.title, urls: b.downloadUrls, format: b.format)
+          : await LibraryLocal.download(_LibraryCatalogScreenState.displayName(widget.entry),
+              title: b.title, link: b.link, format: b.format);
       await _loadLocal();
       _say('نُزّل «$name» إلى مكتبة الجهاز، وتجده في «على الجهاز».');
     } catch (e) {
@@ -691,6 +694,11 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
 
   Future<void> _open(BuildContext context, LibraryBook b) async {
     if (!b.openable) return;
+    if (b.hasParts) {
+      // لا يفتح رابط الجزء الأول وحده: التطبيق ينزّل الأجزاء ويلصقها ثم يفتح الملف الكامل.
+      _say('هذا الكتاب مقسّم أجزاءً كبيرة (${b.parts.length} أجزاء). نزّله من زر التحميل، ثم افتحه من «على الجهاز».');
+      return;
+    }
     if (b.hasLink) {
       await launchUrl(Uri.parse(b.link), mode: LaunchMode.externalApplication);
       return;
