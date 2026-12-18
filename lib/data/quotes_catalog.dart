@@ -1,0 +1,144 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+
+/// كتالوج «اقتباساتي» على نمط كتالوج المكتبة: ملف واحد يُقرأ من المستودع
+/// ويُخزَّن على الجهاز، فتُضاف مجلدات الاقتباسات وصورها بلا بناء جديد.
+///
+/// البنية: folders [{id,name,cat,cover,note}] و images [{id,folder,name,url,bytes,source}].
+/// الصور لا تُحمَّل إلا عند الطلب، وتُحفظ في مجلد الكتالوج على الجهاز كما تُحفظ الأغلفة.
+class QuoteFolder {
+  final String id, name, cat, cover, note;
+  final int count;
+  const QuoteFolder({
+    required this.id, required this.name, this.cat = '', this.cover = '',
+    this.note = '', this.count = 0,
+  });
+}
+
+class QuoteImage {
+  final String id, folder, name, url, source;
+  final int bytes;
+  const QuoteImage({
+    required this.id, required this.folder, required this.name, required this.url,
+    this.bytes = 0, this.source = '',
+  });
+}
+
+class QuotesCatalog {
+  final int version;
+  final List<QuoteFolder> folders;
+  final List<QuoteImage> images;
+  final String origin;
+  const QuotesCatalog(this.folders, this.images, {this.version = 0, this.origin = 'cache'});
+
+  static const remoteUrl =
+      'https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/packs/quotes.json';
+
+  bool get isEmpty => folders.isEmpty && images.isEmpty;
+
+  List<QuoteImage> imagesOf(String folder) =>
+      [for (final i in images) if (i.folder == folder) i];
+
+  static Future<File> _cache() async {
+    final d = await getApplicationSupportDirectory();
+    final dir = Directory('${d.path}/packs');
+    await dir.create(recursive: true);
+    return File('${dir.path}/quotes.json');
+  }
+
+  static QuotesCatalog parse(String raw, {String origin = 'cache'}) {
+    final j = jsonDecode(raw);
+    if (j is! Map) return const QuotesCatalog([], [], origin: 'bad');
+    final folders = <QuoteFolder>[];
+    for (final f in (j['folders'] as List? ?? const [])) {
+      if (f is! Map) continue;
+      final id = '${f['id'] ?? ''}'.trim();
+      final name = '${f['name'] ?? ''}'.trim();
+      if (id.isEmpty || name.isEmpty) continue;
+      folders.add(QuoteFolder(
+        id: id, name: name,
+        cat: '${f['cat'] ?? ''}'.trim(),
+        cover: '${f['cover'] ?? ''}'.trim(),
+        note: '${f['note'] ?? ''}'.trim(),
+        count: (f['count'] is num) ? (f['count'] as num).toInt() : 0,
+      ));
+    }
+    final images = <QuoteImage>[];
+    for (final i in (j['images'] as List? ?? const [])) {
+      if (i is! Map) continue;
+      final id = '${i['id'] ?? ''}'.trim();
+      final url = '${i['url'] ?? ''}'.trim();
+      if (id.isEmpty || !(url.startsWith('https://') || url.startsWith('http://'))) continue;
+      images.add(QuoteImage(
+        id: id, folder: '${i['folder'] ?? ''}'.trim(),
+        name: '${i['name'] ?? id}'.trim(), url: url,
+        bytes: (i['bytes'] is num) ? (i['bytes'] as num).toInt() : 0,
+        source: '${i['source'] ?? ''}'.trim(),
+      ));
+    }
+    final v = (j['v'] is num) ? (j['v'] as num).toInt() : 0;
+    return QuotesCatalog(folders, images, version: v, origin: origin);
+  }
+
+  /// المخزّن أولًا (يفتح بلا إنترنت)، ثم الشبكة تحدّثه في الخلفية.
+  static Future<QuotesCatalog> load() async {
+    final c = await _cache();
+    QuotesCatalog? local;
+    if (await c.exists()) {
+      try {
+        local = parse(await c.readAsString(), origin: 'cache');
+      } catch (_) {}
+    }
+    try {
+      final r = await http.get(Uri.parse(remoteUrl)).timeout(const Duration(seconds: 20));
+      if (r.statusCode == 200) {
+        final fresh = parse(utf8.decode(r.bodyBytes), origin: 'remote');
+        await c.writeAsString(utf8.decode(r.bodyBytes));
+        return fresh;
+      }
+    } catch (_) {}
+    return local ?? const QuotesCatalog([], [], origin: 'none');
+  }
+}
+
+/// مجلد صور الاقتباسات على الجهاز: تحميل عند الطلب وحفظ دائم، فلا تُنزَّل الصورة مرتين.
+class QuoteCache {
+  static Future<Directory> _dir() async {
+    final d = await getApplicationSupportDirectory();
+    final dir = Directory('${d.path}/quote_images');
+    await dir.create(recursive: true);
+    return dir;
+  }
+
+  static String _key(String id) => id.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+
+  static Future<File?> cached(String id) async {
+    final f = File('${(await _dir()).path}/${_key(id)}.img');
+    return await f.exists() && await f.length() > 0 ? f : null;
+  }
+
+  static Future<File> fetch(QuoteImage img) async {
+    final have = await cached(img.id);
+    if (have != null) return have;
+    final r = await http.get(Uri.parse(img.url)).timeout(const Duration(minutes: 3));
+    if (r.statusCode != 200 || r.bodyBytes.isEmpty) {
+      throw Exception('رد الخادم برمز ${r.statusCode}');
+    }
+    final f = File('${(await _dir()).path}/${_key(img.id)}.img');
+    await f.writeAsBytes(r.bodyBytes, flush: true);
+    return f;
+  }
+
+  /// حجم ما نُزّل من الكتالوج على الجهاز، لعرضه في السطر التوضيحي.
+  static Future<int> totalBytes() async {
+    final dir = await _dir();
+    var n = 0;
+    await for (final e in dir.list()) {
+      if (e is File) n += await e.length();
+    }
+    return n;
+  }
+}

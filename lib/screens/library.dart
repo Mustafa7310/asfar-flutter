@@ -18,6 +18,7 @@ import '../core/light_menu.dart';
 import '../core/theme.dart';
 import '../core/resume_card.dart';
 import '../data/library_store.dart';
+import '../data/quotes_catalog.dart';
 import '../core/iter.dart';
 import '../core/log.dart';
 import 'library_catalog.dart';
@@ -52,6 +53,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   String lf = '', bcat = '';
   String vf = '', vcat = '';
   String qf = '', qcat = '';
+  /// كتالوج الاقتباسات الأونلاين (مجلدات وصور تُحمَّل عند الطلب)، والمجلد المفتوح منه.
+  QuotesCatalog qcat0 = const QuotesCatalog([], [], origin: 'none');
+  String qcatFolder = '';
   final burl = TextEditingController(), vurl = TextEditingController(), qurl = TextEditingController();
 
   /// أوضاع العرض: قائمة أو شبكة، محفوظة على الجهاز، ومستقلة لكل قسم
@@ -73,6 +77,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
     } catch (e) {
       quietCatch(e);
     }
+  }
+
+  /// كتالوج الاقتباسات: من الجهاز فورًا، ثم يُحدَّث من الشبكة في الخلفية.
+  Future<void> _loadQuotesCatalog() async {
+    final c = await QuotesCatalog.load();
+    if (!mounted) return;
+    setState(() => qcat0 = c);
   }
 
   Future<void> _setViewMode(String k, bool grid) async {
@@ -122,6 +133,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.initState();
     _load();
     _loadViewModes();
+    _loadQuotesCatalog();
   }
 
   @override
@@ -1281,6 +1293,86 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
       );
 
+  /// بطاقة مجلد من كتالوج الاقتباسات: غلاف يُنزَّل عند الطلب، واسم وعدد ووسم.
+  Widget _qcatCard(QuoteFolder f) {
+    final n = f.count > 0 ? f.count : qcat0.imagesOf(f.id).length;
+    final cover = f.cover.isNotEmpty
+        ? f.cover
+        : (qcat0.imagesOf(f.id).isNotEmpty ? qcat0.imagesOf(f.id).first.url : '');
+    return _card(GestureDetector(
+      onTap: () => setState(() { qcatFolder = f.id; msg = ''; }),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        AspectRatio(
+          aspectRatio: 1.25,
+          child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _QThumb(url: cover, id: 'cover:${f.id}')),
+        ),
+        const SizedBox(height: 8),
+        Text(f.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        const SizedBox(height: 2),
+        Text('$n صورة${f.cat.isNotEmpty ? ' · ${f.cat}' : ''}', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+      ]),
+    ));
+  }
+
+  /// مجلد من الكتالوج مفتوحًا: صوره بنفس وضع العرض (قائمة أو شبكة)، وتفتح بالعارض نفسه.
+  Widget _qcatFolderView() {
+    final folder = qcat0.folders.where((f) => f.id == qcatFolder).firstOrNull;
+    if (folder == null) {
+      qcatFolder = '';
+      return _quotesView();
+    }
+    final imgs = qcat0.imagesOf(folder.id);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+        _btn('← المجلدات', () => setState(() => qcatFolder = '')),
+        Text(folder.name, style: TextStyle(fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        _viewBtn('q', qgrid),
+      ]),
+      if (folder.note.isNotEmpty) _muted(folder.note),
+      _muted('${imgs.length} صورة. تُحمَّل عند فتحها وتُحفظ على الجهاز، فلا تُنزَّل مرتين.'),
+      if (imgs.isEmpty)
+        _muted('المجلد فارغ.')
+      else
+        _flow([
+          for (final i in imgs)
+            GestureDetector(
+              onTap: () => _viewCatalogImage(imgs, i.id),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AspectRatio(aspectRatio: 1, child: _QThumb(url: i.url, id: i.id, cacheWidth: 400)),
+              ),
+            ),
+        ], grid: qgrid, ratio: 1),
+    ]);
+  }
+
+  Future<void> _viewCatalogImage(List<QuoteImage> imgs, String startId) async {
+    final files = <String, File>{};
+    for (final i in imgs) {
+      final c = await QuoteCache.cached(i.id);
+      if (c != null) files[i.id] = c;
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => _ImageStripViewer(
+        imgs: [for (final i in imgs) {'id': i.id, 'name': i.name}],
+        files: files,
+        startId: startId,
+        catalog: true,
+        onLoad: (id) async {
+          final i = imgs.where((x) => x.id == id).firstOrNull;
+          if (i == null) return null;
+          try {
+            return await QuoteCache.fetch(i);
+          } catch (_) {
+            return null;
+          }
+        },
+        onDelete: (id) async {},
+      ),
+    ));
+  }
+
   Widget _qcard(Map<String, dynamic> f) {
     final kids = _qk(f['id']).length, n = _l(qd['images']).where((i) => i['folder'] == f['id']).length;
     final cover = _l(qd['images']).where((i) => i['folder'] == f['id'] && qimg[i['id']] != null).firstOrNull;
@@ -1333,6 +1425,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Widget _quotesView() {
+    if (qcatFolder.isNotEmpty) return _qcatFolderView();
     if (qf.isEmpty) {
       final top = _qk('');
       final cats = <String>{for (final f in top) if ((f['cat'] ?? '').toString().isNotEmpty) f['cat'].toString()}.toList();
@@ -1353,6 +1446,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
         _muted('رابط ملف zip ينشئ مجلدًا جديدًا باسم الملف، ورابط صورة مفردة يُحفظ في مجلد «من الروابط».'),
         if (msg.isNotEmpty) _muted(msg),
         if (cats.isNotEmpty) _chips(cats, qcat, (c) => setState(() => qcat = c)),
+        if (qcat0.folders.isNotEmpty) ...[
+          _muted('من المكتبة: ${qcat0.folders.length} مجلدًا و${qcat0.images.length} صورة. تُحمَّل الصور عند الطلب وتُحفظ على الجهاز.'),
+          _flow([for (final f in qcat0.folders) _qcatCard(f)], grid: qgrid, ratio: .9),
+          const SizedBox(height: 14),
+        ],
         if (shown.isNotEmpty) _flow([for (final f in shown) _qcard(f)], grid: qgrid, ratio: .9) else _muted('أنشئ مجلدًا وأضف صورك، أو ارفع ملف zip فيتحول إلى مجلد تلقائيًا.'),
       ]);
     }
@@ -1589,15 +1687,39 @@ class _ImageStripViewer extends StatefulWidget {
   final Map<String, File> files;
   final String startId;
   final Future<void> Function(String id) onDelete;
-  const _ImageStripViewer({required this.imgs, required this.files, required this.startId, required this.onDelete});
+  /// تحميل صورة الكتالوج عند الحاجة (لا تُنزَّل الصور كلها مقدمًا).
+  final Future<File?> Function(String id)? onLoad;
+  /// عارض الكتالوج: بلا حذف، لأن الصورة من المكتبة لا من الجهاز.
+  final bool catalog;
+  const _ImageStripViewer({required this.imgs, required this.files, required this.startId, required this.onDelete, this.onLoad, this.catalog = false});
   @override
   State<_ImageStripViewer> createState() => _ImageStripViewerState();
 }
 
 class _ImageStripViewerState extends State<_ImageStripViewer> {
   late String cur = widget.startId;
+  late final Map<String, File> files = Map<String, File>.of(widget.files);
+  final Set<String> loading = <String>{};
   final tc = TransformationController();
   bool confirmDel = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensure(cur);
+  }
+
+  /// يطلب الصورة من الكتالوج مرة واحدة ويحفظها في الذاكرة للعرض.
+  Future<void> _ensure(String id) async {
+    if (files[id] != null || widget.onLoad == null || loading.contains(id)) return;
+    loading.add(id);
+    final f = await widget.onLoad!(id);
+    if (!mounted) return;
+    setState(() {
+      if (f != null) files[id] = f;
+      loading.remove(id);
+    });
+  }
 
   void _zoomBy(double k) {
     final m = tc.value.clone();
@@ -1613,7 +1735,7 @@ class _ImageStripViewerState extends State<_ImageStripViewer> {
 
   @override
   Widget build(BuildContext context) {
-    final f = widget.files[cur];
+    final f = files[cur];
     final item = widget.imgs.firstWhere((x) => x['id'] == cur, orElse: () => <String, dynamic>{});
     return Scaffold(
       backgroundColor: Colors.black,
@@ -1623,14 +1745,22 @@ class _ImageStripViewerState extends State<_ImageStripViewer> {
           height: 68,
           child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(6), children: [
             for (final x in widget.imgs)
-              if (widget.files[x['id']] != null)
+              if (files[x['id']] != null || widget.onLoad != null)
                 GestureDetector(
-                  onTap: () => setState(() { cur = x['id']; tc.value = Matrix4.identity(); confirmDel = false; }),
+                  onTap: () {
+                    setState(() { cur = x['id']; tc.value = Matrix4.identity(); confirmDel = false; });
+                    _ensure(x['id']);
+                  },
                   child: Container(
                     width: 56,
                     margin: const EdgeInsetsDirectional.only(end: 6),
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: x['id'] == cur ? AsfarPalette.accent : Colors.transparent, width: 2)),
-                    child: ClipRRect(borderRadius: BorderRadius.circular(6), child: Image.file(widget.files[x['id']]!, fit: BoxFit.cover, cacheWidth: 150)),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: files[x['id']] != null
+                          ? Image.file(files[x['id']]!, fit: BoxFit.cover, cacheWidth: 150)
+                          : Container(color: AsfarPalette.inset, child: const Center(child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)))),
+                    ),
                   ),
                 ),
           ]),
@@ -1643,14 +1773,15 @@ class _ImageStripViewerState extends State<_ImageStripViewer> {
             IconButton(onPressed: () => _zoomBy(1 / 1.4), icon: const Icon(Icons.zoom_out, color: Colors.white)),
             TextButton(onPressed: () => tc.value = Matrix4.identity(), child: const Text('الحجم الأصلي')),
             TextButton(onPressed: f == null ? null : () => Share.shareXFiles([XFile(f.path, name: (item['name'] ?? 'image').toString())]), child: const Text('تنزيل')),
-            TextButton(
-              onPressed: () async {
-                if (!confirmDel) return setState(() => confirmDel = true);
-                await widget.onDelete(cur);
-                if (context.mounted) Navigator.pop(context);
-              },
-              child: Text(confirmDel ? 'تأكيد حذف الصورة' : 'حذف', style: const TextStyle(color: Color(0xFFEF4444))),
-            ),
+            if (!widget.catalog)
+              TextButton(
+                onPressed: () async {
+                  if (!confirmDel) return setState(() => confirmDel = true);
+                  await widget.onDelete(cur);
+                  if (context.mounted) Navigator.pop(context);
+                },
+                child: Text(confirmDel ? 'تأكيد حذف الصورة' : 'حذف', style: const TextStyle(color: Color(0xFFEF4444))),
+              ),
           ]),
         ),
       ]),
@@ -1682,5 +1813,55 @@ Future<Uint8List?> pdfThumb(File file, {int width = 300}) async {
     }
   } catch (_) {
     return null;
+  }
+}
+
+/// صورة اقتباس من الكتالوج: تُقرأ من المخزّن على الجهاز إن وُجدت، وإلا تُنزَّل مرة
+/// واحدة وتُحفظ. لا مربّع أسود: مؤشّر تحميل، ثم أيقونة كسر عند الفشل.
+class _QThumb extends StatefulWidget {
+  final String url, id;
+  final int cacheWidth;
+  final BoxFit fit;
+  const _QThumb({required this.url, required this.id, this.cacheWidth = 300, this.fit = BoxFit.cover});
+  @override
+  State<_QThumb> createState() => _QThumbState();
+}
+
+class _QThumbState extends State<_QThumb> {
+  File? file;
+  bool failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (widget.url.isEmpty) return;
+    final have = await QuoteCache.cached(widget.id);
+    if (have != null) {
+      if (mounted) setState(() => file = have);
+      return;
+    }
+    try {
+      final f = await QuoteCache.fetch(QuoteImage(id: widget.id, folder: '', name: widget.id, url: widget.url));
+      if (mounted) setState(() => file = f);
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = file;
+    if (f != null) return Image.file(f, fit: widget.fit, cacheWidth: widget.cacheWidth);
+    return Container(
+      color: AsfarPalette.inset,
+      alignment: Alignment.center,
+      child: failed
+          ? Icon(Icons.broken_image_outlined, size: 18, color: AsfarPalette.muted)
+          : const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+    );
   }
 }
