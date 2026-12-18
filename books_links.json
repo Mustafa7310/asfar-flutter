@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 978,
+ "count": 990,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
  "books": [
   {
@@ -8806,6 +8806,114 @@
    "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
    "asset": "c579504f476c3005.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c579504f476c3005.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "Codex-Bazae-NT-Colored.pdf",
+   "bytes": 524609906,
+   "sha256": "d84c0e1e003d48f784794449a5dfa742353bd83dee9335d7acc8fdc191849807",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "09516762a221826d.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/09516762a221826d.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "Codex-Bazae-NT-BW.pdf",
+   "bytes": 280828562,
+   "sha256": "88f048fe0dc789b3cb2e61711071b8e51de87425623aace07cd4bbf444d9c59f",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "35b6b9edc00c4ef3.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/35b6b9edc00c4ef3.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "نسف_شبهات_الكذابين_عن_كتاب_الله_المبين.pdf",
+   "bytes": 105419824,
+   "sha256": "e1ee30c8c4c606310802d4826a9b7da1d18b9b63d4629b0dee54580fdbc75c26",
+   "library": "collections/كتب-متنوعة",
+   "asset": "b142e0a9566ababe.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b142e0a9566ababe.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "Chester-Beatty-P46-HQ.pdf",
+   "bytes": 123925491,
+   "sha256": "1feba9d33811d42aa20c603ae9a40b466950c1d04e9a98eb47594828e1fd90e2",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "5848485239088567.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5848485239088567.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "الآباء_الدومنكان_العهدين.pdf",
+   "bytes": 175961031,
+   "sha256": "0e79bff135d257bfe509f24db96c0bc42d7ab89ecbe05d33ad75e1f0125107d0",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "db4c67bdd7fdf26d.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/db4c67bdd7fdf26d.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف التفصيل الموضوعي.pdf",
+   "bytes": 508611839,
+   "sha256": "fd5be0391f51ef2abd4ecd28f102b503d5d698bf6b500dba21bfc7974ed7c51d",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "97d9cf32a5656d0c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/97d9cf32a5656d0c.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف التقسيم الموضوعي.pdf",
+   "bytes": 589489441,
+   "sha256": "1c745090a1be1d8f1ba9867cac72fe04f76c67aab590a3f3cd937d1a6f6439ad",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "8d49794312f217ea.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8d49794312f217ea.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف التوافقات.pdf",
+   "bytes": 323595653,
+   "sha256": "e44a0bbbcff7626137b16a2df0feefc243b1a57cdaa5b4ae68eca4e9d2ffadd5",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "46087fdbab9d04c1.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/46087fdbab9d04c1.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف التونسي ورش.pdf",
+   "bytes": 276077542,
+   "sha256": "580fd8610c0090c0233f44dfc498edf4d0ad4a9da6f1e75ab361eaff2bcc33e7",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "c81f82407e315ccb.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c81f82407e315ccb.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "موسوعة_الرد_على_الرافضة_الموافقة_للمطبوع_.rar",
+   "bytes": 174502501,
+   "sha256": "e9b9d05166ee54d9485b2fab6f9e7615a628857b35a2cf515e96a542910e9827",
+   "library": "collections/موسوعة-الرد-على-الرافضة",
+   "asset": "f18c0041fd9b75ec.rar",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f18c0041fd9b75ec.rar",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "موسوعة الرد على الرافضة الموافقة للمطبوع ‫‬.exe",
+   "bytes": 174502931,
+   "sha256": "7ab80bd2b0dae9ad50ca0f60223714fcca75a08e10a338c7e59ece88ceb2389d",
+   "library": "collections/موسوعة-الرد-على-الرافضة",
+   "asset": "5c59a94973f40793.exe",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5c59a94973f40793.exe",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "نور الحق 4,2.rar",
+   "bytes": 141586604,
+   "sha256": "ba6d32c3088ef836f5a68c75db29927a56185b9cb2abcf103dba831f8d53d63a",
+   "library": "collections/موسوعة-نور-الحق",
+   "asset": "1bc865c78734372c.rar",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/1bc865c78734372c.rar",
    "source": "muse (أجزاء مجمّعة)"
   }
  ]
