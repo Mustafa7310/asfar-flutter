@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 1004,
+ "count": 1013,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
  "books": [
   {
@@ -9040,6 +9040,87 @@
    "library": "collections/المصاحف-المطبوعة",
    "asset": "0cc271ce3b62462b.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0cc271ce3b62462b.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف قطر.pdf",
+   "bytes": 251494955,
+   "sha256": "a516ad46c93c280010b749ee59e1bcc3ce1541163041a3c53a2bc09e97058683",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "9f31016ba283d405.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/9f31016ba283d405.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المدينة الكبير الأزرق.pdf",
+   "bytes": 168490114,
+   "sha256": "2c6e36143919561260ef7318c4d24f43693eeab41e513da2c2de7704c504c983",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "172a6bae4e67c6b8.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/172a6bae4e67c6b8.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المدينة الوسط البني.pdf",
+   "bytes": 210071751,
+   "sha256": "9feea8d9d686d1f427421e12504eb0ba13c58000abdf4a55e5844ad1177b3d6c",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "1f1784403f22c6d3.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/1f1784403f22c6d3.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المدينة الصغير الأخضر.pdf",
+   "bytes": 378689429,
+   "sha256": "4000d083828535fb9738d3f846c625ef43d48ba881c460b7eaa806558acd7459",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "ea049871873f36f6.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ea049871873f36f6.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المدينة خط نسخ تعليق.pdf",
+   "bytes": 180841833,
+   "sha256": "17368dac3949428d77ef233fbed78f232fc07e0320cce1c6c0601e8c13ba356f",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "8ee0400b7e8e51f8.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8ee0400b7e8e51f8.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المدينة ملون الجديد.pdf",
+   "bytes": 195187335,
+   "sha256": "3dc4b042e0c9f47232e1c56ee7d964d4b2b9dc6ccfb5a426a623c328e7beabf2",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "3777e7abbbecc9ea.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/3777e7abbbecc9ea.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المدينة ملون القديم.pdf",
+   "bytes": 128964121,
+   "sha256": "2199245a98a64ad0782d35adeb14ac2e03f63505e96581eaecaa041daa1a3775",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "fc95de172a6328da.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/fc95de172a6328da.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المدينة-ورش.pdf",
+   "bytes": 152512037,
+   "sha256": "e89c1861dce06f7c0210553ad9bc208f763f521704d3680da1905799701688cb",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "d750918b8f872c44.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d750918b8f872c44.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المدينة-قالون.pdf",
+   "bytes": 384207246,
+   "sha256": "ac3be006ad4959d84d897ba53b88d3c90d26a75b1a135283ce9042f33ce03ac7",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "298ec04a704b32d9.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/298ec04a704b32d9.pdf",
    "source": "muse (أجزاء مجمّعة)"
   }
  ]
