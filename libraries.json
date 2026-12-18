@@ -19057,10 +19057,22 @@
      "cover": null,
      "cover_status": "pending",
      "readable": true,
-     "link": null,
+     "link": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a6524c861ff3bd4c.pdf.part1",
      "rights": "غير محدد",
-     "link_status": "no_source",
-     "link_status_ar": "مفيش مصدر لحد دلوقتي"
+     "link_status": "mirrored",
+     "link_status_ar": "رابط إصدار دائم (جزءان)",
+     "parts": [
+      {
+       "asset": "a6524c861ff3bd4c.pdf.part1",
+       "bytes": 1800000000,
+       "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a6524c861ff3bd4c.pdf.part1"
+      },
+      {
+       "asset": "a6524c861ff3bd4c.pdf.part2",
+       "bytes": 1779638109,
+       "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a6524c861ff3bd4c.pdf.part2"
+      }
+     ]
     }
    ],
    "other_files": [],

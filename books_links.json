@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 1045,
+ "count": 1046,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة. | أصول موزّعة على books-v1/books-v2 (حد ١٠٠٠ أصل لكل إصدار على GitHub).",
  "books": [
   {
@@ -9446,6 +9446,28 @@
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/c0a19fc9ca3aea3e.pdf",
    "source": "https://muse.ai/files/1515369078317560/1502793055296954/cgtcprwz5lpw9mlaz7jzdz8y/_____________________________________________.pdf",
    "release": "books-v2"
+  },
+  {
+   "name": "المخطوطة-السكندرية-كاملة-طبعة-المتحف-البريطاني-1883.pdf",
+   "bytes": 3579638109,
+   "sha256": "c2c0563b0a9ec9a186e9ce5505041def018cb9b34d0d3cd08d051fa46c0ff048",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "a6524c861ff3bd4c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a6524c861ff3bd4c.pdf.part1",
+   "release": "books-v2",
+   "parts": [
+    {
+     "asset": "a6524c861ff3bd4c.pdf.part1",
+     "bytes": 1800000000,
+     "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a6524c861ff3bd4c.pdf.part1"
+    },
+    {
+     "asset": "a6524c861ff3bd4c.pdf.part2",
+     "bytes": 1779638109,
+     "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a6524c861ff3bd4c.pdf.part2"
+    }
+   ],
+   "source": "muse (أجزاء مجمّعة)"
   }
  ]
 }
