@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 960,
+ "count": 970,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
  "books": [
   {
@@ -8645,6 +8645,96 @@
    "asset": "a0ad4ebb09bc5750.zip",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a0ad4ebb09bc5750.zip",
    "source": "https://muse.ai/files/1515369078317560/2247538496200643/sz156blecykzrzd590bzis70/________________________-______HTML.zip"
+  },
+  {
+   "name": "مصحف حفص-عاصم...ابن عامر.pdf",
+   "bytes": 217696910,
+   "sha256": "5f012831cab588dd758ad13789b3a85413333b6e553eb8f867364b102ca550ff",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "491f6721557d1b5b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/491f6721557d1b5b.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف حفص-عاصم...أبي جعفر.pdf",
+   "bytes": 208291435,
+   "sha256": "962d812fa6d1d134281c179a2523d48245e07d27a936b67624ba51ffdc19486d",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "7c51990a50df9ddd.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/7c51990a50df9ddd.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف حفص-عاصم...الدوري-أبي عمرو.pdf",
+   "bytes": 198740313,
+   "sha256": "9ebd2ffac454d888d6f579d6678d8f930bba5ad42235dfc428ce7a933964dada",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "e540a55c6ea2a471.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e540a55c6ea2a471.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف حفص-عاصم...خلف.pdf",
+   "bytes": 197422266,
+   "sha256": "d4c025e0a2d70cb44a57ccb9c9c265bd5314c8f859d74160884e6d7eb1d08e40",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "410b73de4e1bfc8a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/410b73de4e1bfc8a.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف حفص-عاصم...شعبة-عاصم.pdf",
+   "bytes": 214280175,
+   "sha256": "8f98de64cbb8f8f49163dc402a0f3b19c35ad41630a3d58a55335cb45b3e2a11",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "0288c7433eeca3fb.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0288c7433eeca3fb.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف حفص-عاصم...قالون-نافع.pdf",
+   "bytes": 200535641,
+   "sha256": "82af3b6b7ef204e1eb079ba9293e43a2b7b59dfa53b6faabd89401df2b15a71e",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "c0424723466ad1da.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c0424723466ad1da.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف حفص-عاصم...يعقوب.pdf",
+   "bytes": 173568542,
+   "sha256": "d5d49b899799859461cc01c35d67d23f9e335e38a3dd0e5d7bdedae02f63355e",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "f9186b5cec66bc26.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f9186b5cec66bc26.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف ورش-نافع...طريق الأزرق.pdf",
+   "bytes": 335831088,
+   "sha256": "929ebd5af2836a1291689cc0385a6fb38334901c70453ebb344368860e8b725f",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "b88b34dd376d6f63.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b88b34dd376d6f63.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف مصلحة المساحة.pdf",
+   "bytes": 266694785,
+   "sha256": "519be53e63b486982948c33ed40819fc2fc20783c67c717d9ddc785e99e073f0",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "7641927ce4ba3923.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/7641927ce4ba3923.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف معلم التجويد.pdf",
+   "bytes": 146795645,
+   "sha256": "e80c176d21482585a99be00c833fbc3eb50736a9bed9f599a64b1ab2f6076903",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "8825d0c72a5b096e.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8825d0c72a5b096e.pdf",
+   "source": "muse (أجزاء مجمّعة)"
   }
  ]
 }
