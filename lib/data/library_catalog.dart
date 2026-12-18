@@ -102,10 +102,10 @@ class LibraryCatalog {
           pages: asInt(b['pages']),
           parts: [
             for (final q in (b['parts'] as List? ?? const []))
-              if (q is Map && '\${q['url'] ?? ''}'.trim().startsWith('http'))
+              if (q is Map && '${q['url'] ?? ''}'.trim().startsWith('http'))
                 LibraryPart(
-                  url: '\${q['url']}'.trim(),
-                  asset: '\${q['asset'] ?? ''}',
+                  url: '${q['url']}'.trim(),
+                  asset: '${q['asset'] ?? ''}',
                   bytes: asInt(q['bytes']),
                 ),
           ],

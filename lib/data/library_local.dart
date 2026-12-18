@@ -73,13 +73,11 @@ class LibraryLocal {
     final tmp = File('${tmpDir.path}/asfar_part_${DateTime.now().microsecondsSinceEpoch}.bin');
     final client = http.Client();
     final sink = tmp.openWrite();
-    var first = '';
     try {
       for (final u in urls) {
         final req = http.Request('GET', Uri.parse(LibraryStore.directUrl(u)));
         final resp = await client.send(req).timeout(const Duration(minutes: 30));
         if (resp.statusCode != 200) throw Exception('رد الخادم برمز ${resp.statusCode}');
-        if (first.isEmpty) first = resp.headers['content-disposition'] ?? '';
         await sink.addStream(resp.stream);
       }
     } finally {
