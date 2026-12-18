@@ -1346,8 +1346,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _btn('+ مجلد جديد', () => _newQFolder(''), accent: true),
             const SizedBox(width: 8),
             _btn('رفع ملف مضغوط', busy ? null : _pickZip),
-            const SizedBox(width: 8),
-            _btn('إضافة من رابط', busy ? null : _quoteLink),
           ]),
         ),
         const SizedBox(height: 8),
