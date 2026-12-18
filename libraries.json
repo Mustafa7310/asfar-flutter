@@ -19023,10 +19023,17 @@
      "cover": null,
      "cover_status": "pending",
      "readable": true,
-     "link": null,
+     "link": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/492fc59a9f2ddf18.pdf.part1",
      "rights": "غير محدد",
-     "link_status": "no_source",
-     "link_status_ar": "مفيش مصدر لحد دلوقتي"
+     "link_status": "mirrored",
+     "link_status_ar": "رابط إصدار دائم (أجزاء)",
+     "parts": [
+      {
+       "asset": "492fc59a9f2ddf18.pdf.part1",
+       "bytes": 1596132906,
+       "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/492fc59a9f2ddf18.pdf.part1"
+      }
+     ]
     },
     {
      "id": "المخطوطة-السينائية-العهد-القديم-ليك-1921-جزء2من2pdf",
@@ -19040,10 +19047,22 @@
      "cover": null,
      "cover_status": "pending",
      "readable": true,
-     "link": null,
+     "link": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/7371308549d6d766.pdf.part1",
      "rights": "غير محدد",
-     "link_status": "no_source",
-     "link_status_ar": "مفيش مصدر لحد دلوقتي"
+     "link_status": "mirrored",
+     "link_status_ar": "رابط إصدار دائم (أجزاء)",
+     "parts": [
+      {
+       "asset": "7371308549d6d766.pdf.part1",
+       "bytes": 1800000000,
+       "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/7371308549d6d766.pdf.part1"
+      },
+      {
+       "asset": "7371308549d6d766.pdf.part2",
+       "bytes": 1326891157,
+       "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/7371308549d6d766.pdf.part2"
+      }
+     ]
     },
     {
      "id": "المخطوطة-السكندرية-كاملة-طبعة-المتحف-البريطاني-1883pdf",

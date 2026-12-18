@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 1046,
+ "count": 1048,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة. | أصول موزّعة على books-v1/books-v2 (حد ١٠٠٠ أصل لكل إصدار على GitHub).",
  "books": [
   {
@@ -9465,6 +9465,45 @@
      "asset": "a6524c861ff3bd4c.pdf.part2",
      "bytes": 1779638109,
      "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a6524c861ff3bd4c.pdf.part2"
+    }
+   ],
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "المخطوطة-السينائية-العهد-الجديد-ليك-1911-جزء1من2.pdf",
+   "bytes": 1596132906,
+   "sha256": "9fe9aa7174a73922d48b8a9e0de2b2de15c67f0c93c8149ef1be8a38ecd0be96",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "492fc59a9f2ddf18.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/492fc59a9f2ddf18.pdf.part1",
+   "release": "books-v2",
+   "parts": [
+    {
+     "asset": "492fc59a9f2ddf18.pdf.part1",
+     "bytes": 1596132906,
+     "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/492fc59a9f2ddf18.pdf.part1"
+    }
+   ],
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "المخطوطة-السينائية-العهد-القديم-ليك-1921-جزء2من2.pdf",
+   "bytes": 3126891157,
+   "sha256": "e9d1d9388c0c86fdd8dff72d8e15bd02e47d76d4cf9ef8d2dc2507f962baadfe",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "7371308549d6d766.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/7371308549d6d766.pdf.part1",
+   "release": "books-v2",
+   "parts": [
+    {
+     "asset": "7371308549d6d766.pdf.part1",
+     "bytes": 1800000000,
+     "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/7371308549d6d766.pdf.part1"
+    },
+    {
+     "asset": "7371308549d6d766.pdf.part2",
+     "bytes": 1326891157,
+     "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/7371308549d6d766.pdf.part2"
     }
    ],
    "source": "muse (أجزاء مجمّعة)"
