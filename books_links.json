@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 990,
+ "count": 998,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
  "books": [
   {
@@ -8914,6 +8914,78 @@
    "library": "collections/موسوعة-نور-الحق",
    "asset": "1bc865c78734372c.rar",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/1bc865c78734372c.rar",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف الجماهيرية قالون.pdf",
+   "bytes": 183202982,
+   "sha256": "34943f3eaad5acd6b2fcec6338ec0d595b064f03ad0d692cf2b877df80493efa",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "55cc9d8145dba8b8.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/55cc9d8145dba8b8.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف الحسني المسبع ورش.pdf",
+   "bytes": 332550944,
+   "sha256": "b152fee034bef63c1c1cff75f4eb6570bfd88bbc680c8f32ead22db9f4682c99",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "0ea20a17dceca086.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0ea20a17dceca086.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف الشمرلي.pdf",
+   "bytes": 129271964,
+   "sha256": "e917d15242a0cbc0e462c5885509e861d0c202691a7266f3d3992d714716d080",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "89fc6fffa8c5dab4.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/89fc6fffa8c5dab4.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف القراءات.pdf",
+   "bytes": 363385795,
+   "sha256": "2aa5248434f4745addee0eaccb0e3b5944c342cdfb32afbaa390925722d43bdd",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "a0a19ab4ad488bf8.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a0a19ab4ad488bf8.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف الكويت بخط عثمان طه.pdf",
+   "bytes": 228766682,
+   "sha256": "834e272677568f9eb9e841426ec5310134d9fff34cc7f7543afa05c396c0bcde",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "f01d38b6158400fb.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f01d38b6158400fb.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف الكويت بخط محمد الحداد.pdf",
+   "bytes": 332335858,
+   "sha256": "2c47a2b72d222455835813f037312737a1293c10c6dbb15990a69317c006b6da",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "ae120c5b210efc2e.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ae120c5b210efc2e.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المعلم حفص.pdf",
+   "bytes": 408638218,
+   "sha256": "3547e962c35afcb12fd0fb75673b163d9acd6f9ae195c5adb844bcfac0848490",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "5550fbc34ee844e2.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5550fbc34ee844e2.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المعلم-قالون.pdf",
+   "bytes": 202310309,
+   "sha256": "0e16e1e5da7a80ed2bb56380e3b7e916c3f3d6fa5ff407ddeff39a7d5cb942ef",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "b26f0be0e5bf7d5e.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b26f0be0e5bf7d5e.pdf",
    "source": "muse (أجزاء مجمّعة)"
   }
  ]
