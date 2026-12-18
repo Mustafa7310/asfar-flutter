@@ -4,7 +4,7 @@
  "release_id": "487116772",
  "generated_at": "2026-12-18",
  "count": 1045,
- "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
+ "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة. | أصول موزّعة على books-v1/books-v2 (حد ١٠٠٠ أصل لكل إصدار على GitHub).",
  "books": [
   {
    "name": "البشارة_بنبي_الإسلام_في_كتب_اليهود_والنصارى.pdf",
@@ -9093,8 +9093,9 @@
    "sha256": "3dc4b042e0c9f47232e1c56ee7d964d4b2b9dc6ccfb5a426a623c328e7beabf2",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "3777e7abbbecc9ea.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/3777e7abbbecc9ea.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/3777e7abbbecc9ea.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "مصحف المدينة ملون القديم.pdf",
@@ -9102,8 +9103,9 @@
    "sha256": "2199245a98a64ad0782d35adeb14ac2e03f63505e96581eaecaa041daa1a3775",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "fc95de172a6328da.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/fc95de172a6328da.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/fc95de172a6328da.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "مصحف المدينة-ورش.pdf",
@@ -9111,8 +9113,9 @@
    "sha256": "e89c1861dce06f7c0210553ad9bc208f763f521704d3680da1905799701688cb",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "d750918b8f872c44.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d750918b8f872c44.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/d750918b8f872c44.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "مصحف المدينة-قالون.pdf",
@@ -9120,8 +9123,9 @@
    "sha256": "ac3be006ad4959d84d897ba53b88d3c90d26a75b1a135283ce9042f33ce03ac7",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "298ec04a704b32d9.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/298ec04a704b32d9.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/298ec04a704b32d9.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "مصحف المدينة-السوسي.pdf",
@@ -9129,8 +9133,9 @@
    "sha256": "4085d52b4e83eae56779f0e033d7d3be908912476520b6271943c1a869d3e4b8",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "9b1b3184b62a0fb1.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/9b1b3184b62a0fb1.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/9b1b3184b62a0fb1.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "مصحف التجويد القديم.pdf",
@@ -9138,8 +9143,9 @@
    "sha256": "38a5d03c3fe99d6719254d866c1b5a2cf9f4af1d31f73023b6d04abaad9b6c46",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "12005c458e7a901a.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/12005c458e7a901a.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/12005c458e7a901a.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "مصحف التجويد والتحفيظ.pdf",
@@ -9147,8 +9153,9 @@
    "sha256": "374084c2abfdcaf559a7998622965c7b3ea0ac807de429144ac817edd2e9b8a8",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "ea24fd9a5983bc34.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ea24fd9a5983bc34.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/ea24fd9a5983bc34.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "مصحف التجويد ورش.pdf",
@@ -9156,8 +9163,9 @@
    "sha256": "78893257815da02b7b94acee8b7e592510f33b869826c8ac5de8b48faf190237",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "6ab29fa54378a71e.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6ab29fa54378a71e.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/6ab29fa54378a71e.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "مصحف التجويد قالون.pdf",
@@ -9165,8 +9173,9 @@
    "sha256": "a00f0b04a981b855cf31aa9eec65bf996e8a95dfce8873e733a620db9869b7ba",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "c40fdb0b08f39ce4.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c40fdb0b08f39ce4.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/c40fdb0b08f39ce4.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "مصحف التجويد العشر الصغرى.pdf",
@@ -9174,8 +9183,9 @@
    "sha256": "54cc48f089bb8693cebaf8f6957b12dc1181fa23ff78a084fc4eaa07a1cdb8c6",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "a0365d4a1125329b.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a0365d4a1125329b.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a0365d4a1125329b.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "مصحف التجويد العشر الكبرى.pdf",
@@ -9183,8 +9193,9 @@
    "sha256": "c718294e9baf8125589d262da1273623ea39ceb816de2239c695b248da45ec04",
    "library": "collections/المصاحف-المطبوعة",
    "asset": "2213a77309511eb9.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/2213a77309511eb9.pdf",
-   "source": "muse (أجزاء مجمّعة)"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/2213a77309511eb9.pdf",
+   "source": "muse (أجزاء مجمّعة)",
+   "release": "books-v2"
   },
   {
    "name": "Hunting for the Word of God.pdf",
@@ -9192,8 +9203,9 @@
    "sha256": "c809491d989c12a166b7226b0ff7214d9bb2020180866a35cfac50f87b57f052",
    "library": "authors/سامي-عامري",
    "asset": "740dbfa69f13135a.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/740dbfa69f13135a.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1019845851194759/m98tkyp94ab67pulngvrc5up/Hunting_for_the_Word_of_God.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/740dbfa69f13135a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1019845851194759/m98tkyp94ab67pulngvrc5up/Hunting_for_the_Word_of_God.pdf",
+   "release": "books-v2"
   },
   {
    "name": "استعادة النص الأصلي للإنجيل.pdf",
@@ -9201,8 +9213,9 @@
    "sha256": "0afab7c4afa011eadb486b8e2b620d9ed93df30fe4e5c7083fc4f586239407e8",
    "library": "authors/سامي-عامري",
    "asset": "dbf1377963e80310.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/dbf1377963e80310.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1966164738095463/1k7kftdifha5z8b6i7obtjn9/___________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/dbf1377963e80310.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1966164738095463/1k7kftdifha5z8b6i7obtjn9/___________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "الإلحاد في مواجهة نفسه.pdf",
@@ -9210,8 +9223,9 @@
    "sha256": "7227ed0b7760adf6fa12b70835b9054fd2f8a65daedb1e7508e7286b12df3928",
    "library": "authors/سامي-عامري",
    "asset": "b7ce01dd7ed27acc.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b7ce01dd7ed27acc.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1814501877351434/280cbzqvyt3bilgc4lbmgobp/______________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/b7ce01dd7ed27acc.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1814501877351434/280cbzqvyt3bilgc4lbmgobp/______________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "الإلحاد يهزم نفسه.pdf",
@@ -9219,8 +9233,9 @@
    "sha256": "8df9712f0f31f1ac76bf562a13c0a331f9d7baeaa8cddefcfd572a8eee914a54",
    "library": "authors/سامي-عامري",
    "asset": "9938191da6e6edb0.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/9938191da6e6edb0.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1914309039561627/x9wd9u2r4n8jgrh37gfrtazp/__________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/9938191da6e6edb0.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1914309039561627/x9wd9u2r4n8jgrh37gfrtazp/__________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "الحجاب_شريعة_الله_في_الإسلام_واليهودية_والنصرانية_سامي_عامري.pdf",
@@ -9228,8 +9243,9 @@
    "sha256": "5f31e359d58fd9985d05033ce1eed11344b4400510b472e0d4fd59a865622ead",
    "library": "authors/سامي-عامري",
    "asset": "e8330a53ff38350e.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e8330a53ff38350e.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1746677163642468/fofj2f8jm1t83eu29gbuby9a/____________________________________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/e8330a53ff38350e.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1746677163642468/fofj2f8jm1t83eu29gbuby9a/____________________________________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "الحداثيون_العرب_والعدوان_على_السنة_النبوية.pdf",
@@ -9237,8 +9253,9 @@
    "sha256": "173c386cfcc776e58a8e0648c3fdf5f3f4d74e8be06313d7ee204ffbcc372eb8",
    "library": "authors/سامي-عامري",
    "asset": "51ec2f7d9fb1313a.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/51ec2f7d9fb1313a.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1688257659628674/nv0jiaidz9vcfr93nh9h4jnf/__________________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/51ec2f7d9fb1313a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1688257659628674/nv0jiaidz9vcfr93nh9h4jnf/__________________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "الحداثيون_العرب_والهجوم_على_السنة_النبوية.pdf",
@@ -9246,8 +9263,9 @@
    "sha256": "38aff1b56de88678599c3396e9cb66c1f47e6bc3838a8dbb8ab43167a6388142",
    "library": "authors/سامي-عامري",
    "asset": "35602cc22ae5802f.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/35602cc22ae5802f.pdf",
-   "source": "https://muse.ai/files/1515369078317560/2439851716754573/1j98dy40tdd1ze69femgbn54/_________________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/35602cc22ae5802f.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2439851716754573/1j98dy40tdd1ze69femgbn54/_________________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "العالمانية طاعون العصر.pdf",
@@ -9255,8 +9273,9 @@
    "sha256": "358b581e95bbb94517f9bb22da86cfbccf6ad4b3b4ecdcdfc99ee3732db6a852",
    "library": "authors/سامي-عامري",
    "asset": "ca5e824f06e632de.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ca5e824f06e632de.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1154459497214981/0z98gnazlblpti8n4x83mvbg/______________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/ca5e824f06e632de.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1154459497214981/0z98gnazlblpti8n4x83mvbg/______________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "العلموية_الادلجة_الالحادية_للعلم_في_الميزان.pdf",
@@ -9264,8 +9283,9 @@
    "sha256": "3941d1c89bf54eadd4284f61a8350213b389a9e9cb2fef936341dbdd0882c800",
    "library": "authors/سامي-عامري",
    "asset": "6cf129605511f961.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6cf129605511f961.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1036040558980836/qlq4ijc0010zuiz0933b28as/___________________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/6cf129605511f961.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1036040558980836/qlq4ijc0010zuiz0933b28as/___________________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "المرأة_بين_إشراقات_الاسلام_وإفترءات_المنصرين.pdf",
@@ -9273,8 +9293,9 @@
    "sha256": "672ee7b5cb19198939fdc88a23e1aeddf9e0f719ad1027f38753f20503b6778b",
    "library": "authors/سامي-عامري",
    "asset": "18ecce9cb76b3828.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/18ecce9cb76b3828.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1114050651687692/vihqkw33sxs947kpgz404ifa/____________________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/18ecce9cb76b3828.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1114050651687692/vihqkw33sxs947kpgz404ifa/____________________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "المرأة_بين_الإسلام_والإلحاد_والنصرانية.pdf",
@@ -9282,8 +9303,9 @@
    "sha256": "87aad5ac3e0a704dac887bf96054eb49bc062b3a1693eae1051f991870bf33dc",
    "library": "authors/سامي-عامري",
    "asset": "04358e1c0475ba3d.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/04358e1c0475ba3d.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1865313888051315/wfkbr4nh8q0r5jfc49dsvt3y/______________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/04358e1c0475ba3d.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1865313888051315/wfkbr4nh8q0r5jfc49dsvt3y/______________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "النسوية_الإسلامية_بين_الانسلاخ_والتلفيق_سامي_عامري.pdf",
@@ -9291,8 +9313,9 @@
    "sha256": "4a32cfa433d6fd65909c6f13a85019f14583968ee2b5bb9154eb858e978ecd74",
    "library": "authors/سامي-عامري",
    "asset": "f3072de99454a449.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f3072de99454a449.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1120829574298430/qh87n830qx32rir5sjf1lqo4/__________________________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/f3072de99454a449.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1120829574298430/qh87n830qx32rir5sjf1lqo4/__________________________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "براءة_القرآن_الكريم_من_القول_المشين.pdf",
@@ -9300,8 +9323,9 @@
    "sha256": "43beb80549b6fae7a8c09159fe07ed7651af58ea72affe87f7db81baff5ce949",
    "library": "authors/سامي-عامري",
    "asset": "ea10c9a9e6f5f632.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ea10c9a9e6f5f632.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1828771634848150/gdjjjp3h1md1o0emzx6inpef/___________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/ea10c9a9e6f5f632.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1828771634848150/gdjjjp3h1md1o0emzx6inpef/___________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "براهين النبوة.pdf",
@@ -9309,8 +9333,9 @@
    "sha256": "ca934b03e2bc98b9f0e5a384a6fda9a64e3e624c9808568f3732a70244855dfb",
    "library": "authors/سامي-عامري",
    "asset": "a8cd3a868b10aee1.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a8cd3a868b10aee1.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1652261292591467/fa7h5smf3uik7wo051lhhp8y/_____________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a8cd3a868b10aee1.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1652261292591467/fa7h5smf3uik7wo051lhhp8y/_____________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "براهين وجود الله.pdf",
@@ -9318,8 +9343,9 @@
    "sha256": "2fb37f3185d53d333c3914880b431fb65ba0b55c73384d81197775f344236cdf",
    "library": "authors/سامي-عامري",
    "asset": "b4804a23bbfb023e.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b4804a23bbfb023e.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1486973772947570/gr7l83g6kyyxsl8v1n34ugyw/________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/b4804a23bbfb023e.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1486973772947570/gr7l83g6kyyxsl8v1n34ugyw/________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "بشرى_موسى_بمحمد_صلى_الله_عليه_وسلم_لا_بيسوع.pdf",
@@ -9327,8 +9353,9 @@
    "sha256": "c05264837fc406bcdc1989260fbba474f0c3f943519e7630410a44f693b7e339",
    "library": "authors/سامي-عامري",
    "asset": "0adfcf7209348c20.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0adfcf7209348c20.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1025033806793310/r8qnrylfvu7ajdpfqyrpirs1/___________________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/0adfcf7209348c20.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1025033806793310/r8qnrylfvu7ajdpfqyrpirs1/___________________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "تحريف الإنجيل - سامي عامري.pdf",
@@ -9336,8 +9363,9 @@
    "sha256": "02d513c34f8db1923231df4ed2f84409dc364f6b32fd889017929e46cee5d468",
    "library": "authors/سامي-عامري",
    "asset": "3b47d5a0abd62177.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/3b47d5a0abd62177.pdf",
-   "source": "https://muse.ai/files/1515369078317560/2015774109806347/8htkbx3wyvna5235hjc6gsum/______________-___________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/3b47d5a0abd62177.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2015774109806347/8htkbx3wyvna5235hjc6gsum/______________-___________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "جهالات وأضاليل.pdf",
@@ -9345,8 +9373,9 @@
    "sha256": "85e809126518feb70241396ba94674c90a54827f0af75fb8e782eae4034cd59b",
    "library": "authors/سامي-عامري",
    "asset": "516ec0353a9bd6bd.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/516ec0353a9bd6bd.pdf",
-   "source": "https://muse.ai/files/1515369078317560/2303369480207693/rea6patgkqfhfagf9d0yc5nu/______________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/516ec0353a9bd6bd.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2303369480207693/rea6patgkqfhfagf9d0yc5nu/______________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "سرقات واباطيل.pdf",
@@ -9354,8 +9383,9 @@
    "sha256": "2a1690a091ba112d37e390917327a866d09c80888b654740ab996c111b86c9c8",
    "library": "authors/سامي-عامري",
    "asset": "4df47c23fcd924e4.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/4df47c23fcd924e4.pdf",
-   "source": "https://muse.ai/files/1515369078317560/4507871626023915/32gprgplqb352tp81707grf7/_____________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/4df47c23fcd924e4.pdf",
+   "source": "https://muse.ai/files/1515369078317560/4507871626023915/32gprgplqb352tp81707grf7/_____________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "فمن خلق الله؟.pdf",
@@ -9363,8 +9393,9 @@
    "sha256": "7ebf708b93abc7710f924be9ba06eed80ddc56e5659cfc4f54cb4cd1b270c86b",
    "library": "authors/سامي-عامري",
    "asset": "0d6a9986501c46fb.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0d6a9986501c46fb.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1520283393365325/ewsavjssex75tpu2af7gp9f8/_____________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/0d6a9986501c46fb.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1520283393365325/ewsavjssex75tpu2af7gp9f8/_____________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "قيامة المسيح.pdf",
@@ -9372,8 +9403,9 @@
    "sha256": "74be2b3ef308a7e0a1f16130a333a39faa145dcedb04dc6e2fc0002e0dc59ded",
    "library": "authors/سامي-عامري",
    "asset": "5dd8d0155800db7e.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5dd8d0155800db7e.pdf",
-   "source": "https://muse.ai/files/1515369078317560/4669491606620313/pf3ba6qj3qrpnnxlrbkchozn/____________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/5dd8d0155800db7e.pdf",
+   "source": "https://muse.ai/files/1515369078317560/4669491606620313/pf3ba6qj3qrpnnxlrbkchozn/____________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "لماذا يطلب الله من البشر عبادته؟.pdf",
@@ -9381,8 +9413,9 @@
    "sha256": "c67298f54b35a4e086ead45cd1f7a39f783def1597a3b42282b73d1da9aa3050",
    "library": "authors/سامي-عامري",
    "asset": "ba0baaa92c4cb485.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ba0baaa92c4cb485.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1535294865082906/swqz569l33zzld99rgptf2ej/________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/ba0baaa92c4cb485.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1535294865082906/swqz569l33zzld99rgptf2ej/________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "محمد_صلى_الله_عليه_وسلم_في_الكتب_المقدّسة.pdf",
@@ -9390,8 +9423,9 @@
    "sha256": "c3b69ef98952ed5e2e2e45a7dbc00800a83b8646847ffc7fb3af1ebab3170540",
    "library": "authors/سامي-عامري",
    "asset": "53d9ceea5f30616b.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/53d9ceea5f30616b.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1925520081795359/1c85v8m834nuyvt3yheqt6r9/_________________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/53d9ceea5f30616b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1925520081795359/1c85v8m834nuyvt3yheqt6r9/_________________________________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "مشكلة الشر ووجود الله.pdf",
@@ -9399,8 +9433,9 @@
    "sha256": "c64044f986dcdd6c07a63f02513794f700e61c6ce6165d5c89821c6877b2862f",
    "library": "authors/سامي-عامري",
    "asset": "6e393c026e5730a8.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6e393c026e5730a8.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1149497101292923/66d0qzs2rgtyhpdmh2l0reya/_____________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/6e393c026e5730a8.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1149497101292923/66d0qzs2rgtyhpdmh2l0reya/_____________________.pdf",
+   "release": "books-v2"
   },
   {
    "name": "هل_القرآن_الكريم_مقتبس_من_كتب_اليهود_والنصارى.pdf",
@@ -9408,8 +9443,9 @@
    "sha256": "18234eb3bc3bd3a2a4905e521c2e682bd8b3b2c0f01435da5ddf10644837650b",
    "library": "authors/سامي-عامري",
    "asset": "c0a19fc9ca3aea3e.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c0a19fc9ca3aea3e.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1502793055296954/cgtcprwz5lpw9mlaz7jzdz8y/_____________________________________________.pdf"
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/c0a19fc9ca3aea3e.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1502793055296954/cgtcprwz5lpw9mlaz7jzdz8y/_____________________________________________.pdf",
+   "release": "books-v2"
   }
  ]
 }
