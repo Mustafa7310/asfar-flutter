@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 900,
+ "count": 960,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
  "books": [
   {
@@ -8105,6 +8105,546 @@
    "asset": "047dd0e333ae061c.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/047dd0e333ae061c.pdf",
    "source": "https://muse.ai/files/1515369078317560/1672325444641370/fl8vfzljyt7kg7er0t3qvuqh/________-____...______________.pdf"
+  },
+  {
+   "name": "العلم وحقائقه.pdf",
+   "bytes": 82274795,
+   "sha256": "e7568674414290010daf10466e79493efddff055dc8bff2612b6d56647ee2005",
+   "library": "authors/سامي-عامري",
+   "asset": "10715f5200cf13e1.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/10715f5200cf13e1.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1685305929806022/zkgn1h3qlgx20w065zml7eu4/_____________.pdf"
+  },
+  {
+   "name": "الوجود التاريخي للانبياء.pdf",
+   "bytes": 23807761,
+   "sha256": "dc93e2c016542d76470d7af1734c963c2f6d4c68c8cbfaea57192870aaafeb46",
+   "library": "authors/سامي-عامري",
+   "asset": "4257e1b5ce18759c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/4257e1b5ce18759c.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1420584493420895/o4tzfelu4uqaak7nrrn5tlnn/________________________.pdf"
+  },
+  {
+   "name": "شبهات تاريخية حول_القرآن الكريم.pdf",
+   "bytes": 35874211,
+   "sha256": "c951f98f786c299e1e28812533a985a99accebf5ca311337c22341eb790535ea",
+   "library": "authors/سامي-عامري",
+   "asset": "1e354d8d7b5c2723.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/1e354d8d7b5c2723.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1151428667501550/c7nwsnmw7azjonkyx1vnktko/_______________________________.pdf"
+  },
+  {
+   "name": "ما_كنت_تعلمها_أنت_ولا_قومك_د_سامي_عامري.pdf",
+   "bytes": 61065015,
+   "sha256": "1ab6d09a4e2f1df0d3bb1351e411033c7c2dadacd0e11d45fb0e60bbb7b1c249",
+   "library": "authors/سامي-عامري",
+   "asset": "e355d8646f1b1334.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e355d8646f1b1334.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2388481032065339/leya2pxtut6aflu0ig0pmr2r/_______________________________________.pdf"
+  },
+  {
+   "name": "ديدات الجزء الخامس.pdf",
+   "bytes": 36782466,
+   "sha256": "b366ea403d2fa5175d9b4215165faf18a05631ca3e291e9df2145bff9cf49b98",
+   "library": "authors/أحمد-ديدات",
+   "asset": "e807672efd1399d8.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e807672efd1399d8.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1568694932994529/j36u668wwlljcq3sfi3bddaw/__________________.pdf"
+  },
+  {
+   "name": "الشيخ احمد ديدات ومنهجه في الحوار والدعوة وأهم مجالاته التطبيقية الممكنة مع دراسة تمهيدية موسعة عن الاسلام والمسلمين في جنوب إفريقيا.pdf",
+   "bytes": 23768357,
+   "sha256": "fd0a2733219451f13491ae66bf9f7807cc2ad28ba92289b588e106cdee13e60c",
+   "library": "authors/أحمد-ديدات",
+   "asset": "cbd4efb05ae70352.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/cbd4efb05ae70352.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1044765922008653/8d4gjyj6z05asp5xqfvndd76/________________________________________________________________________________________________________________________________"
+  },
+  {
+   "name": "الاختلافات_الهامة_بين_السينائية_والعهد_الجديد.pdf",
+   "bytes": 50469219,
+   "sha256": "44301e9be6caa7e9e4bd6f38f2df774832c0331c39a82ce19ac384d071ad1e2a",
+   "library": "authors/أحمد-الشامي",
+   "asset": "09885ba27ebd0cf7.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/09885ba27ebd0cf7.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1154324404248076/3msztx69fwu1ejkvtg9l7g4o/_____________________________________________.pdf"
+  },
+  {
+   "name": "مخطوطات_القرآن_الكريم_ومخطوطات_العهد_الجديد1.pdf",
+   "bytes": 33032320,
+   "sha256": "e0c769ba41b181148b0bbec8cb2ebc22091a9b58c8899d0fee6ddeef6c1e74b0",
+   "library": "authors/أحمد-الشامي",
+   "asset": "13e87a41b12b47fa.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/13e87a41b12b47fa.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1745791453825145/touv4g6gzed89m7efqzwqstv/___________________________________________1.pdf"
+  },
+  {
+   "name": "القول_المبين_في_تحريف_الإصحاح_الحادي_والعشرين_دراسة_كاملة_موثقة.pdf",
+   "bytes": 27825005,
+   "sha256": "f7a153a9e58473bed9c6d42d172d2d292de63f20e76920bcd47678637412f986",
+   "library": "authors/أبو-عمار-الأثري",
+   "asset": "7a6ef2f625b8ef9c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/7a6ef2f625b8ef9c.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1234954742431085/dhmhhouzvjan7dj7trm9oaga/_______________________________________________________________.pdf"
+  },
+  {
+   "name": "نقد_أسطورة_الترجمة_السبعينية_ـ_إعداد_أبوعمار_الأثري.pdf",
+   "bytes": 23854244,
+   "sha256": "f77038b02f85f23d648e83c0136d14d2ea5d10940954a0b8957221b8e64cc254",
+   "library": "authors/أبو-عمار-الأثري",
+   "asset": "a52ef61eda625e44.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a52ef61eda625e44.pdf",
+   "source": "https://muse.ai/files/1515369078317560/29549249554725431/mdvx77m5oa3sxjvfn9dylttl/___________________________________________________.pdf"
+  },
+  {
+   "name": "المناظرة_الكبرى_مع_القس_زكريا_بطرس_حول_صحة_الكتاب_المقدس_علاء_أبوبكر.pdf",
+   "bytes": 22142438,
+   "sha256": "730e721b23336a7c109df8adb9b6cf9e30a750100560636e10926e90c82f4408",
+   "library": "authors/علاء-أبو-بكر",
+   "asset": "a26aae71b67c403f.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a26aae71b67c403f.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1465664052392648/czvp86xbdfr1hcn1lijdglc8/____________________________________________________________________.pdf"
+  },
+  {
+   "name": "قصة_أيوب_في_التوراة_والإنجيل_والقرآن_أحمد_حجازي_السقا.pdf",
+   "bytes": 21426940,
+   "sha256": "e223589eb94960859b0b71189578471fa214a4a5696952dc879a53da80746731",
+   "library": "authors/أحمد-حجازي-السقا",
+   "asset": "4b21c70d2afd769a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/4b21c70d2afd769a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/4112864129021381/q3tafkb260wpheqfhnzcyv7u/_____________________________________________________.pdf"
+  },
+  {
+   "name": "البشارة_بنبي_الإسلام_في_التوراة_والإنجيل_أحمد_حجازي_السقا.pdf",
+   "bytes": 25999159,
+   "sha256": "c52fd185db2093c22d165cbc1d1d96a18c4ff29bf6e2dfe46015f77658332485",
+   "library": "authors/أحمد-حجازي-السقا",
+   "asset": "c33b91b69657bb69.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c33b91b69657bb69.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1729556228679732/vfn8qtygct1rhezm5vkp8ek1/_________________________________________________________.pdf"
+  },
+  {
+   "name": "يوم_الرب_العظيم_المسمى_معركة_هرمجدون_في_التوراة_والإنجيل_والقرآن.pdf",
+   "bytes": 23760119,
+   "sha256": "d2c06b9f0a3f2d979873433d57c838d73d69c0e887d7aca02ca9ffe078103278",
+   "library": "authors/أحمد-حجازي-السقا",
+   "asset": "acfc28938bb1e5e0.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/acfc28938bb1e5e0.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1162342059984448/yzxg7l6pocnd7t79zw46d53e/________________________________________________________________.pdf"
+  },
+  {
+   "name": "قالوا-عن-المرأة.pdf",
+   "bytes": 24579931,
+   "sha256": "e6f74c414b872f0d154ca17b5236e1ca9ed3c66b64f090a0280194498434f278",
+   "library": "authors/زهدي-جمال-الدين-محمد",
+   "asset": "4f9b77a9879ca39d.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/4f9b77a9879ca39d.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1150142191198626/7hen1f7479f8riurgp2ciq9x/_____-__-______.pdf"
+  },
+  {
+   "name": "المؤامرة الكبرى.pdf",
+   "bytes": 30457441,
+   "sha256": "e13d1e1884572d75e9948c21a59ccc08742010f7205e086e5c533037901d904d",
+   "library": "authors/زهدي-جمال-الدين-محمد",
+   "asset": "3c0bd86a85dbfe66.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/3c0bd86a85dbfe66.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2129629807684148/gjsm6wi7qlbyqy6vb8jzev9n/_______________.pdf"
+  },
+  {
+   "name": "صيحة الحق.exe",
+   "bytes": 22176219,
+   "sha256": "5529580190f54f969ddd05a80be8f1b239e4666562ad78bc97e74813cea3119f",
+   "library": "authors/زهدي-جمال-الدين-محمد",
+   "asset": "d3211a52d4ee026a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d3211a52d4ee026a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1475521688060378/d5qd3gelislqccsg0l6tx5iw/_________.exe"
+  },
+  {
+   "name": "Bruce_M_Metzger,_Bart_D_Ehrman_The_Text_of_the_New_Testament_Its.pdf",
+   "bytes": 22499820,
+   "sha256": "3b3ba92c9571c4845c185617913a16f2494dd642cae868109dadef992dace258",
+   "library": "authors/بارت-إيرمان",
+   "asset": "586fbf3c89fc92c1.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/586fbf3c89fc92c1.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2962361724163951/mgsoi8aczd7v9wo3l2rfrnxp/Bruce_M_Metzger__Bart_D_Ehrman_The_Text_of_the_New_Testament_Its.pdf"
+  },
+  {
+   "name": "Bart_D_Ehrman,_Micahel_W_Holmes_The_Text_of_the_New_Testament_in.pdf",
+   "bytes": 26155146,
+   "sha256": "08946b99ded82794691f1d4f72ac43a0fcd39546ed826c50fdf2389aab138f00",
+   "library": "authors/بارت-إيرمان",
+   "asset": "bd8415b06860dba5.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/bd8415b06860dba5.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1105545032500051/0lnw3jnc3epoqiu8hqxuq3ql/Bart_D_Ehrman__Micahel_W_Holmes_The_Text_of_the_New_Testament_in.pdf"
+  },
+  {
+   "name": "بصائر-هيثم-طلعت-نسخة-بديلة.pdf",
+   "bytes": 47061942,
+   "sha256": "c2a0efcfd82f2bd4b2fbbccb996ea8093c43adcb069784575cb23eadd8a9710b",
+   "library": "authors/هيثم-طلعت",
+   "asset": "46471157ae7232ed.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/46471157ae7232ed.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1202562305670331/ubxl6ui927khgryg0o851ar2/_____-____-____-____-_____.pdf"
+  },
+  {
+   "name": "خلاصة-الترجيح-في-نجاة-المسيح-جزء1من4.pdf",
+   "bytes": 23204773,
+   "sha256": "c69e8918703f0d48c26b8d0148c55cd86581dded47792b2a3439c342609e79c6",
+   "library": "collections/كتب-متنوعة",
+   "asset": "a2ba89c71660c737.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a2ba89c71660c737.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2084223455628570/azmuem3u0p1hhl5bk0h5eat1/_____-_______-__-____-______-___1__4.pdf"
+  },
+  {
+   "name": "خلاصة-الترجيح-في-نجاة-المسيح-جزء2من4.pdf",
+   "bytes": 23121860,
+   "sha256": "3f4859c728d69694bc4a09dd4c94db4d72a5c3dfa79f800d9417e98e5390ae42",
+   "library": "collections/كتب-متنوعة",
+   "asset": "98aadf33af891d2a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/98aadf33af891d2a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2713329792448575/ucs6x36aw6l4womp0ozn00gf/_____-_______-__-____-______-___2__4.pdf"
+  },
+  {
+   "name": "خلاصة-الترجيح-في-نجاة-المسيح-جزء3من4.pdf",
+   "bytes": 22447110,
+   "sha256": "e6cefa30daf34a2f2dd27b96acd0df3cfbce40b8afae68a4ea6f5e3fae520025",
+   "library": "collections/كتب-متنوعة",
+   "asset": "3a621f475ac48caa.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/3a621f475ac48caa.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1634121425398386/etvgvr354t66pu37yhnaiavu/_____-_______-__-____-______-___3__4.pdf"
+  },
+  {
+   "name": "خلاصة-الترجيح-في-نجاة-المسيح-جزء4من4.pdf",
+   "bytes": 23390438,
+   "sha256": "af54de09f719dbf251582166c99831eea32599c378321931ceefc046b8892e84",
+   "library": "collections/كتب-متنوعة",
+   "asset": "b69f947cb0e15c43.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b69f947cb0e15c43.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2458635678230601/snqw71e7yfv9dmvqw4gza342/_____-_______-__-____-______-___4__4.pdf"
+  },
+  {
+   "name": "إنك على الحق المبين.pdf",
+   "bytes": 24125118,
+   "sha256": "7c33d2ab7e25be139946eac2fe4cbc095a2130b09ffa2ff5145d135c03186590",
+   "library": "collections/كتب-متنوعة",
+   "asset": "39b922c83e5427e8.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/39b922c83e5427e8.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2294303641964734/o7d9ye6zyh3y3t0o1y4fw2es/___________________.pdf"
+  },
+  {
+   "name": "اليهود_الموسوعة_المصورة_طارق_السويدان.pdf",
+   "bytes": 100491224,
+   "sha256": "46c74e7e7c9ebafa01414b8c367d107bd3ebee3a631854d320d4624596332c00",
+   "library": "collections/كتب-متنوعة",
+   "asset": "0f66d8fd6e69c1f1.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0f66d8fd6e69c1f1.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2450601435711580/2zr3cnoxczbodska0uphsayu/_____________________________________.pdf"
+  },
+  {
+   "name": "دلائل_التوثيق_المبكر_للسنة_والحديث.pdf",
+   "bytes": 27819165,
+   "sha256": "d91ad17ccad8cf030b175c5af5b887d74b8a1a2387c7226d5afe0eae20665356",
+   "library": "collections/كتب-للرد-على-الشبهات-حول-السنة-والسيرة",
+   "asset": "c1efe51a07765b94.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c1efe51a07765b94.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1046240247952153/y1ohqfktkvee4mwfmbg58pxe/__________________________________.pdf"
+  },
+  {
+   "name": "محمد_رسول_الله_في_كتابات_القديس_يوحنا_ـ_أمير_يكن.pdf",
+   "bytes": 34567650,
+   "sha256": "fc6c9ede283adb603a9970449bc74a411797cbd79d8d1a8130700232b46ec746",
+   "library": "collections/البشارات-بالنبي",
+   "asset": "d1e3e90554cd3bbe.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d1e3e90554cd3bbe.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1840723080199239/zl2oir1c0l2qitjeqpb6922q/________________________________________________.pdf"
+  },
+  {
+   "name": "المخطوطة ابيض واسود.pdf",
+   "bytes": 30162361,
+   "sha256": "77b3010198fd3a6f572e07bae7359583461f866ea6f2c448e1f9028a5659770b",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "6df5026630eb2e5b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6df5026630eb2e5b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1443719380863311/8b65liegmykp5au9lsq4vnf8/___________________.pdf"
+  },
+  {
+   "name": "مفرغة.pdf",
+   "bytes": 22172539,
+   "sha256": "1e187d4315ff07cdeefac99027e368086710c0704eaae3a3066d2dd3b8bbb4ca",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "f00640c5b2401571.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f00640c5b2401571.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1164602166421464/14rqvyrbnuxmjfcwtpaa3wfx/_____.pdf"
+  },
+  {
+   "name": "NT-Papyrus.pdf",
+   "bytes": 28435519,
+   "sha256": "389fcca752a3dc5cdd02834267f34192bc43966c0a7436cd45dd20704dc6d304",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "23cfee4cebf5ad78.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/23cfee4cebf5ad78.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2369258277229222/fim7j4qqr7emeo8dznwb8xp7/NT-Papyrus.pdf"
+  },
+  {
+   "name": "Chester_Beatty_P46_LQ.pdf",
+   "bytes": 22867213,
+   "sha256": "379769681d74907e05c514ae638c8948abc734dee98aaec511d40066ed5749cd",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "50bb2cf8c691a8ba.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/50bb2cf8c691a8ba.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2572625433265800/9f83s7o7a8tjnuaoskab7g3y/Chester_Beatty_P46_LQ.pdf"
+  },
+  {
+   "name": "Bodmer_P74.pdf",
+   "bytes": 38345430,
+   "sha256": "75d40533b832294952c1e30c2930d9db400596b0ebd80276504d5eac76df4f44",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "d290ad485fd45f0b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d290ad485fd45f0b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/29271309789231892/q0ujwt0okh8xgnablsbyovqi/Bodmer_P74.pdf"
+  },
+  {
+   "name": "Chester_Beatty_P66.pdf",
+   "bytes": 37976499,
+   "sha256": "ffeed1bfb0d8d6b7f721c1946ab783a3bdf558f47214d21f8eb728b60cb55aba",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "133d51507bd4e2f2.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/133d51507bd4e2f2.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2434044274035757/tk0iabsjha2v1gg3t3u94cbx/Chester_Beatty_P66.pdf"
+  },
+  {
+   "name": "الفاندايك_العهدين_القديم_والجديد.pdf",
+   "bytes": 23047525,
+   "sha256": "f9e4dc32d0c287e0270ae0d630597f651976d536acbf8c3930f9ddd6456d219a",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "04ff18908aa31ccf.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/04ff18908aa31ccf.pdf",
+   "source": "https://muse.ai/files/1515369078317560/4470244066560206/tqv5hhbdo4x2h3ptng80preg/________________________________.pdf"
+  },
+  {
+   "name": "فاندايك_العهد_الجديد_مع_حواش_وشواهد_جمعية_الكراريس_البريطانية.pdf",
+   "bytes": 31788326,
+   "sha256": "6dc716a93602648882f76d732dd7f6e2af3a267d25e4c7f7a00ef84273d7a439",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "5685e25fcb5a0ff0.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5685e25fcb5a0ff0.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2902084336845505/hlmxjom04mdbyu80z63b51z2/_____________________________________________________________.pdf"
+  },
+  {
+   "name": "العهد_القديم_عبري_عربي_بين_السطور.pdf",
+   "bytes": 98493520,
+   "sha256": "56618c4935d7dadee1e612214c580b3881f5f3cc2b1e0d7d165f75f1d328373c",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "d681e2504ee836a4.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d681e2504ee836a4.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1869234561168829/9qq35ob2r7qlw71217omj80m/_________________________________.pdf"
+  },
+  {
+   "name": "العهد_الجديد_يوناني_عربي_بين_السطور.pdf",
+   "bytes": 42112721,
+   "sha256": "e0c5e22b30840e4d69378311e72bc9d51cea895a6208d2c2a68fd0a7376cce16",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "d375709dcf5b2028.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d375709dcf5b2028.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1206458005054491/jr18k7075vb9vj59bjm1xeh9/___________________________________.pdf"
+  },
+  {
+   "name": "الترجمة_البولسية_جورج_فاخوري_البولسي.pdf",
+   "bytes": 25861535,
+   "sha256": "15edc6e866dd4d599d40b17fce0e09c58bcf7ee480581d1195f3cdd0f2292d0b",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "a5ddb852d6229e58.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a5ddb852d6229e58.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1486580890120678/29lkrhhrgl9xj1gze9abkcfp/____________________________________.pdf"
+  },
+  {
+   "name": "الكتاب_الشريف_العهدين_القديم_والجديد.pdf",
+   "bytes": 75088340,
+   "sha256": "40416d20fb89b05d6ab0d200e232c4591e752e24bd7be426f215523b3861adf5",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "6c7f0bd0d45ae8ed.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6c7f0bd0d45ae8ed.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2706299209791878/lhx0xb3vbcy2psaex91p4bsr/____________________________________.pdf"
+  },
+  {
+   "name": "إزائية_الأناجيل_الأربعة_صبحي_حموي_اليسوعي.pdf",
+   "bytes": 37738172,
+   "sha256": "632a42708ee7469d92558e30796d4505d72c16d148f6ec3793bb2faee38e12e7",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "cb97a07faee551b3.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/cb97a07faee551b3.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1222766306948831/ttw2uscgbzzx1rd6ozq2jh03/_________________________________________.pdf"
+  },
+  {
+   "name": "اليسوعية_العهدين_القديم_والجديد.pdf",
+   "bytes": 41981519,
+   "sha256": "582297d19aa766650f521d1c91d5fa084336d14ed7dbfd810989252657e2f3c3",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "f4f6d59a0772fd50.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f4f6d59a0772fd50.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1654224802358945/08i3oadpuc1sctslz02wtm2l/_______________________________.pdf"
+  },
+  {
+   "name": "العربية_المشتركة_العهدين_القديم_والجديد.pdf",
+   "bytes": 57636765,
+   "sha256": "9d588bd8a8fec6a711aac6dca1e476937b45f1b4e3198d00182a919743a89a54",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "d789e50b4e70d550.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d789e50b4e70d550.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1819266019370931/ptad98ep3tjlxdbbrr9ly7z2/_______________________________________.pdf"
+  },
+  {
+   "name": "الكتاب_المقدس_ترجمة_العالم_الجديد_شهود_يهوه.pdf",
+   "bytes": 40591874,
+   "sha256": "856c098e729d94324bbad15ec826932c6f2e19018b4e0b3a8714df63b09fb587",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "3426e4de8675653b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/3426e4de8675653b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1914671786196500/87c51gx84lld6wg0kd22o8ex/___________________________________________.pdf"
+  },
+  {
+   "name": "الكتاب_المقدس_ترجمة_العالم_الجديد_شهود_يهوه_طبعة_جديدة_منقحة.pdf",
+   "bytes": 24777149,
+   "sha256": "07929cac2dde71f6b8e013fa468e0cb1de058644613967ecc1bf24214a19f0f2",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "16620f3b81f5a26c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/16620f3b81f5a26c.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1188740140320905/fte4y3ikgr3l3in5iuzhesux/____________________________________________________________.pdf"
+  },
+  {
+   "name": "الكاثوليكية_العهد_القديم.pdf",
+   "bytes": 74022219,
+   "sha256": "14350bd5c018f81ecee7cf81fc5089a1000b97470ab19bcf7954244df874d9f9",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "e9c02d5c096f5e03.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e9c02d5c096f5e03.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1591127162779348/lv4fj8xh86d62ott8mxpvibw/________________________.pdf"
+  },
+  {
+   "name": "العهد_الجديد_مطرانية_بورسعيد_الطبعة_الأولى.pdf",
+   "bytes": 42062607,
+   "sha256": "5cfd2380ce61c3f8c0cbe7724293062fcca51f2599caf3dedfb7ff574c10ecc6",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "07c218a8bcd39cae.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/07c218a8bcd39cae.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1709235490590541/qzf3n2xc7poajqfnh7rvfmn0/__________________________________________.pdf"
+  },
+  {
+   "name": "العهد_الجديد_قبطي_عربي_دار_الكتاب_المقدس.pdf",
+   "bytes": 25844587,
+   "sha256": "57e2743d1b305d5b95dfec22626c903f30bcf89d2495ece4523c5f488b07e38a",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "1c2c7c6f56d3712c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/1c2c7c6f56d3712c.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1188638690247927/dle54ipuedhffbnt6hw8o0tj/________________________________________.pdf"
+  },
+  {
+   "name": "العهد_الجديد_القمص_قزمان_البراموسي.pdf",
+   "bytes": 21938751,
+   "sha256": "23a9534f55611b4c3ca1b759f97250789dbf4dba9aea444bf77b946bff5ec805",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "351d8008e6b765fd.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/351d8008e6b765fd.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1804563360619651/p4u71d9ravyo4vkqejm9ow1v/__________________________________.pdf"
+  },
+  {
+   "name": "الأناجيل_الأربعة_لابن_العسال.pdf",
+   "bytes": 26389859,
+   "sha256": "2316e47451960ddd2807b5dfeebec83e76fdb5fadf0141975c61713a676c1c26",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "389d6e378825415f.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/389d6e378825415f.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1142536575284749/yc68xgjyxtj7u0xufl3bfica/____________________________.pdf"
+  },
+  {
+   "name": "الأناجيل-الأربعة-قبطي-عربي.pdf",
+   "bytes": 37440535,
+   "sha256": "958c79cb31f03d0c748b01f331fe163fc70a73c39e9c20c01bb9975805fcbcaa",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "cc0e99104dee144a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/cc0e99104dee144a.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1043535325457838/dhcsepqqghqypz3d0qsm622v/________-_______-____-____.pdf"
+  },
+  {
+   "name": "04_الإنجيل_حسب_القديس_يوحنا_ترجمة_لجنة_قداسة_البابا_كيرلس_السادس.pdf",
+   "bytes": 22034715,
+   "sha256": "dea89af1ff29f3e8ba3f149543db9eca49005d9edf6fb975d85ae0af76ae4e0b",
+   "library": "collections/أهم-النسخ-والترجمات-العربية-للكتاب-المقدس",
+   "asset": "86820ed8efd7d8d5.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/86820ed8efd7d8d5.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2556520661492425/z7ipteuiqmkviosloq50m7j1/04______________________________________________________________.pdf"
+  },
+  {
+   "name": "مصحف المعلم ورش.pdf",
+   "bytes": 90999214,
+   "sha256": "8e99c418ed4c512b1473eee45b57e97c010245ef20a62d56569673742c4ff325",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "b45f4dde0484c9e2.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b45f4dde0484c9e2.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1996722847978488/0mm4hwl3sa24vzfqxfyc1gen/_______________.pdf"
+  },
+  {
+   "name": "مصحف المدينة الإصدار القديم.pdf",
+   "bytes": 100348997,
+   "sha256": "c3d68d9a85e7ab8fea022da42b480e923b4f81f3e6d72d1d3cd6b8b778b26988",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "d1391f06c13df330.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/d1391f06c13df330.pdf",
+   "source": "https://muse.ai/files/1515369078317560/4670673263187290/y2kjtbrj0t9xzagyxyyrsids/___________________________.pdf"
+  },
+  {
+   "name": "مصحف المدينة-شعبة.pdf",
+   "bytes": 70463716,
+   "sha256": "e2ebe98c7decbf5e40c7fd077a63f036c4e867b03020e7db572371939a6303ed",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "729ac009ac939b2c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/729ac009ac939b2c.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1520086174520858/cdy6t4j00ulgkfo9ozgkqlbk/____________-____.pdf"
+  },
+  {
+   "name": "مصحف المدينة-الدوري.pdf",
+   "bytes": 67003807,
+   "sha256": "c0dbc7a7292661b882eeb19c927cc12d364ddd68bc5f80acc54058738331e6e2",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "26c7c763db0be45b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/26c7c763db0be45b.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1771684087916977/slgeb2jn4n52clyn2dzmmg1h/____________-______.pdf"
+  },
+  {
+   "name": "مصحف التجويد الجديد.pdf",
+   "bytes": 82329304,
+   "sha256": "d4d9f11abffcee80245914710e200aa2740ff0e1888e8797d3b41108a95cc647",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "2a40c14adcbe360d.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/2a40c14adcbe360d.pdf",
+   "source": "https://muse.ai/files/1515369078317560/1908512483494888/8h8zs9wysljj0hm292azjgbw/___________________.pdf"
+  },
+  {
+   "name": "مصحف حفص-عاصم...السوسي-أبي عمرو.pdf",
+   "bytes": 76763595,
+   "sha256": "bb0c40d6d00a50041328663eb6fe68eb09c0b762565e0b1100ca927c3be68ec8",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "6f7e64b3a20633a4.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6f7e64b3a20633a4.pdf",
+   "source": "https://muse.ai/files/1515369078317560/2995479674178735/pdpl05g3ddgmjwsj3n84bpoe/________-____...______-________.pdf"
+  },
+  {
+   "name": "التحريف في العهد الجديد - نسخة HTML.zip",
+   "bytes": 4415730,
+   "sha256": "09462183640e45ab03ef12ddc7ac513726618eabd161270fe099cf0083f108a4",
+   "library": "authors/غير محدد",
+   "asset": "07e29bcdde32a335.zip",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/07e29bcdde32a335.zip",
+   "source": "https://muse.ai/files/1515369078317560/1166090016395417/pt84yjxm310kntae5xdcsxst/________________________-______HTML.zip"
+  },
+  {
+   "name": "العهد القديم - نسخة HTML.zip",
+   "bytes": 1784941,
+   "sha256": "6405561d24dcd010e243b942dc59d52f54b247634f6ddc48a437123598ab986f",
+   "library": "authors/غير محدد",
+   "asset": "a0ad4ebb09bc5750.zip",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a0ad4ebb09bc5750.zip",
+   "source": "https://muse.ai/files/1515369078317560/2247538496200643/sz156blecykzrzd590bzis70/________________________-______HTML.zip"
   }
  ]
 }
