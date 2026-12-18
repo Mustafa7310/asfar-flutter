@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 970,
+ "count": 978,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
  "books": [
   {
@@ -8734,6 +8734,78 @@
    "library": "collections/المصاحف-المطبوعة",
    "asset": "8825d0c72a5b096e.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8825d0c72a5b096e.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "نور الحق 4,2.chm",
+   "bytes": 141958281,
+   "sha256": "3990838b31f28daa828c9967fe0ee20c2d241f9075bc6fedd0e250739fcfc552",
+   "library": "collections/موسوعة-نور-الحق",
+   "file": "/downloads/parts/4a1095d559cbd1c3.chm",
+   "asset": "4a1095d559cbd1c3.chm",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/4a1095d559cbd1c3.chm"
+  },
+  {
+   "name": "Codex Sinaiticus CSNTM.pdf",
+   "bytes": 363350520,
+   "sha256": "9e8c6c195c91932c7717c30ba92e9bf21abc6bba09f4dd1d956362dc477f202e",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "ded2c9af288f8311.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ded2c9af288f8311.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "المخطوطة.pdf",
+   "bytes": 394944206,
+   "sha256": "28cbf8b546ffa6c688e285d3a58641b2f1b63997a2636f8433d01b11d1a4d8ec",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "794a177a82472bea.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/794a177a82472bea.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "Codex-Vaticanus-NT-color-1968.pdf",
+   "bytes": 179815117,
+   "sha256": "bed2be29c75551d8b198c0be530da999c7f111c484ddfc85500a8267d37942a7",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "50a38fc82ce21b04.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/50a38fc82ce21b04.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "Codex-Vaticanus-NT-CSNTM (1).pdf",
+   "bytes": 185313027,
+   "sha256": "53ccc560ad255189233346817634930cba8a125734198a1bb35356b65d0c28fa",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "7ff974054988d04c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/7ff974054988d04c.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "Codex-Vaticanus-OT.pdf",
+   "bytes": 1412633071,
+   "sha256": "6a4b8ca2d851904c87dc265fc624eb5fea6c627b288926ee1b30e6f5da3a126b",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "5fca994f9130ad01.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5fca994f9130ad01.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "Codex-Ephræmi-Tischendorf.pdf",
+   "bytes": 133234811,
+   "sha256": "8d4cda81ffec84d41fe552cd3e80fed486fa5fdb057c9413ee83d86caadb6a58",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "bdf4c20e275aaba9.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/bdf4c20e275aaba9.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "Codex-Washingtonensis-NT-CSNTM.pdf",
+   "bytes": 567387955,
+   "sha256": "a242777e2d02b7beab9da7348c63424a87ae4dddf88f14adb1982d9385cb00ba",
+   "library": "collections/أهم-مخطوطات-الكتاب-المقدس",
+   "asset": "c579504f476c3005.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c579504f476c3005.pdf",
    "source": "muse (أجزاء مجمّعة)"
   }
  ]
