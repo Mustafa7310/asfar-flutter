@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 1013,
+ "count": 1020,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
  "books": [
   {
@@ -9121,6 +9121,69 @@
    "library": "collections/المصاحف-المطبوعة",
    "asset": "298ec04a704b32d9.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/298ec04a704b32d9.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف المدينة-السوسي.pdf",
+   "bytes": 404645904,
+   "sha256": "4085d52b4e83eae56779f0e033d7d3be908912476520b6271943c1a869d3e4b8",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "9b1b3184b62a0fb1.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/9b1b3184b62a0fb1.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف التجويد القديم.pdf",
+   "bytes": 201892817,
+   "sha256": "38a5d03c3fe99d6719254d866c1b5a2cf9f4af1d31f73023b6d04abaad9b6c46",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "12005c458e7a901a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/12005c458e7a901a.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف التجويد والتحفيظ.pdf",
+   "bytes": 433486760,
+   "sha256": "374084c2abfdcaf559a7998622965c7b3ea0ac807de429144ac817edd2e9b8a8",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "ea24fd9a5983bc34.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ea24fd9a5983bc34.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف التجويد ورش.pdf",
+   "bytes": 369127803,
+   "sha256": "78893257815da02b7b94acee8b7e592510f33b869826c8ac5de8b48faf190237",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "6ab29fa54378a71e.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6ab29fa54378a71e.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف التجويد قالون.pdf",
+   "bytes": 130250336,
+   "sha256": "a00f0b04a981b855cf31aa9eec65bf996e8a95dfce8873e733a620db9869b7ba",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "c40fdb0b08f39ce4.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c40fdb0b08f39ce4.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف التجويد العشر الصغرى.pdf",
+   "bytes": 398001389,
+   "sha256": "54cc48f089bb8693cebaf8f6957b12dc1181fa23ff78a084fc4eaa07a1cdb8c6",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "a0365d4a1125329b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a0365d4a1125329b.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف التجويد العشر الكبرى.pdf",
+   "bytes": 267812817,
+   "sha256": "c718294e9baf8125589d262da1273623ea39ceb816de2239c695b248da45ec04",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "2213a77309511eb9.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/2213a77309511eb9.pdf",
    "source": "muse (أجزاء مجمّعة)"
   }
  ]
