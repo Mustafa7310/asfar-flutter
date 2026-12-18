@@ -37,7 +37,7 @@ jobs:
           heap-size: 512M
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-snapshot-save -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: bash tools_review/shots164.sh
+          script: bash tools_review/shots_addons.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
