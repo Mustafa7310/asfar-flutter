@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 998,
+ "count": 1004,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة.",
  "books": [
   {
@@ -8986,6 +8986,60 @@
    "library": "collections/المصاحف-المطبوعة",
    "asset": "b26f0be0e5bf7d5e.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b26f0be0e5bf7d5e.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف الواثق بالله حفص.pdf",
+   "bytes": 206005631,
+   "sha256": "a899ae43849be447618f56e543650046a4defb6ff2d4d22f854a83592c4da8c0",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "25e8b0732f320cb2.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/25e8b0732f320cb2.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف الواثق بالله شعبة.pdf",
+   "bytes": 249332950,
+   "sha256": "f463ac374420d4f03d3e4b68c4cca6c0bc827d38d9004ecffdddb7a735a9f073",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "9321dcfd2c86c7b8.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/9321dcfd2c86c7b8.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف الواضح في التجويد.pdf",
+   "bytes": 476691078,
+   "sha256": "c5b2d5b5ed9778f136e601648ffa1f304f689a6833e199739537c47fc95d4720",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "2bee988de9ae3c44.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/2bee988de9ae3c44.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف بخط حسين الكدائي.pdf",
+   "bytes": 328879215,
+   "sha256": "e544214d9e70e2a8d7fdd0e2215f71a4c259b2790992966ffbdc9ce95851bfd3",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "0823898862fef46a.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0823898862fef46a.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف بيان التجويد.pdf",
+   "bytes": 368895254,
+   "sha256": "89dfe5501383f663a6e482166e9bff03260e8b7fbc2e5843b0ccc9929f0b28c7",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "e1d9e8c36f242f11.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/e1d9e8c36f242f11.pdf",
+   "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "مصحف دار الخير.pdf",
+   "bytes": 463114040,
+   "sha256": "796ede87409c8cf44506479f31f028022a1861798c0bcef6e8ce337af519dd2f",
+   "library": "collections/المصاحف-المطبوعة",
+   "asset": "0cc271ce3b62462b.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0cc271ce3b62462b.pdf",
    "source": "muse (أجزاء مجمّعة)"
   }
  ]
