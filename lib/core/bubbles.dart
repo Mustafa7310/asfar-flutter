@@ -324,13 +324,15 @@ void bubbleMainAi() => _runWindow(ai: true);
 @pragma('vm:entry-point')
 void bubbleMainNotes() => _runWindow(ai: false);
 
-void _runWindow({required bool ai}) {
+Future<void> _runWindow({required bool ai}) async {
   WidgetsFlutterBinding.ensureInitialized();
   kInBubbleWindow = true;
   _windowCh.setMethodCallHandler((call) async {
     if (call.method == 'reloadTheme') await ThemeController.instance.reload();
   });
-  ThemeController.instance.load();
+  // الثيم يُقرأ قبل أول إطار: بدونه تُرسم نافذة النوتة بلون السمة الافتراضي
+  // (برتقالي) وحدود الحقول البرتقالية بدل لون ثيم التطبيق المختار.
+  await ThemeController.instance.load();
   runApp(_BubbleWindowApp(ai: ai));
 }
 
