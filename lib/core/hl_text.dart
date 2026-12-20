@@ -15,6 +15,32 @@ class HlText extends StatelessWidget {
   const HlText({super.key, required this.spans, this.align = TextAlign.justify, this.style, this.runs, this.onTapAt});
 
   /// المقطع المميّز: مدى الحروف في النص الكامل ولونه.
+  /// لونان «متشابهان»: نفس اللون أو فرق لا يُرى (حتى ٦ درجات في كل قناة)،
+  /// فمربّعان متلاصقان بلونين متشابهين يُرسمان مربعًا واحدًا لا مربعين.
+  static bool sameInk(Color a, Color b) {
+    int d(double x, double y) => ((x - y).abs() * 255).round();
+    return d(a.r, b.r) <= 6 && d(a.g, b.g) <= 6 && d(a.b, b.b) <= 6 && d(a.a, b.a) <= 6;
+  }
+
+  /// يدمج المقاطع المتلاصقة ذات اللون نفسه في مدى واحد، فلا يظهر خط فاصل
+  /// بين مربعين متجاورين.
+  static List<({int start, int end, Color color})> mergeRuns(List<({int start, int end, Color color})> runs) {
+    if (runs.length < 2) return runs;
+    final sorted = [...runs]..sort((a, b) => a.start.compareTo(b.start));
+    final out = <({int start, int end, Color color})>[];
+    for (final r in sorted) {
+      if (out.isNotEmpty) {
+        final last = out.last;
+        if (r.start <= last.end && sameInk(last.color, r.color)) {
+          out[out.length - 1] = (start: last.start, end: r.end > last.end ? r.end : last.end, color: last.color);
+          continue;
+        }
+      }
+      out.add(r);
+    }
+    return out;
+  }
+
   static List<({int start, int end, Color color})> runsOf(List<InlineSpan> spans) {
     final out = <({int start, int end, Color color})>[];
     var pos = 0;
@@ -31,13 +57,14 @@ class HlText extends StatelessWidget {
         }
       }
     }
-    return out;
+    return mergeRuns(out);
   }
 
   /// يكتب ألوان [runs] خلفيةً على المقاطع التي تغطيها، ويشقّ المقطع عند حدودها.
   /// المقطع الذي له خلفية أصلًا يبقى كما هو.
   static List<InlineSpan> applyRuns(List<InlineSpan> spans, List<({int start, int end, Color color})> runs) {
     if (runs.isEmpty) return spans;
+    runs = mergeRuns(runs);
     Color? at(int i) {
       for (final r in runs) {
         if (i >= r.start && i < r.end) return r.color;
