@@ -117,17 +117,86 @@ class HlText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = applyRuns(spans, runs ?? const []);
-    final rich = Text.rich(TextSpan(style: style, children: shown), textAlign: align);
-    if (onTapAt == null) return rich;
-    final key = GlobalKey();
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapUp: (d) {
-        final ro = key.currentContext?.findRenderObject();
-        if (ro is RenderParagraph) onTapAt!(ro.getPositionForOffset(d.localPosition).offset);
-      },
-      child: Text.rich(TextSpan(style: style, children: shown), textAlign: align, key: key),
-    );
+    final list = runs ?? const <({int start, int end, Color color})>[];
+    if (list.isEmpty) {
+      final plain = Text.rich(TextSpan(style: style, children: spans), textAlign: align);
+      if (onTapAt == null) return plain;
+      final key = GlobalKey();
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) {
+          final ro = key.currentContext?.findRenderObject();
+          if (ro is RenderParagraph) onTapAt!(ro.getPositionForOffset(d.localPosition).offset);
+        },
+        child: Text.rich(TextSpan(style: style, children: spans), textAlign: align, key: key),
+      );
+    }
+    // التمييز يُرسم بحواف شبه دائرية: نصّ واحد يُخطَّط مرة واحدة (TextPainter)،
+    // وتُرسم خلفياته من صناديق التخطيط نفسه، ثم يُرسم النص فوقها. فلا ينحرف
+    // المربّع عن كلمته أبدًا، ويأخذ الحواف المدوّرة التي لا تقبلها خلفية النص.
+    // خلفيات النص الأصلية تُرسم كذلك، فلا يضيع تمييز جاء في النمط نفسه.
+    final all = mergeRuns([...list, ...runsOf(spans)]);
+    return _HlPainted(spans: spans, runs: all, align: align, style: style, onTapAt: onTapAt);
   }
+}
+
+/// نص بتمييز مرسوم: تخطيط واحد للنص وخلفياته، فالمربّعات مدوّرة وملتصقة.
+class _HlPainted extends StatelessWidget {
+  const _HlPainted({required this.spans, required this.runs, required this.align, this.style, this.onTapAt});
+
+  final List<InlineSpan> spans;
+  final List<({int start, int end, Color color})> runs;
+  final TextAlign align;
+  final TextStyle? style;
+  final void Function(int charOffset)? onTapAt;
+
+  static const double _radius = 4;
+
+  TextPainter _layout(BuildContext context, double maxWidth) {
+    final tp = TextPainter(
+      text: TextSpan(style: style, children: spans),
+      textAlign: align,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    )..layout(maxWidth: maxWidth);
+    return tp;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (ctx, cons) {
+      final tp = _layout(ctx, cons.maxWidth);
+      final painter = _RunPainter(tp, runs);
+      final paint = CustomPaint(size: tp.size, painter: painter);
+      if (onTapAt == null) return paint;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => onTapAt!(tp.getPositionForOffset(d.localPosition).offset),
+        child: paint,
+      );
+    });
+  }
+}
+
+class _RunPainter extends CustomPainter {
+  _RunPainter(this.tp, this.runs);
+  final TextPainter tp;
+  final List<({int start, int end, Color color})> runs;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final r in runs) {
+      final paint = Paint()..color = r.color;
+      for (final b in tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end))) {
+        // توسيع بسيط: يلحم الصناديق المتجاورة ويمنع فجوة رقيقة بينها.
+        final rect = b.toRect().inflate(1.2);
+        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(_HlPainted._radius)), paint);
+      }
+    }
+    tp.paint(canvas, Offset.zero);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RunPainter old) => old.tp != tp || old.runs != runs;
 }
