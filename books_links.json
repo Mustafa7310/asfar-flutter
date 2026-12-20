@@ -3,7 +3,7 @@
  "release": "books-v1",
  "release_id": "487116772",
  "generated_at": "2026-12-18",
- "count": 1048,
+ "count": 1042,
  "note": "خريطة أصول الكتب: الاسم الأصلي ← أصل الإصدار ← المكتبة/المؤلف ← الحجم ← sha256. اللينكات المصدرية (muse) مؤقتة وتنتهي؛ روابط الإصدار دائمة. | أصول موزّعة على books-v1/books-v2 (حد ١٠٠٠ أصل لكل إصدار على GitHub).",
  "books": [
   {
@@ -2050,69 +2050,6 @@
    "source": "https://muse.ai/files/1515369078317560/29612525561736017/v0zinla3otdetdv1txhsya6n/______________.exe"
   },
   {
-   "name": "الحوار_الأول_أدلة_تحريف_الكتاب_المقدس.doc",
-   "bytes": 439808,
-   "sha256": "e431ee9a1ac8ac817ae3bce6083027b8eaec7def7b332c9c125b607b3c1ed8b7",
-   "library": "authors/ياسر-جبر",
-   "asset": "028ee7e0eec321a4.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/028ee7e0eec321a4.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1180209067828230/18ppgba6lr2qx2ikrukz8qwm/_____________________________________.doc"
-  },
-  {
-   "name": "الحوار_الثالث_الثالوث_وتأليه_المسيح.doc",
-   "bytes": 91648,
-   "sha256": "3be17e84a26529b3c94fb326ebc40dac30b9a2b25b6eb98dc243d32869643630",
-   "library": "authors/ياسر-جبر",
-   "asset": "8851a41bf2253f9e.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8851a41bf2253f9e.pdf",
-   "source": "https://muse.ai/files/1515369078317560/946867155179395/hs4ntkkolwn8w5jdyvkqq94c/___________________________________.doc"
-  },
-  {
-   "name": "الحوار الثاني - أدلة صدق القرآن.doc",
-   "bytes": 90624,
-   "sha256": "40f55709132180e5bf1737d1eabe4a1b2da2c5dbe2805f50e900b19aa9db5272",
-   "library": "authors/ياسر-جبر",
-   "asset": "959af7d038a7b541.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/959af7d038a7b541.pdf",
-   "source": "https://muse.ai/files/1515369078317560/3012950949090980/yohvo89x9942yyefqcsxz8aj/______________-________________.doc"
-  },
-  {
-   "name": "الحوار_الخامس_هل_انتشر_الإسلام_بالسيف_.doc",
-   "bytes": 94720,
-   "sha256": "c60ad9767e91fb9b0c1c4dfc97cc5a9adaabdaf423115d08d630ec0f009ec46c",
-   "library": "authors/ياسر-جبر",
-   "asset": "aad96d5edd65ef16.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/aad96d5edd65ef16.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1724198052669177/09ehgnp43uu86zfgdtsbs3mm/______________________________________.doc"
-  },
-  {
-   "name": "الحوار_الرابع_المرأة_بين_الإسلام_والنصرانية_والمجتمعات_الغربية.doc",
-   "bytes": 110080,
-   "sha256": "3b85255a2c5ca66592be6603413a99ad8eb68d64c2d0dfabb65625ab8d1f9534",
-   "library": "authors/ياسر-جبر",
-   "asset": "c83aff73bf87c0f7.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c83aff73bf87c0f7.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1219213030531796/tphyl0ju9u8asmpa9mwg4a7t/______________________________________________________________.doc"
-  },
-  {
-   "name": "الحوار_السادس_الرق_وملكات_اليمين_بين_الإسلام_والمسيحية_.doc",
-   "bytes": 114176,
-   "sha256": "81096961ed2a6e5927279042e5a0131cb2c9c8fc6881063367bebb6e19a13b4c",
-   "library": "authors/ياسر-جبر",
-   "asset": "2530ee7c51da65f9.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/2530ee7c51da65f9.pdf",
-   "source": "https://muse.ai/files/1515369078317560/2460638604890554/1skvbrnc24u6mnyvoxzr6l4y/_______________________________________________________.doc"
-  },
-  {
-   "name": "حوار_حول_الإلحاد_أنا_وابنتي_ونظرية_التطور.doc",
-   "bytes": 100864,
-   "sha256": "2ba39d5fa9c6b9d160982cf316fedf72a06033a8f21937a1c0abf4d363a8d850",
-   "library": "authors/ياسر-جبر",
-   "asset": "c9f94b1ac2977540.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c9f94b1ac2977540.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1894943628374243/9bpn99nczbqerdgbivy3d8vf/_________________________________________.doc"
-  },
-  {
    "name": "تطبيع المثلية.pdf",
    "bytes": 2149470,
    "sha256": "bcb3955af2ee1683bbaf0b62aae58bee4d54081505df228b525c68f1c714c8e4",
@@ -2941,15 +2878,6 @@
    "source": "https://muse.ai/files/1515369078317560/2427211461449899/hn58bzjszrpxmnufn3069qk6/____________________________.pdf"
   },
   {
-   "name": "عدد_ايات_سور_القران_الكريم_ومجموعها.xlsx",
-   "bytes": 77601,
-   "sha256": "eef4b00ba7712b492d98aec71bce555a9e597d452b72134ad20c194fb460bb87",
-   "library": "authors/أحمد-الشامي",
-   "asset": "0965d711f9d9ac54.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/0965d711f9d9ac54.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1196387962923316/iufv5guo74i0y2bllg44748c/___________________________________.xlsx"
-  },
-  {
    "name": "عنوان_المناظره_هو_اطروحات_حول_الرجاليون_والنصيون_.pdf",
    "bytes": 8559032,
    "sha256": "e7b13bf230cbb49ddbbee0d5a0a4bfe54a7d51e397139093d1f9bfd86928eb34",
@@ -3110,33 +3038,6 @@
    "asset": "040ceb4f0fb68e0f.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/040ceb4f0fb68e0f.pdf",
    "source": "https://muse.ai/files/1515369078317560/1194968326568814/uuv9sfba56315sfbt0lu3o64/_________________________.pdf"
-  },
-  {
-   "name": "مخطوطات_البخاري_ومنهجه_ورواته,_أحمد_الشامي.docx",
-   "bytes": 1877674,
-   "sha256": "1a07b3c90c091dd19222e036ffa2482994f5aabdcdb2a4d52e9843906c9578c9",
-   "library": "authors/أحمد-الشامي",
-   "asset": "589f94af3370b4cb.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/589f94af3370b4cb.pdf",
-   "source": "https://muse.ai/files/1515369078317560/2358097788281203/kyvta55e19hauj0dg0kqyxrk/__________________________________________.docx"
-  },
-  {
-   "name": "الفاصلة+اليوحنَّاوية+د_أحمد+الشامي.docx",
-   "bytes": 3425863,
-   "sha256": "b5e90fe79ccabb0d7dec9f82f55b72273b358b106131b89df9fc5f7984c5e020",
-   "library": "authors/أحمد-الشامي",
-   "asset": "2a9890e24a266d2c.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/2a9890e24a266d2c.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1471794447897374/tlqvyoi8vtrhz1h8v45altaa/__________________________________.docx"
-  },
-  {
-   "name": "كيف+يتم+الترجيح+بواسطة+طريقة+الترابط+الأنسابي+CBGM.docx",
-   "bytes": 1407185,
-   "sha256": "170a77102606f8876d36787f2610b09bbdd5c46ff6af65786cc472e5d913c2d8",
-   "library": "authors/أحمد-الشامي",
-   "asset": "ea357e37838d0e3f.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ea357e37838d0e3f.pdf",
-   "source": "https://muse.ai/files/1515369078317560/2348942909237540/wz4l2gl0s32rirrqac51zwlh/______________________________________________CBGM.docx"
   },
   {
    "name": "تكون_العظام_و_تحديد_الجنس_الكروموسومي_للجنين.pdf",
@@ -3434,15 +3335,6 @@
    "asset": "dfde44310dc9c42c.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/dfde44310dc9c42c.pdf",
    "source": "https://muse.ai/files/1515369078317560/3005130953212989/lzs5h032781qlfxoocgyvnpd/_____________________________________.pdf"
-  },
-  {
-   "name": "التعليق_على_كتاب_خطأ_التاريخ_الميلادي.docx",
-   "bytes": 147999,
-   "sha256": "bb3eff87d51276b4dde988d91876271cec69252a639ca913981204a44be4ca1c",
-   "library": "authors/أبو-عمار-الأثري",
-   "asset": "6d1e62bad06ec32a.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6d1e62bad06ec32a.pdf",
-   "source": "https://muse.ai/files/1515369078317560/3333679013689686/ag6f8sa0jx143gskopnahxq1/_____________________________________.docx"
   },
   {
    "name": "قرأت الكتاب المقدس فآمنت.pdf",
@@ -3821,15 +3713,6 @@
    "asset": "8d949719c01d58e2.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/8d949719c01d58e2.pdf",
    "source": "https://muse.ai/files/1515369078317560/2327715527773543/moeysaxtq6fhjm8dvk0xpw79/_________________________________________.pdf"
-  },
-  {
-   "name": "مقالات الدكتور هشام عزمي.rar",
-   "bytes": 8950976,
-   "sha256": "9af0ef6bef58ef78ddd983652ccf7df16664711b7e123e9a8f15fe05f9a3e5be",
-   "library": "authors/هشام-عزمي",
-   "asset": "ed55102f4b62ed62.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/ed55102f4b62ed62.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1047406838403883/bjw714d7fionp0r1of8b3jcc/________________________.rar"
   },
   {
    "name": "الإلحاد للمبتدئين - هشام عزمي.pdf",
@@ -5443,15 +5326,6 @@
    "source": "https://muse.ai/files/1515369078317560/1788701718857666/gk6xq1tc9mb7cfpe4ddfhff1/Bart_D_Ehrman_The_Lost_Christianities_The_Battles_for_Scripture.pdf"
   },
   {
-   "name": "Rodney_Stark_The_Triumph_of_Christianity_How_the_Jesus_movement.epub",
-   "bytes": 907966,
-   "sha256": "008059d1f1e1d0a198f6e7879d3c51fdc723361f777bccd7800c2eac55da1ab2",
-   "library": "authors/بارت-إيرمان",
-   "asset": "6db5f6f1a9aa0ec3.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/6db5f6f1a9aa0ec3.pdf",
-   "source": "https://muse.ai/files/1515369078317560/2335449116998258/l7gk23w8mrlq5ts4a9lvj9mk/Rodney_Stark_The_Triumph_of_Christianity_How_the_Jesus_movement.epub"
-  },
-  {
    "name": "Rodney_Stark_The_Triumph_of_Christianity_How_the_Jesus_movement.pdf",
    "bytes": 3362959,
    "sha256": "c74e86aa8dcfca34468b87af32121176d3fdcd15d5c9cbdcc46705db06d50305",
@@ -6154,15 +6028,6 @@
    "source": "https://muse.ai/files/1515369078317560/1445556460901072/450u9o0vwmqbtlchadqupf7v/_____________________________________.pdf"
   },
   {
-   "name": "وما قتلوه وما صلبوه.rar",
-   "bytes": 810281,
-   "sha256": "b46d1ad42527be7fd21fabd79875098bbf2841f45693b9db955578a279deef78",
-   "library": "collections/كتب-متنوعة",
-   "asset": "c070720d0a55f95b.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c070720d0a55f95b.pdf",
-   "source": "https://muse.ai/files/1515369078317560/2695572450959934/3hypv9zz1vullcj58fykiei4/___________________.rar"
-  },
-  {
    "name": "كيف عرفت أنه نبي؟.pdf",
    "bytes": 6174363,
    "sha256": "e0782149aa700633ae70a25563f28dc32ae5238a07e8c7da0d33a4db5ac649ae",
@@ -6404,15 +6269,6 @@
    "asset": "b08bd8ad5fa3d46f.pdf",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/b08bd8ad5fa3d46f.pdf",
    "source": "https://muse.ai/files/1515369078317560/1184477490721623/dvl9ay2jfaa2bonx7e3ljzhb/___________________________________________________.pdf"
-  },
-  {
-   "name": "تهافت النصرانية معدل 2025.docx",
-   "bytes": 10756448,
-   "sha256": "7e3a0db72e021c3b866e64c571f3db6859c78202ab91615ea1376e4674b8bcfd",
-   "library": "collections/كتب-متنوعة",
-   "asset": "c80014da520bbd0b.pdf",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/c80014da520bbd0b.pdf",
-   "source": "https://muse.ai/files/1515369078317560/1913882096448803/vpzors5zv9rib85m692a80ou/_____________________2025.docx"
   },
   {
    "name": "تهافت النصرانية معدل 2025.pdf",
@@ -8629,24 +8485,6 @@
    "source": "https://muse.ai/files/1515369078317560/2995479674178735/pdpl05g3ddgmjwsj3n84bpoe/________-____...______-________.pdf"
   },
   {
-   "name": "التحريف في العهد الجديد - نسخة HTML.zip",
-   "bytes": 4415730,
-   "sha256": "09462183640e45ab03ef12ddc7ac513726618eabd161270fe099cf0083f108a4",
-   "library": "authors/زهدي-جمال-الدين-محمد",
-   "asset": "07e29bcdde32a335.zip",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/07e29bcdde32a335.zip",
-   "source": "https://muse.ai/files/1515369078317560/1166090016395417/pt84yjxm310kntae5xdcsxst/________________________-______HTML.zip"
-  },
-  {
-   "name": "العهد القديم - نسخة HTML.zip",
-   "bytes": 1784941,
-   "sha256": "6405561d24dcd010e243b942dc59d52f54b247634f6ddc48a437123598ab986f",
-   "library": "authors/زهدي-جمال-الدين-محمد",
-   "asset": "a0ad4ebb09bc5750.zip",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/a0ad4ebb09bc5750.zip",
-   "source": "https://muse.ai/files/1515369078317560/2247538496200643/sz156blecykzrzd590bzis70/________________________-______HTML.zip"
-  },
-  {
    "name": "مصحف حفص-عاصم...ابن عامر.pdf",
    "bytes": 217696910,
    "sha256": "5f012831cab588dd758ad13789b3a85413333b6e553eb8f867364b102ca550ff",
@@ -8890,30 +8728,12 @@
    "source": "muse (أجزاء مجمّعة)"
   },
   {
-   "name": "موسوعة_الرد_على_الرافضة_الموافقة_للمطبوع_.rar",
-   "bytes": 174502501,
-   "sha256": "e9b9d05166ee54d9485b2fab6f9e7615a628857b35a2cf515e96a542910e9827",
-   "library": "collections/موسوعة-الرد-على-الرافضة",
-   "asset": "f18c0041fd9b75ec.rar",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/f18c0041fd9b75ec.rar",
-   "source": "muse (أجزاء مجمّعة)"
-  },
-  {
    "name": "موسوعة الرد على الرافضة الموافقة للمطبوع ‫‬.exe",
    "bytes": 174502931,
    "sha256": "7ab80bd2b0dae9ad50ca0f60223714fcca75a08e10a338c7e59ece88ceb2389d",
    "library": "collections/موسوعة-الرد-على-الرافضة",
    "asset": "5c59a94973f40793.exe",
    "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/5c59a94973f40793.exe",
-   "source": "muse (أجزاء مجمّعة)"
-  },
-  {
-   "name": "نور الحق 4,2.rar",
-   "bytes": 141586604,
-   "sha256": "ba6d32c3088ef836f5a68c75db29927a56185b9cb2abcf103dba831f8d53d63a",
-   "library": "collections/موسوعة-نور-الحق",
-   "asset": "1bc865c78734372c.rar",
-   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v1/1bc865c78734372c.rar",
    "source": "muse (أجزاء مجمّعة)"
   },
   {
@@ -9507,6 +9327,160 @@
     }
    ],
    "source": "muse (أجزاء مجمّعة)"
+  },
+  {
+   "name": "الحوار_الأول_أدلة_تحريف_الكتاب_المقدس.pdf",
+   "bytes": 386536,
+   "sha256": "27ab9c648a468a4c2b4d01b6b3b893b9b622255a7c1d8cbdd85d76839332f536",
+   "library": "authors/ياسر-جبر",
+   "asset": "a16bd567f9d8d2c1.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a16bd567f9d8d2c1.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/1180209067828230/18ppgba6lr2qx2ikrukz8qwm/_____________________________________.doc",
+   "converted_from": "الحوار_الأول_أدلة_تحريف_الكتاب_المقدس.doc"
+  },
+  {
+   "name": "الحوار_الثالث_الثالوث_وتأليه_المسيح.pdf",
+   "bytes": 118994,
+   "sha256": "217de13db5713e3ec49c045b620142263f219c3859418a7d9c6fa50cf5ed8d9a",
+   "library": "authors/ياسر-جبر",
+   "asset": "efaa10d7453c47b3.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/efaa10d7453c47b3.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/946867155179395/hs4ntkkolwn8w5jdyvkqq94c/___________________________________.doc",
+   "converted_from": "الحوار_الثالث_الثالوث_وتأليه_المسيح.doc"
+  },
+  {
+   "name": "الحوار الثاني - أدلة صدق القرآن.pdf",
+   "bytes": 123338,
+   "sha256": "812918a4f477f99ab62e6c93a65a6cc30cd6c1aea9661bd2d6f2fb21cfad5335",
+   "library": "authors/ياسر-جبر",
+   "asset": "8662b730a21b3c84.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/8662b730a21b3c84.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/3012950949090980/yohvo89x9942yyefqcsxz8aj/______________-________________.doc",
+   "converted_from": "الحوار الثاني - أدلة صدق القرآن.doc"
+  },
+  {
+   "name": "الحوار_الخامس_هل_انتشر_الإسلام_بالسيف_.pdf",
+   "bytes": 130661,
+   "sha256": "c575ff56110e3e1e669d4f05b13342af5f1818b2f14f6210943139a6682c54ee",
+   "library": "authors/ياسر-جبر",
+   "asset": "f92d36c611949a4e.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/f92d36c611949a4e.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/1724198052669177/09ehgnp43uu86zfgdtsbs3mm/______________________________________.doc",
+   "converted_from": "الحوار_الخامس_هل_انتشر_الإسلام_بالسيف_.doc"
+  },
+  {
+   "name": "الحوار_الرابع_المرأة_بين_الإسلام_والنصرانية_والمجتمعات_الغربية.pdf",
+   "bytes": 139216,
+   "sha256": "201079e9bd6cd7040c22bad5d0f96b37d134373bfc009b603cd7358ea869fe5b",
+   "library": "authors/ياسر-جبر",
+   "asset": "1e1a127b058429f7.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/1e1a127b058429f7.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/1219213030531796/tphyl0ju9u8asmpa9mwg4a7t/______________________________________________________________.doc",
+   "converted_from": "الحوار_الرابع_المرأة_بين_الإسلام_والنصرانية_والمجتمعات_الغربية.doc"
+  },
+  {
+   "name": "الحوار_السادس_الرق_وملكات_اليمين_بين_الإسلام_والمسيحية_.pdf",
+   "bytes": 111900,
+   "sha256": "3b992723174ef678408076995c86f38e5537da5b707b36cb451b6ad24e93c99a",
+   "library": "authors/ياسر-جبر",
+   "asset": "a4cd21f8e8885dbc.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a4cd21f8e8885dbc.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/2460638604890554/1skvbrnc24u6mnyvoxzr6l4y/_______________________________________________________.doc",
+   "converted_from": "الحوار_السادس_الرق_وملكات_اليمين_بين_الإسلام_والمسيحية_.doc"
+  },
+  {
+   "name": "حوار_حول_الإلحاد_أنا_وابنتي_ونظرية_التطور.pdf",
+   "bytes": 110560,
+   "sha256": "2cd51fa3640059f56cbe6ffbe0a0136f27a1c84509d865e74b25c75dafd56245",
+   "library": "authors/ياسر-جبر",
+   "asset": "2f46b180f6d63821.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/2f46b180f6d63821.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/1894943628374243/9bpn99nczbqerdgbivy3d8vf/_________________________________________.doc",
+   "converted_from": "حوار_حول_الإلحاد_أنا_وابنتي_ونظرية_التطور.doc"
+  },
+  {
+   "name": "عدد_ايات_سور_القران_الكريم_ومجموعها.pdf",
+   "bytes": 144559,
+   "sha256": "8ba7808c0f2354a038b3142edaea0f6a277c6034e09708bace3ca9b61063190b",
+   "library": "authors/أحمد-الشامي",
+   "asset": "b1cb1acfa2ab4b71.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/b1cb1acfa2ab4b71.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/1196387962923316/iufv5guo74i0y2bllg44748c/___________________________________.xlsx",
+   "converted_from": "عدد_ايات_سور_القران_الكريم_ومجموعها.xlsx"
+  },
+  {
+   "name": "مخطوطات_البخاري_ومنهجه_ورواته,_أحمد_الشامي.pdf",
+   "bytes": 1848294,
+   "sha256": "ec574e6a6a9596db78f6473b40e7dd8375946104e369777df5aa2bf5b2491986",
+   "library": "authors/أحمد-الشامي",
+   "asset": "935bb35e1f7f4772.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/935bb35e1f7f4772.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/2358097788281203/kyvta55e19hauj0dg0kqyxrk/__________________________________________.docx",
+   "converted_from": "مخطوطات_البخاري_ومنهجه_ورواته,_أحمد_الشامي.docx"
+  },
+  {
+   "name": "الفاصلة+اليوحنَّاوية+د_أحمد+الشامي.pdf",
+   "bytes": 2494851,
+   "sha256": "0962f84512748c3ae4f9b0972759848c1998e47af758d6a63898ce076a533353",
+   "library": "authors/أحمد-الشامي",
+   "asset": "a1479e38c58ef8b9.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/a1479e38c58ef8b9.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/1471794447897374/tlqvyoi8vtrhz1h8v45altaa/__________________________________.docx",
+   "converted_from": "الفاصلة+اليوحنَّاوية+د_أحمد+الشامي.docx"
+  },
+  {
+   "name": "كيف+يتم+الترجيح+بواسطة+طريقة+الترابط+الأنسابي+CBGM.pdf",
+   "bytes": 1231264,
+   "sha256": "bcfbf4a3f3238c620469b3ac3f5eddbad22c3c3b5f936681cfa2a94f00075dcc",
+   "library": "authors/أحمد-الشامي",
+   "asset": "5d435fca2254300f.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/5d435fca2254300f.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/2348942909237540/wz4l2gl0s32rirrqac51zwlh/______________________________________________CBGM.docx",
+   "converted_from": "كيف+يتم+الترجيح+بواسطة+طريقة+الترابط+الأنسابي+CBGM.docx"
+  },
+  {
+   "name": "التعليق_على_كتاب_خطأ_التاريخ_الميلادي.pdf",
+   "bytes": 337447,
+   "sha256": "3d38b592b6576a241d72eabc34a864d03904d6008f2b7ca3388728bd7b9d457b",
+   "library": "authors/أبو-عمار-الأثري",
+   "asset": "dfde44310dc9c42c.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/dfde44310dc9c42c.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/3333679013689686/ag6f8sa0jx143gskopnahxq1/_____________________________________.docx",
+   "converted_from": "التعليق_على_كتاب_خطأ_التاريخ_الميلادي.docx"
+  },
+  {
+   "name": "تهافت النصرانية معدل 2025.pdf",
+   "bytes": 6631960,
+   "sha256": "ebd2927c93a0f07912456e854b2a976a3a791ae6bce267187b81b081c62cc311",
+   "library": "collections/كتب-متنوعة",
+   "asset": "2aff525d8f72b815.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/2aff525d8f72b815.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/1913882096448803/vpzors5zv9rib85m692a80ou/_____________________2025.docx",
+   "converted_from": "تهافت النصرانية معدل 2025.docx"
+  },
+  {
+   "name": "Rodney_Stark_The_Triumph_of_Christianity_How_the_Jesus_movement.pdf",
+   "bytes": 1659073,
+   "sha256": "580d9e83f91d53bdeff279ded6c48844ea1d165b215ffb1f9e9b58ac7ba46fb7",
+   "library": "authors/بارت-إيرمان",
+   "asset": "c7ec36fed5ca7def.pdf",
+   "url": "https://github.com/Mustafa7310/asfar-flutter/releases/download/books-v2/c7ec36fed5ca7def.pdf",
+   "release": "books-v2",
+   "source": "https://muse.ai/files/1515369078317560/2335449116998258/l7gk23w8mrlq5ts4a9lvj9mk/Rodney_Stark_The_Triumph_of_Christianity_How_the_Jesus_movement.epub",
+   "converted_from": "Rodney_Stark_The_Triumph_of_Christianity_How_the_Jesus_movement.epub"
   }
  ]
 }
