@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'home.dart' show svgIcon;
 import 'package:url_launcher/url_launcher.dart';
 import '../core/theme.dart';
 import '../data/sources_log.dart';
@@ -50,6 +52,26 @@ class _GuideScreenState extends State<GuideScreen> {
         border: Border.all(color: AsfarPalette.border),
       );
 
+  /// اسم أيقونة القسم من أصول التطبيق نفسها (assets/icons).
+  static String _guideIcon(String key) => switch (key) {
+        'ai' => 'home_ai',
+        'compare' => 'home_compare',
+        'bible' => 'rd_bible',
+        'quran' => 'rd_quran',
+        'jewish' => 'rd_jewish',
+        'church' => 'rd_church',
+        'notes' => 'home_notes',
+        'saved' => 'home_saved',
+        'downloads' => 'dr_downloads',
+        'search' => 'search',
+        'database' => 'dr_database',
+        'concepts' => 'home_concepts',
+        'library' => 'home_library',
+        'tools' => 'settings_menu',
+        'sources' => 'dr_sources',
+        _ => 'home_read',
+      };
+
   Widget _tile(GuideTile t) => GestureDetector(
         onTap: () => setState(() => open = t.key),
         child: Container(
@@ -60,7 +82,8 @@ class _GuideScreenState extends State<GuideScreen> {
             Container(
               width: 44, height: 40, alignment: Alignment.center,
               decoration: BoxDecoration(color: AsfarPalette.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
-              child: Text(t.icon, style: TextStyle(fontSize: 23, color: AsfarPalette.accentText)),
+              // أيقونة القسم الخطية نفسها المستعملة في الرئيسية والقراءة، لا رمز نصي.
+              child: svgIcon(_guideIcon(t.key), AsfarPalette.accentText, 24),
             ),
             const SizedBox(height: 9),
             Text(t.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AsfarPalette.text)),

@@ -167,7 +167,7 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
   Widget _searchField() => TextField(
         style: TextStyle(fontSize: 13.5, color: AsfarPalette.text),
         decoration: InputDecoration(
-          hintText: 'ابحث عن مؤلف أو قسم موضوعي',
+          hintText: 'ابحث عن مؤلف أو قسم أو كتاب',
           hintStyle: TextStyle(fontSize: 13, color: AsfarPalette.muted),
           prefixIcon: Icon(Icons.search, size: 20, color: AsfarPalette.muted),
           isDense: true,
@@ -184,11 +184,45 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
   Widget _list(LibraryCatalog c) {
     final authors = [for (final l in c.authors) if (q.isEmpty || l.name.contains(q)) l];
     final sections = [for (final l in c.sections) if (q.isEmpty || l.name.contains(q)) l];
+    // البحث في المكتبة كلها: عناوين الكتب وأسماء ملفاتها كذلك، لا أسماء المكتبات وحدها.
+    final bookHits = q.isEmpty
+        ? const <(LibraryEntry, LibraryBook)>[]
+        : [
+            for (final l in c.libraries)
+              for (final b in l.visibleBooks)
+                if (b.title.contains(q) || b.filename.contains(q)) (l, b),
+          ];
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
       if (widget.header != null) widget.header!,
       const SizedBox(height: 8),
       Row(children: [Expanded(child: _searchField()), const SizedBox(width: 8), _viewBtn()]),
       const SizedBox(height: 12),
+      if (bookHits.isNotEmpty) ...[
+        Text('كتب تطابق «$q» (${bookHits.length})', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        const SizedBox(height: 8),
+        for (final h in bookHits.take(60))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: libCard(
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LibraryEntryScreen(entry: h.$1, photo: photos[h.$1.name]))),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Row(children: [
+                  Icon(Icons.menu_book_outlined, size: 18, color: AsfarPalette.muted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(h.$2.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
+                      Text(displayName(h.$1), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+                    ]),
+                  ),
+                  Text(h.$2.format.toUpperCase(), style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
+                ]),
+              ),
+            ),
+          ),
+        const SizedBox(height: 10),
+      ],
       if (grid) ...[
         GridView.count(
           crossAxisCount: 2,
