@@ -6,30 +6,77 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:asfar/main.dart';
 import 'package:asfar/core/theme.dart';
-import 'package:asfar/screens/guide.dart';
-import 'package:asfar/screens/notebook.dart';
+import 'package:asfar/core/hl_text.dart';
+import 'package:asfar/core/bubbles.dart';
 
-/// لقطات بلا محاكي: تُرسم الشاشات الحقيقية في اختبار ويدجت وتُكتب PNG،
-/// فلا تعتمد على بقاء محاكي CI دقيقتين. كل شاشة في اختبار مستقل.
+/// لقطات بلا محاكي: الشاشات الحقيقية تُرسم في اختبار ويدجت وتُكتب PNG،
+/// فلا تتوقف على بقاء محاكي CI دقيقتين. كل شاشة في اختبار مستقل.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<void> loadFonts() async {
-    for (final f in const [
-      ['AsfarMessiri', 'assets/fonts/Masiri.ttf'],
-      ['Roboto', 'assets/fonts/Masiri.ttf'],
-    ]) {
-      final l = FontLoader(f[0])..addFont(File(f[1]).readAsBytes().then((b) => ByteData.view(b.buffer)));
-      await l.load();
+  Future<void> fonts() async {
+    final l = FontLoader('AsfarMessiri')..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+    await l.load();
+    final body = FontLoader('Roboto')
+      ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))
+      ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+    await body.load();
+  }
+
+  Future<void> settle(WidgetTester tester, int rounds) async {
+    for (var i = 0; i < rounds; i++) {
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 100));
     }
   }
 
-  Future<void> shoot(WidgetTester tester, Widget screen, String name) async {
-    tester.view.physicalSize = const Size(824, 1830); // 412x915 css at 2x
+  Future<void> save(WidgetTester tester, GlobalKey key, String name) async {
+    await tester.runAsync(() async {
+      final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 2);
+      final d = await img.toByteData(format: ui.ImageByteFormat.png);
+      Directory('out').createSync(recursive: true);
+      File('out/$name.png').writeAsBytesSync(d!.buffer.asUint8List());
+    });
+  }
+
+  void phone(WidgetTester tester) {
+    tester.view.physicalSize = const Size(824, 1830); // 412x915 css عند 2x
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
-    await tester.runAsync(loadFonts);
+  }
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({'asfar_first_run_done_v1': true});
+  });
+
+  // البند 20: دليل الاستخدام وأيقوناته، والمساعد أولًا.
+  testWidgets('guide tiles', (tester) async {
+    phone(tester);
+    await tester.runAsync(fonts);
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(key: key, child: const AsfarApp()));
+    await tester.pump(const Duration(milliseconds: 300));
+    (tester.state(find.byType(HomePage)) as HomePageState).go('guide');
+    await settle(tester, 6);
+    for (var i = 0; i < 3; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -560));
+      await settle(tester, 3);
+    }
+    await save(tester, key, '84_guide_tiles');
+  });
+
+  // البند 17: نافذة النوتة العائمة بألوان الثيم المختار (ذهبي) لا بالبرتقالي الافتراضي.
+  testWidgets('note window with chosen palette', (tester) async {
+    phone(tester);
+    await tester.runAsync(fonts);
+    await tester.runAsync(() async {
+      await ThemeController.instance.load();
+      ThemeController.instance.mode = ThemeMode.dark;
+      ThemeController.instance.palette = 'p2'; // ذهبي
+    });
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(
       key: key,
@@ -38,35 +85,73 @@ void main() {
         theme: asfarTheme(),
         locale: const Locale('ar'),
         supportedLocales: const [Locale('ar')],
-        home: Directionality(textDirection: TextDirection.rtl, child: screen),
+        home: Scaffold(backgroundColor: AsfarPalette.bg, body: const BubbleNoteScreen()),
       ),
     ));
-    for (var i = 0; i < 12; i++) {
-      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 150)));
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await settle(tester, 8);
+    await save(tester, key, '17_note_window');
+  });
+
+  // التمييز: مربّعان متلاصقان بلون واحد يُدْرَسان مربّعًا واحدًا بزوايا مدوّرة،
+  // ومربّع العدد الكامل (الكتاب المقدس/القرآن) يبقى مستطيلًا كما طلب.
+  testWidgets('rounded merged highlight', (tester) async {
+    phone(tester);
+    await tester.runAsync(fonts);
     await tester.runAsync(() async {
-      final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      final img = await boundary.toImage(pixelRatio: 2);
-      final data = await img.toByteData(format: ui.ImageByteFormat.png);
-      Directory('out').createSync(recursive: true);
-      File('out/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+      await ThemeController.instance.load();
+      ThemeController.instance.mode = ThemeMode.dark;
+      ThemeController.instance.palette = 'p2';
     });
-  }
-
-  setUp(() {
-    SharedPreferences.setMockInitialValues({
-      'asfar_first_run_done_v1': true,
-      'asfar_theme_mode': 'dark',
-      'asfar_palette': 'p2', // ذهبي
-    });
-  });
-
-  testWidgets('guide screen with line icons', (tester) async {
-    await shoot(tester, const GuideScreen(), '84_guide_tiles');
-  });
-
-  testWidgets('notebook section with theme colours', (tester) async {
-    await shoot(tester, const NotebookSection(), '17_notebook_theme');
+    const text = 'هذا نص للتمحيص: كلمتان متلاصقتان ثم كلمة ثالثة.';
+    final i1 = text.indexOf('كلمتان');
+    final i2 = text.indexOf('ثم');
+    final i3 = text.indexOf('كلمة ثالثة');
+    final gold = AsfarPalette.accent.withValues(alpha: .28);
+    final blue = const Color(0xFF2E7DD1).withValues(alpha: .30);
+    final runs = <({int start, int end, Color color})>[
+      (start: i1, end: i1 + 'كلمتان متلاصقتان'.length, color: gold),
+      (start: i1, end: i1 + 'كلمتان'.length, color: gold), // مقطع متلاصق باللون نفسه: يُدمج
+      (start: i3, end: i3 + 'كلمة ثالثة'.length, color: blue),
+    ];
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: asfarTheme(),
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar')],
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            backgroundColor: AsfarPalette.bg,
+            body: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('التمييز الكلمي في المقارنة والقراءة', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+                const SizedBox(height: 10),
+                HlText(
+                  spans: const [TextSpan(text: text)],
+                  runs: runs,
+                  style: TextStyle(fontSize: 20, height: 1.9, color: AsfarPalette.text),
+                ),
+                const SizedBox(height: 26),
+                Text('العدد الكامل في الكتاب المقدس والقرآن (مستطيل كما هو)', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+                const SizedBox(height: 10),
+                RichText(
+                  textDirection: TextDirection.rtl,
+                  text: TextSpan(
+                    text: 'وَكَانَ فِي تِلْكَ الأَيَّامِ أَنَّهُ خَرَجَ إِلَى الْجَبَلِ لِيُصَلِّيَ.',
+                    style: TextStyle(fontSize: 20, height: 1.9, color: AsfarPalette.text),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await settle(tester, 4);
+    await save(tester, key, '06_hl_rounded');
   });
 }
