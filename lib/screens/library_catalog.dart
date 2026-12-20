@@ -804,6 +804,20 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
   /// العنوان مرة واحدة، سطر الصيغة والحجم، ثم «فتح» وأزرار الشاشة).
   Widget _book(BuildContext context, LibraryBook b) {
     final isLocal = _isLocal(b);
+    // بطاقة بلا نسخة مقروءة: تبقى في مكانها باهتة بوسم «غير متوفر حالياً»،
+    // ولا تُفتح ولا تُنزَّل. لا تُحذف ولا تُخفى من الكتالوج.
+    if (b.unavailable) {
+      return Opacity(
+        opacity: .55,
+        child: BookCard(
+          title: b.title,
+          meta: [if (b.format.isNotEmpty) b.format.toUpperCase(), 'غير متوفر حالياً'].join(' · '),
+          cover: _BookCover(book: b),
+          onOpen: null,
+          metaAction: Icon(Icons.block, size: 16, color: AsfarPalette.muted),
+        ),
+      );
+    }
     // البطاقة بلا أزرار: الضغطة تفتح الكتاب في القارئ، وأيقونة التنزيل في سطر
     // الصيغة والحجم نفسه (أو علامة صح إذا كان منزَّلًا).
     return BookCard(

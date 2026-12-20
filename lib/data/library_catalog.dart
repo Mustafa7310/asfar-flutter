@@ -21,16 +21,19 @@ class LibraryBook {
   final double sizeMb;
   final int pages;
   final List<LibraryPart> parts;
+  /// لا نسخة مقروءة موثّقة: تُعرض البطاقة باهتة بوسم «غير متوفر حالياً» ولا تُفتح.
+  final bool unavailable;
+  final String unavailableNote;
   const LibraryBook({
     required this.id, required this.title, required this.filename, required this.format,
     required this.state, required this.path, required this.cover, required this.link,
     required this.rights, required this.linkStatusAr, required this.sizeMb, required this.pages,
-    this.parts = const [],
+    this.parts = const [], this.unavailable = false, this.unavailableNote = '',
   });
 
   /// ما لا يُعرض كتابًا قابلًا للفتح: المحجوب والمغلق.
   bool get hidden => state == 'unavailable';
-  bool get openable => !hidden && state != 'closed';
+  bool get openable => !hidden && state != 'closed' && !unavailable;
   bool get hasLink => link.trim().isNotEmpty && link.startsWith('http');
   /// ملف مقسّم أجزاء: يُنزَّل ويُلصق في ملف واحد على الجهاز.
   bool get hasParts => parts.length > 1;
@@ -100,6 +103,8 @@ class LibraryCatalog {
           linkStatusAr: '${b['link_status_ar'] ?? ''}',
           sizeMb: asDouble(b['size_mb']),
           pages: asInt(b['pages']),
+          unavailable: b['unavailable'] == true,
+          unavailableNote: '${b['unavailable_note'] ?? ''}',
           parts: [
             for (final q in (b['parts'] as List? ?? const []))
               if (q is Map && '${q['url'] ?? ''}'.trim().startsWith('http'))
