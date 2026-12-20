@@ -17,6 +17,17 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true }
       - run: flutter pub get
+      - name: مكتبة onnxruntime داخل الحزمة (ورقة)
+        # تُحمَّل من إصدار waraqa-ort-v1 ببصمة معروفة وتوضع في jniLibs، فلا تُنزَّل
+        # من الشبكة على جهاز المستخدم: أندرويد يمنع تحميل مكتبة أصلية من مجلد البيانات.
+        run: |
+          A=https://github.com/Mustafa7310/asfar-flutter/releases/download/waraqa-ort-v1
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/x86_64
+          curl -sSL -o android/app/src/main/jniLibs/arm64-v8a/libonnxruntime.so $A/libonnxruntime-arm64-v8a.so
+          curl -sSL -o android/app/src/main/jniLibs/x86_64/libonnxruntime.so $A/libonnxruntime-x86_64.so
+          echo "46e0c16cd515c62a1dd6c5994448b5413705478354bc20a756a5a82634c3ca03  android/app/src/main/jniLibs/arm64-v8a/libonnxruntime.so" | sha256sum -c -
+          echo "cfd9ede9b5a168750af260027a4dd012345bb407933156b9d4738c62d3454607  android/app/src/main/jniLibs/x86_64/libonnxruntime.so" | sha256sum -c -
+          ls -l android/app/src/main/jniLibs/*/
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter build apk --debug
       - run: cp build/app/outputs/flutter-apk/app-debug.apk app-release.apk && ls -la app-release.apk

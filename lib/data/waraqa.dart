@@ -10,6 +10,39 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/log.dart';
 
+/// سجل خطوات محرك ورقة: كل خطوة تُكتب في ملف صغير داخل مجلد التطبيق، فيمكن
+/// معرفة أين توقف المحرك على جهاز المستخدم بدل تخمين سبب الإغلاق.
+class WaraqaLog {
+  static final _lines = <String>[];
+  static List<String> get lines => List.unmodifiable(_lines);
+
+  static Future<File> _file() async {
+    final d = await getApplicationSupportDirectory();
+    return File('${d.path}/waraqa_log.txt');
+  }
+
+  static Future<void> add(String step) async {
+    final line = '${DateTime.now().toIso8601String()}  $step';
+    _lines.add(line);
+    if (_lines.length > 200) _lines.removeAt(0);
+    try {
+      final f = await _file();
+      await f.writeAsString('${_lines.join('\n')}\n', flush: true);
+    } catch (e) {
+      quietCatch(e);
+    }
+  }
+
+  static Future<String> read() async {
+    try {
+      final f = await _file();
+      return await f.exists() ? await f.readAsString() : '';
+    } catch (_) {
+      return '';
+    }
+  }
+}
+
 /// خطأ في محرك «ورقة» المحلي، برسالة عربية جاهزة للعرض.
 class WaraqaError implements Exception {
   final String message;
@@ -93,19 +126,36 @@ class WaraqaInstall {
     }
   }
 
-  /// مكتبة onnxruntime المستخرجة من حزمة أونكس، أو null قبل التثبيت.
-  static Future<File?> runtimeLib() async {
-    final f = File('${(await root()).path}/lib/libonnxruntime.so');
-    return await f.exists() && await f.length() > 1000000 ? f : null;
+  /// اسم مكتبة التشغيل كما تُحمَّل من داخل الحزمة (jniLibs). أندرويد ١٠ فما فوق
+  /// يمنع تحميل مكتبة أصلية من مجلد بيانات قابل للكتابة، فالمكتبة تُضمَّن في
+  /// الـAPK ويُطلب تحميلها بالاسم فيجدها المُحمِّل في مجلد مكتبات التطبيق.
+  static const ortSoname = 'libonnxruntime.so';
+
+  /// هل مكتبة التشغيل محمّلة فعلًا من داخل الحزمة؟
+  static Future<bool> runtimeLoads() async {
+    try {
+      DynamicLibrary.open(ortSoname);
+      return true;
+    } catch (e) {
+      await WaraqaLog.add('فشل تحميل $ortSoname من الحزمة: $e');
+      return false;
+    }
   }
 
   static Future<bool> isInstalled() async {
     final d = await modelDir();
     final a = File('${d.path}/${v1Int8.name}');
     final b = File('${d.path}/${lines.name}');
-    if (!await a.exists() || !await b.exists()) return false;
-    if (await a.length() != v1Int8.bytes || await b.length() != lines.bytes) return false;
-    return await runtimeLib() != null;
+    if (!await a.exists() || !await b.exists()) {
+      await WaraqaLog.add('النماذج غير موجودة في ${d.path}');
+      return false;
+    }
+    if (await a.length() != v1Int8.bytes || await b.length() != lines.bytes) {
+      await WaraqaLog.add('حجم النماذج لا يطابق المثبت');
+      return false;
+    }
+    if (!await runtimeLoads()) return false;
+    return true;
   }
 
   /// ينزّل كل ما يحتاجه المحرك. `onStage` نص المرحلة للعرض في الواجهة.
@@ -116,8 +166,10 @@ class WaraqaInstall {
     await _fetch(v1Int8.url, File('${d.path}/${v1Int8.name}'), v1Int8.bytes, v1Int8.sha);
     onStage?.call('تنزيل كاشف السطور (٤٫٨ م.ب)…');
     await _fetch(lines.url, File('${d.path}/${lines.name}'), lines.bytes, lines.sha);
-    onStage?.call('تنزيل محرك التشغيل (أونكس)…');
-    await _fetchRuntime(onStage);
+    await WaraqaLog.add('نُزّلت النماذج وتحققت بصماتها');
+    if (!await runtimeLoads()) {
+      throw const WaraqaError('مكتبة التشغيل غير موجودة في هذه النسخة من التطبيق. حدّث التطبيق ثم أعد المحاولة.');
+    }
     onStage?.call('تم تثبيت محرك ورقة.');
   }
 
@@ -176,21 +228,25 @@ class WaraqaEngine {
 
   static Future<WaraqaEngine> open() async {
     if (_open != null) return _open!;
+    await WaraqaLog.add('بدء فتح المحرك');
     if (!await WaraqaInstall.isInstalled()) {
+      await WaraqaLog.add('المحرك غير مثبت');
       throw const WaraqaError('محرك ورقة غير مثبت. ثبّته من تبويب التنزيلات ← الإضافات.');
     }
     final dir = await WaraqaInstall.modelDir();
-    final lib = await WaraqaInstall.runtimeLib();
     final DynamicLibrary dylib;
     try {
       dylib = DynamicLibrary.open('libwaraqa_ffi.so');
+      await WaraqaLog.add('حُمّلت مكتبة ورقة');
     } catch (e) {
+      await WaraqaLog.add('فشل تحميل libwaraqa_ffi.so: $e');
       throw WaraqaError('تعذر تحميل مكتبة ورقة: $e');
     }
     final openF = dylib.lookupFunction<Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>, Int32),
         Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>, int)>('waraqa_open');
     final dirP = dir.path.toNativeUtf8();
-    final libP = (lib?.path ?? '').toNativeUtf8();
+    // بالاسم لا بالمسار: المُحمِّل يجدها في مجلد مكتبات التطبيق داخل الحزمة.
+    final libP = WaraqaInstall.ortSoname.toNativeUtf8();
     Pointer<Void> h;
     try {
       h = openF(dirP, libP, 1);
@@ -198,7 +254,12 @@ class WaraqaEngine {
       malloc.free(dirP);
       malloc.free(libP);
     }
-    if (h == nullptr) throw WaraqaError(_lastError(dylib));
+    if (h == nullptr) {
+      final msg = _lastError(dylib);
+      await WaraqaLog.add('فشل waraqa_open: $msg');
+      throw WaraqaError(msg);
+    }
+    await WaraqaLog.add('فُتح المحرك من ${dir.path}');
     return _open = WaraqaEngine._(h, dylib);
   }
 
@@ -217,6 +278,7 @@ class WaraqaEngine {
 
   /// نص الصفحة كاملًا من صورة PNG أو JPEG.
   String pageText(Uint8List image) {
+    WaraqaLog.add('قراءة صفحة بحجم ${image.length} بايت');
     final f = _lib.lookupFunction<Pointer<Utf8> Function(Pointer<Void>, Pointer<Uint8>, Size),
         Pointer<Utf8> Function(Pointer<Void>, Pointer<Uint8>, int)>('waraqa_page_text');
     final buf = malloc.allocate<Uint8>(image.length);
