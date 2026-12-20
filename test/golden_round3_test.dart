@@ -61,8 +61,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     (tester.state(find.byType(HomePage)) as HomePageState).go('guide');
     await settle(tester, 6);
-    for (var i = 0; i < 3; i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -560));
+    for (var i = 0; i < 2; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -240));
       await settle(tester, 3);
     }
     await save(tester, key, '84_guide_tiles');
@@ -82,7 +82,10 @@ void main() {
       key: key,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: asfarTheme(),
+        theme: asfarTheme().copyWith(
+          textTheme: asfarTheme().textTheme.apply(fontFamily: 'AsfarMessiri'),
+          primaryTextTheme: asfarTheme().primaryTextTheme.apply(fontFamily: 'AsfarMessiri'),
+        ),
         locale: const Locale('ar'),
         supportedLocales: const [Locale('ar')],
         home: Scaffold(backgroundColor: AsfarPalette.bg, body: const BubbleNoteScreen()),
@@ -128,21 +131,21 @@ void main() {
             body: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('التمييز الكلمي في المقارنة والقراءة', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+                Text('التمييز الكلمي في المقارنة والقراءة', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 14, color: AsfarPalette.muted)),
                 const SizedBox(height: 10),
                 HlText(
                   spans: const [TextSpan(text: text)],
                   runs: runs,
-                  style: TextStyle(fontSize: 20, height: 1.9, color: AsfarPalette.text),
+                  style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.9, color: AsfarPalette.text),
                 ),
                 const SizedBox(height: 26),
-                Text('العدد الكامل في الكتاب المقدس والقرآن (مستطيل كما هو)', style: TextStyle(fontSize: 14, color: AsfarPalette.muted)),
+                Text('العدد الكامل في الكتاب المقدس والقرآن (مستطيل كما هو)', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 14, color: AsfarPalette.muted)),
                 const SizedBox(height: 10),
                 RichText(
                   textDirection: TextDirection.rtl,
                   text: TextSpan(
                     text: 'وَكَانَ فِي تِلْكَ الأَيَّامِ أَنَّهُ خَرَجَ إِلَى الْجَبَلِ لِيُصَلِّيَ.',
-                    style: TextStyle(fontSize: 20, height: 1.9, color: AsfarPalette.text),
+                    style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.9, color: AsfarPalette.text),
                   ),
                 ),
               ]),
