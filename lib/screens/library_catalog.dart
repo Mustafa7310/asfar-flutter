@@ -252,6 +252,42 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
       ),
     );
   }
+  /// تنزيل مكتبة كاملة أوفلاين: كل ملفاتها واحدًا بعد الآخر، مع تخطي المنزَّل.
+  Future<void> _downloadLibrary(LibraryEntry l) async {
+    if (dlLib.isNotEmpty) return;
+    final books = [for (final b in l.visibleBooks) if (b.openable && (b.hasLink || b.hasParts)) b];
+    if (books.isEmpty) {
+      _say('لا ملفات قابلة للتنزيل في هذه المكتبة.');
+      return;
+    }
+    setState(() => dlLib = l.id);
+    var done = 0, skipped = 0, failed = 0;
+    try {
+      for (final b in books) {
+        if (LibraryLocal.find(b.title) != null) {
+          skipped++;
+          continue;
+        }
+        try {
+          if (b.hasParts) {
+            await LibraryLocal.downloadParts(_LibraryCatalogScreenState.displayName(l), title: b.title, urls: b.downloadUrls, format: b.format);
+          } else {
+            await LibraryLocal.download(_LibraryCatalogScreenState.displayName(l), title: b.title, link: b.link, format: b.format);
+          }
+          await _makeThumb(b);
+          done++;
+        } catch (_) {
+          failed++;
+        }
+        if (mounted) setState(() {});
+      }
+      await _loadLocal();
+      _say('تم تنزيل المكتبة: $done ملفًا${skipped > 0 ? '، و$skipped كان منزَّلًا' : ''}${failed > 0 ? '، وفشل $failed' : ''}.');
+    } finally {
+      if (mounted) setState(() => dlLib = '');
+    }
+  }
+
 }
 
 /// أيقونة صف أزرار بطاقة الكتاب: مقاس ثابت صغير، فلا يفيض الصف ولا يُقطع «فتح».
@@ -560,42 +596,6 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
   }
 
-  /// تنزيل مكتبة كاملة أوفلاين: كل ملفاتها واحدًا بعد الآخر، مع تخطي المنزَّل.
-  Future<void> _downloadLibrary(LibraryEntry l) async {
-    if (dlLib.isNotEmpty) return;
-    final books = [for (final b in l.visibleBooks) if (b.openable && (b.hasLink || b.hasParts)) b];
-    if (books.isEmpty) {
-      _say('لا ملفات قابلة للتنزيل في هذه المكتبة.');
-      return;
-    }
-    setState(() => dlLib = l.id);
-    var done = 0, skipped = 0, failed = 0;
-    try {
-      for (final b in books) {
-        if (LibraryLocal.find(b.title) != null) {
-          skipped++;
-          continue;
-        }
-        try {
-          if (b.hasParts) {
-            await LibraryLocal.downloadParts(_LibraryCatalogScreenState.displayName(l), title: b.title, urls: b.downloadUrls, format: b.format);
-          } else {
-            await LibraryLocal.download(_LibraryCatalogScreenState.displayName(l), title: b.title, link: b.link, format: b.format);
-          }
-          await _makeThumb(b);
-          done++;
-        } catch (_) {
-          failed++;
-        }
-        if (mounted) setState(() {});
-      }
-      await _loadLocal();
-      _say('تم تنزيل المكتبة: $done ملفًا${skipped > 0 ? '، و$skipped كان منزَّلًا' : ''}${failed > 0 ? '، وفشل $failed' : ''}.');
-    } finally {
-      if (mounted) setState(() => dlLib = '');
-    }
-  }
-
   Future<void> _download(LibraryBook b, {bool open = false}) async {
     if (!b.openable) return;
     if (!b.hasLink && !b.hasParts) {
@@ -845,10 +845,10 @@ class _BookCoverState extends State<_BookCover> {
       if (mounted) setState(() => done = true);
       return;
     }
-    final f = await CoverCache.get(url);
+    final got = await CoverCache.get(url);
     if (!mounted) return;
     setState(() {
-      file = f;
+      file = got;
       done = true;
     });
   }
