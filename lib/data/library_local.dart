@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -103,6 +104,15 @@ class LibraryLocal {
     });
     await LibraryStore.writeLibrary(_lib);
     return name;
+  }
+
+  /// يحفظ صورة أول صفحة للملف ويعلّم عليه، فتظهر مصغّرة البطاقة من الملف نفسه.
+  static Future<void> saveThumb(String id, List<int> bytes) async {
+    await LibraryStore.putBlob('bthumb', id, bytes is Uint8List ? bytes : Uint8List.fromList(bytes));
+    for (final f in files) {
+      if ('${f['id']}' == id) f['th'] = true;
+    }
+    await LibraryStore.writeLibrary(_lib);
   }
 
   static Future<void> rename(String title, String newName) async {

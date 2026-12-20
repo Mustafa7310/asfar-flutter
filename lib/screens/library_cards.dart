@@ -151,6 +151,8 @@ class BookCard extends StatelessWidget {
     required this.meta,
     required this.cover,
     this.onOpen,
+    this.onLongPress,
+    this.metaAction,
     this.actions = const [],
   });
 
@@ -158,32 +160,37 @@ class BookCard extends StatelessWidget {
   final String meta;
   final Widget cover;
   final VoidCallback? onOpen;
+  /// الضغط المطوّل: إدارة الملف (تعديل، نقل، حذف) بدل أزرار ظاهرة على البطاقة.
+  final VoidCallback? onLongPress;
+  /// أيقونة في سطر الصيغة والحجم نفسه (التنزيل أو علامة «منزَّل»).
+  final Widget? metaAction;
+  /// أزرار قديمة تُهمَل: البطاقة بلا أزرار، والضغطة تفتح والطويلة تدير.
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) => libCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: cover),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(
-                width: double.infinity,
-                child: Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
-              ),
-              Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 5, 4, 5),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                libBtn('فتح', onOpen, compact: true),
-                Row(mainAxisSize: MainAxisSize.min, children: actions),
-              ],
+        onTap: onOpen,
+        child: GestureDetector(
+          onLongPress: onLongPress,
+          behavior: HitTestBehavior.opaque,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: cover),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
+                ),
+                Row(children: [
+                  Expanded(
+                    child: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                  ),
+                  if (metaAction != null) ...[const SizedBox(width: 4), metaAction!],
+                ]),
+              ]),
             ),
-          ),
-        ]),
+          ]),
+        ),
       );
 }

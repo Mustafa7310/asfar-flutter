@@ -16,6 +16,9 @@ import '../data/library_catalog.dart';
 import '../data/library_local.dart';
 import '../data/library_store.dart';
 import 'library_cards.dart';
+import '../core/resume_card.dart';
+import 'library.dart' show pdfThumb;
+import 'pdf_marks.dart' show PdfMarkViewer;
 
 /// تبويب «كتبي»: بطاقة «كمّل من حيث وقفت»، ثم أزرار المكتبة، ثم البحث، ثم
 /// مكتبات المؤلفين (بصورة أو بحرف)، ثم الأقسام. ولكل مكتبة صفحتها: كتبها
@@ -32,6 +35,8 @@ class LibraryCatalogScreen extends StatefulWidget {
 
 class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
   LibraryCatalog? cat;
+  /// معرّف المكتبة التي يجري تنزيلها كاملة الآن (زر التحميل في بطاقتها).
+  String dlLib = '';
   Map<String, String> photos = {};
   String q = '';
   String? err;
@@ -238,14 +243,10 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
         letter: file == null ? l.name : null,
         trailing: [
           _icon(Icons.info_outline, 'نبذة المؤلف', () => showAuthorSheet(context, l, file)),
-          _icon(Icons.more_horiz, 'خيارات', () async {
-            final a = await showLightMenu<String>(context, const [('نبذة المؤلف', 'bio'), ('نسخ اسم المكتبة', 'copy')]);
-            if (a == 'bio') {
-              if (context.mounted) showAuthorSheet(context, l, file);
-            } else if (a == 'copy') {
-              await Clipboard.setData(ClipboardData(text: displayName(l)));
-            }
-          }),
+          // زر التحميل مكان زر الاختيارات: ينزّل كل ملفات المكتبة لتُفتح بلا إنترنت.
+          _icon(dlLib == l.id ? Icons.downloading : Icons.download_for_offline_outlined,
+              dlLib == l.id ? 'جارٍ التنزيل' : 'تحميل المكتبة أوفلاين',
+              dlLib == l.id ? () {} : () => _downloadLibrary(l)),
         ],
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => LibraryEntryScreen(entry: l, photo: file))),
       ),
@@ -279,9 +280,9 @@ Widget _icon(IconData i, String tip, VoidCallback onTap, {Color? color, bool tig
 /// حجم الكتاب كما يُعرض على البطاقة؛ فراغ إذا لم يكن في الكتالوج حجم، فلا يُكتب رقم مخترع.
 String sizeLabel(LibraryBook b) {
   if (b.sizeMb <= 0) return '';
-  if (b.sizeMb >= 1024) return '${(b.sizeMb / 1024).toStringAsFixed(2)} جيجا';
-  if (b.sizeMb >= 100) return '${b.sizeMb.round()} م.ب';
-  return '${b.sizeMb.toStringAsFixed(1)} م.ب';
+  if (b.sizeMb >= 1024) return '${(b.sizeMb / 1024).toStringAsFixed(2)} GB';
+  if (b.sizeMb >= 100) return '${b.sizeMb.round()} MB';
+  return '${b.sizeMb.toStringAsFixed(1)} MB';
 }
 
 /// رابط غلاف الكتاب إن كان الكتالوج يعطي رابطًا مباشرًا، وإلا فراغ.
@@ -429,6 +430,13 @@ Future<void> showAuthorSheet(BuildContext context, LibraryEntry l, String? photo
           final p = _platform(k.key, k.value).$1;
           counts[p] = (counts[p] ?? 0) + 1;
         }
+        // ترتيب حسب المنصة: روابط المنصة نفسها جنب بعضها (يوتيوب ثم X ثم
+        // فيسبوك ثم تليجرام ثم إنستجرام ثم بقية المواقع)، وكل منصة بترتيب ورودها.
+        const order = ['youtube', 'x', 'facebook', 'telegram', 'instagram', 'web'];
+        links.sort((a, b) {
+          final pa = _platform(a.key, a.value).$1, pb = _platform(b.key, b.value).$1;
+          return order.indexOf(pa).compareTo(order.indexOf(pb));
+        });
         return Directionality(
           textDirection: TextDirection.rtl,
           child: SafeArea(
@@ -462,7 +470,12 @@ Future<void> showAuthorSheet(BuildContext context, LibraryEntry l, String? photo
                 ]),
                 if (l.bio.isNotEmpty) ...[
                   const SizedBox(height: 14),
-                  Text(l.bio, style: TextStyle(fontSize: 12.5, height: 1.9, color: AsfarPalette.text)),
+                  // النبذة كاملة وبفقراتها، لا سطرًا مقطوعًا ولا حدًّا للأحرف.
+                  for (final para in l.bio.split(RegExp(r'\n+')).map((x) => x.trim()).where((x) => x.isNotEmpty))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(para, textAlign: TextAlign.justify, style: TextStyle(fontSize: 12.5, height: 1.9, color: AsfarPalette.text)),
+                    ),
                 ],
                 if (l.links.isNotEmpty) ...[
                   const SizedBox(height: 18),
@@ -547,7 +560,43 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
   }
 
-  Future<void> _download(LibraryBook b) async {
+  /// تنزيل مكتبة كاملة أوفلاين: كل ملفاتها واحدًا بعد الآخر، مع تخطي المنزَّل.
+  Future<void> _downloadLibrary(LibraryEntry l) async {
+    if (dlLib.isNotEmpty) return;
+    final books = [for (final b in l.visibleBooks) if (b.openable && (b.hasLink || b.hasParts)) b];
+    if (books.isEmpty) {
+      _say('لا ملفات قابلة للتنزيل في هذه المكتبة.');
+      return;
+    }
+    setState(() => dlLib = l.id);
+    var done = 0, skipped = 0, failed = 0;
+    try {
+      for (final b in books) {
+        if (LibraryLocal.find(b.title) != null) {
+          skipped++;
+          continue;
+        }
+        try {
+          if (b.hasParts) {
+            await LibraryLocal.downloadParts(_LibraryCatalogScreenState.displayName(l), title: b.title, urls: b.downloadUrls, format: b.format);
+          } else {
+            await LibraryLocal.download(_LibraryCatalogScreenState.displayName(l), title: b.title, link: b.link, format: b.format);
+          }
+          await _makeThumb(b);
+          done++;
+        } catch (_) {
+          failed++;
+        }
+        if (mounted) setState(() {});
+      }
+      await _loadLocal();
+      _say('تم تنزيل المكتبة: $done ملفًا${skipped > 0 ? '، و$skipped كان منزَّلًا' : ''}${failed > 0 ? '، وفشل $failed' : ''}.');
+    } finally {
+      if (mounted) setState(() => dlLib = '');
+    }
+  }
+
+  Future<void> _download(LibraryBook b, {bool open = false}) async {
     if (!b.openable) return;
     if (!b.hasLink && !b.hasParts) {
       _say('هذا الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.');
@@ -561,12 +610,63 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
           : await LibraryLocal.download(_LibraryCatalogScreenState.displayName(widget.entry),
               title: b.title, link: b.link, format: b.format);
       await _loadLocal();
-      _say('نُزّل «$name» إلى مكتبة الجهاز، وتجده في «على الجهاز».');
+      await _makeThumb(b);
+      _say('نُزّل «$name» إلى مكتبة الجهاز، ويفتح من البطاقة بلا إنترنت.');
+      if (open && mounted) await _openLocalByTitle(b.title);
     } catch (e) {
       _say(LibraryStore.linkFail(e));
     } finally {
       if (mounted) setState(() => busy = '');
     }
+  }
+
+  /// الصورة المصغّرة للكتاب = أول صفحة في الملف نفسه، تُصنع بعد التنزيل وتُحفظ.
+  Future<void> _makeThumb(LibraryBook b) async {
+    final f = LibraryLocal.find(b.title);
+    if (f == null) return;
+    if (LibraryStore.ext('${f['name']}') != 'pdf') return;
+    final blob = await LibraryStore.getBlob('book', '${f['id']}');
+    if (blob == null) return;
+    final t = await pdfThumb(blob);
+    if (t == null) return;
+    await LibraryLocal.saveThumb('${f['id']}', t);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openLocalByTitle(String title) async {
+    final f = LibraryLocal.find(title);
+    if (f == null) return;
+    await _openLocal(f);
+  }
+
+  Future<void> _openLocal(Map<String, dynamic> f) async {
+    final file = await LibraryStore.getBlob('book', '${f['id']}');
+    if (file == null) return _say('الملف غير موجود على الجهاز.');
+    final ext = LibraryStore.ext('${f['name']}');
+    if (ext != 'pdf') {
+      await launchUrl(Uri.file(file.path), mode: LaunchMode.externalApplication);
+      return;
+    }
+    final fid = '${f['id']}', fname = '${f['name']}';
+    await LibraryLast.save(fid, fname, 1);
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          backgroundColor: AsfarPalette.bg,
+          appBar: AppBar(backgroundColor: AsfarPalette.bg, elevation: 0, iconTheme: IconThemeData(color: AsfarPalette.text),
+              title: Text(fname, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
+          body: PdfMarkViewer(
+            path: file.path,
+            bookId: fid,
+            title: fname,
+            initialPage: 1,
+            onPage: (n) => LibraryLast.save(fid, fname, n),
+          ),
+        ),
+      ),
+    ));
   }
 
   Future<void> _rename(LibraryBook b) async {
@@ -667,6 +767,8 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
   /// العنوان مرة واحدة، سطر الصيغة والحجم، ثم «فتح» وأزرار الشاشة).
   Widget _book(BuildContext context, LibraryBook b) {
     final isLocal = _isLocal(b);
+    // البطاقة بلا أزرار: الضغطة تفتح الكتاب في القارئ، وأيقونة التنزيل في سطر
+    // الصيغة والحجم نفسه (أو علامة صح إذا كان منزَّلًا).
     return BookCard(
       title: b.title,
       meta: [
@@ -676,34 +778,32 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
       ].join(' · '),
       cover: _BookCover(book: b),
       onOpen: b.openable ? () => _open(context, b) : null,
-      actions: [
-        busy == b.id
-            ? const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 6),
-                child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-              )
-            : _actIcon(isLocal ? Icons.check : Icons.download_outlined, isLocal ? 'منزَّل' : 'تحميل',
-                isLocal ? () => _say('الكتاب منزَّل على الجهاز، وتجده في «على الجهاز».') : () => _download(b),
-                color: isLocal ? AsfarPalette.accent : null),
-        _actIcon(Icons.edit_outlined, 'تعديل', () => _rename(b)),
-        _actIcon(Icons.drive_file_move_outline, 'نقل', () => _move(b)),
-        _actIcon(Icons.delete_outline, 'حذف', () => _delete(b)),
-      ],
+      metaAction: busy == b.id
+          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+          : GestureDetector(
+              onTap: isLocal ? null : () => _download(b),
+              child: Icon(
+                isLocal ? Icons.check_circle : Icons.download_for_offline_outlined,
+                size: 18,
+                color: isLocal ? AsfarPalette.accent : AsfarPalette.muted,
+              ),
+            ),
     );
   }
 
+  /// فتح الكتاب: من الملف على الجهاز إن وُجد (بلا إنترنت)، وإلا يُنزَّل أولًا
+  /// داخل التطبيق ثم يُفتح في القارئ نفسه الذي تفتح به كتب الجهاز.
   Future<void> _open(BuildContext context, LibraryBook b) async {
     if (!b.openable) return;
-    if (b.hasParts) {
-      // لا يفتح رابط الجزء الأول وحده: التطبيق ينزّل الأجزاء ويلصقها ثم يفتح الملف الكامل.
-      _say('هذا الكتاب مقسّم أجزاءً كبيرة (${b.parts.length} أجزاء). نزّله من زر التحميل، ثم افتحه من «على الجهاز».');
+    final local = LibraryLocal.find(b.title);
+    if (local != null) {
+      await _openLocal(local);
       return;
     }
-    if (b.hasLink) {
-      await launchUrl(Uri.parse(b.link), mode: LaunchMode.externalApplication);
+    if (b.hasLink || b.hasParts) {
+      await _download(b, open: true);
       return;
     }
-    if (!context.mounted) return;
     _say('الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.');
   }
 }
@@ -728,6 +828,18 @@ class _BookCoverState extends State<_BookCover> {
   }
 
   Future<void> _resolve() async {
+    // أولًا: أول صفحة من الملف المنزَّل (هي الصورة الحقيقية للكتاب).
+    final f = LibraryLocal.find(widget.book.title);
+    if (f != null) {
+      final t = await LibraryStore.getBlob('bthumb', '${f['id']}');
+      if (t != null && mounted) {
+        setState(() {
+          file = t;
+          done = true;
+        });
+        return;
+      }
+    }
     final url = coverUrl(widget.book);
     if (url.isEmpty) {
       if (mounted) setState(() => done = true);
@@ -745,7 +857,7 @@ class _BookCoverState extends State<_BookCover> {
   Widget build(BuildContext context) {
     final asset = coverAsset(widget.book);
     if (asset != null) {
-      return Image.asset(asset, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _downloaded());
+      return Image.asset(asset, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _downloaded());
     }
     return _downloaded();
   }
@@ -753,7 +865,7 @@ class _BookCoverState extends State<_BookCover> {
   Widget _downloaded() {
     final f = file;
     if (f != null) {
-      return Image.file(f, fit: BoxFit.cover, errorBuilder: (_, __, ___) => bookCoverFallback(widget.book));
+      return Image.file(f, fit: BoxFit.contain, errorBuilder: (_, __, ___) => bookCoverFallback(widget.book));
     }
     if (!done) {
       return Container(

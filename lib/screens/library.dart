@@ -1617,13 +1617,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if (mounted) setState(() => catalogView = false);
   }
 
-  /// زرّا العرض: «الكتالوج» و«على الجهاز» كما في صورته، والمختار عليه علامة.
+  /// صفحة «كتبي» الرئيسية هي المكتبات (الكتالوج). لا زر «الكتالوج» بعد اليوم؛
+  /// زر واحد صغير للانتقال إلى ملفات الجهاز والرجوع منه.
   Widget _catalogSwitch() => Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
         child: Row(children: [
-          _chip('الكتالوج', catalogView, () => setState(() => catalogView = true)),
-          const SizedBox(width: 8),
-          _chip('على الجهاز', !catalogView, () => setState(() => catalogView = false)),
+          _chip(catalogView ? 'على الجهاز' : 'المكتبة', false, () => setState(() => catalogView = !catalogView)),
         ]),
       );
 
