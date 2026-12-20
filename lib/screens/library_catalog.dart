@@ -257,7 +257,7 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
     if (dlLib.isNotEmpty) return;
     final books = [for (final b in l.visibleBooks) if (b.openable && (b.hasLink || b.hasParts)) b];
     if (books.isEmpty) {
-      _say('لا ملفات قابلة للتنزيل في هذه المكتبة.');
+      _note('لا ملفات قابلة للتنزيل في هذه المكتبة.');
       return;
     }
     setState(() => dlLib = l.id);
@@ -270,23 +270,26 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
         }
         try {
           if (b.hasParts) {
-            await LibraryLocal.downloadParts(_LibraryCatalogScreenState.displayName(l), title: b.title, urls: b.downloadUrls, format: b.format);
+            await LibraryLocal.downloadParts(displayName(l), title: b.title, urls: b.downloadUrls, format: b.format);
           } else {
-            await LibraryLocal.download(_LibraryCatalogScreenState.displayName(l), title: b.title, link: b.link, format: b.format);
+            await LibraryLocal.download(displayName(l), title: b.title, link: b.link, format: b.format);
           }
-          await _makeThumb(b);
           done++;
         } catch (_) {
           failed++;
         }
-        if (mounted) setState(() {});
       }
-      await _loadLocal();
-      _say('تم تنزيل المكتبة: $done ملفًا${skipped > 0 ? '، و$skipped كان منزَّلًا' : ''}${failed > 0 ? '، وفشل $failed' : ''}.');
+      _note('تم تنزيل المكتبة: $done ملفًا${skipped > 0 ? '، و$skipped كان منزَّلًا' : ''}${failed > 0 ? '، وفشل $failed' : ''}.');
     } finally {
       if (mounted) setState(() => dlLib = '');
     }
   }
+
+  void _note(String m) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  }
+
 
 }
 
