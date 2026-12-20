@@ -61,16 +61,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     (tester.state(find.byType(HomePage)) as HomePageState).go('guide');
     await settle(tester, 6);
-    for (var i = 0; i < 2; i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -240));
+    for (var i = 1; i <= 3; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -520));
       await settle(tester, 3);
+      await save(tester, key, '84_guide_tiles_$i');
     }
-    await save(tester, key, '84_guide_tiles');
   });
 
   // البند 17: نافذة النوتة العائمة بألوان الثيم المختار (ذهبي) لا بالبرتقالي الافتراضي.
   testWidgets('note window with chosen palette', (tester) async {
-    phone(tester);
+    tester.view.physicalSize = const Size(760, 1240); // نافذة عائمة، لا شاشة كاملة
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
     await tester.runAsync(fonts);
     await tester.runAsync(() async {
       await ThemeController.instance.load();
@@ -144,7 +146,14 @@ void main() {
                 RichText(
                   textDirection: TextDirection.rtl,
                   text: TextSpan(
-                    text: 'وَكَانَ فِي تِلْكَ الأَيَّامِ أَنَّهُ خَرَجَ إِلَى الْجَبَلِ لِيُصَلِّيَ.',
+                    children: [
+                      const TextSpan(text: 'وَكَانَ فِي تِلْكَ '),
+                      TextSpan(
+                        text: 'الأَيَّامِ أَنَّهُ خَرَجَ إِلَى الْجَبَلِ',
+                        style: TextStyle(backgroundColor: AsfarPalette.accent.withValues(alpha: .28)),
+                      ),
+                      const TextSpan(text: ' لِيُصَلِّيَ.'),
+                    ],
                     style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 20, height: 1.9, color: AsfarPalette.text),
                   ),
                 ),
