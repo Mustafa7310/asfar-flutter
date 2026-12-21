@@ -19,6 +19,12 @@ class LexicalEntry {
   String word, language, label, context;
   String root, morphology, meaning, cognates, source, localStatus, dictionary;
   String section;
+  /// مدخل «المفردات في غريب القرآن» للراغب، مفهرس على الجذر (نص عربي).
+  String arabicLexicon = '';
+  String arabicLexiconHead = '';
+  bool arabicLexiconExact = true;
+  /// مفاتيح سترونج التي أثبتها المصدر لهذا الموضع (تُستعمل في «الورود» وفي المعاجم).
+  List<String> strongIds = const [];
   LexicalEntry({required this.word, required this.language, required this.label, required this.context, this.section = ''})
       : root = '',
         morphology = '',
@@ -28,12 +34,17 @@ class LexicalEntry {
         localStatus = '',
         dictionary = '';
 
+  String _arabicLine() => arabicLexicon.isEmpty
+      ? ''
+      : 'المعنى العربي (المفردات في غريب القرآن، مادة $arabicLexiconHead${arabicLexiconExact ? '' : ' — مادة مرشّحة تحتاج تحققًا'}):\n$arabicLexicon';
+
   /// Same text as the web's lexicalText(): used for copy, notes and the assistant draft.
   String text() => [
         'الكلمة: $word',
         'اللغة: $language',
         'الموضع: $label',
         'الجذر والأصل: ${root.isEmpty ? 'غير متاح في المصدر' : root}',
+        if (_arabicLine().isNotEmpty) _arabicLine(),
         'التحليل الصرفي والنحوي: ${morphology.isEmpty ? 'غير متاح في المصدر' : morphology}',
         'المعاني: ${meaning.isEmpty ? 'لم تُحمّل بيانات معجمية' : meaning}',
         'المقابلات والإحالات: ${cognates.isEmpty ? 'غير متاحة' : cognates}',
@@ -45,18 +56,19 @@ class LexicalEntry {
         ],
       ].join('\n');
 
-  /// Fields shown on the card, in the web's order (empty values are skipped, like renderLexical).
+  /// Fields shown on the card: العربي أولًا، ثم مواد المصادر الأجنبية تحته.
   List<MapEntry<String, String>> fields() => [
         MapEntry('الكلمة', word),
         MapEntry('اللغة', language),
         MapEntry('الموضع', label),
         MapEntry('الجذر والأصل', root.isEmpty ? 'غير متاح' : root),
+        MapEntry('المعنى العربي', _arabicLine()),
         MapEntry('التحليل الصرفي والنحوي', morphology.isEmpty ? 'غير متاح' : morphology),
-        MapEntry('المعاني', meaning.isEmpty ? 'غير متاحة' : meaning),
+        MapEntry('المعاني من المصدر', meaning.isEmpty ? 'غير متاحة' : meaning),
         MapEntry('المقابلات والإحالات', cognates.isEmpty ? 'غير متاحة' : cognates),
         MapEntry('المصدر', source.isEmpty ? 'لا يوجد مصدر معجمي محمّل' : source),
         MapEntry('حالة المحاذاة', localStatus),
-        MapEntry('مدخل معجمي إضافي', dictionary),
+        MapEntry('مدخل معجمي إضافي (بلغات المصادر)', dictionary),
       ].where((e) => e.value.isNotEmpty).toList();
 }
 
@@ -83,6 +95,34 @@ const contextAnalysisDecisionBody =
     'سيُرسل اللفظ وسياقه إلى مزود النموذج النشط. قد تُحتسب تكلفة وفق حسابك. الناتج تحليل آلي غير متحقق، لا مرجع معجمي موثّق.';
 const lexicalHint =
     'لا يُستنتج الجذر أو الصرف من شكل الكلمة وحده. البيانات غير المتاحة تبقى صريحة. الإرسال يجهّز مسودة ولا يبدأ طلبًا مدفوعًا تلقائيًا.';
+
+
+// ---------- تسميات عربية لرموز MAQAM (القيم كلها مأخوذة من الحزمة نفسها، لا مُقدّرة) ----------
+const _posAr = {
+  'noun': 'اسم', 'verb': 'فعل', 'adj': 'صفة', 'ADJ': 'صفة', 'adj_comp': 'صفة تفضيل', 'adj_num': 'صفة عددية',
+  'adv': 'ظرف', 'adv_interrog': 'ظرف استفهام', 'adv_rel': 'ظرف موصول',
+  'conj': 'حرف عطف', 'conj_sub': 'حرف عطف وربط', 'interj': 'حرف نداء',
+  'noun_num': 'اسم عدد', 'noun_prop': 'اسم علم', 'noun_quant': 'اسم كمّية',
+  'part': 'أداة', 'part_focus': 'أداة توكيد', 'part_fut': 'أداة استقبال', 'part_interrog': 'أداة استفهام',
+  'part_neg': 'أداة نفي', 'part_restrict': 'أداة حصر', 'part_verb': 'أداة فعل', 'part_voc': 'أداة نداء',
+  'prep': 'حرف جر', 'pron': 'ضمير', 'pron_dem': 'اسم إشارة', 'pron_exclam': 'أداة تعجب',
+  'pron_interrog': 'اسم استفهام', 'pron_rel': 'اسم موصول', 'verb_pseudo': 'فعل ناقص', 'abbrev': 'مختصر',
+};
+const _aspAr = {'p': 'ماضٍ', 'i': 'مضارع', 'c': 'أمر'};
+const _voxAr = {'a': 'معلوم', 'p': 'مجهول'};
+const _modAr = {'i': 'خبري', 's': 'منصوب', 'j': 'مجزوم', 'e': 'توكيد', 'u': 'غير محدد', 'x': 'غير محدد'};
+const _perAr = {'1': 'متكلم', '2': 'مخاطب', '3': 'غائب'};
+const _genAr = {'m': 'مذكر', 'f': 'مؤنث', 'u': 'غير محدد'};
+const _numAr = {'s': 'مفرد', 'd': 'مثنى', 'p': 'جمع', 'u': 'غير محدد'};
+const _sttAr = {'d': 'معرفة', 'i': 'نكرة', 'c': 'مضاف'};
+const _casAr = {'n': 'مرفوع', 'a': 'منصوب', 'g': 'مجرور', 'u': 'غير محدد'};
+const _prcAr = {
+  'Al_det': 'أداة التعريف (ال)', 'bi_prep': 'باء الجر', 'li_prep': 'لام الجر', 'la_emph': 'لام التوكيد',
+  'ka_prep': 'كاف التشبيه', 'la_rc': 'لام الربط', 'sa_fut': 'سين الاستقبال', 'li_sub': 'لام الجر (لِـ)',
+  'li_jus': 'لام الجزم', 'ta_prep': 'تاء القسم', 'wa_prep': 'واو القسم', 'wa_conj': 'واو العطف',
+  'fa_conj': 'فاء العطف', '>a_ques': 'همزة الاستفهام',
+};
+const _encSpecial = {'mA_rel': 'ما الموصولة', 'ma_interrog': 'ما الاستفهامية', 'man_rel': 'من الموصولة', 'lA_neg': 'لا النافية'};
 
 class LexicalService {
   // ---------- text helpers (ported from asfar22Lex) ----------
@@ -153,6 +193,152 @@ class LexicalService {
     return 'en';
   }
 
+  // ---------- الصرف بالعربية ----------
+
+  /// صرف ضمير متصل: 3mp_poss -> «ضمير متصل غائب جمع (ملكية)».
+  static String? _encAr(String v) {
+    if (v.isEmpty) return null;
+    final sp = _encSpecial[v];
+    if (sp != null) return sp;
+    final m = RegExp(r'^([123])([mfd])([spd])_(poss|pron|dobj)$').firstMatch(v);
+    if (m == null) return null;
+    final per = _perAr[m[1]] ?? '';
+    final num = _numAr[m[3]] ?? '';
+    final gen = m[2] == 'f' ? 'مؤنث' : (m[2] == 'm' ? 'مذكر' : '');
+    final kind = const {'poss': 'ملكية', 'pron': 'ضمير', 'dobj': 'مفعول به'}[m[4]] ?? '';
+    return 'ضمير متصل $per $gen $num ($kind)'.replaceAll('  ', ' ');
+  }
+
+  /// صفوف MAQAM إلى عربية: النوع والحالة والفعل والسوابق واللواحق، والأسطر الفارغة (0/na) تُحذف.
+  static String arabicMorphQuran(Map<String, String> f) {
+    String g(String k) {
+      final v = f[k] ?? '';
+      return (v == '0' || v == 'na') ? '' : v;
+    }
+
+    final pos = g('pos');
+    final lines = <String>[];
+    final head = <String>[];
+    final type = _posAr[pos] ?? pos;
+    if (type.isNotEmpty) head.add(type);
+    final isVerb = pos == 'verb' || pos == 'verb_pseudo';
+    if (isVerb) {
+      final t = [_aspAr[g('asp')], _voxAr[g('vox')], _modAr[g('mod')]].whereType<String>();
+      if (t.isNotEmpty) head.add(t.join(' · '));
+      final p = [_perAr[g('per')], _genAr[g('gen')], _numAr[g('num')]].whereType<String>();
+      if (p.isNotEmpty) head.add(p.join(' '));
+    } else {
+      final st = [_sttAr[g('stt')], _casAr[g('cas')]].whereType<String>();
+      if (st.isNotEmpty) head.add(st.join(' · '));
+      final p = [_numAr[g('num')], _genAr[g('gen')]].whereType<String>();
+      if (p.isNotEmpty) head.add(p.join(' '));
+    }
+    if (head.isNotEmpty) lines.add(head.join(' · '));
+    final pre = [
+      for (final k in ['prc3', 'prc2', 'prc1', 'prc0'])
+        if (g(k).isNotEmpty) _prcAr[g(k)] ?? g(k),
+    ];
+    if (pre.isNotEmpty) lines.add('السوابق: ${pre.join(' + ')}');
+    final suf = [
+      for (final k in ['enc0', 'enc1'])
+        if (_encAr(g(k)) != null) _encAr(g(k))!,
+    ];
+    if (suf.isNotEmpty) lines.add('اللواحق: ${suf.join(' + ')}');
+    final lex = g('lex'), stem = g('stem');
+    if (lex.isNotEmpty || stem.isNotEmpty) {
+      lines.add('اللمّة: ${lex.isNotEmpty ? lex : stem}${stem.isNotEmpty && stem != lex ? ' · الصيغة: $stem' : ''}');
+    }
+    final raw = [
+      for (final k in ['pos', 'asp', 'vox', 'mod', 'per', 'stt', 'cas', 'gen', 'num'])
+        if (g(k).isNotEmpty) '$k=${g(k)}',
+    ].join(' · ');
+    if (raw.isNotEmpty) lines.add('(الرمز الخام: $raw)');
+    return lines.join('\n');
+  }
+
+  // ---------- المفردات في غريب القرآن (فهرس على الجذر) ----------
+
+  /// حزمة المفردات: نص الراغب مفهرسًا على الجذر، تُقرأ مرة واحدة في الجلسة.
+  static const mufradatUrl = 'https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/packs/api/ling/mufradat/all.json';
+  static Future<Map<String, dynamic>?>? _mufFuture;
+
+  static Future<Map<String, dynamic>?> _mufradatData() {
+    final hit = _mufFuture;
+    if (hit != null) return hit;
+    final f = () async {
+      try {
+        final r = await http.get(Uri.parse(mufradatUrl)).timeout(const Duration(seconds: 30));
+        if (r.statusCode != 200) return null;
+        final j = jsonDecode(utf8.decode(r.bodyBytes));
+        return j is Map<String, dynamic> ? j : null;
+      } catch (_) {
+        return null;
+      }
+    }();
+    _mufFuture = f;
+    return f;
+  }
+
+  static String _foldAr(String v) {
+    final b = StringBuffer();
+    for (final r in v.runes) {
+      var c = String.fromCharCode(r);
+      c = _decomp[c] ?? c;
+      if (c == 'ى') c = 'ي';
+      if (c == 'ة') c = 'ه';
+      if (_marks.hasMatch(c)) continue;
+      b.write(c);
+    }
+    return b.toString().replaceAll(RegExp(r'[^\u0621-\u064A]'), '');
+  }
+
+  /// مفتاح الجذر: حروفه الأصلية بعد حذف حروف العلّة وردّ المضعّف (س.م.ي و«سما» و«سمم» مفتاح واحد).
+  static String rootKey(String root) {
+    final folded = _foldAr(root);
+    final consonants = folded.split('').where((c) => !'اوي'.contains(c)).join();
+    return consonants.replaceAllMapped(RegExp(r'(.)\1+'), (m) => m[1]!);
+  }
+
+  /// مادة الراغب لجذر: مطابقة تامة، ثم مطابقة بعد توحيد حروف العلّة، ثم بعد ردّ المضعّف، وإلا أول مرشّح.
+  static (String head, String text, bool exact)? mufradatPick(Map<String, dynamic> pack, String root) {
+    final entries = pack['entries'];
+    final keys = pack['keys'];
+    if (entries is! List || keys is! Map) return null;
+    final k = rootKey(root);
+    if (k.isEmpty) return null;
+    final idx = keys[k];
+    if (idx is! List || idx.isEmpty) return null;
+    String headOf(int i) => '${(entries[i] as Map)['h']}';
+    String textOf(int i) => '${(entries[i] as Map)['t']}';
+    final folded = _foldAr(root);
+    String weak(String v) => _foldAr(v).replaceAll(RegExp(r'[اوي]'), '·');
+    String dstrip(String v) => _foldAr(v).replaceAllMapped(RegExp(r'(.)\1+'), (m) => m[1]!);
+    final list = [for (final x in idx) x as int];
+    for (final i in list) {
+      if (_foldAr(headOf(i)) == folded) return (headOf(i), textOf(i), true);
+    }
+    for (final i in list) {
+      if (weak(headOf(i)) == weak(folded)) return (headOf(i), textOf(i), true);
+    }
+    for (final i in list) {
+      if (dstrip(headOf(i)) == dstrip(folded)) return (headOf(i), textOf(i), true);
+    }
+    return (headOf(list.first), textOf(list.first), false);
+  }
+
+  /// يملأ المعنى العربي من المفردات، ويتركه فارغًا بهدوء إن لم تُقرأ الحزمة.
+  static Future<void> _mufradat(LexicalEntry e, String root) async {
+    final pack = await _mufradatData();
+    if (pack == null) return;
+    final hit = mufradatPick(pack, root);
+    if (hit == null) return;
+    e.arabicLexiconHead = hit.$1;
+    e.arabicLexicon = hit.$2;
+    e.arabicLexiconExact = hit.$3;
+    final src = '${pack['source'] ?? 'المفردات في غريب القرآن'}';
+    if (!e.source.contains('المفردات')) e.source = e.source.isEmpty ? src : '${e.source}\n$src';
+  }
+
   // ---------- local / aligned layer (web lookup()) ----------
 
   /// CAMeL Lab MAQAM Quran layer (pack id "quran", one shard per surah), aligned on the whole verse.
@@ -178,11 +364,7 @@ class LexicalService {
         if (const ['na', 'NTWS', ''].contains(root)) root = 'غير مسجل لهذا اللفظ؛ لا يُستنتج آليًا';
         e.root = root;
         e.meaning = at('stemgloss');
-        const skip = ['surah_index', 'verse_index', 'sentence_index', 'word_index', 'root', 'stemgloss'];
-        e.morphology = [
-          for (final k in fields)
-            if (!k.startsWith('tanzil_') && !skip.contains(k)) '$k = ${at(k)}',
-        ].join('\n');
+        e.morphology = arabicMorphQuran({for (final k in fields) k: at(k)});
         source.add('MAQAM، CC BY 4.0؛ محاذاة الآية كاملة بتطبيع العلامات فقط، دون تغيير النص.');
         return true;
       }
@@ -271,7 +453,8 @@ class LexicalService {
       final r = cands.first;
       String at(int i) => i < r.length ? '${r[i]}' : '';
       final ids = [for (final m in RegExp(r'[HG]\d{4}[A-Z]?').allMatches(at(2))) m[0]!];
-      e.morphology = hebrew ? at(3) : at(2).split('=').skip(1).join('=');
+      final code = hebrew ? at(3) : at(2).split('=').skip(1).join('=');
+      e.morphology = hebrew ? decodeHeb(code) : decodeGrk(code);
       e.meaning = hebrew ? at(4) : at(5);
       source.add('${_title(id)}، CC BY 4.0. محاذاة جميع كلمات العدد؛ القراءة البديلة لا تُفرض على النص.');
       return ids;
@@ -280,30 +463,89 @@ class LexicalService {
     return const [];
   }
 
+  /// مفتاح حزمة TIPNR: رقم بأربع خانات بعد الحرف (H0175)، وهو ما تفهرسه الحزمة فعلًا.
+  static String tipnrKey(String id) {
+    final m = RegExp(r'^([HG])(\d+)').firstMatch(id);
+    if (m == null) return 'i:$id';
+    return 'i:${m[1]}${m[2]!.padLeft(4, '0')}';
+  }
+
+  /// الحزم المعجمية بترتيب العرض. «bdb» لا يُطلب بمفتاح Strong (مفاتيحه x: عبر فهرس العبرية أدناه).
+  static const _dictPacks = ['greek', 'hebrew-strong', 'greek-strong-pd', 'lsj', 'bdb-full', 'latin-ls', 'latin-elementary', 'TIPNR'];
+
+  /// أقصى طول لمدخل واحد، حتى لا يغرق البطاقة نص إنجليزي طويل.
+  static const _entryCap = 2500;
+
   static Future<String> _rowsDictionaries(List<String> ids, String word, String language, List<String> references) async {
-    final out = <String>[];
-    for (final id in const ['greek', 'hebrew-strong', 'bdb', 'greek-strong-pd', 'bdb-full', 'lsj', 'latin-ls', 'latin-elementary', 'TIPNR']) {
-      final latin = id.startsWith('latin-'), proper = id == 'TIPNR';
+    final nw = norm(word);
+    final latin = RegExp(r'^(la|lat|latin)$').hasMatch(language);
+    final jobs = <Future<(String, String)?>>[];
+    for (final id in _dictPacks) {
+      final proper = id == 'TIPNR';
       final greekId = id.startsWith('greek') || id == 'lsj';
-      if (latin && !RegExp(r'^(la|lat|latin)$').hasMatch(language)) continue;
+      final isLatin = id.startsWith('latin');
+      if (latin != isLatin) continue;
       if (!latin && !proper) {
         final skip = ids.isNotEmpty
             ? !ids.any((n) => greekId ? n[0] == 'G' : n[0] == 'H')
             : (greekId ? !RegExp(r'^(grc|el|greek)$').hasMatch(language) : !RegExp(r'^(he|heb|arc)$').hasMatch(language));
         if (skip) continue;
       }
-      final nw = norm(word);
-      final List<String> hk = (id == 'greek' || id == 'lsj')
-          ? (ids.isNotEmpty ? [for (final n in ids) 'i:$n'] : ['w:$nw'])
-          : latin
-              ? ['w:${nw.toLowerCase()}']
-              : proper
-                  ? (ids.isNotEmpty ? [for (final n in ids) 'i:$n'] : ['w:${nw.toLowerCase()}'])
-                  : (ids.isNotEmpty ? [for (final n in ids) 's:${_strip(n)}'] : ['w:$nw']);
-      final d = await LingOnline.read(id, keys: hk);
+      final List<String> keys;
+      if (proper) {
+        keys = [
+          if (ids.isNotEmpty) for (final n in ids) tipnrKey(n),
+          'w:${nw.toLowerCase()}',
+        ];
+      } else if (id == 'greek' || id == 'lsj') {
+        keys = ids.isNotEmpty ? [for (final n in ids) 'i:$n'] : ['w:$nw'];
+      } else if (isLatin) {
+        keys = ['w:${nw.toLowerCase()}'];
+      } else {
+        keys = ids.isNotEmpty ? [for (final n in ids) 's:${_strip(n)}'] : ['w:$nw'];
+      }
+      jobs.add(_dictJob(id, keys, ids, word, proper, isLatin));
+    }
+    final results = await Future.wait(jobs);
+    final out = <String>[];
+    for (final r in results) {
+      if (r == null) continue;
+      out.add(r.$1);
+      references.add(r.$2);
+    }
+    final hIds = ids.where((x) => x.startsWith('H')).toList();
+    if (hIds.isNotEmpty) {
+      final ix = await LingOnline.read('hebrew-index', keys: [for (final n in hIds) 'n:${int.tryParse(n.substring(1).replaceAll(RegExp(r'[^0-9]'), '')) ?? 0}']);
+      final rows = [
+        for (final r in ((ix as Map?)?['rows'] as List? ?? const []))
+          if (r is List && r.length > 2 && r[2] is Map && hIds.any((n) => (int.tryParse(n.substring(1).replaceAll(RegExp(r'[^0-9]'), '')) ?? -1) == (int.tryParse('${(r[2] as Map)['strong']}') ?? -2))) r,
+      ];
+      if (rows.isNotEmpty) {
+        final keys = [for (final r in rows) '${(r[2] as Map)['bdb']}'];
+        final b = await LingOnline.read('bdb', keys: [for (final k in keys) 'x:$k']);
+        final got = <String>[];
+        for (final r in ((b as Map?)?['rows'] as List? ?? const [])) {
+          if (r is List && r.length > 3 && keys.contains('${r[0]}')) got.add('BDB (حالة المدخل: ${r[3]}): ${_cap('${r[2]}')}');
+        }
+        if (got.isNotEmpty) {
+          out.add('${_title('bdb')}:\n${got.join('\n')}');
+          references.add(_title('bdb'));
+        }
+      }
+    }
+    return out.join('\n\n');
+  }
+
+  static String _cap(String v) => v.length > _entryCap ? '${v.substring(0, _entryCap)}…' : v;
+
+  /// حزمة معجمية واحدة: طلب واحد متوازٍ مع غيرها، ثم تصفية الصفوف كما في الموقع.
+  static Future<(String, String)?> _dictJob(String id, List<String> keys, List<String> ids, String word, bool proper, bool latin) async {
+    try {
+      final d = await LingOnline.read(id, keys: keys);
       final all = (d as Map?)?['rows'] as List?;
-      if (all == null) continue;
-      List rows;
+      if (all == null || all.isEmpty) return null;
+      final nw = norm(word);
+      final List rows;
       if (id == 'greek' || id == 'lsj') {
         rows = [
           for (final r in all)
@@ -315,31 +557,17 @@ class LexicalService {
             if (r is List && r.isNotEmpty && _matchRow(id, r, ids, word, proper, latin)) r,
         ];
       }
-      if (rows.isEmpty) continue;
-      out.add('${_title(id)}:\n${rows.take(8).map((r) {
+      if (rows.isEmpty) return null;
+      final body = rows.take(8).map((r) {
         final l = r as List;
         String at(int i) => i < l.length ? '${l[i]}' : '';
-        return (id == 'greek' || id == 'lsj') ? [at(3), at(4), at(6), at(7)].where((x) => x.isNotEmpty).join(' · ') : at(2);
-      }).join('\n')}');
-      references.add(_title(id));
+        return _cap((id == 'greek' || id == 'lsj') ? [at(3), at(4), at(6), at(7)].where((x) => x.isNotEmpty).join(' · ') : at(2));
+      }).join('\n');
+      if (body.trim().isEmpty) return null;
+      return ('${_title(id)}:\n$body', _title(id));
+    } catch (_) {
+      return null;
     }
-    final hIds = ids.where((x) => x.startsWith('H')).toList();
-    if (hIds.isNotEmpty) {
-      final ix = await LingOnline.read('hebrew-index', keys: [for (final n in hIds) 'n:${int.tryParse(n.substring(1).replaceAll(RegExp(r'[^0-9]'), '')) ?? 0}']);
-      final rows = [
-        for (final r in ((ix as Map?)?['rows'] as List? ?? const []))
-          if (r is List && r.length > 2 && r[2] is Map && hIds.any((n) => (int.tryParse(n.substring(1).replaceAll(RegExp(r'[^0-9]'), '')) ?? -1) == (int.tryParse('${(r[2] as Map)['strong']}') ?? -2))) r,
-      ];
-      if (rows.isNotEmpty) {
-        out.add('فهرس BDB / Strong / TWOT (أرقام إحالة، لا نص TWOT):\n${rows.map((r) => jsonEncode(r)).join('\n')}');
-        final keys = [for (final r in rows) '${(r[2] as Map)['bdb']}'];
-        final b = await LingOnline.read('bdb', keys: [for (final k in keys) 'x:$k']);
-        for (final r in ((b as Map?)?['rows'] as List? ?? const [])) {
-          if (r is List && r.length > 3 && keys.contains('${r[0]}')) out.add('BDB (حالة المدخل: ${r[3]}): ${r[2]}');
-        }
-      }
-    }
-    return out.join('\n\n');
   }
 
   static bool _matchRow(String id, List r, List<String> ids, String word, bool proper, bool latin) {
@@ -353,23 +581,24 @@ class LexicalService {
     return at(1).isNotEmpty && norm(at(1)) == norm(word);
   }
 
-  static Future<String> _morphTables(String morph, bool hebrew) async {
-    final id = hebrew ? 'TEHMC' : 'TEGMC';
-    final d = await LingOnline.read(id);
-    final rowsMap = (d as Map?)?['rows'] as Map?;
-    if (rowsMap == null) return morph;
-    final codes = hebrew
-        ? [for (final (i, x) in morph.split('/').indexed) i == 0 ? x : '${morph[0]}$x']
-        : morph.split('=');
-    final expanded = [for (final c in codes) if (rowsMap[c] != null) '${rowsMap[c]}'];
-    return expanded.isEmpty ? morph : '$morph\n${expanded.join('\n')}';
-  }
-
   /// Local/aligned lookup. Returns true when something verified or a matching dictionary entry was found.
-  static Future<bool> _lookup(LexicalEntry e, {String? bookCode, int? chapter, int? verse, int? surah, String? versionApi, String? full, int? wordIndex}) async {
+  /// [presetIds] (من شاشة اللغة الأصلية) يتجاوز المحاذاة: الرقم نفسه مثبت في المصدر.
+  static Future<bool> _lookup(
+    LexicalEntry e, {
+    String? bookCode,
+    int? chapter,
+    int? verse,
+    int? surah,
+    String? versionApi,
+    String? full,
+    int? wordIndex,
+    List<String>? presetIds,
+    String? morphCode,
+    void Function(LexicalEntry)? onUpdate,
+  }) async {
     final source = <String>[];
-    var ids = <String>[];
-    var matched = false;
+    var ids = <String>[for (final n in (presetIds ?? const <String>[])) if (n.trim().isNotEmpty) n.trim()];
+    var matched = ids.isNotEmpty;
     String? rootFromLocal;
     if (full != null && wordIndex != null) {
       if (e.section == 'quran' && surah != null && verse != null) {
@@ -379,8 +608,11 @@ class LexicalService {
         final bi = _bookIndex(bookCode);
         if (bi >= 0) {
           if (versionApi == 'SVD') {
-            ids = await _svdIds(e, source, _osis[bi], chapter, verse, full, wordIndex);
-            matched = ids.isNotEmpty;
+            final got = await _svdIds(e, source, _osis[bi], chapter, verse, full, wordIndex);
+            if (got.isNotEmpty) {
+              ids = got;
+              matched = true;
+            }
           }
           if (RegExp(r'^(he|heb|grc|el|greek)$').hasMatch(e.language)) {
             final got = await _original(e, source, bookCodes[bi], chapter, verse, full, wordIndex);
@@ -392,15 +624,17 @@ class LexicalService {
         }
       }
     }
-    if (e.morphology.isNotEmpty && matched && ids.isNotEmpty) {
-      final hebrew = RegExp(r'^(he|heb)$').hasMatch(e.language);
-      if (hebrew || RegExp(r'^(grc|el|greek)$').hasMatch(e.language)) e.morphology = await _morphTables(e.morphology, hebrew);
+    if (morphCode != null && morphCode.trim().isNotEmpty && e.morphology.isEmpty) {
+      final hebrew = RegExp(r'^(he|heb|arc)$').hasMatch(e.language);
+      e.morphology = hebrew ? decodeHeb(morphCode.trim()) : decodeGrk(morphCode.trim());
     }
     final refs = <String>[];
     String dic = '';
     try {
       dic = await _rowsDictionaries(ids, e.word, e.language, refs);
-    } catch (e) { quietCatch(e); }
+    } catch (err) {
+      quietCatch(err);
+    }
     if (dic.isNotEmpty) source.addAll(refs);
     // Offline fallback: the downloaded original pack lexicon, like the page's asfar22Lex data().
     if (ids.isNotEmpty && dic.isEmpty) {
@@ -410,14 +644,19 @@ class LexicalService {
         if (dic.isNotEmpty) source.add('معجم STEPBible (TBESG / TBESH)');
       }
     }
+    // المفردات على الجذر: يُحمَّل في الخلفية ثم تُحدَّث البطاقة، فلا ينتظر القارئ تنزيله.
+    if (rootFromLocal != null && rootFromLocal.isNotEmpty && RegExp(r'^[\u0621-\u064A.\u064B-\u0652]+$').hasMatch(rootFromLocal)) {
+      _mufradat(e, rootFromLocal).then((_) => onUpdate?.call(e));
+    }
     if (!matched && dic.isEmpty) {
       if (source.isNotEmpty) e.localStatus = source.join('\n');
       return false;
     }
+    e.strongIds = ids;
     e.root = (rootFromLocal != null && rootFromLocal.isNotEmpty)
         ? rootFromLocal
         : (ids.isNotEmpty ? 'مفاتيح اللمم الأصلية: ${ids.join(' / ')}' : 'غير مثبت من السياق');
-    if (e.morphology.isEmpty) e.morphology = 'لا توجد بيانات صرفية موضعية متحققة لهذا اللفظ';
+    if (e.morphology.isEmpty) e.morphology = 'لا توجد بيانات صرفية موضعية متحقة لهذا اللفظ';
     if (e.meaning.isEmpty) e.meaning = dic.isNotEmpty ? 'مداخل معجمية مطابقة، لا ترجيح سياقي آلي' : 'لم تُثبت محاذاة هذا الموضع';
     e.cognates = ids.isNotEmpty ? ids.join(' / ') : e.cognates;
     e.dictionary = dic;
@@ -585,6 +824,9 @@ class LexicalService {
     String? versionApi,
     String? fullText,
     int? wordIndex,
+    List<String>? presetIds,
+    String? morphCode,
+    String? gloss,
     void Function(LexicalEntry)? onUpdate,
   }) async {
     final lang = _detectLang(word, language);
@@ -595,7 +837,10 @@ class LexicalService {
       var local = false;
       try {
         e.meaning = '';
-        local = await _lookup(e, bookCode: bookCode, chapter: chapter, verse: verse, surah: surah, versionApi: versionApi, full: fullText, wordIndex: wordIndex);
+        local = await _lookup(e, bookCode: bookCode, chapter: chapter, verse: verse, surah: surah, versionApi: versionApi, full: fullText, wordIndex: wordIndex, presetIds: presetIds, morphCode: morphCode, onUpdate: onUpdate);
+        if (gloss != null && gloss.trim().isNotEmpty) {
+          e.cognates = e.cognates.isEmpty ? 'معنى المصدر: ${gloss.trim()}' : '${e.cognates}\nمعنى المصدر: ${gloss.trim()}';
+        }
       } catch (_) {
         local = false;
       }
@@ -611,6 +856,8 @@ class LexicalService {
         await _morpheus(e);
       } else if (RegExp(r'^en(g)?$', caseSensitive: false).hasMatch(lang)) {
         await _english(e);
+      } else if (lang == 'ar') {
+        throw Exception('هذا اللفظ في ترجمة عربية غير موسومة بأرقام سترونج، فلا تُنسب إليه مادة معجمية. افتح «اللغة الأصلية» للوصول إلى العبرية أو اليونانية، أو بدّل الترجمة إلى فاندايك الموسومة (SVD) فتظهر بيانات الموضع.');
       } else {
         throw Exception('لا يوجد معجم آلي موثّق متصل لهذه اللغة في هذه النسخة. الفحص يجلب مواد المعجم عبر الإنترنت كما في الموقع؛ تأكد من اتصال الشبكة ثم أعد المحاولة، أو جهّز طلب تحليل للمساعد.');
       }

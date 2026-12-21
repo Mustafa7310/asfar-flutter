@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
 import '../core/theme.dart';
-import '../data/original_bridge.g.dart';
 import '../data/original_lang.dart';
 import '../data/quran_repo.dart' show arabicDigits;
+import 'lexical_card.dart' show showLexicalInspect;
 
 /// Original-language interlinear (Hebrew OT / Greek NT) from the downloaded pack.
 /// Open it from a verse action with InterlinearScreen(code: 'Gen', chapter: 1, verse: 1).
@@ -68,13 +68,22 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
         )),
       );
 
-  void _showWord(OrigWord w) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AsfarPalette.card,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (c) => _WordSheet(w: w, onGo: (code, ch, v) { Navigator.pop(c); _go(code, ch); }),
+  /// الكلمة تفتح البطاقة اللغوية المشتركة نفسها التي تفتح من القرآن والمقارنة،
+  /// مع رقم سترونج ورمز الصرف المثبتين في الحزمة، فلا حاجة إلى محاذاة تخمينية.
+  void _showWord(OrigWord w, int verseNo, List<OrigWord> words) {
+    showLexicalInspect(
+      context,
+      word: w.orig,
+      language: w.nt ? 'grc' : 'he',
+      label: '${bookNamesAr[_bi]} ${arabicDigits(chapter)} : ${arabicDigits(verseNo)}',
+      contextText: words.map((x) => x.orig).join(' '),
+      section: 'original',
+      fullText: words.map((x) => x.orig).join(' '),
+      wordIndex: words.indexOf(w),
+      strongIds: [if (w.strongId.isNotEmpty) w.strongId],
+      morphCode: w.morph,
+      gloss: w.gloss,
+      onGoVerse: (code, ch, v) => _go(code, ch),
     );
   }
 
@@ -117,7 +126,7 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
                                     const SizedBox(height: 8),
                                     Directionality(
                                       textDirection: nt ? TextDirection.ltr : TextDirection.rtl,
-                                      child: Wrap(spacing: 6, runSpacing: 8, children: [for (final w in e.value) _wordTile(w, nt)]),
+                                      child: Wrap(spacing: 6, runSpacing: 8, children: [for (final w in e.value) _wordTile(w, nt, e.key, e.value)]),
                                     ),
                                   ]),
                                 ),
@@ -127,8 +136,8 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
     ]);
   }
 
-  Widget _wordTile(OrigWord w, bool nt) => GestureDetector(
-        onTap: () => _showWord(w),
+  Widget _wordTile(OrigWord w, bool nt, int verseNo, List<OrigWord> words) => GestureDetector(
+        onTap: () => _showWord(w, verseNo, words),
         child: Container(
           constraints: const BoxConstraints(minWidth: 54),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -140,84 +149,4 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
           ]),
         ),
       );
-}
-
-class _WordSheet extends StatefulWidget {
-  final OrigWord w;
-  final void Function(String code, int ch, int v) onGo;
-  const _WordSheet({required this.w, required this.onGo});
-  @override
-  State<_WordSheet> createState() => _WordSheetState();
-}
-
-class _WordSheetState extends State<_WordSheet> {
-  LexEntry? lex;
-  List<String>? occ;
-  double? occProgress;
-  bool occOnline = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final w = widget.w;
-    OriginalLang.lookup(w.strongId).then((l) { if (mounted) setState(() => lex = l); });
-    OriginalLang.ready().then((r) { if (mounted) setState(() => occOnline = !r); });
-    OriginalLang.occurrences(w.strongId, onProgress: (f) { if (mounted) setState(() => occProgress = f); }).then((o) { if (mounted) setState(() => occ = o); });
-  }
-
-  Widget _row(String k, String v) => v.trim().isEmpty
-      ? const SizedBox.shrink()
-      : Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(k, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
-            const SizedBox(height: 2),
-            Text(v, style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.text)),
-          ]),
-        );
-
-  @override
-  Widget build(BuildContext context) {
-    final w = widget.w;
-    final acc = Theme.of(context).colorScheme.primary;
-    final bridge = originalBridge[w.base] ?? originalBridge[w.rootId];
-    final grammar = w.nt ? decodeGrk(w.morph) : decodeHeb(w.morph);
-    final entry = lex;
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .8),
-        child: ListView(padding: const EdgeInsets.all(18), children: [
-          Text(w.orig, style: TextStyle(fontFamily: w.nt ? null : 'AsfarHebrew', fontSize: 26, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-          const SizedBox(height: 12),
-          _row('النطق', w.translit),
-          _row('المعنى (إنجليزي)', '${w.gloss}${entry != null && entry.gloss.isNotEmpty ? ' · ${entry.gloss}' : ''}'),
-          _row('رقم سترونج', w.strongId),
-          _row('المدخل المعجمي', '${entry?.lemma.isNotEmpty == true ? entry!.lemma : (w.nt ? w.root : w.rootId)} ${entry != null && entry.translit.isNotEmpty ? '(${entry.translit})' : ''}'),
-          _row('التحليل الصرفي', grammar),
-          _row('المعجم', entry?.def ?? ''),
-          if (bridge != null) _row('مقابل عربي', '${bridge[1]} · ${bridge[2]}\n${bridge[3]}'),
-          if (w.nt) _row('الطبعات', w.editions),
-          if (w.nt) _row('قراءات مختلفة', w.variants),
-          _row('الورود', occ == null ? (occProgress == null ? 'جارٍ العد...' : 'جارٍ العد... ${arabicDigits((occProgress! * 100).round())}٪') : '${arabicDigits(occ!.length)} آية فيها هذا الجذر (${w.base}) ${occOnline ? 'عبر القراءة من الإنترنت' : 'في الحزمة المنزّلة'}'),
-          if (occ != null)
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final k in occ!.take(300))
-                GestureDetector(
-                  onTap: () {
-                    final p = k.split('|');
-                    final cv = p[1].split(':');
-                    widget.onGo(p[0], (int.tryParse(cv[0]) ?? 0), (int.tryParse(cv[1]) ?? 0));
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                    child: Text('${bookNamesAr[bookCodes.indexOf(k.split('|').first)]} ${arabicDigits((int.tryParse(k.split('|')[1].split(':')[0]) ?? 0))}:${arabicDigits((int.tryParse(k.split('|')[1].split(':')[1]) ?? 0))}', style: TextStyle(fontSize: 12, color: acc)),
-                  ),
-                ),
-            ]),
-          if (occ != null && occ!.length > 300) Padding(padding: const EdgeInsets.only(top: 8), child: Text('+${arabicDigits(occ!.length - 300)}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-        ]),
-      ),
-    );
-  }
 }

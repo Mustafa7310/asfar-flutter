@@ -20,6 +20,7 @@ import 'package:file_picker/file_picker.dart';
 import 'data/disk_cache.dart';
 import 'data/search_engine.dart';
 import 'core/nav_target.dart';
+import 'data/original_lang.dart' show bookCodes;
 import 'core/update_check.dart';
 import 'screens/church.dart';
 import 'screens/jewish.dart';
@@ -344,7 +345,18 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'sources':
         return const SourcesScreen();
       case 'compare':
-        return CompareScreen(onSendToAbd: () => go('ai'));
+        return CompareScreen(
+          onSendToAbd: () => go('ai'),
+          onOpenBibleVerse: (code, ch, v) {
+            final i = bookCodes.indexOf(code);
+            if (i < 0) return;
+            NavTarget.clear();
+            NavTarget.bibleBook = i + 1;
+            NavTarget.bibleChapter = ch;
+            NavTarget.bibleVerse = v;
+            go('bible');
+          },
+        );
       case 'sunna':
         return SunnaScreen(onSourceBack: () => go('read'), onDownloads: () => go('downloads'));
       case 'jewish':

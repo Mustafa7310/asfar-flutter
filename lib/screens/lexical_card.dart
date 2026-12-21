@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
 import '../data/lexical.dart';
+import '../data/original_lang.dart' show OriginalLang, bookCodes, bookNamesAr;
+import '../data/quran_repo.dart' show arabicDigits;
 import 'abd.dart' show AbdBridge;
 import '../core/log.dart';
 
@@ -31,6 +33,7 @@ int? lexicalWordIndex(String fullText, List<String> shownWords, int tappedIndex)
 }
 
 /// البطاقة اللغوية المشتركة (renderLexical في الموقع): تُفتح فورًا وتتحدّث بعد كل مرحلة جلب.
+/// هي نفسها في القرآن والمقارنة واللغة الأصلية، و«الورود» ينقلك إلى الآية حين يعرف المستدعي كيف.
 Future<void> showLexicalInspect(
   BuildContext context, {
   required String word,
@@ -45,13 +48,20 @@ Future<void> showLexicalInspect(
   String? versionApi,
   String? fullText,
   int? wordIndex,
+  List<String>? strongIds,
+  String? morphCode,
+  String? gloss,
   VoidCallback? onSendToAbd,
+  void Function(String code, int chapter, int verse)? onGoVerse,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
   void toast(String t) => messenger.showSnackBar(SnackBar(content: Text(t), duration: const Duration(seconds: 1)));
 
   LexicalEntry? latest;
   void Function(void Function())? sheetSet;
+  final expanded = <String>{};
+  List<String>? occurrences;
+  double? occProgress;
   // يبدأ الجلب فورًا؛ البطاقة تعرض «جارٍ جلب المعجم…» ثم تتحدث مع onUpdate.
   final fut = LexicalService.inspect(
     word: word,
@@ -66,6 +76,9 @@ Future<void> showLexicalInspect(
     versionApi: versionApi,
     fullText: fullText,
     wordIndex: wordIndex,
+    presetIds: strongIds,
+    morphCode: morphCode,
+    gloss: gloss,
     onUpdate: (e) {
       latest = e;
       final s = sheetSet;
@@ -83,6 +96,22 @@ Future<void> showLexicalInspect(
           child: Text(t, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
         )),
       );
+
+  // النص العربي والعبراني من اليمين، واليوناني واللاتيني من اليسار.
+  TextDirection dirOf(String v) {
+    final latin = RegExp(r'[A-Za-z]').allMatches(v).length;
+    final semitic = RegExp(r'[\u0590-\u05ff\u0600-\u06ff]').allMatches(v).length;
+    return latin > semitic ? TextDirection.ltr : TextDirection.rtl;
+  }
+
+  String verseLabel(String key) {
+    final p = key.split('|');
+    if (p.length < 2) return key;
+    final cv = p[1].split(':');
+    final bi = bookCodes.indexOf(p[0]);
+    final name = bi >= 0 ? bookNamesAr[bi] : p[0];
+    return '$name ${arabicDigits(int.tryParse(cv[0]) ?? 0)}:${arabicDigits(int.tryParse(cv[1]) ?? 0)}';
+  }
 
   await showModalBottomSheet(
     context: context,
@@ -106,19 +135,52 @@ Future<void> showLexicalInspect(
                 )
               else ...[
                 for (final f in e.fields())
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(f.key, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
-                      const SizedBox(height: 2),
-                      Directionality(
-                        textDirection: f.key == 'الكلمة' || f.key == 'المعاني' ? TextDirection.ltr : TextDirection.rtl,
-                        child: SizedBox(width: double.infinity, child: Text(f.value, style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.text))),
-                      ),
-                    ]),
-                  ),
+                  Builder(builder: (_) {
+                    const limit = 1200;
+                    final open = expanded.contains(f.key);
+                    final long = f.value.length > limit;
+                    final shown = long && !open ? '${f.value.substring(0, limit)}…' : f.value;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(f.key, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+                        const SizedBox(height: 2),
+                        Directionality(
+                          textDirection: dirOf(shown),
+                          child: SizedBox(width: double.infinity, child: Text(shown, style: TextStyle(fontSize: 14, height: 1.6, color: AsfarPalette.text))),
+                        ),
+                        if (long)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: pill(open ? 'أقل' : 'المزيد', () {
+                              setS(() {
+                                if (open) {
+                                  expanded.remove(f.key);
+                                } else {
+                                  expanded.add(f.key);
+                                }
+                              });
+                            }),
+                          ),
+                      ]),
+                    );
+                  }),
                 const SizedBox(height: 6),
                 Wrap(spacing: 8, runSpacing: 8, children: [
+                  if (onGoVerse != null && e.strongIds.isNotEmpty)
+                    pill(occurrences == null ? 'الورود' : 'الورود (${arabicDigits(occurrences!.length)})', () async {
+                      if (occurrences != null) return;
+                      final id = e.strongIds.first;
+                      setS(() => occProgress = 0);
+                      final got = await OriginalLang.occurrences(id, onProgress: (f) {
+                        if (c.mounted) setS(() => occProgress = f);
+                      });
+                      if (!c.mounted) return;
+                      setS(() {
+                        occurrences = got;
+                        occProgress = null;
+                      });
+                    }),
                   pill('نسخ البطاقة', () async {
                     await Clipboard.setData(ClipboardData(text: e.text()));
                     toast('تم النسخ');
@@ -152,6 +214,41 @@ Future<void> showLexicalInspect(
                     }
                   }),
                 ]),
+                if (occProgress != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text('جارٍ عدّ الورود… ${arabicDigits((occProgress! * 100).round())}٪',
+                        style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+                  ),
+                if (occurrences != null) ...[
+                  const SizedBox(height: 12),
+                  Text('الورود', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final k in occurrences!.take(120))
+                      GestureDetector(
+                        onTap: onGoVerse == null
+                            ? null
+                            : () {
+                                final p = k.split('|');
+                                if (p.length < 2) return;
+                                final cv = p[1].split(':');
+                                final ch = int.tryParse(cv[0]) ?? 0;
+                                final v = int.tryParse(cv[1]) ?? 0;
+                                if (p[0].isEmpty || ch == 0) return;
+                                Navigator.pop(c);
+                                onGoVerse(p[0], ch, v);
+                              },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                          child: Text(verseLabel(k), style: TextStyle(fontSize: 12, color: AsfarPalette.accentText)),
+                        ),
+                      ),
+                    if (occurrences!.length > 120)
+                      Text('+${arabicDigits(occurrences!.length - 120)}', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                  ]),
+                ],
               ],
             ]),
           ),

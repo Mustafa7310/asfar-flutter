@@ -47,7 +47,9 @@ class CmpV {
 /// Verse-by-verse comparison across several translations. Translation names use the theme accent (user edit, Dec 1).
 class CompareScreen extends StatefulWidget {
   final VoidCallback? onSendToAbd;
-  const CompareScreen({super.key, this.onSendToAbd});
+  /// فتح آية في قارئ الكتاب المقدس (يستعملها زر «الورود» في البطاقة اللغوية).
+  final void Function(String code, int chapter, int verse)? onOpenBibleVerse;
+  const CompareScreen({super.key, this.onSendToAbd, this.onOpenBibleVerse});
   @override
   State<CompareScreen> createState() => CompareScreenState();
 }
@@ -390,6 +392,7 @@ class CompareScreenState extends State<CompareScreen> {
       fullText: full,
       wordIndex: lexicalWordIndex(full, shown, k),
       onSendToAbd: widget.onSendToAbd,
+      onGoVerse: widget.onOpenBibleVerse,
     );
   }
 

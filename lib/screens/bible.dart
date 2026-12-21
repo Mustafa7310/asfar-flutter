@@ -17,6 +17,8 @@ import '../data/original_lang.dart' show bookCodes;
 import '../data/btafsir_parse.dart' show canonBooks;
 import 'commentary_panel.dart';
 import 'interlinear.dart';
+import 'lexical_card.dart' show showLexicalInspect;
+import '../data/lexical.dart' show LexicalService;
 import 'witnesses.dart';
 import 'parallels.dart';
 import '../data/refs.dart';
@@ -48,6 +50,8 @@ class _BibleScreenState extends State<BibleScreen> {
   // The page's asfar_read_font_size_v1: default ٢٠, steps of 1, clamped ١٢–٣٤.
   double fontSize = 20;
   bool focusMode = false;
+  // فحص لغوي: كل كلمة قابلة للنقر وتفتح البطاقة اللغوية المشتركة (مثل القرآن والمقارنة).
+  bool lingCheck = false;
   final scroll = ScrollController();
   final verseKeys = <int, GlobalKey>{};
   // حفظ موضع القراءة (قراره، دفعة ٢ بند ٧).
@@ -60,13 +64,19 @@ class _BibleScreenState extends State<BibleScreen> {
   );
 
   bool _hadTarget = false;
+  int? _targetVerse;
   Timer? _posDebounce;
 
   @override
   void initState() {
     super.initState();
     _hadTarget = NavTarget.bibleBook != null;
-    if (_hadTarget) { bookIdx = NavTarget.bibleBook! - 1; chapter = NavTarget.bibleChapter ?? 1; NavTarget.clear(); }
+    if (_hadTarget) {
+      bookIdx = NavTarget.bibleBook! - 1;
+      chapter = NavTarget.bibleChapter ?? 1;
+      _targetVerse = NavTarget.bibleVerse;
+      NavTarget.clear();
+    }
     _loadFont();
     scroll.addListener(() {
       _posDebounce?.cancel();
@@ -92,6 +102,14 @@ class _BibleScreenState extends State<BibleScreen> {
       }
     }
     await _load();
+    final tv = _targetVerse;
+    if (tv != null) {
+      _targetVerse = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final k = verseKeys[tv];
+        if (k?.currentContext != null) Scrollable.ensureVisible(k!.currentContext!, duration: const Duration(milliseconds: 250), alignment: .3);
+      });
+    }
     if (!_hadTarget) _pos.restore();
   }
 
@@ -264,6 +282,57 @@ class _BibleScreenState extends State<BibleScreen> {
     _load();
   }
 
+  /// لغة الترجمة الحالية كما تفهمها البطاقة (عبري/يوناني/عربي/إنجليزي).
+  String get _verLang {
+    if (ver.api.startsWith('hbo')) return 'he';
+    if (ver.api.startsWith('grc')) return 'grc';
+    return ver.rtl ? 'ar' : 'en';
+  }
+
+  /// كلمات العدد كرموز قابلة للنقر حين يكون الفحص اللغوي مفعّلًا.
+  List<InlineSpan> _verseWordSpans(String text, String refLabel, int verseNo, String? hi, TextStyle base) {
+    final toks = LexicalService.tokens(text);
+    final out = <InlineSpan>[];
+    var pos = 0;
+    for (var i = 0; i < toks.length; i++) {
+      final m = toks[i];
+      if (m.start > pos) out.add(TextSpan(text: text.substring(pos, m.start), style: base));
+      final w = m[0]!;
+      out.add(TextSpan(
+        text: w,
+        style: base.copyWith(backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
+        recognizer: TapGestureRecognizer()
+          ..onTap = () => showLexicalInspect(
+                context,
+                word: w,
+                language: _verLang,
+                label: refLabel,
+                contextText: text,
+                section: 'bible',
+                bookCode: bookCodes[bookIdx],
+                chapter: chapter,
+                verse: verseNo,
+                versionApi: ver.api,
+                fullText: text,
+                wordIndex: i,
+                onGoVerse: (code, ch, v) {
+                  final bi = bookCodes.indexOf(code);
+                  if (bi < 0) return;
+                  setState(() {
+                    bookIdx = bi;
+                    chapter = ch;
+                  });
+                  _load();
+                },
+              ),
+      ));
+      pos = m.end;
+    }
+    if (pos < text.length) out.add(TextSpan(text: text.substring(pos), style: base));
+    out.add(TextSpan(text: ' ', style: base));
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
     final book = books.isEmpty ? null : books[bookIdx];
@@ -339,14 +408,25 @@ class _BibleScreenState extends State<BibleScreen> {
             ]),
             const SizedBox(height: 8),
             Row(children: [
-              // فحص لغوي pill (the page's data-asfar20-inspector button).
+              // فحص لغوي: كل كلمة تفتح البطاقة اللغوية المشتركة (نفس بطاقة القرآن والمقارنة).
+              GestureDetector(
+                onTap: books.isEmpty ? null : () => setState(() => lingCheck = !lingCheck),
+                child: IntrinsicWidth(child: Container(
+                  height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+                  decoration: BoxDecoration(color: lingCheck ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                  child: Text(lingCheck ? 'إيقاف الفحص' : 'فحص لغوي',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: lingCheck ? AsfarPalette.onAccent : AsfarPalette.text)),
+                )),
+              ),
+              const SizedBox(width: 8),
+              // اللغة الأصلية: شاشة بين السطور (طبقات TAHOT / TAGNT).
               GestureDetector(
                 onTap: books.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => Scaffold(backgroundColor: AsfarPalette.bg, body: SafeArea(child: InterlinearScreen(code: bookCodes[bookIdx], chapter: chapter, onBack: () => Navigator.of(context).pop()))))),
                 child: IntrinsicWidth(child: Container(
                   height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text('فحص لغوي', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  child: Text('اللغة الأصلية', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
                 )),
               ),
               const SizedBox(width: 8),
@@ -467,14 +547,18 @@ class _BibleScreenState extends State<BibleScreen> {
                               style: TextStyle(fontSize: asfarBody(fontSize * .78), height: 2.2, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400, backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
                               recognizer: TapGestureRecognizer()..onTap = openActions,
                             ),
-                            TextSpan(
-                              text: e.value.endsWith(' ') ? e.value : '${e.value} ',
-                              style: TextStyle(
-                                  fontSize: asfarBody(fontSize),
-                                  height: 2.2,
-                                  color: AsfarPalette.text,
-                                  backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
-                            ),
+                            ...(lingCheck
+                                ? _verseWordSpans(e.value, refLabel, e.key, hi, TextStyle(fontSize: asfarBody(fontSize), height: 2.2, color: AsfarPalette.text))
+                                : [
+                                    TextSpan(
+                                      text: e.value.endsWith(' ') ? e.value : '${e.value} ',
+                                      style: TextStyle(
+                                          fontSize: asfarBody(fontSize),
+                                          height: 2.2,
+                                          color: AsfarPalette.text,
+                                          backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
+                                    ),
+                                  ]),
                           ];
                     }(),
                   ],
