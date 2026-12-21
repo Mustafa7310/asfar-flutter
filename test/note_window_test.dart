@@ -18,7 +18,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'asfar_theme_mode': 'dark',
       'asfar_palette': 'p2',
-      'asfar_notes_v1': '{"BIBLE|1|1": "ملاحظة محفوظة على العدد الأول"}',
+      'asfar_verse_notes_v1': '{"BIBLE|1|1":"ملاحظة محفوظة على العدد الأول"}',
     });
     tester.view.physicalSize = const Size(824, 2400);
     tester.view.devicePixelRatio = 2;
@@ -27,7 +27,9 @@ void main() {
       final l = FontLoader('AsfarMessiri')..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
       await l.load();
       final body = FontLoader('Roboto')
-        ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+        ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))
+        // خط فيه علامة ✕ وغيرها من الرموز، وإلا خرجت مربّعات فارغة في اللقطة.
+        ..addFont(File('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
       await body.load();
       final mi = FontLoader('MaterialIcons')
         ..addFont(File('test/fonts/MaterialIcons-Regular.otf').readAsBytes().then((b) => ByteData.view(b.buffer)));
@@ -44,7 +46,7 @@ void main() {
             body: Center(
               child: TextButton(
                 onPressed: () => VerseMarks.showActions(c, 'BIBLE|1|1', 'تكوين ١:١'),
-                child: const Text('افتح'),
+                child: const Opacity(opacity: 0, child: Text('افتح')),
               ),
             ),
           );
