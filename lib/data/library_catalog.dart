@@ -18,6 +18,9 @@ class LibraryPart {
 
 class LibraryBook {
   final String id, title, filename, format, state, path, cover, link, rights, linkStatusAr;
+  /// مصغّرة أول صفحة من الملف نفسه، مولَّدة مرة على الخادم (WebP بعرض ٣٦٠).
+  /// تُعرض قبل التنزيل، وتُخزَّن على الجهاز، ثم تُستبدل بأول صفحة من الملف المنزَّل.
+  final String thumb;
   final double sizeMb;
   final int pages;
   final List<LibraryPart> parts;
@@ -28,6 +31,7 @@ class LibraryBook {
     required this.id, required this.title, required this.filename, required this.format,
     required this.state, required this.path, required this.cover, required this.link,
     required this.rights, required this.linkStatusAr, required this.sizeMb, required this.pages,
+    this.thumb = '',
     this.parts = const [], this.unavailable = false, this.unavailableNote = '',
   });
 
@@ -98,6 +102,7 @@ class LibraryCatalog {
           state: '${b['state'] ?? 'saved'}',
           path: '${b['path'] ?? ''}',
           cover: '${b['cover'] ?? ''}',
+          thumb: '${b['thumb'] ?? ''}',
           link: '${b['link'] ?? ''}',
           rights: '${b['rights'] ?? ''}',
           linkStatusAr: '${b['link_status_ar'] ?? ''}',

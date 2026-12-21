@@ -918,6 +918,22 @@ class _BookCoverState extends State<_BookCover> {
         quietCatch(e);
       }
     }
+    // قبل التنزيل: أول صفحة من الملف نفسه مولَّدة على الخادم، تُخزَّن وتُعرض.
+    final url = widget.book.thumb.trim();
+    if (url.startsWith('http')) {
+      try {
+        final got = await CoverCache.get(url).timeout(const Duration(seconds: 6));
+        if (got != null && mounted) {
+          setState(() {
+            file = got;
+            done = true;
+          });
+          return;
+        }
+      } catch (e) {
+        quietCatch(e);
+      }
+    }
     if (mounted) setState(() => done = true);
   }
 
