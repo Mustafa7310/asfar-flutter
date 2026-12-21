@@ -29,7 +29,7 @@ void main() {
       final body = FontLoader('Roboto')
         ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))
         // خط فيه علامة ✕ وغيرها من الرموز، وإلا خرجت مربّعات فارغة في اللقطة.
-        ..addFont(File('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+        ..addFont(File('test/fonts/DejaVuSans.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
       await body.load();
       final mi = FontLoader('MaterialIcons')
         ..addFont(File('test/fonts/MaterialIcons-Regular.otf').readAsBytes().then((b) => ByteData.view(b.buffer)));
