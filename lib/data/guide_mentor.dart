@@ -38,7 +38,9 @@ class GuideMentor {
     final intents = _intentSections(question);
     final out = <({String key, String section, GuideBlock block, int score})>[];
     void scan(String section, String key, List<GuideBlock> blocks) {
-      final byIntent = key.isNotEmpty && intents.contains(key);
+      // الترجيح للقسم الأول في النيّة وحده، لا لكل قسم وردت كلماته،
+      // وإلا تساوى قسمان فحسمت الكلمات الحرفية بينهما.
+      final byIntent = key.isNotEmpty && intents.isNotEmpty && intents.first == key;
       for (final blk in blocks) {
         final hay = arNorm('$section ${blk.t}');
         var s = byIntent ? 4 : 0;
