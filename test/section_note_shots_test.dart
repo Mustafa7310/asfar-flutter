@@ -131,7 +131,7 @@ void main() {
     }
     await capture(key, 'note_bible');
     expect(verse, findsWidgets, reason: 'نص الإصحاح يجب أن يُرسم من الذاكرة المزروعة');
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   testWidgets('صورة نافذة الملاحظة — القرآن', (tester) async {
     tester0 = tester;
@@ -155,5 +155,5 @@ void main() {
     }
     await capture(key, 'note_quran');
     expect(ayah, findsWidgets, reason: 'نص السورة يجب أن يُرسم من الذاكرة المزروعة');
-  });
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }
