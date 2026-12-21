@@ -51,6 +51,7 @@ Future<void> showLexicalInspect(
   List<String>? strongIds,
   String? morphCode,
   String? gloss,
+  String? arabicCounterpart,
   VoidCallback? onSendToAbd,
   void Function(String code, int chapter, int verse)? onGoVerse,
 }) async {
@@ -79,6 +80,7 @@ Future<void> showLexicalInspect(
     presetIds: strongIds,
     morphCode: morphCode,
     gloss: gloss,
+    arabicCounterpart: arabicCounterpart,
     onUpdate: (e) {
       latest = e;
       final s = sheetSet;

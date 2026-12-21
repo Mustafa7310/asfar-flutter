@@ -19,6 +19,8 @@ class LexicalEntry {
   String word, language, label, context;
   String root, morphology, meaning, cognates, source, localStatus, dictionary;
   String section;
+  /// مقابل عربي من جسر الجذور العبري/العربي (original_bridge)، حين يوجد.
+  String arabicCounterpart = '';
   /// مدخل «المفردات في غريب القرآن» للراغب، مفهرس على الجذر (نص عربي).
   String arabicLexicon = '';
   String arabicLexiconHead = '';
@@ -44,6 +46,7 @@ class LexicalEntry {
         'اللغة: $language',
         'الموضع: $label',
         'الجذر والأصل: ${root.isEmpty ? 'غير متاح في المصدر' : root}',
+        if (arabicCounterpart.isNotEmpty) 'المقابل العربي: $arabicCounterpart',
         if (_arabicLine().isNotEmpty) _arabicLine(),
         'التحليل الصرفي والنحوي: ${morphology.isEmpty ? 'غير متاح في المصدر' : morphology}',
         'المعاني: ${meaning.isEmpty ? 'لم تُحمّل بيانات معجمية' : meaning}',
@@ -62,6 +65,7 @@ class LexicalEntry {
         MapEntry('اللغة', language),
         MapEntry('الموضع', label),
         MapEntry('الجذر والأصل', root.isEmpty ? 'غير متاح' : root),
+        MapEntry('المقابل العربي', arabicCounterpart),
         MapEntry('المعنى العربي', _arabicLine()),
         MapEntry('التحليل الصرفي والنحوي', morphology.isEmpty ? 'غير متاح' : morphology),
         MapEntry('المعاني من المصدر', meaning.isEmpty ? 'غير متاحة' : meaning),
@@ -484,7 +488,7 @@ class LexicalService {
       final proper = id == 'TIPNR';
       final greekId = id.startsWith('greek') || id == 'lsj';
       final isLatin = id.startsWith('latin');
-      if (latin != isLatin) continue;
+      if (!proper && latin != isLatin) continue;
       if (!latin && !proper) {
         final skip = ids.isNotEmpty
             ? !ids.any((n) => greekId ? n[0] == 'G' : n[0] == 'H')
@@ -827,10 +831,12 @@ class LexicalService {
     List<String>? presetIds,
     String? morphCode,
     String? gloss,
+    String? arabicCounterpart,
     void Function(LexicalEntry)? onUpdate,
   }) async {
     final lang = _detectLang(word, language);
     final e = LexicalEntry(word: word, language: lang, label: label, context: context, section: section);
+    if (arabicCounterpart != null && arabicCounterpart.trim().isNotEmpty) e.arabicCounterpart = arabicCounterpart.trim();
     e.meaning = 'جارٍ جلب المعجم…';
     onUpdate?.call(e);
     try {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
 import '../core/theme.dart';
+import '../data/original_bridge.g.dart';
 import '../data/original_lang.dart';
 import '../data/quran_repo.dart' show arabicDigits;
 import 'lexical_card.dart' show showLexicalInspect;
@@ -83,6 +84,11 @@ class _InterlinearScreenState extends State<InterlinearScreen> {
       strongIds: [if (w.strongId.isNotEmpty) w.strongId],
       morphCode: w.morph,
       gloss: w.gloss,
+      arabicCounterpart: () {
+        final b = originalBridge[w.base] ?? originalBridge[w.rootId];
+        if (b == null) return null;
+        return '${b[1]} · ${b[2]}\n${b[3]}';
+      }(),
       onGoVerse: (code, ch, v) => _go(code, ch),
     );
   }
