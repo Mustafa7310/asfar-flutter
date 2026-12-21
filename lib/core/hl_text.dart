@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 
@@ -178,18 +180,104 @@ class _HlPainted extends StatelessWidget {
   }
 }
 
-/// نصف قطر مربّع التمييز كما يظهر على الشاشة.
-const double hlRadius = 4;
+/// نصف قطر مربّع التمييز.
+const double hlRadius = 6;
 
-/// يرسم خلفيات مدى التمييز بنفس شكل الشاشة: صناديق مدوّرة، موسَّعة قليلاً
-/// حتى تلتحم بلا فجوة. يستخدمه الرسم على الشاشة وتصدير الصورة معاً،
-/// فلا يوجد مسار رسم ثانٍ يقرّب الشكل.
+/// حجم خط المقطع عند موضع حرف: يُقرأ من نمط المقطع نفسه.
+/// سطر القرآن ارتفاعه ٢٫٤ من حجم الخط، فصندوق السطر ٢٫٤em والنصّ داخله ١em
+/// تقريبًا؛ ولهذا كان الشريط يعلو فوق الحروف ويقصّها. الشريط الآن يُبنى من
+/// خط الأساس وحجم خط الكلمة، لا من صندوق السطر.
+double _fontSizeAt(InlineSpan root, int offset) {
+  var pos = 0;
+  double? fs;
+  void walk(InlineSpan s) {
+    if (s is! TextSpan) return;
+    final t = s.text ?? '';
+    final st = pos;
+    pos += t.length;
+    if (fs == null && offset >= st && offset < pos && s.style?.fontSize != null) fs = s.style!.fontSize;
+    for (final k in s.children ?? const <InlineSpan>[]) {
+      walk(k);
+    }
+  }
+
+  walk(root);
+  return fs ?? root.style?.fontSize ?? 16;
+}
+
+/// رقم السطر الذي يقع فيه الصندوق (بأكبر تقاطع رأسي).
+int _lineIndexOf(List<ui.LineMetrics> metrics, Rect b) {
+  if (metrics.isEmpty) return 0;
+  var best = 0;
+  var bestOverlap = -1.0;
+  for (var i = 0; i < metrics.length; i++) {
+    final m = metrics[i];
+    final lt = m.baseline - m.ascent, lb = m.baseline + m.descent;
+    final overlap = (lb < b.bottom ? lb : b.bottom) - (lt > b.top ? lt : b.top);
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/// يرسم خلفيات مدى التمييز. دالة واحدة يستخدمها الرسم على الشاشة والتصدير
+/// معاً، فلا يوجد مسار ثانٍ يقرّب الشكل:
+/// — ارتفاع الشريط من حجم خط الكلمة نفسها (٠٫٦em فوق مركزها و١٫٣٤em تحته)،
+/// — يُقصّ إلى حدود سطرها فلا يغطي السطرين حوله (سطر القرآن ٢٫٤em)،
+/// — الدمج على كل سطر وحده: المقطع المنكسر يُرسم مربعاً لكل سطر،
+/// — والمتقارب أفقاً يلتحم في مربع واحد بلا خط فاصل.
 void paintHlBoxes(Canvas canvas, TextPainter tp, List<({int start, int end, Color color})> runs, {Offset origin = Offset.zero}) {
+  final size = tp.size;
+  if (size.width <= 0 || size.height <= 0) return;
+  final metrics = tp.computeLineMetrics();
+  void drawBox(Rect r, Paint paint) {
+    final rect = Rect.fromLTRB(
+      (r.left - 2).clamp(0.0, size.width),
+      r.top.clamp(0.0, size.height),
+      (r.right + 2).clamp(0.0, size.width),
+      r.bottom.clamp(0.0, size.height),
+    );
+    if (rect.width <= 0 || rect.height <= 0) return;
+    canvas.drawRRect(RRect.fromRectAndRadius(rect.shift(origin), const Radius.circular(hlRadius)), paint);
+  }
+
   for (final r in runs) {
+    if (r.end <= r.start) continue;
+    final boxes = tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end));
+    if (boxes.isEmpty) continue;
+    final fs = _fontSizeAt(tp.text ?? const TextSpan(), r.start);
+    final topPad = fs * 0.60, bottomPad = fs * 1.34;
+    final lines = <int, List<Rect>>{};
+    for (final b in boxes) {
+      final key = _lineIndexOf(metrics, Rect.fromLTRB(b.left, b.top, b.right, b.bottom));
+      final c = (b.top + b.bottom) / 2;
+      var top = c - topPad;
+      var bottom = c + bottomPad;
+      if (metrics.isNotEmpty) {
+        final idx = key < 0 ? 0 : (key >= metrics.length ? metrics.length - 1 : key);
+        final m = metrics[idx];
+        final lt = m.baseline - m.ascent, lb = m.baseline + m.descent;
+        if (top < lt) top = lt;
+        if (bottom > lb) bottom = lb;
+      }
+      lines.putIfAbsent(key, () => []).add(Rect.fromLTRB(b.left, top, b.right, bottom));
+    }
     final paint = Paint()..color = r.color;
-    for (final b in tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end))) {
-      final rect = b.toRect().inflate(1.2).shift(origin);
-      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(hlRadius)), paint);
+    for (final line in lines.values) {
+      line.sort((a, b) => a.left.compareTo(b.left));
+      var cur = line.first;
+      for (var i = 1; i < line.length; i++) {
+        final n = line[i];
+        if (n.left <= cur.right + 1.5) {
+          cur = Rect.fromLTRB(cur.left, n.top < cur.top ? n.top : cur.top, n.right > cur.right ? n.right : cur.right, n.bottom > cur.bottom ? n.bottom : cur.bottom);
+        } else {
+          drawBox(cur, paint);
+          cur = n;
+        }
+      }
+      drawBox(cur, paint);
     }
   }
 }

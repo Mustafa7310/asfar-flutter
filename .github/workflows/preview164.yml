@@ -53,6 +53,14 @@ jobs:
           name: notewindows
           path: out/note_*.png
           if-no-files-found: ignore
+      - name: صورة شريط التمييز
+        run: flutter test test/hl_boxes_test.dart || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hlboxes
+          path: out/hl_boxes.png
+          if-no-files-found: ignore
       - name: حراسة إجراءات رسالة العبد
         run: flutter test test/abd_message_actions_test.dart || true
       - name: اختبار استرجاع مرشد الدليل
