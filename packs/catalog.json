@@ -560,6 +560,23 @@
    "tracks": [],
    "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-place-profile.json",
    "iconName": "add_locate"
+  },
+  {
+   "id": "addon-term-profile",
+   "title": "تعريف مصطلح",
+   "summary": "مصطلح ← تعريفه وأصله ومن يستعمله.",
+   "icon": "",
+   "author": "أسفار",
+   "kind": "addon",
+   "category": "المصطلحات والمذاهب",
+   "featured": false,
+   "curated": false,
+   "rank": 42,
+   "version": "1.0",
+   "minApp": "0.16.4",
+   "tracks": [],
+   "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-term-profile.json",
+   "iconName": "add_word"
   }
  ]
 }
