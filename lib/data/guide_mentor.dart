@@ -33,10 +33,10 @@ class GuideMentor {
 
   /// ترتيب مقاطع الدليل بصلتها بالسؤال: جذوع الكلمات بعد التطبيع العربي،
   /// ونيّة السؤال (كلماته كما يقولها المستخدم) ترجّح قسمه.
-  static List<({String section, GuideBlock block, int score})> search(String question, {int limit = maxExcerpts}) {
+  static List<({String key, String section, GuideBlock block, int score})> search(String question, {int limit = maxExcerpts}) {
     final stemmed = <String>{for (final t in _terms(question)) ..._stems(t)};
     final intents = _intentSections(question);
-    final out = <({String section, GuideBlock block, int score})>[];
+    final out = <({String key, String section, GuideBlock block, int score})>[];
     void scan(String section, String key, List<GuideBlock> blocks) {
       final byIntent = key.isNotEmpty && intents.contains(key);
       for (final blk in blocks) {
@@ -47,7 +47,7 @@ class GuideMentor {
         }
         // عتبة دنيا: مقطع متطابق بكلمة عامة واحدة لا يكفي لبناء إجابة،
         // إلا أن تكون النيّة نفسها تدل على هذا القسم.
-        if (s >= 2) out.add((section: section, block: blk, score: s));
+        if (s >= 2) out.add((key: key, section: section, block: blk, score: s));
       }
     }
 
@@ -65,7 +65,7 @@ class GuideMentor {
       final blocks = guidePanels[key];
       if (blocks == null || blocks.isEmpty) continue;
       final title = guideTiles.where((t) => t.key == key).map((t) => t.title).firstOrNull ?? key;
-      return [for (final b in blocks.take(limit)) (section: title, block: b, score: 1)];
+      return [for (final b in blocks.take(limit)) (key: key, section: title, block: b, score: 1)];
     }
     return const [];
   }
@@ -140,6 +140,33 @@ class GuideMentor {
     hits.sort((a, b) => b.score.compareTo(a.score));
     return [for (final h in hits) h.key];
   }
+
+  /// مفتاح قسم الدليل الذي يطابق السؤال، لتعرض صورته مع الجواب. null = لا صورة.
+  static String? sectionKeyFor(String question) {
+    final hits = search(question, limit: 1);
+    if (hits.isEmpty) return null;
+    final k = hits.first.key;
+    return shots.containsKey(k) ? k : null;
+  }
+
+  /// صور شاشات الأقسام: رسم حقيقي من التطبيق نفسه (اختبار ويدجت في CI)، لا
+  /// تصميم ولا صورة جاهزة. مفتاحها مفتاح قسم الدليل.
+  static const shots = <String, String>{
+    'ai': 'assets/guide/shots/ai.webp',
+    'compare': 'assets/guide/shots/compare.webp',
+    'bible': 'assets/guide/shots/bible.webp',
+    'quran': 'assets/guide/shots/quran.webp',
+    'jewish': 'assets/guide/shots/jewish.webp',
+    'church': 'assets/guide/shots/church.webp',
+    'notes': 'assets/guide/shots/notes.webp',
+    'saved': 'assets/guide/shots/saved.webp',
+    'downloads': 'assets/guide/shots/downloads.webp',
+    'database': 'assets/guide/shots/database.webp',
+    'concepts': 'assets/guide/shots/concepts.webp',
+    'library': 'assets/guide/shots/library.webp',
+    'tools': 'assets/guide/shots/tools.webp',
+    'sources': 'assets/guide/shots/sources.webp',
+  };
 
   /// نص التعليمات: قواعد صارمة + خريطة التطبيق + ما استُخرج من الدليل لهذا السؤال.
   static String systemPrompt(String question) {

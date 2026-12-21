@@ -31,6 +31,14 @@ jobs:
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: اختبار استرجاع مرشد الدليل
         run: flutter test test/guide_mentor_test.dart
+      - name: صور شاشات المرشد
+        run: flutter test test/guide_shots_test.dart || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guideshots
+          path: out/g_*.png
+          if-no-files-found: ignore
       - name: لقطات بلا محاكي (اختبارات ويدجت)
         run: flutter test test/golden_round3_test.dart || true
       - uses: actions/upload-artifact@v4

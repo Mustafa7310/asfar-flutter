@@ -48,13 +48,34 @@ class _MentorSheetState extends State<_MentorSheet> {
         for (final m in _msgs.take(_msgs.length - 1)) {'role': m['role'], 'content': m['content']},
       ]);
       if (!mounted) return;
-      setState(() => _msgs.add({'role': 'assistant', 'content': a}));
+      // صورة الشاشة التي يشرحها الجواب: من رسم التطبيق نفسه، وتحت الخطوات.
+      final sec = GuideMentor.sectionKeyFor(q);
+      setState(() => _msgs.add({'role': 'assistant', 'content': a, if (sec != null) 'sec': sec}));
     } catch (e) {
       if (!mounted) return;
       setState(() => _err = 'تعذر إكمال الطلب: $e');
     }
     if (mounted) setState(() => _busy = false);
     _jump();
+  }
+
+  /// صورة الشاشة كاملة بالتكبير.
+  void _openShot(String asset) {
+    showDialog<void>(
+      context: context,
+      builder: (d) => Dialog(
+        backgroundColor: AsfarPalette.card,
+        insetPadding: const EdgeInsets.all(12),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: IconButton(icon: Icon(Icons.close, size: 20, color: AsfarPalette.muted), onPressed: () => Navigator.pop(d)),
+          ),
+          Flexible(child: InteractiveViewer(minScale: 1, maxScale: 5, child: Image.asset(asset, fit: BoxFit.contain))),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
   }
 
   void _jump() {
@@ -109,7 +130,24 @@ class _MentorSheetState extends State<_MentorSheet> {
                             color: mine ? AsfarPalette.inset : AsfarPalette.accent.withValues(alpha: .12),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: Text(m['content'] ?? '', style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(m['content'] ?? '', style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
+                            if (!mine && m['sec'] != null) ...[
+                              const SizedBox(height: 10),
+                              GestureDetector(
+                                onTap: () => _openShot(GuideMentor.shots[m['sec']]!),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.asset(GuideMentor.shots[m['sec']]!,
+                                      width: 190,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text('اضغط الصورة لتكبيرها', style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
+                            ],
+                          ]),
                         ),
                       );
                     },
