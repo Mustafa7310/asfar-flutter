@@ -834,7 +834,35 @@ class CompareScreenState extends State<CompareScreen> {
     for (final n in ns) {
       md.writeln('| $n | ${vs.map((v) => (data[v.api]?[n] ?? '').replaceAll('|', '/').replaceAll('\n', ' ')).join(' | ')} |');
     }
-    AbdInbound.enqueueAttachment(AbdAttachment(name: 'مقارنة $_bookName $chapter:${ns.length == 1 ? ns.first : ns.join(',')}', type: 'text', text: md.toString()));
+    // لقطة المقارنة تُرفق مع النص، فتظهر في المحادثة بطاقةً بعدد ترجماتها
+    // وتُفتح بنقرة إلى العرض بمقاس صفحة المقارنة.
+    final snap = <String, dynamic>{
+      'book': _bookName,
+      'chapter': chapter,
+      'verses': ns,
+      'versions': [
+        for (final v in vs)
+          {
+            'name': v.name,
+            'lang': v.rtl ? 'ar' : 'en',
+            'rtl': v.rtl,
+            'verses': [
+              for (final n in ns)
+                {
+                  'n': n,
+                  'words': [for (final w in (data[v.api]?[n] ?? '').split(RegExp(r'\s+')).where((x) => x.isNotEmpty)) [w, 0]],
+                  'hl': <String, String>{},
+                }
+            ],
+          }
+      ],
+    };
+    AbdInbound.enqueueAttachment(AbdAttachment(
+      name: 'مقارنة $_bookName $chapter:${ns.length == 1 ? ns.first : ns.join(',')}',
+      type: 'text',
+      text: md.toString(),
+      meta: snap,
+    ));
     widget.onSendToAbd?.call();
   }
 

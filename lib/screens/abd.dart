@@ -24,6 +24,7 @@ import '../data/ai_history.dart';
 import '../data/bible_repo.dart';
 import '../data/bolls_repo.dart';
 import '../data/compare_export.dart';
+import 'compare_preview.dart';
 import 'home.dart' show svgIcon;
 import '../data/pack_schema.dart';
 import '../data/packs.dart';
@@ -310,7 +311,9 @@ class AbdAttachment {
   final bool witness;
   /// Arabic source section name for witness chips (e.g. «القرآن الكريم»).
   final String? source;
-  AbdAttachment({required this.name, required this.type, this.dataUrl, this.text, this.witness = false, this.source});
+  /// بيانات إضافية للمرفق: لقطة المقارنة تُخزَّن هنا فتظهر بطاقةً بعدد ترجماتها.
+  final Map<String, dynamic>? meta;
+  AbdAttachment({required this.name, required this.type, this.dataUrl, this.text, this.witness = false, this.source, this.meta});
 }
 
 /// Pickers are wired by the host app (image_picker / file_picker are not in pubspec; see REPORT).
@@ -1104,7 +1107,7 @@ class _AbdScreenState extends State<AbdScreen> {
       if (track != 'general') 'track44': track,
       if (snap.isNotEmpty)
         'atts': [
-          for (final f in snap) {'name': f.name, 'type': f.type, 'witness': f.witness, 'source': f.source, 'dataUrl': f.dataUrl, 'text': f.text}
+          for (final f in snap) {'name': f.name, 'type': f.type, 'witness': f.witness, 'source': f.source, 'dataUrl': f.dataUrl, 'text': f.text, if (f.meta != null) 'meta': f.meta}
         ],
     };
     msgs.add(m);
@@ -1243,6 +1246,7 @@ class _AbdScreenState extends State<AbdScreen> {
               text: a['text'] as String?,
               witness: a['witness'] == true,
               source: a['source'] as String?,
+              meta: a['meta'] is Map ? Map<String, dynamic>.from(a['meta'] as Map) : null,
             )
       ];
 
@@ -1800,6 +1804,29 @@ class _AbdScreenState extends State<AbdScreen> {
     );
   }
 
+  /// نافذة مرفق المقارنة: اللقطة بنفس تصميم صفحة المقارنة وتمييزاتها.
+  void _previewCompare(String name, CompareSnapshot snap) {
+    showDialog(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Row(children: [
+            Expanded(child: Text(name, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.text))),
+            Text(snap.count == 1 ? 'ترجمة واحدة' : '${arabicDigits(snap.count)} ترجمات',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+          ]),
+          content: SizedBox(
+            width: 460,
+            child: SingleChildScrollView(child: CompareSnapshotView(snap: snap)),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text('إغلاق', style: TextStyle(color: AsfarPalette.muted)))],
+        ),
+      ),
+    );
+  }
+
   Widget _msgAttachments(Map m, bool me) {
     final atts = _msgAtts(m);
     if (atts.isEmpty) return const SizedBox.shrink();
@@ -1814,22 +1841,43 @@ class _AbdScreenState extends State<AbdScreen> {
           if ('${a['type']}' == 'voice' && '${a['dataUrl'] ?? ''}'.isNotEmpty)
             _VoicePlayer(path: '${a['dataUrl']}', name: '${a['name']}', me: me)
           else
-          GestureDetector(
-            onTap: () => _previewFile('${a['name']}', a['text'] as String?, witness: a['witness'] == true),
-            child: Container(
+          Builder(builder: (_) {
+            final snap = CompareSnapshot.from(a['meta']);
+            final fg = me ? AsfarPalette.onAccent : AsfarPalette.text;
+            return GestureDetector(
+              onTap: () => snap != null
+                  ? _previewCompare('${a['name']}', snap)
+                  : _previewFile('${a['name']}', a['text'] as String?, witness: a['witness'] == true),
+              child: Container(
               margin: const EdgeInsets.only(top: 6),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(color: me ? AsfarPalette.onAccent.withValues(alpha: .12) : AsfarPalette.inset, borderRadius: BorderRadius.circular(10), border: Border.all(color: me ? AsfarPalette.onAccent.withValues(alpha: .3) : AsfarPalette.border)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(a['witness'] == true ? Icons.format_quote : Icons.insert_drive_file_outlined, size: 17, color: me ? AsfarPalette.onAccent : AsfarPalette.accent),
+                Icon(snap != null ? Icons.compare_arrows_rounded : (a['witness'] == true ? Icons.format_quote : Icons.insert_drive_file_outlined), size: 17, color: me ? AsfarPalette.onAccent : AsfarPalette.accent),
                 const SizedBox(width: 8),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 200),
-                  child: Text('${a['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: me ? AsfarPalette.onAccent : AsfarPalette.text)),
+                  child: Text('${a['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: fg)),
                 ),
+                // بطاقة المقارنة تحمل عدد ترجماتها، والضغط يفتح العرض بمقاس الصفحة.
+                if (snap != null) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: me ? AsfarPalette.onAccent.withValues(alpha: .18) : AsfarPalette.accent.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      snap.count == 1 ? 'ترجمة واحدة' : '${arabicDigits(snap.count)} ترجمات',
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: me ? AsfarPalette.onAccent : AsfarPalette.accentText),
+                    ),
+                  ),
+                ],
               ]),
             ),
-          ),
+          );
+          }),
       ]),
     );
   }
