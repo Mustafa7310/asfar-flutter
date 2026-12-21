@@ -21,6 +21,18 @@ class WebFetch {
   static final _tag = RegExp(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>', caseSensitive: false);
   static final _anyTag = RegExp(r'<[^>]+>');
 
+  /// نص الصفحة: فقراتها أولاً (لا قوائم التنقل)، وإن لم تكن فيها فقرات فالنص كله.
+  static String body(String html) {
+    final cleaned = html.replaceAll(_tag, ' ');
+    final blocks = RegExp(r'<(p|h1|h2|h3|li)[^>]*>([\s\S]*?)</\1>', caseSensitive: false)
+        .allMatches(cleaned)
+        .map((m) => plain(m.group(2)!))
+        .where((t) => t.length > 40)
+        .toList();
+    final joined = blocks.join(' ').trim();
+    return joined.length >= 400 ? joined : plain(html);
+  }
+
   /// نص الصفحة مقروءاً بلا وسوم.
   static String plain(String html) {
     var t = html.replaceAll(_tag, ' ');
@@ -90,9 +102,9 @@ class WebFetch {
       final r = await http.get(Uri.parse(url), headers: {'User-Agent': _ua, 'Accept-Language': 'ar,en'})
           .timeout(const Duration(seconds: 20));
       if (r.statusCode < 200 || r.statusCode >= 300) return null;
-      final body = utf8.decode(r.bodyBytes, allowMalformed: true);
-      var text = plain(body);
-      final t = _title(body);
+      final body0 = utf8.decode(r.bodyBytes, allowMalformed: true);
+      var text = body(body0);
+      final t = _title(body0);
       if (text.length < 200) return null;
       if (text.length > _maxPageChars) text = '${text.substring(0, _maxPageChars)}…';
       return WebSource(title: (t.isEmpty ? (fallbackTitle ?? url) : t), url: url, text: text);
