@@ -15,6 +15,7 @@ import '../data/packs.dart';
 import 'abd.dart' show AbdConfig;
 import '../data/compare_export.dart';
 import '../data/pdf_text_layer.dart';
+import 'pdf_redraw.dart';
 import 'home.dart' show svgIcon;
 import '../core/log.dart';
 import '../core/num_safe.dart';
@@ -221,6 +222,10 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   // وضع النص: طبقة النص الموجودة أصلًا في ملف PDF بدل صورة الصفحة (بلا حجم زيادة ولا تنزيل).
   bool textMode = false;
   int textPage = 1, textTotal = 0;
+
+  /// وضع الصفحة: 'off' صورة، 'redraw' رسم من النص، 'faint' رسم فوق صورة باهتة.
+  String redraw = 'off';
+  RedrawSource? _redrawSrc;
   /// نصوص الصفحات المقروءة (للنسخ)، وبيانات كل صفحة، ومفاتيحها لمتابعة الصفحة الظاهرة.
   final _pageTexts = <int, String>{};
   final _pageFutures = <int, Future<_PageTextData>>{};
@@ -283,6 +288,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     PackStore.instance.version.removeListener(_packsChanged);
     _barT?.cancel();
     _saveMarks();
+    _redrawSrc?.dispose();
     super.dispose();
   }
 
@@ -566,6 +572,18 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
       textPage = _safePage().clamp(1, total <= 0 ? 1 : total);
       curPage = textPage;
     });
+  }
+
+  /// تبديل وضع الصفحة: صورة ← رسم من النص ← رسم فوق صورة باهتة ← صورة.
+  void _cycleRedraw() {
+    setState(() {
+      redraw = switch (redraw) { 'off' => 'redraw', 'redraw' => 'faint', _ => 'off' };
+      if (redraw != 'off') {
+        textPage = _safePage();
+        curPage = textPage;
+      }
+    });
+    if (redraw != 'off' && textTotal <= 0) _openTextMode();
   }
 
   int _safePage() {
@@ -1109,7 +1127,24 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   Widget build(BuildContext context) {
     final drawing = tool.isNotEmpty;
     final showPanel = open && panel && (tool == 'pen' || tool == 'hl');
+    final redrawOn = redraw != 'off' && !textMode;
+    if (redrawOn) {
+      _redrawSrc ??= RedrawSource(widget.path);
+      if (textTotal <= 0) _openTextMode();
+    }
     return Stack(children: [
+      if (redrawOn && textTotal > 0)
+        Positioned.fill(
+          child: RedrawPager(
+            source: _redrawSrc!,
+            pageCount: textTotal,
+            initialPage: curPage,
+            faint: redraw == 'faint',
+            onPageChanged: (n) { curPage = n; widget.onPage(n); },
+            overlay: (p) => _HlLayer(marks[p]?.hls ?? const [], noted: notedIds),
+          ),
+        )
+      else
       Positioned.fill(
         child: PdfViewer.file(widget.path,
             controller: ctrl,
@@ -1156,6 +1191,17 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
           children: [
             Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (!textMode) _roundBtn(Icon(Icons.article_outlined, size: 20, color: AsfarPalette.text), _toggleText),
+              if (!textMode)
+                _roundBtn(
+                    Icon(
+                        redraw == 'off'
+                            ? Icons.text_fields
+                            : redraw == 'redraw'
+                                ? Icons.layers
+                                : Icons.blur_on,
+                        size: 20,
+                        color: redraw == 'off' ? AsfarPalette.text : AsfarPalette.accent),
+                    _cycleRedraw),
               if (open) ...[
                 _roundBtn(Icon(Icons.undo, size: 20, color: undo.isEmpty ? AsfarPalette.muted : AsfarPalette.text), _undo, dim: undo.isEmpty),
                 _roundBtn(Icon(Icons.auto_fix_normal, size: 20, color: tool == 'er' ? AsfarPalette.onAccent : AsfarPalette.text), () => setState(() { tool = tool == 'er' ? '' : 'er'; panel = false; }), on: tool == 'er'),

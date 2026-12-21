@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
@@ -9,6 +10,7 @@ import 'package:koni_archive/koni_archive.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/log.dart';
+import '../core/num_safe.dart';
 
 /// سجل خطوات محرك ورقة: كل خطوة تُكتب في ملف صغير داخل مجلد التطبيق، فيمكن
 /// معرفة أين توقف المحرك على جهاز المستخدم بدل تخمين سبب الإغلاق.
@@ -41,6 +43,13 @@ class WaraqaLog {
       return '';
     }
   }
+}
+
+/// سطر أعاده المحرك: مربّعه في الصورة (بالبكسل) وثقته ونصه.
+class WaraqaLine {
+  final double x0, y0, x1, y1, conf, pageWidth, pageHeight;
+  final String text;
+  const WaraqaLine(this.x0, this.y0, this.x1, this.y1, this.conf, this.text, this.pageWidth, this.pageHeight);
 }
 
 /// خطأ في محرك «ورقة» المحلي، برسالة عربية جاهزة للعرض.
@@ -173,39 +182,6 @@ class WaraqaInstall {
     onStage?.call('تم تثبيت محرك ورقة.');
   }
 
-  static Future<void> _fetchRuntime(void Function(String stage)? onStage) async {
-    final abi = abiFolder();
-    final target = File('${(await root()).path}/lib/libonnxruntime.so');
-    final known = runtimeFiles[abi];
-    if (known != null) {
-      onStage?.call('تنزيل محرك التشغيل (${(known.bytes / 1048576).round()} م.ب)…');
-      await _fetch('$runtimeBase${known.name}', target, known.bytes, known.sha);
-      return;
-    }
-    // معمارية أخرى (٣٢ بت): من حزمة أونكس الرسمية على Maven.
-    final aar = await http.get(Uri.parse(ortAar)).timeout(const Duration(minutes: 10));
-    if (aar.statusCode != 200) throw WaraqaError('تعذر تنزيل محرك التشغيل (${aar.statusCode}).');
-    onStage?.call('استخراج مكتبة التشغيل…');
-    final archive = await Archive.openBytes(aar.bodyBytes);
-    Uint8List? so;
-    try {
-      for (final e in archive.entries) {
-        if (e.type != ArchiveEntryType.file) continue;
-        if (!e.path.endsWith('$abi/libonnxruntime.so')) continue;
-        so = await archive.readBytes(e);
-        break;
-      }
-    } finally {
-      await archive.close();
-    }
-    if (so == null || so.length < 1000000) {
-      throw WaraqaError('لم تُوجد مكتبة onnxruntime لمعمارية $abi في حزمة أونكس.');
-    }
-    final f = File('${(await root()).path}/lib/libonnxruntime.so');
-    await f.parent.create(recursive: true);
-    await f.writeAsBytes(so, flush: true);
-  }
-
   static Future<void> remove() async {
     try {
       final r = await root();
@@ -289,6 +265,32 @@ class WaraqaEngine {
       final text = res.toDartString();
       _lib.lookupFunction<Void Function(Pointer<Utf8>), void Function(Pointer<Utf8>)>('waraqa_free_string')(res);
       return text;
+    } finally {
+      malloc.free(buf);
+    }
+  }
+
+  /// سطور الصفحة بمربّعاتها وثقتها من صورة PNG أو JPEG.
+  /// تُستعمل لإعادة رسم الصفحة المصوّرة: النص في موضعه لا في قائمة منفصلة.
+  static Future<List<WaraqaLine>> pageLines(Uint8List image) async {
+    final e = await open();
+    final f = e._lib.lookupFunction<Pointer<Utf8> Function(Pointer<Void>, Pointer<Uint8>, Size),
+        Pointer<Utf8> Function(Pointer<Void>, Pointer<Uint8>, int)>('waraqa_page_lines');
+    final buf = malloc.allocate<Uint8>(image.length);
+    try {
+      buf.asTypedList(image.length).setAll(0, image);
+      final res = f(e._handle, buf, image.length);
+      if (res == nullptr) throw WaraqaError(WaraqaEngine._lastError(e._lib));
+      final raw = res.toDartString();
+      e._lib.lookupFunction<Void Function(Pointer<Utf8>), void Function(Pointer<Utf8>)>('waraqa_free_string')(res);
+      final doc = jsonDecode(raw) as Map<String, dynamic>;
+      final w = asDouble(doc['width']), h = asDouble(doc['height']);
+      return [
+        for (final l in (doc['lines'] as List? ?? const []))
+          if (l is Map)
+            WaraqaLine(asDouble(l['x0']), asDouble(l['y0']), asDouble(l['x1']), asDouble(l['y1']),
+                asDouble(l['conf']), '${l['text'] ?? ''}', w, h)
+      ];
     } finally {
       malloc.free(buf);
     }
