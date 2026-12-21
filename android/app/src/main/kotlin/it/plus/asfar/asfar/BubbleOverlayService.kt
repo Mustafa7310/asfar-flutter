@@ -482,12 +482,21 @@ class BubbleOverlayService : Service() {
         if (notify) BubblesChannel.onWindowClosed()
     }
 
-    /** Keeps the open window glued under its bubble while the bubble is dragged. */
+    /** Keeps the open window glued to its bubble while the bubble is dragged:
+     *  it follows horizontally (centred under the bubble) and vertically, moving
+     *  above the bubble when there is no room below, so the two never separate. */
     private fun placePanelUnder(bp: WindowManager.LayoutParams, size: Int) {
         val pp = panelParams ?: return
         val v = panel ?: return
         val m = resources.displayMetrics
-        pp.y = (bp.y + size + dp(6f)).coerceAtMost((m.heightPixels - dp(120f)).coerceAtLeast(0))
+        pp.x = (bp.x + size / 2 - pp.width / 2).coerceIn(0, (m.widthPixels - pp.width).coerceAtLeast(0))
+        val below = bp.y + size + dp(6f)
+        val above = bp.y - pp.height - dp(6f)
+        pp.y = if (below + pp.height <= m.heightPixels || above < 0) {
+            below.coerceAtMost((m.heightPixels - dp(120f)).coerceAtLeast(0))
+        } else {
+            above.coerceAtLeast(0)
+        }
         pp.height = pp.height.coerceAtMost((m.heightPixels - pp.y).coerceAtLeast(dp(120f)))
         try { wm.updateViewLayout(v, pp) } catch (_: Exception) {}
     }
@@ -502,6 +511,8 @@ class BubbleOverlayService : Service() {
                     p.x = (startX + (e.rawX - downX).toInt()).coerceIn(0, (m.widthPixels - p.width).coerceAtLeast(0))
                     p.y = (startY + (e.rawY - downY).toInt()).coerceIn(0, (m.heightPixels - dp(40f)).coerceAtLeast(0))
                     try { wm.updateViewLayout(target, p) } catch (_: Exception) {}
+                    // الفقاعة ونافذتها حركة واحدة: تحريك النافذة يجرّ الفقاعة معها.
+                    syncBubbleToPanel()
                     true
                 }
                 MotionEvent.ACTION_UP -> {
