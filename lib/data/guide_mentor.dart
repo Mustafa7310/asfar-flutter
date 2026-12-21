@@ -135,6 +135,9 @@ class GuideMentor {
           }
         }
       }
+      // «أنزّل كتاب» و«أبحث في الكتب»: كلمة الكتاب تُرجّح قسم المكتبة،
+      // لأن التنزيل والبحث في الكتب يجريان فيها لا في تبويب التنزيلات.
+      if (e.key == 'library' && RegExp(r'(كتاب|كتب|ملف|pdf)').hasMatch(n)) s += 2;
       if (s > 0) hits.add((key: e.key, score: s));
     }
     hits.sort((a, b) => b.score.compareTo(a.score));
