@@ -34,6 +34,7 @@ import '../data/search_engine.dart';
 import '../data/sources_log.dart';
 import 'notebook.dart' show NotebookStore;
 import '../core/log.dart';
+import '../core/secret_store.dart';
 import '../core/num_safe.dart';
 
 // ---- storage keys: identical to the web (localStorage names) so account sync carries them ----
@@ -81,7 +82,8 @@ class AbdProfile {
   String id, name, endpoint, provider, model, key;
   bool remember;
   AbdProfile({required this.id, this.name = '', this.endpoint = '', this.provider = 'auto', this.model = '', this.key = '', this.remember = false});
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'endpoint': endpoint, 'provider37': provider, 'model': model, 'remember': remember, 'key': remember ? key : ''};
+  // المفتاح لا يُكتب في التفضيلات أبداً؛ مكانه الخزنة الآمنة (SecretStore).
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'endpoint': endpoint, 'provider37': provider, 'model': model, 'remember': remember};
   static AbdProfile fromJson(Map j) => AbdProfile(
         id: '${j['id'] ?? ''}',
         name: '${j['name'] ?? ''}',
@@ -144,12 +146,26 @@ class AbdConfig {
         c.remember = c.key.isNotEmpty;
         await c.save();
       }
+      // ترحيل لمرة واحدة: أي مفتاح كان مخزَّناً نصاً يُنقل إلى الخزنة الآمنة.
+      final legacy = <String, String>{};
+      final oldPlain = p.getString(_kKey) ?? '';
+      if (oldPlain.trim().isNotEmpty) legacy[c.activeProfileId.isEmpty ? 'active' : c.activeProfileId] = oldPlain;
+      for (final e in (jsonDecode(raw ?? '{}') as Map)['profiles'] is List
+          ? ((jsonDecode(raw ?? '{}') as Map)['profiles'] as List).whereType<Map>()
+          : const <Map>[]) {
+        final k = '${e['key'] ?? ''}'.trim();
+        if (k.isNotEmpty && '${e['id'] ?? ''}'.isNotEmpty) legacy['${e['id']}'] = k;
+      }
+      if (legacy.isNotEmpty) await SecretStore.migrate(legacy);
+      for (final pr in c.profiles) {
+        if (pr.key.trim().isEmpty) pr.key = await SecretStore.read(pr.id);
+      }
       final active = c.profiles.where((x) => x.id == c.activeProfileId);
       if (active.isNotEmpty) {
         c.activate(active.first);
         if (c.remember && c.key.isEmpty) c.key = active.first.key;
       }
-      if (c.remember && c.key.isEmpty) c.key = p.getString(_kKey) ?? '';
+      if (c.remember && c.key.isEmpty && c.activeProfileId.isNotEmpty) c.key = await SecretStore.read(c.activeProfileId);
     } catch (e) { quietCatch(e); }
     if (c.ensureFreeProfile()) await c.save();
     return c;
@@ -169,11 +185,17 @@ class AbdConfig {
   Future<void> save() async {
     final p = await SharedPreferences.getInstance();
     await p.setString(_kCfg, jsonEncode({'endpoint': endpoint, 'model': model, 'remember': remember, 'provider37': provider, 'activeProfileId': activeProfileId, 'profiles': [for (final pr in profiles) pr.toJson()]}));
-    if (remember) {
-      await p.setString(_kKey, key);
-    } else {
-      await p.remove(_kKey);
+    // المفاتيح في الخزنة الآمنة وحدها، ولكل نموذج مفتاحه.
+    for (final pr in profiles) {
+      if (pr.remember) {
+        await SecretStore.write(pr.id, pr.key);
+      } else {
+        await SecretStore.delete(pr.id);
+      }
     }
+    if (remember && activeProfileId.isNotEmpty) await SecretStore.write(activeProfileId, key);
+    // لا يبقى مفتاح نصاً في التفضيلات.
+    if (p.getString(_kKey) != null) await p.remove(_kKey);
   }
 }
 
