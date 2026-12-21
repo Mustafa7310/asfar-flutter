@@ -29,6 +29,7 @@ import '../data/pack_schema.dart';
 import '../data/packs.dart';
 import '../data/quran_repo.dart';
 import '../data/refs.dart';
+import '../data/web_fetch.dart';
 import '../data/search_engine.dart';
 import '../data/sources_log.dart';
 import 'notebook.dart' show NotebookStore;
@@ -458,6 +459,33 @@ class AbdClient {
 
   static String _txt(dynamic content) => content is String ? content : AiChat.textOf(content);
 
+  /// محاور السؤال: كلماته الدالّة (بلا أدوات الربط) تُمرَّر مع تعليمات الإضافة،
+  /// فيعرف عن أي شيء يسأل المستخدم الآن بدل أن يخمّن من آخر رسالة.
+  static String _questionFocus(String q) {
+    const stop = {'في', 'من', 'على', 'عن', 'إلى', 'هل', 'ما', 'ماذا', 'لماذا', 'كيف', 'متى', 'أين', 'هذا', 'هذه', 'ذلك', 'التي', 'الذي', 'أن', 'إن', 'كان', 'كانت', 'مع', 'أو', 'ثم', 'قد', 'لا', 'لم', 'كل', 'بعد', 'قبل', 'بين', 'حتى', 'هو', 'هي', 'هم', 'أنا', 'أنت'};
+    final words = q.replaceAll(RegExp(r'[^\p{L}\p{N}\s]', unicode: true), ' ').split(RegExp(r'\s+'))
+        .where((w) => w.trim().length > 2 && !stop.contains(w.trim()))
+        .toList();
+    if (words.isEmpty) return '';
+    final uniq = <String>[];
+    for (final w in words) {
+      if (!uniq.contains(w)) uniq.add(w);
+      if (uniq.length >= 8) break;
+    }
+    return '\n\nمحاور سؤال المستخدم الآن: ${uniq.join('، ')}. اجعل جوابك في هذه المحاور، وابنِ عليه ما تعرفه تعليمات الإضافة.';
+  }
+
+  /// آخر سؤال للمستخدم كنص: منه يُبنى استعلام الجلب.
+  static String _lastUserText(List<Map<String, dynamic>> msgs) {
+    for (final m in msgs.reversed) {
+      if ('${m['role']}' != 'user') continue;
+      final t = _txt(m['content']).replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (t.isEmpty) continue;
+      return t.length > 220 ? t.substring(0, 220) : t;
+    }
+    return '';
+  }
+
   static final _dataUrl = RegExp(r'^data:([^;]+);base64,(.+)$', dotAll: true);
 
   /// آخر عدد إجابات متبقٍ في «العبد الافتراضي» كما أعاده الخادم، أو null.
@@ -479,7 +507,7 @@ class AbdClient {
   /// [asfarUser] اسم المستخدم المسجّل، يُرسل لخدمة «العبد الافتراضي» وحدها لحساب
   /// حدّه اليومي (ترويسة X-Asfar-User وحقل user).
   static Future<String> complete(AbdConfig c, String system, List<Map<String, dynamic>> msgs,
-      {double temperature = .3, int? maxTokens, String? asfarUser}) async {
+      {double temperature = .3, int? maxTokens, String? asfarUser, bool web = false}) async {
     final provider = providerOf(c);
     lastRemaining = null;
     lastCap = null;
@@ -488,6 +516,22 @@ class AbdClient {
     final freeUser = (isFreeEndpoint(c.endpoint) && asfarUser != null && asfarUser.trim().isNotEmpty) ? asfarUser.trim().toLowerCase() : null;
     var url = Uri.parse(c.endpoint.trim());
     final headers = <String, String>{'Content-Type': 'application/json'};
+    // جلب حقيقي قبل أن يتكلم النموذج: نص الصفحات يُوضع في تعليمات النظام،
+    // فتصبح الإجابة مبنيّة على ما قرأناه الآن لا على معرفة النموذج وحدها.
+    var sysWithWeb = system;
+    if (web) {
+      lastSearchAsked = true;
+      final q = _lastUserText(msgs);
+      if (q.isNotEmpty) {
+        final fetched = await WebFetch.research(q, pages: 2);
+        lastSources = [for (final s in fetched) (title: s.title, url: s.url)];
+        if (fetched.isNotEmpty) {
+          final block = WebFetch.contextBlock(fetched);
+          sysWithWeb = sysWithWeb.isEmpty ? block : '$sysWithWeb\n\n$block';
+        }
+      }
+    }
+
     late Map<String, dynamic> body;
     final clean = [for (final m in msgs) {'role': m['role'], 'content': m['content']}];
 
@@ -534,7 +578,7 @@ class AbdClient {
         headers['x-goog-api-key'] = c.key;
         body = {
           'contents': [for (final m in clean) {'role': m['role'] == 'assistant' ? 'model' : 'user', 'parts': geminiParts(m['content'])}],
-          if (system.isNotEmpty) 'systemInstruction': {'parts': [{'text': system}]},
+          if (sysWithWeb.isNotEmpty) 'systemInstruction': {'parts': [{'text': sysWithWeb}]},
           // بحث حقيقي من Google: الرد يعود ومعه مصادر مقتبسة، لا من معرفة النموذج.
           'tools': [
             {'google_search': {}}
@@ -547,7 +591,7 @@ class AbdClient {
         headers['x-api-key'] = c.key;
         headers['anthropic-version'] = '2023-06-01';
         body = {
-          'model': c.model, 'max_tokens': maxTokens ?? 4096, 'temperature': temperature, 'system': system,
+          'model': c.model, 'max_tokens': maxTokens ?? 4096, 'temperature': temperature, 'system': sysWithWeb,
           'messages': [for (final m in clean) {'role': m['role'], 'content': anthropicContent(m['content'])}],
           'stream': false,
         };
@@ -555,7 +599,7 @@ class AbdClient {
       case 'responses':
         headers['Authorization'] = 'Bearer ${c.key}';
         body = {
-          'model': c.model, 'instructions': system, 'stream': false,
+          'model': c.model, 'instructions': sysWithWeb, 'stream': false,
           'input': [
             for (final m in clean)
               {
@@ -577,7 +621,7 @@ class AbdClient {
         body = {
           'model': c.model, 'stream': false, 'options': {'temperature': temperature},
           'messages': [
-            if (system.isNotEmpty) {'role': 'system', 'content': system},
+            if (sysWithWeb.isNotEmpty) {'role': 'system', 'content': sysWithWeb},
             for (final m in clean) {'role': m['role'], 'content': _txt(m['content'])},
           ],
         };
@@ -1064,14 +1108,14 @@ class _AbdScreenState extends State<AbdScreen> {
     // إضافة موسومة search:true تجيب شواهدها من فهرس التطبيق نفسه، لا من ذاكرة النموذج.
     var evidence = (addon != null && addon.search) ? await _libraryEvidence(_firstUserText()) : '';
     final sys = addon != null
-        ? addonSystem(addon, evidence: evidence)
+        ? addonSystem(addon, evidence: evidence) + AbdClient._questionFocus(_firstUserText())
         : PackStore.instance.injectPrompt(abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}'), track: '${lastUser['track44'] ?? 'general'}');
     final wire = <Map<String, dynamic>>[
       for (final m in msgs)
         {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(m['content'] is List ? (m['content'] as List).whereType<Map>().where((p) => p['type'] == 'text').map((p) => '${p['text'] ?? ''}').join('\n') : AiChat.textOf(m['content']), '${m['comparisonHTML']}') : _wireContent(m['content'])}
     ];
     try {
-      var a = await AbdClient.complete(cfg, sys, wire, asfarUser: AccountSync.instance?.account?.username);
+      var a = await AbdClient.complete(cfg, sys, wire, asfarUser: AccountSync.instance?.account?.username, web: true);
       if (gen != _gen) return;
       // مصادر البحث الحقيقية أولاً: ما جلبه المزود فعلاً، لا ما قاله من معرفته.
       final grounded = AbdClient.lastSources;
