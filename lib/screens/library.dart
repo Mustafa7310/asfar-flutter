@@ -745,9 +745,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
             BookCard(
               title: '${f['name']}',
               meta: '${LibraryStore.ext(f['name']).toUpperCase()} · ${LibraryStore.sizeText(f['size'] ?? 0)}',
+              // الغلاف = أول صفحة في الملف نفسه، يملأ البطاقة كلها.
               cover: bthumb[f['id']] != null
                   ? Image.file(bthumb[f['id']]!, fit: BoxFit.cover)
-                  : Container(color: const Color(0xFF3B4252), alignment: Alignment.center, child: Text(LibraryStore.ext(f['name']).toUpperCase(), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white))),
+                  : Container(color: AsfarPalette.inset, alignment: Alignment.center, child: Text(LibraryStore.ext(f['name']).toUpperCase(), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
               onOpen: () => _openBook(f),
               actions: [
                 _icon(Icons.edit_outlined, () async {

@@ -167,28 +167,47 @@ class BookCard extends StatelessWidget {
   /// أزرار قديمة تُهمَل: البطاقة بلا أزرار، والضغطة تفتح والطويلة تدير.
   final List<Widget> actions;
 
+  /// الغلاف يملأ البطاقة كلها (أول صفحة من الملف نفسه)، والنص فوقه في شريط
+  /// سفلي بتدرّج خفيف جدًا من الشفاف إلى لون البطاقة، فيبقى النص واضحًا على أي
+  /// لون غلاف. لا أزرار، وأيقونة التنزيل في سطر الصيغة والحجم كما هي.
   @override
   Widget build(BuildContext context) => libCard(
         onTap: onOpen,
         child: GestureDetector(
           onLongPress: onLongPress,
           behavior: HitTestBehavior.opaque,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: cover),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
-                ),
-                Row(children: [
-                  Expanded(
-                    child: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+          child: Stack(fit: StackFit.expand, children: [
+            Positioned.fill(child: cover),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(8, 18, 8, 8),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AsfarPalette.card.withValues(alpha: 0), AsfarPalette.card.withValues(alpha: .82)],
                   ),
-                  if (metaAction != null) ...[const SizedBox(width: 4), metaAction!],
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: Text(title,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: AsfarPalette.text, shadows: const [Shadow(color: Color(0x66000000), blurRadius: 3)])),
+                  ),
+                  Row(children: [
+                    Expanded(
+                      child: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                    ),
+                    if (metaAction != null) ...[const SizedBox(width: 4), metaAction!],
+                  ]),
                 ]),
-              ]),
+              ),
             ),
           ]),
         ),

@@ -859,8 +859,20 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
   }
 }
 
-/// غلاف الكتاب في الشبكة: من الأصل المرفق إن وُجد، أو من رابط الكتالوج بعد
-/// تنزيله وحفظه على الجهاز، وإلا الوجه البديل. لا مربّع أسود فاضي.
+/// أول صفحة من ملف منزَّل: تُرسم مرة وتُحفظ، فتصير غلاف البطاقة نفسها.
+Future<File?> _thumbOf(Map<String, dynamic> f) async {
+  if (LibraryStore.ext('${f['name']}') != 'pdf') return null;
+  final src = await LibraryStore.getBlob('book', '${f['id']}');
+  if (src == null) return null;
+  final t = await pdfThumb(src, width: 600);
+  if (t == null) return null;
+  await LibraryLocal.saveThumb('${f['id']}', t);
+  final dir = await getTemporaryDirectory();
+  final out = File('${dir.path}/bthumb_${f['id']}.png');
+  await out.writeAsBytes(t, flush: true);
+  return out;
+}
+
 class _BookCover extends StatefulWidget {
   const _BookCover({required this.book});
   final LibraryBook book;
@@ -878,8 +890,10 @@ class _BookCoverState extends State<_BookCover> {
     _resolve();
   }
 
+  /// الغلاف هو **أول صفحة من الملف نفسه**، سواء كانت غلافًا أو لا.
+  /// لا صورة غلاف مخزَّنة ولا بديل يشبه الغلاف: قبل التنزيل لا صفحة أولى،
+  /// فتُعرض بطاقة محايدة بلون السطح ونوع الملف وحده.
   Future<void> _resolve() async {
-    // أولًا: أول صفحة من الملف المنزَّل (هي الصورة الحقيقية للكتاب).
     final f = LibraryLocal.find(widget.book.title);
     if (f != null) {
       final t = await LibraryStore.getBlob('bthumb', '${f['id']}');
@@ -890,33 +904,29 @@ class _BookCoverState extends State<_BookCover> {
         });
         return;
       }
+      // منزَّل بلا مصغّرة محفوظة: تُرسم أول صفحة الآن وتُحفظ.
+      try {
+        final th = await _thumbOf(f);
+        if (th != null && mounted) {
+          setState(() {
+            file = th;
+            done = true;
+          });
+          return;
+        }
+      } catch (e) {
+        quietCatch(e);
+      }
     }
-    final url = coverUrl(widget.book);
-    if (url.isEmpty) {
-      if (mounted) setState(() => done = true);
-      return;
-    }
-    final got = await CoverCache.get(url);
-    if (!mounted) return;
-    setState(() {
-      file = got;
-      done = true;
-    });
+    if (mounted) setState(() => done = true);
   }
 
   @override
   Widget build(BuildContext context) {
-    final asset = coverAsset(widget.book);
-    if (asset != null) {
-      return Image.asset(asset, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _downloaded());
-    }
-    return _downloaded();
-  }
-
-  Widget _downloaded() {
     final f = file;
     if (f != null) {
-      return Image.file(f, fit: BoxFit.contain, errorBuilder: (_, __, ___) => bookCoverFallback(widget.book));
+      // تملأ البطاقة كلها: الغلاف هو البطاقة.
+      return Image.file(f, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _plain());
     }
     if (!done) {
       return Container(
@@ -925,6 +935,14 @@ class _BookCoverState extends State<_BookCover> {
         child: const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
       );
     }
-    return bookCoverFallback(widget.book);
+    return _plain();
   }
+
+  /// قبل التنزيل: سطح محايد ونوع الملف فقط — لا صورة تشبه الغلاف.
+  Widget _plain() => Container(
+        color: AsfarPalette.inset,
+        alignment: Alignment.center,
+        child: Text(widget.book.format.toUpperCase(),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+      );
 }
