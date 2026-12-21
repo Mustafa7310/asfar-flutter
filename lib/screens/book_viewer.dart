@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/log.dart';
+import '../core/file_names.dart';
 import '../core/theme.dart';
 import '../data/library_store.dart';
 
@@ -125,7 +126,8 @@ class _BookViewerPageState extends State<BookViewerPage> {
           Text(error!, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, height: 1.8, color: AsfarPalette.muted)),
           const SizedBox(height: 16),
           TextButton.icon(
-            onPressed: () => Share.shareXFiles([XFile(widget.path, name: widget.title)]),
+            onPressed: () => Share.shareXFiles(
+                [XFile(widget.path, name: safeFileName(widget.title, path: widget.path))]),
             icon: const Icon(Icons.ios_share, size: 18),
             label: const Text('إرسال الملف إلى تطبيق آخر'),
           ),

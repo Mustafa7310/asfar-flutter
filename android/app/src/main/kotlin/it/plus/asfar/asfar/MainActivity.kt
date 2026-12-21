@@ -67,7 +67,9 @@ class MainActivity : FlutterActivity() {
     /// وما قبله ملف مباشر مع مسح الوسائط. يعيد true فقط بعد التأكد أن السجل ظاهر وحجمه أكبر من صفر.
     /// مجموعة Downloads في MediaProvider ترفض أي مسار لا يبدأ بـ Download/ (استثناء IllegalArgumentException)،
     /// فالمسار هنا Download/Asfar لا Documents/Asfar.
-    private fun saveFileToDownloads(path: String, name: String, mime: String): Boolean {
+    private fun saveFileToDownloads(path: String, rawName: String, mime: String): Boolean {
+        // لا اسم بلا امتداد: يُؤخذ من الملف نفسه، وإلا من نوعه.
+        val name = ensureExtension(rawName, path, mime)
         val src = File(path)
         if (!src.exists() || src.length() == 0L) return false
         if (Build.VERSION.SDK_INT >= 29) {
@@ -103,9 +105,32 @@ class MainActivity : FlutterActivity() {
         return dst.exists() && dst.length() > 0
     }
 
+    /// يضمن امتدادًا في الاسم: من الملف إن وُجد، وإلا من نوعه.
+    private fun ensureExtension(name: String, path: String, mime: String): String {
+        val n = name.trim().ifEmpty { "ملف" }
+        val dot = n.lastIndexOf('.')
+        if (dot in 1 until n.length - 1) return n
+        val fromPath = File(path).name.substringAfterLast('.', "")
+        val ext = when {
+            fromPath.isNotEmpty() && fromPath.length <= 6 -> fromPath
+            mime == "application/pdf" -> "pdf"
+            mime == "text/markdown" -> "md"
+            mime == "application/json" -> "json"
+            mime == "text/plain" -> "txt"
+            mime == "image/png" -> "png"
+            mime == "image/jpeg" -> "jpg"
+            mime.startsWith("image/") -> mime.substringAfter("image/")
+            mime.startsWith("audio/") -> mime.substringAfter("audio/")
+            mime.startsWith("video/") -> mime.substringAfter("video/")
+            else -> ""
+        }
+        return if (ext.isEmpty()) n else "$n.$ext"
+    }
+
     /// يحفظ PNG في المعرض: Android 10+ عبر MediaStore (IS_PENDING حتى اكتمال الكتابة)، وما قبله بملف في Pictures/Asfar ومسح الوسائط.
     /// يعيد true فقط بعد التأكد أن السجل ظاهر في MediaStore وحجمه أكبر من صفر.
-    private fun saveImageToGallery(path: String, name: String): Boolean {
+    private fun saveImageToGallery(path: String, rawName: String): Boolean {
+        val name = ensureExtension(rawName, path, "image/png")
         val src = File(path)
         if (!src.exists() || src.length() == 0L) return false
         if (Build.VERSION.SDK_INT >= 29) {

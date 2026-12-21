@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/log.dart';
+import '../core/file_names.dart';
 import '../core/theme.dart';
 import '../data/packs.dart';
 import '../data/waraqa.dart';
@@ -132,7 +133,7 @@ class _PacksTabState extends State<PacksTab> {
       final d = await getTemporaryDirectory();
       final f = File('${d.path}/${p.id}.asfar-pack.json');
       await f.writeAsString(p.exportText());
-      await Share.shareXFiles([XFile(f.path, name: '${p.id}.asfar-pack.json')], text: 'حزمة تعليمات لأسفار: ${p.title}');
+      await Share.shareXFiles([XFile(f.path, name: safeFileName('${p.id}.asfar-pack.json', path: f.path, mime: 'application/json'))], text: 'حزمة تعليمات لأسفار: ${p.title}');
       if (mounted) _say('جاهزة للمشاركة كملف JSON.');
     } catch (e) {
       quietCatch(e);

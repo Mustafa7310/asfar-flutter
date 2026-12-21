@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../core/theme.dart';
 import '../screens/notebook_pages.dart';
 import 'notebook_doc.dart';
+import '../core/file_names.dart';
 import '../core/log.dart';
 
 /// تصدير البحث كما في الموقع: PDF بصفحات A4، وMarkdown، وJSON يحمل الصفحات كاملة.
@@ -120,7 +121,7 @@ class NotebookExport {
   static Future<bool> saveToDevice(File f, {required String mime}) async {
     lastSaveError = null;
     try {
-      final name = f.path.split('/').last;
+      final name = safeFileName(f.path.split('/').last, path: f.path, mime: mime);
       final ok = await _media.invokeMethod<bool>('saveFile', {'path': f.path, 'name': name, 'mime': mime});
       return ok == true;
     } on PlatformException catch (e) {

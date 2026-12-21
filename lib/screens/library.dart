@@ -15,6 +15,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'dart:ui' as ui;
 import 'package:url_launcher/url_launcher.dart';
 import '../core/light_menu.dart';
+import '../core/file_names.dart';
 import '../core/theme.dart';
 import '../core/resume_card.dart';
 import '../data/library_store.dart';
@@ -490,7 +491,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             TextButton(
                 onPressed: () {
                   Navigator.pop(d);
-                  Share.shareXFiles([XFile(file.path, name: f['name'].toString())]);
+                  Share.shareXFiles([XFile(file.path, name: safeFileName(f['name'].toString(), path: file.path))]);
                 },
                 child: const Text('إرسال إلى تطبيق آخر')),
           ],
@@ -1852,7 +1853,7 @@ class _ImageStripViewerState extends State<_ImageStripViewer> {
             IconButton(onPressed: () => _zoomBy(1.4), icon: const Icon(Icons.zoom_in, color: Colors.white)),
             IconButton(onPressed: () => _zoomBy(1 / 1.4), icon: const Icon(Icons.zoom_out, color: Colors.white)),
             TextButton(onPressed: () => tc.value = Matrix4.identity(), child: const Text('الحجم الأصلي')),
-            TextButton(onPressed: f == null ? null : () => Share.shareXFiles([XFile(f.path, name: (item['name'] ?? 'image').toString())]), child: const Text('تنزيل')),
+            TextButton(onPressed: f == null ? null : () => Share.shareXFiles([XFile(f.path, name: safeFileName((item['name'] ?? 'image').toString(), path: f.path, mime: 'image/png'))]), child: const Text('تنزيل')),
             if (!widget.catalog)
               TextButton(
                 onPressed: () async {

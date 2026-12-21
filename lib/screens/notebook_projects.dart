@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/file_names.dart';
 import '../core/theme.dart';
 import '../core/verse_marks.dart';
 import '../core/log.dart';
@@ -260,7 +261,7 @@ Future<void> _shareText(BuildContext context, String name, String data) async {
     final dir = await getTemporaryDirectory();
     final f = File('${dir.path}/$name');
     await f.writeAsString(data);
-    await Share.shareXFiles([XFile(f.path, name: name)]);
+    await Share.shareXFiles([XFile(f.path, name: safeFileName(name, path: f.path))]);
   } catch (e) { quietCatch(e); }
 }
 
@@ -508,7 +509,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
       final dir = await getTemporaryDirectory();
       final f = File('${dir.path}/$name-map.png');
       await f.writeAsBytes(b);
-      await Share.shareXFiles([XFile(f.path, name: '$name-map.png')]);
+      await Share.shareXFiles([XFile(f.path, name: safeFileName('$name-map', path: f.path, mime: 'image/png'))]);
     } else if (kind == 'cards') {
       final cs = await ProjectsStore.cards();
       for (final e in ProjectsStore.evidence(cur)) {
