@@ -20,12 +20,15 @@ void main() {
       'asfar_palette': 'p2',
       'asfar_notes_v1': '{"BIBLE|1|1": "ملاحظة محفوظة على العدد الأول"}',
     });
-    tester.view.physicalSize = const Size(824, 1830);
+    tester.view.physicalSize = const Size(824, 2400);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
       final l = FontLoader('AsfarMessiri')..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
       await l.load();
+      final body = FontLoader('Roboto')
+        ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+      await body.load();
       final mi = FontLoader('MaterialIcons')
         ..addFont(File('test/fonts/MaterialIcons-Regular.otf').readAsBytes().then((b) => ByteData.view(b.buffer)));
       await mi.load();
@@ -34,6 +37,7 @@ void main() {
     await tester.pumpWidget(RepaintBoundary(
       key: key,
       child: MaterialApp(
+        debugShowCheckedModeBanner: false,
         theme: ThemeData.dark(useMaterial3: true),
         home: Builder(builder: (c) {
           return Scaffold(
