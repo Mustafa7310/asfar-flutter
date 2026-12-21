@@ -13,16 +13,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('شريط التمييز', (tester) async {
-    tester.view.physicalSize = const Size(900, 700);
+    tester.view.physicalSize = const Size(900, 1500);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
-      final body = FontLoader('Roboto')
+      final body = FontLoader('Masiri')
         ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
       await body.load();
     });
-    const style = TextStyle(fontSize: 22, height: 1.9, color: Color(0xFFEDEDED));
-    const quran = TextStyle(fontSize: 26, height: 2.4, color: Color(0xFFEDEDED));
+    const style = TextStyle(fontFamily: 'Masiri', fontSize: 22, height: 1.9, color: Color(0xFFEDEDED));
+    const quran = TextStyle(fontFamily: 'Masiri', fontSize: 26, height: 2.4, color: Color(0xFFEDEDED));
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(
       key: key,
