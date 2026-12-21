@@ -158,7 +158,6 @@ class GuideMentor {
   /// تصميم ولا صورة جاهزة. مفتاحها مفتاح قسم الدليل.
   static const shots = <String, String>{
     'ai': 'assets/guide/shots/ai.webp',
-    'compare': 'assets/guide/shots/compare.webp',
     'bible': 'assets/guide/shots/bible.webp',
     'quran': 'assets/guide/shots/quran.webp',
     'jewish': 'assets/guide/shots/jewish.webp',
@@ -168,8 +167,6 @@ class GuideMentor {
     'downloads': 'assets/guide/shots/downloads.webp',
     'database': 'assets/guide/shots/database.webp',
     'concepts': 'assets/guide/shots/concepts.webp',
-    'library': 'assets/guide/shots/library.webp',
-    'tools': 'assets/guide/shots/tools.webp',
     'sources': 'assets/guide/shots/sources.webp',
   };
 

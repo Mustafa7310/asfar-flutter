@@ -45,6 +45,7 @@ flutter:
     - assets/bible/
     - assets/commentary/quoting-passages.json
     - assets/authors/
+    - assets/guide/shots/
     - assets/covers/
     - assets/concepts.json
     - assets/fonts/qunbul.ttf
