@@ -611,6 +611,23 @@
    "tracks": [],
    "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-sect-profile.json",
    "iconName": "add_doctrine"
+  },
+  {
+   "id": "addon-feast-ritual",
+   "title": "عيد وطقس",
+   "summary": "عيد أو طقس ← أصله ومعناه وكيف يُمارس عند أهله.",
+   "icon": "",
+   "author": "أسفار",
+   "kind": "addon",
+   "category": "الأعياد والطقوس",
+   "featured": false,
+   "curated": false,
+   "rank": 45,
+   "version": "1.0",
+   "minApp": "0.16.4",
+   "tracks": [],
+   "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-feast-ritual.json",
+   "iconName": "add_tradition"
   }
  ]
 }
