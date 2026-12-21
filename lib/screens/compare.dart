@@ -21,6 +21,7 @@ import '../core/reading_positions.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/bible_repo.dart';
+import '../data/extra_books.dart';
 import '../data/compare_export.dart';
 import '../data/dl_service.dart';
 import '../data/downloader.dart' show dlErrorText;
@@ -478,7 +479,11 @@ class CompareScreenState extends State<CompareScreen> {
     setState(() { loading = true; error = null; });
     try {
       await _ensureCatalog();
-      books = await repo.books('arb_gna');
+      // الأسفار الزائدة تظهر في القائمة فقط إن كانت ترجمة مختارة تحملها،
+      // فلا تُقارن ترجمة لا تملك السفر إلا بوسم «غير متوفرة في هذا السفر».
+      final withExtras = selected.any((v) => _byId(v)?.bv?.extras == true);
+      books = await repo.books('arb_gna', extras: withExtras);
+      if (bookIdx >= books.length) bookIdx = 0;
       if (chapter > books[bookIdx].chapters) chapter = 1;
       data.clear();
       versErrors.clear();
@@ -522,6 +527,13 @@ class CompareScreenState extends State<CompareScreen> {
   /// يحمّل إصحاح ترجمة واحدة: المنزّل أولًا ثم المصدر المتصل (مثل تدفق الموقع)،
   /// ويسجل سبب التعذر ليظهر في البطاقة مع زر إعادة.
   Future<void> _loadVersion(String v) async {
+    final bookId = books.isEmpty ? '' : books[bookIdx].id;
+    if (isExtraBook(bookId) && _byId(v)?.bv?.extras != true) {
+      // لا مقارنة بين سفر زائد وترجمة لا تحمله: تُعلَّم غير متوفرة بلا طلب شبكة.
+      data[v] = const {};
+      versNA[v] = 'هذا السفر من الأسفار الزائدة، وغير موجود في هذه الترجمة.';
+      return;
+    }
     try {
       final cv = _byId(v);
       if (cv?.bv != null) {

@@ -4,6 +4,7 @@ import 'bolls_repo.dart';
 import 'disk_cache.dart';
 import 'translation_store.dart';
 import 'beblia_repo.dart';
+import 'extra_books.dart';
 import '../core/num_safe.dart';
 
 class BibleVersion {
@@ -11,7 +12,9 @@ class BibleVersion {
   final bool rtl;
   final bool bolls; // bolls.life source (book ids 1..66) instead of HelloAO
   final String? beblia; // Beblia XML file name (Beblia source) instead of HelloAO
-  const BibleVersion(this.api, this.name, this.shortName, this.rtl, {this.bolls = false, this.beblia});
+  /// ترجمة تحمل الأسفار الزائدة (القانون الثاني)، فتُعرض معها في القراءة والمقارنة.
+  final bool extras;
+  const BibleVersion(this.api, this.name, this.shortName, this.rtl, {this.bolls = false, this.beblia, this.extras = false});
 }
 
 class BibleBook {
@@ -36,12 +39,15 @@ const bibleVersions = [
   BibleVersion('grc_bre', 'السبعينية اليونانية (Brenton، BRE)', 'BRE', false),
   BibleVersion('hbo_wlc', 'العهد القديم العبري، مخطوطة لينينغراد (WLC)', 'WLC', true),
   BibleVersion('lat_clv', 'الفولجاتا اللاتينية الكليمنتية ١٥٩٨ (CLV)', 'CLV', false),
+  // الوحيدة المجانية التي تحمل الأسفار الزائدة (ملكية عامة): ٨١ سفرًا.
+  BibleVersion('WEB_BE', 'الإنجليزية مع الأسفار الزائدة (WEB)', 'WEB+', false, extras: true),
 ];
 
 class BibleRepo {
   /// Verses of one chapter for a version, from the right source (HelloAO, bolls.life or Beblia XML).
   /// A fully or partially downloaded translation (Downloads tab) is read from the device first.
   Future<Map<int, String>> verses(BibleVersion v, int bookIdx, String osis, int ch) async {
+    if (v.extras) return ExtraBooksRepo.instance.chapter(osis, ch);
     for (final id in [v.api, 'HELLOAO_${v.api}']) {
       final local = await TranslationStore.chapter(id, bookIdx + 1, ch);
       if (local != null && local.isNotEmpty) return local;
@@ -61,10 +67,21 @@ class BibleRepo {
     return raw;
   }
 
-  Future<List<BibleBook>> books(String api) async {
+  Future<List<BibleBook>> books(String api, {bool extras = false}) async {
     final raw = await _get('$base/$api/books.json', 'asfar_bible_books_$api');
     final rows = jsonDecode(raw)['books'] as List;
-    return [for (final b in rows) BibleBook(b['id'], (b['commonName'] ?? b['name']).toString(), asInt(b['numberOfChapters']))];
+    final out = [for (final b in rows) BibleBook(b['id'], (b['commonName'] ?? b['name']).toString(), asInt(b['numberOfChapters']))];
+    if (extras) {
+      // الأسفار الزائدة تُلحق بآخر القائمة بأسمائها العربية، فيصلها القارئ بعد العهد الجديد.
+      out.addAll([for (final b in extraBooks) BibleBook(b.id, b.name, b.chapters)]);
+    }
+    return out;
+  }
+
+  /// قائمة أسفار ترجمة الأسفار الزائدة كاملة (٨١) بأسمائها من فهرسها.
+  Future<List<BibleBook>> extraIndexBooks() async {
+    final idx = await ExtraBooksRepo.instance.index();
+    return [for (final b in idx) BibleBook(b.id, b.name, b.chapters)];
   }
 
   /// Verse number -> text, parsed like the page's parseChapterPayload.

@@ -127,7 +127,7 @@ class _BibleScreenState extends State<BibleScreen> {
   Future<void> _load() async {
     setState(() { loading = true; error = null; });
     try {
-      books = await repo.books(ver.bolls ? 'arb_gna' : ver.api);
+      books = ver.extras ? await repo.extraIndexBooks() : await repo.books(ver.bolls ? 'arb_gna' : ver.api);
       if (bookIdx >= books.length) bookIdx = 0;
       if (chapter > books[bookIdx].chapters) chapter = 1;
       final v = await repo.verses(ver, bookIdx, books[bookIdx].id, chapter);
