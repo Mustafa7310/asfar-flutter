@@ -2647,6 +2647,8 @@ class _SettingsState extends State<_Settings> {
         Row(children: [
           Expanded(child: Text('تذكر المفتاح على هذا الجهاز (أقل أمانًا؛ لا تفعّلها على جهاز مشترك)', style: TextStyle(fontSize: 12, height: 1.6, color: AsfarPalette.muted))),
           _switch(widget.cfg.remember, () { widget.cfg.remember = !widget.cfg.remember; _apply(); widget.onCfg(); setState(() {}); }),
+        // خصوصية: البحث يسبق النموذج، فيُقال للمستخدم بصراحة أين يذهب سؤاله.
+        _hint('عند استخدام البحث، يُرسَل سؤالك كاستعلام بحث إلى DuckDuckGo وويكيبيديا قبل أن يصل إلى النموذج، ثم تُقرأ الصفحات وتُرسل نصوصها مع سؤالك. لا يُرسل شيء غير نص السؤال وما جُلب.'),
         ]),
         const SizedBox(height: 12),
         // الأزرار الثلاثة أصغر لتأتي في سطر واحد، وزر الحذف أصغرها (أيقونة فقط) ويظهر لنموذج محفوظ.

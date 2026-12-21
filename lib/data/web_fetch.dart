@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
 
@@ -114,7 +115,21 @@ class WebFetch {
   }
 
   /// بحث ثم قراءة أفضل صفحتين فعلاً. يعيد ما قُرئ فقط.
+  ///
+  /// الجلب والتنقية يجريان في عزلة مستقلة (Isolate)، فلا يتجمّد خيط الواجهة
+  /// أثناء سؤال: البحث وقراءة صفحتين يستغرقان ثواني، ولا يصح أن يتوقف معها
+  /// الرسم أو الكتابة في المحادثة.
   static Future<List<WebSource>> research(String query, {int pages = 2}) async {
+    try {
+      final maps = await Isolate.run(() => _researchSync(query, pages));
+      return [for (final m in maps) WebSource(title: m['t'] ?? '', url: m['u'] ?? '', text: m['x'] ?? '')];
+    } catch (_) {
+      // إن تعذّرت العزلة (بيئة لا تدعمها) نعود للتنفيذ المباشر بدل الفشل.
+      return _researchDirect(query, pages);
+    }
+  }
+
+  static Future<List<WebSource>> _researchDirect(String query, int pages) async {
     final hits = await search(query, limit: pages + 1);
     final out = <WebSource>[];
     for (final h in hits) {
@@ -137,4 +152,16 @@ class WebFetch {
     b..writeln()..writeln('قاعدة العرض: استشهد فقط بمصادر هذا القسم بروابطها. أي رابط من معرفتك يُذكر كنص عادي بلا رابط.');
     return b.toString();
   }
+}
+
+/// نسخة العزلة: تعيد خرائط نصية قابلة للنقل بين العزل.
+Future<List<Map<String, String>>> _researchSync(String query, int pages) async {
+  final hits = await WebFetch.search(query, limit: pages + 1);
+  final out = <Map<String, String>>[];
+  for (final h in hits) {
+    final p = await WebFetch.page(h.url, fallbackTitle: h.title);
+    if (p != null) out.add({'t': p.title, 'u': p.url, 'x': p.text});
+    if (out.length >= pages) break;
+  }
+  return out;
 }
