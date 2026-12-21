@@ -360,9 +360,10 @@ class _NotesScreenState extends State<NotesScreen> {
           actions: [
             TextButton(
               onPressed: () async {
+                final nav = Navigator.of(d);
                 await _rememberDeleted(key, ctl.text.trim().isEmpty ? '${n['text']}' : ctl.text.trim());
                 await VerseMarks.setNote(key, null);
-                Navigator.pop(d, true);
+                if (d.mounted) nav.pop(true);
               },
               child: const Text('حذف الملاحظة'),
             ),

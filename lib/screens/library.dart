@@ -457,6 +457,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       // الكتب تُعرض داخل التطبيق (pdfrx)
       final fid = f['id'].toString(), fname = f['name'].toString();
       await LibraryLast.save(fid, fname, page ?? 1);
+      if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _ViewerPage(
           title: f['name'],
           child: PdfMarkViewer(

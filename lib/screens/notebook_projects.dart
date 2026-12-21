@@ -496,6 +496,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
   Future<void> _export(String kind) async {
     final cur = _current();
     await _save();
+    if (!mounted) return;
     final name = _safeName('${cur['title'] ?? 'project'}');
     if (kind == 'bib') {
       await _shareText(context, '$name.bib', ProjectsStore.bibtex(cur));

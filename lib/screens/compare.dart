@@ -1141,6 +1141,7 @@ class CompareScreenState extends State<CompareScreen> {
     ]);
     if (v == null || !mounted) return;
     if (v == 'del') {
+      if (!anchor.mounted) return;
       final d = await showLightMenu<String>(anchor, [for (var i = 0; i < all.length; i++) ('حذف: ${all[i]['name']}', 'd$i')]);
       if (d == null) return;
       final di = int.tryParse(d.substring(1));
