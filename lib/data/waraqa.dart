@@ -61,14 +61,28 @@ class WaraqaError implements Exception {
 }
 
 /// تنزيل ملف مع التحقق من الحجم والبصمة، فلا يُقبل ملف ناقص أو مبدَّل.
-Future<void> _fetch(String url, File to, int bytes, String sha) async {
-  final r = await http.get(Uri.parse(url)).timeout(const Duration(minutes: 10));
-  if (r.statusCode != 200) throw WaraqaError('تعذر التنزيل (${r.statusCode}) من $url');
-  final data = r.bodyBytes;
-  if (data.length != bytes) throw WaraqaError('الملف ناقص: ${data.length} بدل $bytes بايت.');
-  if (sha256.convert(data).toString() != sha) throw WaraqaError('بصمة الملف لا تطابق المثبت.');
-  await to.parent.create(recursive: true);
-  await to.writeAsBytes(data, flush: true);
+/// [onProgress] يبلّغ بما نُزّل من بايتات هذا الملف، فتُعرض النسبة في بطاقة الإضافة.
+Future<void> _fetch(String url, File to, int bytes, String sha, {void Function(int got)? onProgress}) async {
+  final client = http.Client();
+  try {
+    final req = http.Request('GET', Uri.parse(url));
+    final res = await client.send(req).timeout(const Duration(minutes: 10));
+    if (res.statusCode != 200) throw WaraqaError('تعذر التنزيل (${res.statusCode}) من $url');
+    final sink = BytesBuilder(copy: false);
+    var got = 0;
+    await for (final chunk in res.stream.timeout(const Duration(minutes: 5))) {
+      sink.add(chunk);
+      got += chunk.length;
+      onProgress?.call(got);
+    }
+    final data = sink.takeBytes();
+    if (data.length != bytes) throw WaraqaError('الملف ناقص: ${data.length} بدل $bytes بايت.');
+    if (sha256.convert(data).toString() != sha) throw WaraqaError('بصمة الملف لا تطابق المثبت.');
+    await to.parent.create(recursive: true);
+    await to.writeAsBytes(data, flush: true);
+  } finally {
+    client.close();
+  }
 }
 
 /// تثبيت محرك ورقة: نموذجا القراءة والكشف، ومكتبة onnxruntime لأندرويد.
@@ -168,13 +182,16 @@ class WaraqaInstall {
   }
 
   /// ينزّل كل ما يحتاجه المحرك. `onStage` نص المرحلة للعرض في الواجهة.
-  static Future<void> install({void Function(String stage)? onStage}) async {
+  static Future<void> install({void Function(String stage)? onStage, void Function(double fraction)? onProgress}) async {
     final d = await modelDir();
     await d.create(recursive: true);
+    final total = v1Int8.bytes + lines.bytes;
     onStage?.call('تنزيل قارئ الأسطر (١٤ م.ب)…');
-    await _fetch(v1Int8.url, File('${d.path}/${v1Int8.name}'), v1Int8.bytes, v1Int8.sha);
+    await _fetch(v1Int8.url, File('${d.path}/${v1Int8.name}'), v1Int8.bytes, v1Int8.sha,
+        onProgress: (got) => onProgress?.call(got / total));
     onStage?.call('تنزيل كاشف السطور (٤٫٨ م.ب)…');
-    await _fetch(lines.url, File('${d.path}/${lines.name}'), lines.bytes, lines.sha);
+    await _fetch(lines.url, File('${d.path}/${lines.name}'), lines.bytes, lines.sha,
+        onProgress: (got) => onProgress?.call((v1Int8.bytes + got) / total));
     await WaraqaLog.add('نُزّلت النماذج وتحققت بصماتها');
     if (!await runtimeLoads()) {
       throw const WaraqaError('مكتبة التشغيل غير موجودة في هذه النسخة من التطبيق. حدّث التطبيق ثم أعد المحاولة.');

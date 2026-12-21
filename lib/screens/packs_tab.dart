@@ -67,6 +67,9 @@ class _PacksTabState extends State<PacksTab> {
 
   void _say(String s) => setState(() => msg = s);
 
+  /// نسبة تنزيل كل إضافة (٠..١) وهي تُثبَّت، لتُعرض داخل بطاقتها نفسها.
+  final _prog = <String, double>{};
+
   bool _installed(String id) => store.packs.any((p) => p.id == id);
 
   Future<void> _refreshCatalog() async {
@@ -85,25 +88,34 @@ class _PacksTabState extends State<PacksTab> {
   }
 
   Future<void> _installFromCatalog(PackCatalogEntry e) async {
-    setState(() => busy = true);
+    setState(() { busy = true; _prog[e.id] = 0; });
     final (p, err) = await fetchPackFromUrl(e.url);
     if (!mounted) return;
     setState(() => busy = false);
-    if (p == null) return _say('تعذر تثبيت «${e.title}»: $err');
+    if (p == null) {
+      if (mounted) setState(() => _prog.remove(e.id));
+      return _say('تعذر تثبيت «${e.title}»: $err');
+    }
     final pack = e.merge(p);
     await _install(pack);
+    if (mounted && pack.kind != 'ocr') setState(() => _prog.remove(e.id));
     // إضافة قراءة النصوص الممسوحة: محرك ورقة ونماذجه تُنزَّل معها لا مع التطبيق.
     if (pack.kind == 'ocr') {
       if (!mounted) return;
       setState(() => busy = true);
       try {
-        await WaraqaInstall.install(onStage: (stage) {
-          if (mounted) setState(() => msg = stage);
-        });
+        await WaraqaInstall.install(
+          onStage: (stage) {
+            if (mounted) setState(() => msg = stage);
+          },
+          onProgress: (f) {
+            if (mounted) setState(() => _prog[e.id] = f.clamp(0.0, 1.0));
+          },
+        );
       } catch (err) {
         if (mounted) _say('ثُبّتت الإضافة، لكن تعذر تنزيل محرك ورقة: $err');
       } finally {
-        if (mounted) setState(() => busy = false);
+        if (mounted) setState(() { busy = false; _prog.remove(e.id); });
       }
     }
   }
@@ -294,8 +306,15 @@ class _PacksTabState extends State<PacksTab> {
         .where((p) =>
             (p.kind == 'addon' && p.category.trim() != 'المخطوطات') || p.kind == 'ocr')
         .toList());
-    final app = [for (final p in items) if (p.kind != 'addon') p];
-    final assistants = [for (final p in items) if (p.kind == 'addon') p];
+    // المثبّتة أولًا في كل قسم: «الإضافات المحملة تنتقل لأعلى».
+    int first(AbdPack a, AbdPack b) {
+      final ai = _installed(a.id) ? 0 : 1, bi = _installed(b.id) ? 0 : 1;
+      if (ai != bi) return ai - bi;
+      return a.title.compareTo(b.title);
+    }
+    final app = ([for (final p in items) if (p.kind != 'addon') p]..sort(first));
+    final assistants = ([for (final p in items) if (p.kind == 'addon') p]..sort(first));
+    final installedNow = ([for (final p in store.packs) if (p.kind == 'addon' || p.kind == 'ocr') p]..sort((a, b) => a.title.compareTo(b.title)));
     if (!catalogTried && items.isEmpty) {
       return DlCard(
         title: const [TextSpan(text: 'الإضافات')],
@@ -309,14 +328,28 @@ class _PacksTabState extends State<PacksTab> {
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _head('الإضافات', 'قسمان: إضافات تضاف للتطبيق نفسه، وإضافات للعبد العبراني'),
+      if (installedNow.isNotEmpty) ...[
+        _groupHead('المثبّتة عندك', 'ما نُزّل على هذا الجهاز، في الأعلى دائمًا.', installedNow.length),
+        for (final p in installedNow) _storeCard(p),
+        const SizedBox(height: 14),
+      ],
       _groupHead('إضافات التطبيق', 'قدرات وبيانات تعمل داخل التطبيق نفسه: قراءة الصور الممسوحة، وفهرس شواهد المخطوطات.', app.length),
       if (app.isEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text('لا توجد إضافات تطبيق متاحة في المتجر الآن.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         )
-      else
-        for (final p in app) _storeCard(p),
+      else ...[
+        // إضافات التطبيق مقسّمة بتصنيفها، فيعرف المستخدم تبعية كل إضافة.
+        for (final g in _byCategory(app).entries) ...[
+          if (_byCategory(app).length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
+              child: Text(g.key, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+            ),
+          for (final p in g.value) _storeCard(p),
+        ],
+      ],
       const SizedBox(height: 14),
       _groupHead('إضافات العبد العبراني', 'مساعدات وظيفة واحدة، لكل واحدة محادثة خاصة بها في سجل المحادثات.', assistants.length),
       Padding(
@@ -346,6 +379,16 @@ class _PacksTabState extends State<PacksTab> {
   }
 
   /// عنوان تصنيف داخل تبويب الإضافات، بخطّ فاصل تحته وعدد.
+  /// تجميع قائمة إضافات بتصنيفها، والتصنيف الفارغ يُسمّى «إضافات أخرى».
+  Map<String, List<AbdPack>> _byCategory(List<AbdPack> list) {
+    final out = <String, List<AbdPack>>{};
+    for (final p in list) {
+      final k = p.category.trim().isEmpty ? 'إضافات أخرى' : p.category.trim();
+      out.putIfAbsent(k, () => []).add(p);
+    }
+    return out;
+  }
+
   Widget _groupHead(String title, String sub, int n) => Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.only(bottom: 8),
@@ -447,7 +490,32 @@ class _PacksTabState extends State<PacksTab> {
                     Text(p.summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, height: 1.6, color: AsfarPalette.muted)),
                   ],
                   const SizedBox(height: 6),
-                  Text('بقلم ${p.author.isEmpty ? 'مستخدم' : p.author}', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                  Row(children: [
+                    Flexible(
+                      child: Text('بقلم ${p.author.isEmpty ? 'مستخدم' : p.author}',
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+                    ),
+                    const SizedBox(width: 8),
+                    _catChip(p),
+                  ]),
+                  if (_prog.containsKey(p.id)) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: (_prog[p.id] ?? 0) <= 0 ? null : _prog[p.id],
+                        minHeight: 6,
+                        backgroundColor: AsfarPalette.inset,
+                        valueColor: AlwaysStoppedAnimation<Color>(AsfarPalette.accent),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                        (_prog[p.id] ?? 0) <= 0
+                            ? 'جارٍ التنزيل…'
+                            : 'جارٍ التنزيل ${((_prog[p.id] ?? 0) * 100).round()}٪',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+                  ],
                 ]),
               ),
               const SizedBox(width: 12),
@@ -456,6 +524,18 @@ class _PacksTabState extends State<PacksTab> {
           ),
         ),
       );
+
+  /// وسم يبيّن تبعية الإضافة: تصنيفها إن وُجد، وإلا نوعها.
+  Widget _catChip(AbdPack p) {
+    final label = p.category.trim().isNotEmpty
+        ? p.category.trim()
+        : (p.kind == 'addon' ? 'إضافة العبد العبراني' : 'إضافة التطبيق');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+      child: Text('تبع $label', style: TextStyle(fontSize: 10, color: AsfarPalette.muted)),
+    );
+  }
 
   Widget _rankRow(int n, AbdPack p) => Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         SizedBox(width: 26, child: Text('$n', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AsfarPalette.muted))),
