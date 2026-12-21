@@ -594,6 +594,23 @@
    "tracks": [],
    "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-quran-figure.json",
    "iconName": "rd_quran"
+  },
+  {
+   "id": "addon-sect-profile",
+   "title": "تعريف فرقة",
+   "summary": "اسم فرقة أو مذهب ← أصله وأبرز أقواله ونشأته.",
+   "icon": "",
+   "author": "أسفار",
+   "kind": "addon",
+   "category": "الفرق والمذاهب",
+   "featured": false,
+   "curated": false,
+   "rank": 44,
+   "version": "1.0",
+   "minApp": "0.16.4",
+   "tracks": [],
+   "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-sect-profile.json",
+   "iconName": "add_doctrine"
   }
  ]
 }
