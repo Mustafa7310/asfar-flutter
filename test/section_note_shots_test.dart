@@ -44,6 +44,22 @@ void main() {
         },
       },
     });
+    // فهرس سور وأول سورة، فيُرسم نص القرآن من الذاكرة أيضاً.
+    await DiskCache.write('asfar_quran_surahs_v1', jsonEncode({
+      'data': [
+        {'number': 1, 'name': 'سورة الفاتحة', 'numberOfAyahs': 7},
+        {'number': 2, 'name': 'سورة البقرة', 'numberOfAyahs': 286},
+      ],
+    }));
+    await DiskCache.write('asfar_quran_hafs_1', jsonEncode({
+      'data': {
+        'ayahs': [
+          {'text': 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'},
+          {'text': 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ'},
+          {'text': 'الرَّحْمَٰنِ الرَّحِيمِ'},
+        ],
+      },
+    }));
     tester.view.physicalSize = const Size(824, 2400);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -83,6 +99,30 @@ void main() {
       final d = await img.toByteData(format: ui.ImageByteFormat.png);
       Directory('out').createSync(recursive: true);
       File('out/note_bible.png').writeAsBytesSync(d!.buffer.asUint8List());
+    });
+  });
+
+  testWidgets('صورة نافذة الملاحظة — القرآن', (tester) async {
+    await boot(tester);
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(key: key, child: const AsfarApp()));
+    await tester.pump(const Duration(milliseconds: 300));
+    (tester.state(find.byType(HomePage)) as HomePageState).go('quran');
+    await settle(tester, 16);
+    final ayah = find.textContaining('الْحَمْدُ لِلَّهِ', findRichText: true);
+    expect(ayah, findsWidgets, reason: 'نص السورة يجب أن يُرسم من الذاكرة المزروعة');
+    await tester.tap(ayah.first);
+    await settle(tester, 10);
+    final noteBtn = find.textContaining('اكتب ملاحظتك على هذه الآية', findRichText: true);
+    expect(noteBtn, findsWidgets, reason: 'لوحة الآية يجب أن تعرض زر الملاحظة الموحّد');
+    await tester.tap(noteBtn.first);
+    await settle(tester, 10);
+    await tester.runAsync(() async {
+      final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 2);
+      final d = await img.toByteData(format: ui.ImageByteFormat.png);
+      Directory('out').createSync(recursive: true);
+      File('out/note_quran.png').writeAsBytesSync(d!.buffer.asUint8List());
     });
   });
 }
