@@ -828,6 +828,9 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
       ].join(' · '),
       cover: _BookCover(book: b),
       onOpen: b.openable ? () => _open(context, b) : null,
+      // الضغط المطوّل: قائمة البطاقة نفسها لإدارة الملف (تعديل الاسم، نقل، حذف)
+      // — للملفات الموجودة على الجهاز فقط. لا أزرار ظاهرة تُضاف إلى البطاقة.
+      onLongPress: isLocal ? () => _bookMenu(context, b) : null,
       metaAction: busy == b.id
           ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
           : GestureDetector(
@@ -839,6 +842,28 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
               ),
             ),
     );
+  }
+
+  /// قائمة إدارة الملف من البطاقة نفسها: تعديل الاسم، نقل إلى مجلد، حذف من الجهاز.
+  /// تستخدم نافذة التطبيق الخفيفة نفسها، فلا شريط أيقونات جديد ولا قائمة نظام.
+  Future<void> _bookMenu(BuildContext context, LibraryBook b) async {
+    if (LibraryLocal.find(b.title) == null) {
+      _notLocal('إدارة الملف');
+      return;
+    }
+    final a = await showLightMenu<String>(context, const [
+      ('تعديل الاسم', 'rename'),
+      ('نقل إلى مجلد', 'move'),
+      ('حذف من الجهاز', 'delete'),
+    ], width: 190);
+    if (!mounted || a == null) return;
+    if (a == 'rename') {
+      await _rename(b);
+    } else if (a == 'move') {
+      await _move(b);
+    } else if (a == 'delete') {
+      await _delete(b);
+    }
   }
 
   /// فتح الكتاب: من الملف على الجهاز إن وُجد (بلا إنترنت)، وإلا يُنزَّل أولًا
