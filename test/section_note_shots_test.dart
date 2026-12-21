@@ -16,10 +16,30 @@ import 'package:asfar/main.dart';
 /// النص يُزرع في ذاكرة القارئ، ثم يُضغط العدد، فتُفتح النافذة الموحّدة.
 WidgetTester? tester0;
 
+/// يمنع أي طلب شبكة داخل الاختبار: يفشل فوراً بدل أن ينتظر مهلة ٢٥ ثانية،
+/// فتبقى الخطوة ثوانٍ لا دقائق، ويظهر سبب الفشل بدل تعليق.
+class _NoNetwork extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) => _DeadClient();
+}
+
+class _DeadClient implements HttpClient {
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName.toString().contains('getUrl') ||
+        invocation.memberName.toString().contains('openUrl') ||
+        invocation.memberName.toString().contains('open')) {
+      return Future<HttpClientRequest>.error(const SocketException('لا شبكة في الاختبار'));
+    }
+    return null;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   Future<void> boot(WidgetTester tester) async {
+    HttpOverrides.global = _NoNetwork();
     const ch = MethodChannel('plugins.flutter.io/path_provider');
     final dir = Directory.systemTemp.createTempSync('asfar_shots');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
