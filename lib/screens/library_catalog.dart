@@ -798,7 +798,6 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
     );
   }
 
-  Widget _titleFace(LibraryBook b) => bookCoverFallback(b);
 
   /// بطاقة الكتاب: بنفس بطاقة كتاب الجهاز (نصف قطر ١٦، الغلاف يملأ الأعلى،
   /// العنوان مرة واحدة، سطر الصيغة والحجم، ثم «فتح» وأزرار الشاشة).
