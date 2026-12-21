@@ -1349,8 +1349,6 @@ class _AbdScreenState extends State<AbdScreen> {
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 2),
         child: Row(children: [
           Text('الإضافات', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-          const SizedBox(width: 6),
-          Text('وظيفة واحدة لكل إضافة', style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
         ]),
       ),
       SizedBox(
