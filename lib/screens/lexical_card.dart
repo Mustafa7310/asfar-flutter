@@ -53,6 +53,8 @@ Future<void> showLexicalInspect(
   String? gloss,
   String? arabicCounterpart,
   VoidCallback? onSendToAbd,
+  /// يُستدعى حين تكون الترجمة المفتوحة غير موسومة: يفتح الموضع نفسه في ترجمة موسومة.
+  VoidCallback? onOpenTagged,
   void Function(String code, int chapter, int verse)? onGoVerse,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
@@ -167,6 +169,28 @@ Future<void> showLexicalInspect(
                       ]),
                     );
                   }),
+                if (e.untaggedTranslation) ...[
+                  Container(
+                    margin: const EdgeInsets.only(top: 4, bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AsfarPalette.inset,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AsfarPalette.border),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('هذه الترجمة لا تحمل بيانات موضعية لكل كلمة، فلا مادة معجمية لهذا اللفظ فيها. لا تُخمَّن المحاذاة: الموضع يُنسب إلى الكلمة في ترجمة موسومة فقط.',
+                          style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
+                      if (onOpenTagged != null) ...[
+                        const SizedBox(height: 8),
+                        pill('افتح الموضع في فاندايك الموسومة (SVD)', () {
+                          Navigator.pop(c);
+                          onOpenTagged();
+                        }),
+                      ],
+                    ]),
+                  ),
+                ],
                 const SizedBox(height: 6),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   if (onGoVerse != null && e.strongIds.isNotEmpty)

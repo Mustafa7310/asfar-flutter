@@ -289,6 +289,55 @@ class _BibleScreenState extends State<BibleScreen> {
     return ver.rtl ? 'ar' : 'en';
   }
 
+  /// الترجمة غير الموسومة: ينتقل إلى فاندايك الموسومة (SVD) على العدد نفسه،
+  /// ويفتح البطاقة على الكلمة نفسها فقط إن كانت موجودة بنصها؛ وإلا يكتفي بالتمرير إلى العدد.
+  Future<void> _openTaggedAt(String word, int verseNo, int wordIndex) async {
+    final svd = bibleVersions.where((v) => v.api == 'SVD');
+    if (svd.isEmpty) return;
+    setState(() => ver = svd.first);
+    await _load();
+    if (!mounted) return;
+    final text = verses[verseNo] ?? '';
+    final k = verseKeys[verseNo];
+    if (k?.currentContext != null) {
+      await Scrollable.ensureVisible(k!.currentContext!, duration: const Duration(milliseconds: 250), alignment: .3);
+    }
+    if (!mounted) return;
+    final toks = LexicalService.tokens(text);
+    final same = wordIndex < toks.length && LexicalService.norm(toks[wordIndex][0]!) == LexicalService.norm(word);
+    if (!same) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('الترجمة الموسومة تصوغ هذا الموضع بصيغة أخرى؛ انقر الكلمة فيها.'),
+        duration: Duration(seconds: 2),
+      ));
+      return;
+    }
+    final label = '${books[bookIdx].name} ${arabicDigits(chapter)} : ${arabicDigits(verseNo)} · ${ver.name}';
+    await showLexicalInspect(
+      context,
+      word: toks[wordIndex][0]!,
+      language: 'ar',
+      label: label,
+      contextText: text,
+      section: 'bible',
+      bookCode: bookCodes[bookIdx],
+      chapter: chapter,
+      verse: verseNo,
+      versionApi: 'SVD',
+      fullText: text,
+      wordIndex: wordIndex,
+      onGoVerse: (code, ch, v) {
+        final bi = bookCodes.indexOf(code);
+        if (bi < 0) return;
+        setState(() {
+          bookIdx = bi;
+          chapter = ch;
+        });
+        _load();
+      },
+    );
+  }
+
   /// كلمات العدد كرموز قابلة للنقر حين يكون الفحص اللغوي مفعّلًا.
   List<InlineSpan> _verseWordSpans(String text, String refLabel, int verseNo, String? hi, TextStyle base) {
     final toks = LexicalService.tokens(text);
@@ -315,6 +364,7 @@ class _BibleScreenState extends State<BibleScreen> {
                 versionApi: ver.api,
                 fullText: text,
                 wordIndex: i,
+                onOpenTagged: () => _openTaggedAt(w, verseNo, i),
                 onGoVerse: (code, ch, v) {
                   final bi = bookCodes.indexOf(code);
                   if (bi < 0) return;

@@ -69,4 +69,18 @@ void main() {
     expect(b.$3, isTrue);
     expect(LexicalService.mufradatPick(pack, 'ع.ل.م'), isNull);
   });
+
+  test('الترجمة العربية غير الموسومة تُعلن نفسها بدل مادة مخمّنة', () async {
+    final e = await LexicalService.inspect(
+      word: 'الكلمة',
+      language: 'ar',
+      label: 'التكوين ١ : ١',
+      context: 'في البدء',
+      section: 'bible',
+      versionApi: 'arb_gna',
+    );
+    expect(e.untaggedTranslation, isTrue);
+    expect(e.strongIds, isEmpty);
+    expect(e.meaning, isNot(contains('جذر')));
+  });
 }

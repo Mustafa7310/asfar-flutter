@@ -19,6 +19,8 @@ class LexicalEntry {
   String word, language, label, context;
   String root, morphology, meaning, cognates, source, localStatus, dictionary;
   String section;
+  /// الترجمة المفتوحة عربية غير موسومة بأرقام سترونج: لا بيانات موضعية أصلًا.
+  bool untaggedTranslation = false;
   /// مقابل عربي من جسر الجذور العبري/العربي (original_bridge)، حين يوجد.
   String arabicCounterpart = '';
   /// مدخل «المفردات في غريب القرآن» للراغب، مفهرس على الجذر (نص عربي).
@@ -863,7 +865,8 @@ class LexicalService {
       } else if (RegExp(r'^en(g)?$', caseSensitive: false).hasMatch(lang)) {
         await _english(e);
       } else if (lang == 'ar') {
-        throw Exception('هذا اللفظ في ترجمة عربية غير موسومة بأرقام سترونج، فلا تُنسب إليه مادة معجمية. افتح «اللغة الأصلية» للوصول إلى العبرية أو اليونانية، أو بدّل الترجمة إلى فاندايك الموسومة (SVD) فتظهر بيانات الموضع.');
+        e.untaggedTranslation = true;
+        throw Exception('هذه الترجمة لا تحمل بيانات موضعية على مستوى الكلمة.');
       } else {
         throw Exception('لا يوجد معجم آلي موثّق متصل لهذه اللغة في هذه النسخة. الفحص يجلب مواد المعجم عبر الإنترنت كما في الموقع؛ تأكد من اتصال الشبكة ثم أعد المحاولة، أو جهّز طلب تحليل للمساعد.');
       }
