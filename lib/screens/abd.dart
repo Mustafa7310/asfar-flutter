@@ -748,7 +748,6 @@ class _AbdScreenState extends State<AbdScreen> {
   final input = TextEditingController();
   final scroll = ScrollController();
   bool busy = false, settings = false, sheet = false, histOpen = false, trackMenu = false, loaded = false;
-  int? selectedMsg;
   final _pdfKeys = <int, GlobalKey>{};
   String? error, status;
   String track = 'general';
@@ -1126,14 +1125,85 @@ class _AbdScreenState extends State<AbdScreen> {
     if (mounted) setState(() {});
   }
 
+  /// مرفقات رسالة مستخدم محفوظة في حقل `atts`، لإعادة بنائها عند التعديل.
+  List<AbdAttachment> _attsOf(Map m) => [
+        for (final a in (m['atts'] is List ? m['atts'] as List : const []))
+          if (a is Map)
+            AbdAttachment(
+              name: '${a['name'] ?? ''}',
+              type: '${a['type'] ?? 'text'}',
+              dataUrl: a['dataUrl'] as String?,
+              text: a['text'] as String?,
+              witness: a['witness'] == true,
+              source: a['source'] as String?,
+            )
+      ];
+
+  /// تركيب رسالة المستخدم من نصها ومرفقاتها: نفس ما يبنيه الإرسال أول مرة.
+  Future<Map<String, dynamic>> _composeUserMsg(String userText, List<AbdAttachment> snap, {String? comparisonHtml, String? trackId}) async {
+    final voiceOnly = userText.isEmpty && snap.isNotEmpty && snap.every((f) => f.type == 'voice');
+    final parts = <Map<String, dynamic>>[{'type': 'text', 'text': userText.isEmpty && voiceOnly ? '' : userText}];
+    for (final f in snap) {
+      if (f.type == 'voice') {
+        String? b64;
+        try { b64 = base64Encode(await File(f.dataUrl ?? '').readAsBytes()); } catch (e) { quietCatch(e); }
+        if (b64 != null && AbdClient.providerOf(cfg) == 'gemini') {
+          parts.add({'type': 'audio', 'audio': {'url': 'data:audio/wav;base64,$b64'}});
+          parts.add({'type': 'text', 'hidden': true, 'text': 'هذه رسالة صوتية من المستخدم. استمع إليها وأجب عنها كأنها رسالة نصية عادية.'});
+        } else {
+          parts.add({'type': 'text', 'hidden': true, 'text': '[رسالة صوتية مرفقة لا يستقبل هذا النموذج الصوت؛ أخبر المستخدم بذلك بوضوح ولا تتظاهر بأنك سمعتها]'});
+        }
+      } else if (_isImgAtt(f.type, f.dataUrl)) {
+        parts.add({'type': 'text', 'hidden': true, 'text': '[صورة مرفقة: ${f.name}]'});
+        parts.add({'type': 'image_url', 'image_url': {'url': f.dataUrl}});
+      } else if (f.text != null) {
+        parts.add({'type': 'text', 'hidden': true, 'text': '[محتوى الملف ${f.name}]\n${f.text}'});
+      }
+    }
+    if (userText.isEmpty) parts.removeAt(0);
+    final tk = trackId ?? track;
+    return <String, dynamic>{
+      'role': 'user',
+      'content': parts.length > 1 || snap.any((f) => f.text != null || f.type == 'voice') ? parts : userText,
+      if (comparisonHtml != null) 'comparisonHTML': comparisonHtml,
+      if (tk != 'general') 'track44': tk,
+      if (snap.isNotEmpty)
+        'atts': [
+          for (final f in snap) {'name': f.name, 'type': f.type, 'witness': f.witness, 'source': f.source, 'dataUrl': f.dataUrl, 'text': f.text}
+        ],
+    };
+  }
+
+  /// تعديل الرسالة: يُعاد إرسال النص الجديد مع نفس مرفقاتها كما لو أُرسلت أول مرة.
   Future<void> _editTurn(int i) async {
     if (busy || i < 0 || i >= msgs.length || msgs[i]['role'] != 'user') return;
     final t = await _textDialog(context, 'تعديل الرسالة وإعادة الإجابة', AiChat.textOf(msgs[i]['content']), lines: 4, ok: 'حفظ التعديل وإعادة الإجابة');
     if (t == null || t.trim().isEmpty || !mounted) return;
     if (i + 2 < msgs.length && !await _confirm(context, 'تعديل رسالة سابقة', 'إعادة الإجابة من هنا تستبدل الرد والرسائل التالية. هل تتابع؟', 'متابعة')) return;
-    msgs[i] = {...msgs[i], 'content': t.trim()};
+    final atts = _attsOf(msgs[i]);
+    final cmp = msgs[i]['comparisonHTML'] as String?;
+    final tk = msgs[i]['track44'] as String?;
+    msgs[i] = await _composeUserMsg(t.trim(), atts, comparisonHtml: cmp, trackId: tk);
     msgs.removeRange(i + 1, msgs.length);
     await _ask();
+  }
+
+  /// إعادة المحاولة من رسالة مستخدم: نفس النص ونفس المرفقات، والرد القديم يُستبدل.
+  Future<void> _retryTurn(int i) async {
+    if (busy || i < 0 || i >= msgs.length || msgs[i]['role'] != 'user') return;
+    if (i + 2 < msgs.length && !await _confirm(context, 'إعادة المحاولة من هنا', 'إعادة الإجابة من هذه الرسالة تستبدل الرد والرسائل التالية. هل تتابع؟', 'متابعة')) return;
+    msgs.removeRange(i + 1, msgs.length);
+    await _ask();
+  }
+
+  /// ضغطة مطولة على الرسالة: نافذة خفيفة تخرج من الرسالة نفسها (تعديل، حذف، إعادة المحاولة).
+  Future<void> _msgMenu(int i, BuildContext anchor) async {
+    if (busy) return;
+    final a = await showLightMenu<String>(anchor, const [('تعديل', 'edit'), ('حذف', 'delete'), ('إعادة المحاولة', 'retry')], width: 170);
+    if (!mounted || a == null) return;
+    if (a == 'edit') await _editTurn(i);
+    else if (a == 'delete') await _removeTurn(i);
+    else if (a == 'retry') await _retryTurn(i);
   }
 
   Future<void> _pickAttach(String kind) async {
@@ -1664,12 +1734,11 @@ class _AbdScreenState extends State<AbdScreen> {
     // رسائل قديمة كان محتوى المرفق مدمجًا في نصها المرئي: نقصّه من العرض فقط.
     if (me && text.contains('\n\n[محتوى الملف ')) text = text.split('\n\n[محتوى الملف ').first;
     final last = i == msgs.length - 1;
-    final sel = selectedMsg == i;
     final cmp = m['comparisonHTML'] is String ? _comparisonMarkdown(m['comparisonHTML']) : '';
     return Align(
       alignment: me ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
-      child: GestureDetector(
-        onTap: me ? () => setState(() => selectedMsg = sel ? null : i) : null,
+      child: Builder(builder: (bctx) => AbdHoldDetector(
+        onHold: me ? () => _msgMenu(i, bctx) : null,
         child: Container(
           margin: const EdgeInsets.only(bottom: 12),
           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * (me ? .88 : .96)),
@@ -1678,7 +1747,7 @@ class _AbdScreenState extends State<AbdScreen> {
             color: me ? AsfarPalette.accent : AsfarPalette.card,
             borderRadius: BorderRadiusDirectional.only(
                 topStart: Radius.circular(me ? 5 : 18), topEnd: Radius.circular(me ? 18 : 5), bottomStart: const Radius.circular(18), bottomEnd: const Radius.circular(18)),
-            border: me ? null : Border.all(color: sel ? AsfarPalette.accent : AsfarPalette.border),
+            border: me ? null : Border.all(color: AsfarPalette.border),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (me && text.trim().isNotEmpty)
@@ -1709,15 +1778,9 @@ class _AbdScreenState extends State<AbdScreen> {
                   _actIcon(Icons.refresh, 'إعادة', _retry),
                 ],
               ])
-            else if (sel)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                GestureDetector(onTap: () { setState(() => selectedMsg = null); _editTurn(i); }, child: Icon(Icons.edit_outlined, size: 17, color: AsfarPalette.onAccent.withValues(alpha: .85))),
-                const SizedBox(width: 14),
-                GestureDetector(onTap: () { setState(() => selectedMsg = null); _removeTurn(i); }, child: Icon(Icons.delete_outline, size: 18, color: AsfarPalette.onAccent.withValues(alpha: .85))),
-              ]),
           ]),
         ),
-      ),
+      )),
     );
   }
 
@@ -2853,5 +2916,61 @@ class _GalleryViewState extends State<_GalleryView> {
             ),
           ),
         ]),
+      );
+}
+
+/// كاشف ضغطة مطولة مستقل عن سباق الإيماءات: النص داخل الفقاعة SelectableText
+/// فيبتلع الضغطة المطولة لنفسه، فنستخدم Listener ومؤقتًا بدل GestureDetector.
+class AbdHoldDetector extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onHold;
+  final Duration hold;
+  const AbdHoldDetector({super.key, required this.child, this.onHold, this.hold = const Duration(milliseconds: 480)});
+
+  @override
+  State<AbdHoldDetector> createState() => _AbdHoldDetectorState();
+}
+
+class _AbdHoldDetectorState extends State<AbdHoldDetector> {
+  Timer? _timer;
+  Offset? _start;
+
+  void _down(PointerDownEvent e) {
+    if (widget.onHold == null) return;
+    _start = e.position;
+    _timer?.cancel();
+    _timer = Timer(widget.hold, () {
+      _timer = null;
+      widget.onHold!();
+    });
+  }
+
+  void _stop(PointerEvent _) {
+    _timer?.cancel();
+    _timer = null;
+    _start = null;
+  }
+
+  void _move(PointerMoveEvent e) {
+    final s = _start;
+    if (s != null && (e.position - s).distance > 14) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: _down,
+        onPointerUp: _stop,
+        onPointerCancel: _stop,
+        onPointerMove: _move,
+        child: widget.child,
       );
 }
