@@ -466,6 +466,13 @@ class AbdClient {
   /// حدّ اليوم الذي أعلنه الخادم (daily_cap)، أو null. لا نثبّت رقمًا في الكود.
   static int? lastCap;
 
+  /// مصادر جلبها مزوّد النموذج من بحث حقيقي (Gemini grounding) في آخر طلب:
+  /// عنوان ورابط. تُعرض كروابط، ويُقال صراحةً حين لا تُرجع شيئاً.
+  static List<({String title, String url})> lastSources = const [];
+
+  /// هل طُلب بحث حقيقي في هذا الطلب؟ (Gemini فقط الآن)
+  static bool lastSearchAsked = false;
+
   static bool isFreeEndpoint(String e) => Uri.tryParse(e.trim())?.host == kAbdFreeHost;
 
   /// msgs: [{role, content(String|parts)}]; the system prompt is passed separately.
@@ -476,6 +483,8 @@ class AbdClient {
     final provider = providerOf(c);
     lastRemaining = null;
     lastCap = null;
+    lastSources = const [];
+    lastSearchAsked = false;
     final freeUser = (isFreeEndpoint(c.endpoint) && asfarUser != null && asfarUser.trim().isNotEmpty) ? asfarUser.trim().toLowerCase() : null;
     var url = Uri.parse(c.endpoint.trim());
     final headers = <String, String>{'Content-Type': 'application/json'};
@@ -526,8 +535,13 @@ class AbdClient {
         body = {
           'contents': [for (final m in clean) {'role': m['role'] == 'assistant' ? 'model' : 'user', 'parts': geminiParts(m['content'])}],
           if (system.isNotEmpty) 'systemInstruction': {'parts': [{'text': system}]},
+          // بحث حقيقي من Google: الرد يعود ومعه مصادر مقتبسة، لا من معرفة النموذج.
+          'tools': [
+            {'google_search': {}}
+          ],
           'generationConfig': {'temperature': temperature, if (maxTokens != null) 'maxOutputTokens': maxTokens},
         };
+        lastSearchAsked = true;
         break;
       case 'anthropic':
         headers['x-api-key'] = c.key;
@@ -601,6 +615,19 @@ class AbdClient {
       switch (provider) {
         case 'gemini':
           answer = ((j['candidates']?[0]?['content']?['parts'] as List?) ?? []).whereType<Map>().where((p) => p['thought'] != true).map((p) => '${p['text'] ?? ''}').join();
+          // مصادر البحث: عنوان ورابط لكل صفحة استند إليها الرد فعلاً.
+          final chunks = (j['candidates']?[0]?['groundingMetadata']?['groundingChunks'] as List?) ?? const [];
+          final seen = <String>{};
+          final src = <({String title, String url})>[];
+          for (final c in chunks.whereType<Map>()) {
+            final web = c['web'];
+            if (web is! Map) continue;
+            final url = '${web['uri'] ?? ''}'.trim();
+            if (url.isEmpty || !seen.add(url)) continue;
+            final t = '${web['title'] ?? ''}'.trim();
+            src.add((title: t.isEmpty ? Uri.tryParse(url)?.host ?? url : t, url: url));
+          }
+          lastSources = src;
           if (answer.isEmpty && j['promptFeedback']?['blockReason'] != null) {
             throw Exception('رفض مزود النموذج الطلب: ${j['promptFeedback']['blockReason']}');
           }
@@ -1046,11 +1073,25 @@ class _AbdScreenState extends State<AbdScreen> {
     try {
       var a = await AbdClient.complete(cfg, sys, wire, asfarUser: AccountSync.instance?.account?.username);
       if (gen != _gen) return;
+      // مصادر البحث الحقيقية أولاً: ما جلبه المزود فعلاً، لا ما قاله من معرفته.
+      final grounded = AbdClient.lastSources;
+      if (grounded.isNotEmpty) {
+        a += '\n\n### مصادر جُلبت من البحث\n${grounded.take(8).map((s) => '- [${s.title}](${s.url})').join('\n')}';
+      } else if (AbdClient.lastSearchAsked) {
+        a += '\n\n> لم يُرجع البحث مصادر لهذه الإجابة؛ ما فوق معرفة النموذج نفسه، لا صفحات جُلبت الآن.';
+      }
       if (addon == null && prefs.readingSources && !RegExp('(مصادر لزيادة الاطلاع|قراءة/مشاهدة إضافية|قراءة إضافية|للاطلاع|لزيادة الإطلاع)').hasMatch(a)) {
         final links = RegExp(r'\[([^\]]+)\]\((https?://[^\s)]+)\)').allMatches(a).take(6).toList();
         a += '\n\n### مصادر لزيادة الاطلاع\n${links.isNotEmpty ? '${links.map((m) => '- [${m.group(1)}](${m.group(2)})').join('\n')}\n\nروابط وردت في الإجابة، لم يتحقق التطبيق من محتواها أو توفرها.' : 'لم تتوفر مراجع إضافية موثوقة يمكن عرضها في هذه الإجابة. التطبيق لا يجري بحث ويب تلقائيًا.'}';
       }
-      msgs.add({'role': 'assistant', 'content': a});
+      msgs.add({
+        'role': 'assistant',
+        'content': a,
+        if (grounded.isNotEmpty)
+          'sources': [
+            for (final s in grounded) {'title': s.title, 'url': s.url}
+          ],
+      });
       // كل مرجع يظهر في الإجابة يُجمع في صفحة «المصادر والمراجع»، لا يبقى في المحادثة وحدها.
       unawaited(SourcesLog.addAll(sourcesFromAnswer(a, chat: activeAddon?.title ?? prefs.displayName)));
       if (AbdClient.isFreeEndpoint(cfg.endpoint)) {
@@ -1727,6 +1768,38 @@ class _AbdScreenState extends State<AbdScreen> {
     );
   }
 
+  /// شواهد الإجابة كروابط: كل وسم زرّ بلون مصدره، والضغط يفتح النص المقتبس
+  /// في النافذة نفسها التي تفتحها الملاحظات.
+  Widget _witnessRow(String text) {
+    final tokens = AtInsert.tokensIn(text);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final t in tokens)
+          GestureDetector(
+            onTap: () => AtInsert.preview(context, t),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              decoration: BoxDecoration(
+                color: AsfarPalette.inset,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AtInsert.tokenColor(AtInsert.sourceName(t))),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.format_quote, size: 13, color: AtInsert.tokenColor(AtInsert.sourceName(t))),
+                const SizedBox(width: 5),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: Text(AtInsert.tokenLabel(t), maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                ),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+
   Widget _bubble(int i) {
     final m = msgs[i];
     final me = m['role'] == 'user';
@@ -1751,11 +1824,23 @@ class _AbdScreenState extends State<AbdScreen> {
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (me && text.trim().isNotEmpty)
-              SelectableText(text, style: TextStyle(fontSize: 14, height: 1.9, color: AsfarPalette.onAccent))
+              // وسوم الشواهد روابط كما في الملاحظات: الضغط يفتح النص المقتبس.
+              SelectableText.rich(
+                AtInsert.noteSpans(text,
+                        base: TextStyle(fontSize: 14, height: 1.9, color: AsfarPalette.onAccent),
+                        onTokenTap: (t) => AtInsert.preview(context, t))
+                    as TextSpan,
+              )
             else if (!me)
               RepaintBoundary(
                 key: _pdfKeys.putIfAbsent(i, () => GlobalKey()),
-                child: ColoredBox(color: AsfarPalette.card, child: AiMarkdown(text, fontSize: prefs.font.toDouble())),
+                child: ColoredBox(
+                  color: AsfarPalette.card,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    AiMarkdown(AtInsert.plainWithLabels(text), fontSize: prefs.font.toDouble()),
+                    if (AtInsert.tokensIn(text).isNotEmpty) _witnessRow(text),
+                  ]),
+                ),
               ),
             if (me) _msgAttachments(m, me),
             if (me && cmp.isNotEmpty)

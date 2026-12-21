@@ -113,6 +113,19 @@ class AtInsert {
     return TextSpan(style: base, children: spans);
   }
 
+  /// كل وسوم الشواهد في نص، بترتيب ظهورها وبلا تكرار.
+  static List<String> tokensIn(String text) {
+    final out = <String>[];
+    for (final m in _tokenRe.allMatches(text)) {
+      if (!out.contains(m[0]!)) out.add(m[0]!);
+    }
+    return out;
+  }
+
+  /// النص نفسه بعد استبدال كل وسم بعنوانه المقروء، للعرض في نص متصل.
+  static String plainWithLabels(String text) =>
+      text.replaceAllMapped(_tokenRe, (m) => _label(m[1]!, m[2]!).$1);
+
   /// Arabic name of a token's source section (for attachment chips and witness labels).
   static String sourceName(String token) {
     final m = _tokenRe.firstMatch(token);
