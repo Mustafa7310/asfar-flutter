@@ -1,9 +1,6 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../core/personal.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../core/reader_marks.dart';
@@ -175,19 +172,6 @@ class _SunnaScreenState extends State<SunnaScreen> {
   /// المخزن القديم تُنقل مرة واحدة إلى المخزن الموحّد حتى لا تضيع.
   Future<void> _note(Hadith h) async {
     final key = 'HADITH|${cur?.id ?? ''}|${h.n}';
-    final p = await SharedPreferences.getInstance();
-    final raw = p.getString(Personal.notesKey);
-    if (raw != null) {
-      try {
-        final old = (jsonDecode(raw) as Map)[key];
-        if (old is String && old.trim().isNotEmpty) {
-          final existing = (await VerseMarks.notes())[key];
-          if (existing == null || existing.trim().isEmpty) await VerseMarks.setNote(key, old);
-        }
-      } catch (e) {
-        quietCatch(e);
-      }
-    }
     if (!mounted) return;
     await VerseMarks.showActions(
       context,
