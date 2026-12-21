@@ -72,6 +72,12 @@ class AudioCatalog {
         arts.add(AudioArtifact(id: id, file: '${a['file'] ?? ''}', bytes: asInt(a['bytes'])));
       }
       if (arts.isEmpty) continue;
+      // لا يُدخل الكتالوج إلا ما له مزوّد معلن ورخصة تسمح بالاستعمال:
+      // CC BY أو CC BY-SA أو ملكية عامة. ما عدا ذلك يُسقط عند القراءة لا عند العرض.
+      final prov = '${e['provider'] ?? ''}'.trim();
+      final lics = [for (final l in (e['licenses'] as List? ?? const [])) '$l'];
+      if (prov.isEmpty) continue;
+      if (!lics.any((l) => l == 'CC-BY' || l == 'CC-BY-SA' || l == 'PD')) continue;
       list.add(AudioBible(
         slug: '${e['slug'] ?? ''}',
         language: '${e['language'] ?? ''}',

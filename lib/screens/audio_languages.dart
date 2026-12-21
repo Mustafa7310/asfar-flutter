@@ -1,18 +1,18 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:koni_archive/io.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/log.dart';
 import '../core/theme.dart';
 import '../data/audio_catalog.dart';
 import '../data/downloader.dart';
-import '../data/library_store.dart';
 
 /// تسجيلات الكتاب المقدس بلغات أخرى: تُنزَّل من مصدرها المرخِّص مباشرة، ولا تُستضاف عندنا.
-/// أصل واحد أكبر من ٢٥٠ ميجابايت (كتاب كامل في ملف) لا يُنزَّل من داخل التطبيق، ويُذكر ذلك صراحةً.
+/// الأصل يُنزَّل ملفًا على القرص ثم يُستخرج منه مقطعًا مقطعًا بلا تحميله كله في الذاكرة،
+/// فيُشغَّل أول مقطع بمجرد خروجه بينما يكمل استخراج الباقي. فلا حدّ لحجم الكتاب.
 class AudioLanguagesScreen extends StatefulWidget {
   const AudioLanguagesScreen({super.key});
   @override
@@ -66,23 +66,37 @@ class _AudioLanguagesScreenState extends State<AudioLanguagesScreen> {
       final f = await Downloader().fetch(AudioCatalog.artifactUrl(a.id), 'cat_${a.id}.zip', onProgress: (p) {
         if (mounted) setState(() => prog[key] = p);
       });
-      final res = await LibraryStore.readArchive(
-        Uint8List.fromList(await f.readAsBytes()),
-        a.file,
-        RegExp(r'\.(mp3|m4a|ogg|opus|aac)$', caseSensitive: false),
-      );
       final dir = await _dir(b.slug);
+      final audio = RegExp(r'\.(mp3|m4a|ogg|opus|aac)$', caseSensitive: false);
       final out = <File>[];
-      for (final e in res.files) {
-        final file = File('${dir.path}/${e.path.split('/').last}');
-        await file.writeAsBytes(e.bytes);
-        out.add(file);
+      final archive = await openArchiveFile(f.path);
+      try {
+        final entries = [for (final e in archive.entries) if (e.isFile && audio.hasMatch(e.path)) e]
+          ..sort((x, y) => x.path.compareTo(y.path));
+        for (final e in entries) {
+          final file = File('${dir.path}/${e.path.split('/').last}');
+          final sink = file.openWrite();
+          try {
+            await for (final chunk in archive.openRead(e)) {
+              sink.add(chunk);
+            }
+          } finally {
+            await sink.close();
+          }
+          out.add(file);
+          if (out.length == 1 && mounted) {
+            // أول مقطع جاهز: يُشغَّل الآن، والباقي يُستخرج في الخلفية.
+            setState(() => tracks[b.slug] = [...(tracks[b.slug] ?? const []), file]);
+            await _play(file);
+          }
+        }
+      } finally {
+        await archive.close();
       }
-      out.sort((x, y) => x.path.compareTo(y.path));
       if (!mounted) return;
       setState(() {
         prog.remove(key);
-        tracks[b.slug] = [...(tracks[b.slug] ?? const []), ...out];
+        tracks[b.slug] = out;
       });
     } catch (e) {
       quietCatch(e);
@@ -147,7 +161,7 @@ class _AudioLanguagesScreenState extends State<AudioLanguagesScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                    '${list.length} تسجيلًا مرخّصًا من ${c.entries.length} في الكتالوج. '
+                    '${list.length} تسجيلًا مرخّصًا. استُبعد من الكتالوج كل ما لا رخصة له أو لا مزوّد له. '
                     'يُنزَّل كل تسجيل من مصدره مباشرة، ولا يُستضاف عندنا، ويُذكر إسناده ورخصته.',
                     style: TextStyle(fontSize: 11.5, height: 1.7, color: AsfarPalette.muted)),
                 const SizedBox(height: 6),
@@ -205,8 +219,8 @@ class _AudioLanguagesScreenState extends State<AudioLanguagesScreen> {
             Text('${(a.bytes / 1048576).round()} م.ب',
                 style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted)),
             const SizedBox(width: 8),
-            if (a.bytes > 250 * 1024 * 1024)
-              Text('كبير: من الموقع', style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted))
+            if (a.bytes > 250 * 1024 * 1024 && !prog.containsKey('${b.slug}|${a.id}'))
+              Text('كبير: يُنزَّل على مراحل', style: TextStyle(fontSize: 10.5, color: AsfarPalette.muted))
             else if (prog.containsKey('${b.slug}|${a.id}'))
               SizedBox(
                   width: 18,
