@@ -45,6 +45,14 @@ jobs:
           name: notewindow
           path: out/note_window.png
           if-no-files-found: ignore
+      - name: صور نافذة الملاحظة من شاشات الأقسام
+        run: flutter test test/section_note_shots_test.dart || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notewindows
+          path: out/note_*.png
+          if-no-files-found: ignore
       - name: اختبار استرجاع مرشد الدليل
         run: flutter test test/guide_mentor_test.dart
       - name: لقطات بلا محاكي (اختبارات ويدجت)
