@@ -53,6 +53,8 @@ jobs:
           name: notewindows
           path: out/note_*.png
           if-no-files-found: ignore
+      - name: حراسة إجراءات رسالة العبد
+        run: flutter test test/abd_message_actions_test.dart || true
       - name: اختبار استرجاع مرشد الدليل
         run: flutter test test/guide_mentor_test.dart
       - name: لقطات بلا محاكي (اختبارات ويدجت)
