@@ -543,6 +543,23 @@
    "tracks": [],
    "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-figure-profile.json",
    "iconName": "add_witnesses"
+  },
+  {
+   "id": "addon-place-profile",
+   "title": "تعريف موضع",
+   "summary": "اسم مدينة أو موضع ← موقعه وتاريخه وما قيل فيه بشواهد.",
+   "icon": "",
+   "author": "أسفار",
+   "kind": "addon",
+   "category": "المدن والأماكن",
+   "featured": false,
+   "curated": false,
+   "rank": 41,
+   "version": "1.0",
+   "minApp": "0.16.4",
+   "tracks": [],
+   "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-place-profile.json",
+   "iconName": "add_locate"
   }
  ]
 }
