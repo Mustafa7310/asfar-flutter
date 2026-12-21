@@ -150,7 +150,6 @@ class _HlPainted extends StatelessWidget {
   final TextStyle? style;
   final void Function(int charOffset)? onTapAt;
 
-  static const double _radius = 4;
 
   TextPainter _layout(BuildContext context, double maxWidth) {
     final tp = TextPainter(
@@ -179,6 +178,22 @@ class _HlPainted extends StatelessWidget {
   }
 }
 
+/// نصف قطر مربّع التمييز كما يظهر على الشاشة.
+const double hlRadius = 4;
+
+/// يرسم خلفيات مدى التمييز بنفس شكل الشاشة: صناديق مدوّرة، موسَّعة قليلاً
+/// حتى تلتحم بلا فجوة. يستخدمه الرسم على الشاشة وتصدير الصورة معاً،
+/// فلا يوجد مسار رسم ثانٍ يقرّب الشكل.
+void paintHlBoxes(Canvas canvas, TextPainter tp, List<({int start, int end, Color color})> runs, {Offset origin = Offset.zero}) {
+  for (final r in runs) {
+    final paint = Paint()..color = r.color;
+    for (final b in tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end))) {
+      final rect = b.toRect().inflate(1.2).shift(origin);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(hlRadius)), paint);
+    }
+  }
+}
+
 class _RunPainter extends CustomPainter {
   _RunPainter(this.tp, this.runs);
   final TextPainter tp;
@@ -186,14 +201,7 @@ class _RunPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (final r in runs) {
-      final paint = Paint()..color = r.color;
-      for (final b in tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end))) {
-        // توسيع بسيط: يلحم الصناديق المتجاورة ويمنع فجوة رقيقة بينها.
-        final rect = b.toRect().inflate(1.2);
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(_HlPainted._radius)), paint);
-      }
-    }
+    paintHlBoxes(canvas, tp, runs);
     tp.paint(canvas, Offset.zero);
   }
 

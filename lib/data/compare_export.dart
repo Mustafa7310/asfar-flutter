@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/hl_text.dart';
 import '../core/theme.dart';
 import '../core/log.dart';
 
@@ -33,7 +34,11 @@ class _Row {
   final List<double> h;
   final double height;
   final bool heading;
-  _Row(this.a, this.h, this.height, this.heading);
+
+  /// مدى التمييز لكل فقرة في هذه الصف، بمفتاح موضعه في [a]. نفس المدى
+  /// الذي ترسمه الشاشة، فيرسمه التصدير بـ[ paintHlBoxes ] نفسه.
+  final Map<int, List<({int start, int end, Color color})>> marks;
+  _Row(this.a, this.h, this.height, this.heading, {this.marks = const {}});
 }
 
 /// The page's compare export menu (PNG / PDF / research text, one-column or two-column
@@ -135,39 +140,45 @@ class CompareExport {
   }
 
   /// نص الفقرة في التصدير مع تمييز الكلمات؛ الكلمات المتجاورة بنفس اللون تندمج في مدى واحد.
-  static TextPainter _bodyPainter(ExportBlock blk, double w, AsfarScheme scheme) {
-    if (blk.hlBg == null || blk.hlBg!.isEmpty) return _tp(blk.text, 30, scheme.text, blk.rtl, w);
+  static (TextPainter, List<({int start, int end, Color color})>) _bodyPainter(ExportBlock blk, double w, AsfarScheme scheme) {
+    if (blk.hlBg == null || blk.hlBg!.isEmpty) return (_tp(blk.text, 30, scheme.text, blk.rtl, w), const []);
     final style = TextStyle(fontSize: 30, height: 1.7, color: scheme.text);
     final ws = blk.text.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
-    final pieces = <(String, TextStyle)>[];
+    final pieces = <String>[];
+    final runs = <({int start, int end, Color color})>[];
+    var at = 0;
     var k = 0;
     while (k < ws.length) {
       final c = blk.hlBg![k];
+      final word = ws[k];
       if (c != null) {
-        var t = ws[k];
+        // الكلمات المتجاورة بنفس اللون مدى واحد، كما في mergeRuns على الشاشة.
+        final start = at;
         var j = k + 1;
         while (j < ws.length && blk.hlBg![j] == c) {
-          t += ' ${ws[j]}';
           j++;
         }
-        pieces.add((t, style.copyWith(backgroundColor: c)));
+        final text = ws.sublist(k, j).join(' ');
+        runs.add((start: start, end: start + text.length, color: c));
+        pieces.add(text);
+        at += text.length;
         k = j;
       } else {
-        pieces.add((ws[k], style));
+        pieces.add(word);
+        at += word.length;
         k++;
+      }
+      if (k < ws.length) {
+        pieces.add(' ');
+        at += 1;
       }
     }
     final p = TextPainter(
-      text: TextSpan(children: [
-        for (var i = 0; i < pieces.length; i++) ...[
-          if (i > 0) TextSpan(text: ' ', style: style),
-          TextSpan(text: pieces[i].$1, style: pieces[i].$2),
-        ],
-      ]),
+      text: TextSpan(text: pieces.join(), style: style),
       textDirection: blk.rtl ? TextDirection.rtl : TextDirection.ltr,
     );
     p.layout(minWidth: w, maxWidth: w);
-    return p;
+    return (p, runs);
   }
 
   static List<_Row> _rows(List<ExportSection> secs, bool twoCols, AsfarScheme scheme) {
@@ -179,17 +190,20 @@ class CompareExport {
       rows.add(_Row([hp], [hp.height], hp.height + 16, true));
       for (var i = 0; i < s.blocks.length; i += twoCols ? 2 : 1) {
         final ps = <TextPainter>[], hs = <double>[];
+        final marks = <int, List<({int start, int end, Color color})>>{};
         var rowH = 0.0;
         for (var k = i; k < math.min(s.blocks.length, i + (twoCols ? 2 : 1)); k++) {
           final blk = s.blocks[k];
           final t = _tp(blk.title, 24, scheme.accent, blk.rtl, colW - _pad * 2, bold: true, height: 1.4);
           final body = _bodyPainter(blk, colW - _pad * 2, scheme);
-          ps..add(t)..add(body);
-          final h = _pad + t.height + 8 + body.height + _pad;
+          final bodyAt = ps.length + 1;
+          ps..add(t)..add(body.$1);
+          if (body.$2.isNotEmpty) marks[bodyAt] = body.$2;
+          final h = _pad + t.height + 8 + body.$1.height + _pad;
           hs.add(h);
           rowH = math.max(rowH, h);
         }
-        rows.add(_Row(ps, hs, rowH + _gap, false));
+        rows.add(_Row(ps, hs, rowH + _gap, false, marks: marks));
       }
     }
     return rows;
@@ -231,7 +245,10 @@ class CompareExport {
           final rr = RRect.fromRectAndRadius(Rect.fromLTWH(x, y, colW, r.height - _gap), const Radius.circular(22));
           c.drawRRect(rr, Paint()..color = scheme.inset);
           r.a[k * 2].paint(c, Offset(x + _pad, y + _pad));
-          r.a[k * 2 + 1].paint(c, Offset(x + _pad, y + _pad + r.a[k * 2].height + 8));
+          final bo = Offset(x + _pad, y + _pad + r.a[k * 2].height + 8);
+          final mk = r.marks[k * 2 + 1];
+          if (mk != null) paintHlBoxes(c, r.a[k * 2 + 1], mk, origin: bo);
+          r.a[k * 2 + 1].paint(c, bo);
         }
       }
       y += r.height;
