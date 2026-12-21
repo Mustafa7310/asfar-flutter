@@ -577,6 +577,23 @@
    "tracks": [],
    "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-term-profile.json",
    "iconName": "add_word"
+  },
+  {
+   "id": "addon-quran-figure",
+   "title": "شخصية قرآنية",
+   "summary": "نبي أو شخصية قرآنية ← مواضعها في القرآن وما قيل فيها.",
+   "icon": "",
+   "author": "أسفار",
+   "kind": "addon",
+   "category": "التعريف بالأعلام",
+   "featured": false,
+   "curated": false,
+   "rank": 43,
+   "version": "1.0",
+   "minApp": "0.16.4",
+   "tracks": [],
+   "url": "https://raw.githubusercontent.com/Mustafa7310/asfar-flutter/main/packs/addon-quran-figure.json",
+   "iconName": "rd_quran"
   }
  ]
 }
