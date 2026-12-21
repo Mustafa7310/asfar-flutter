@@ -44,6 +44,10 @@ void main() {
       await tester.runAsync(() async {
         final l = FontLoader('AsfarMessiri')..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
         await l.load();
+        // خط أيقونات التطبيق: بدونه تُرسم الأيقونات مربّعات فارغة في اللقطة.
+        final mi = FontLoader('MaterialIcons')
+          ..addFont(File('test/fonts/MaterialIcons-Regular.otf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+        await mi.load();
         final body = FontLoader('Roboto')
           ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)))
           ..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
