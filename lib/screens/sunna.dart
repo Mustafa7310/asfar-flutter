@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../core/account_sync.dart';
 import '../core/personal.dart';
 import '../core/reminders.dart';
 import '../core/theme.dart';
 import '../core/reader_marks.dart';
+import '../core/verse_marks.dart';
 import '../core/reading_positions.dart';
 import 'dart:async';
 import '../data/hadith_store.dart';
@@ -170,41 +170,33 @@ class _SunnaScreenState extends State<SunnaScreen> {
         ),
       );
 
+  /// ملاحظة الحديث تُكتب في نافذة الملاحظة الموحّدة نفسها التي يفتحها الكتاب
+  /// المقدس (`VerseMarks.showActions`)، لا في حوار خاص. وملاحظة قديمة محفوظة في
+  /// المخزن القديم تُنقل مرة واحدة إلى المخزن الموحّد حتى لا تضيع.
   Future<void> _note(Hadith h) async {
-    final c = TextEditingController();
-    final t = await showDialog<String>(
-      context: context,
-      builder: (d) => AlertDialog(
-        backgroundColor: AsfarPalette.card,
-        title: Text('ملاحظة على ${cur?.name ?? ''} ${arabicDigits(h.n)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
-        content: TextField(
-          controller: c, maxLines: 4, autofocus: true,
-          style: TextStyle(fontSize: 14, color: AsfarPalette.text),
-          decoration: InputDecoration(hintText: 'اكتب ملاحظتك', hintStyle: TextStyle(color: AsfarPalette.muted)),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('حفظ')),
-        ],
-      ),
-    );
-    if (t == null || t.isEmpty) return;
-    final p = await SharedPreferences.getInstance();
-    final map = <String, String>{};
-    final raw = p.getString(Personal.notesKey);
-    if (raw != null) { try { map.addAll({for (final e in (jsonDecode(raw) as Map).entries) e.key as String: '${e.value}'}); } catch (e) { quietCatch(e); } }
-    final dates = <String, int>{};
-    final rawD = p.getString(Personal.noteDatesKey);
-    if (rawD != null) { try { dates.addAll({for (final e in (jsonDecode(rawD) as Map).entries) e.key as String: asInt(e.value)}); } catch (e) { quietCatch(e); } }
     final key = 'HADITH|${cur?.id ?? ''}|${h.n}';
-    final at = DateTime.now().millisecondsSinceEpoch;
-    map[key] = t;
-    dates[key] = at;
-    await p.setString(Personal.notesKey, jsonEncode(map));
-    await p.setString(Personal.noteDatesKey, jsonEncode(dates));
-    Personal.bump();
-    AccountSync.poke();
-    if (mounted) setState(() {});
+    final p = await SharedPreferences.getInstance();
+    final raw = p.getString(Personal.notesKey);
+    if (raw != null) {
+      try {
+        final old = (jsonDecode(raw) as Map)[key];
+        if (old is String && old.trim().isNotEmpty) {
+          final existing = (await VerseMarks.notes())[key];
+          if (existing == null || existing.trim().isEmpty) await VerseMarks.setNote(key, old);
+        }
+      } catch (e) {
+        quietCatch(e);
+      }
+    }
+    if (!mounted) return;
+    await VerseMarks.showActions(
+      context,
+      key,
+      '${cur?.name ?? ''} · حديث ${arabicDigits(h.n)}',
+      verse: h.n,
+      headerTitle: 'ملاحظة على الحديث',
+      onChanged: () => setState(() {}),
+    );
   }
 
   Future<void> _copy(Hadith h) async {
