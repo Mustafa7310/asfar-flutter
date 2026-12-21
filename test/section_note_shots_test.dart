@@ -10,7 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:asfar/data/disk_cache.dart';
 import 'package:asfar/data/translation_store.dart';
-import 'package:asfar/main.dart';
+import 'package:asfar/screens/bible.dart';
+import 'package:asfar/screens/quran.dart';
 
 /// صورة نافذة الملاحظة من داخل شاشة القسم نفسها، لا من حامل اختبار.
 /// النص يُزرع في ذاكرة القارئ، ثم يُضغط العدد، فتُفتح النافذة الموحّدة.
@@ -50,15 +51,16 @@ void main() {
       'asfar_palette': 'p2',
     });
     // فهرس الأسفار وإصحاح واحد بالعربية، فيُرسم النص بلا شبكة.
+    // الشاشة تفتح افتراضياً على arb_gna، فالفهرس والإصحاح يُزرعان بهذا المعرّف.
     await DiskCache.write(
-      'asfar_bible_books_SVD',
+      'asfar_bible_books_arb_gna',
       jsonEncode({
         'books': [
           {'id': 'GEN', 'commonName': 'التكوين', 'numberOfChapters': 50},
         ],
       }),
     );
-    await TranslationStore.save('SVD', {
+    await TranslationStore.save('arb_gna', {
       'complete': true,
       'chapters': {
         '1': {
@@ -118,9 +120,14 @@ void main() {
     tester0 = tester;
     await boot(tester);
     final key = GlobalKey();
-    await tester.pumpWidget(RepaintBoundary(key: key, child: const AsfarApp()));
-    await tester.pump(const Duration(milliseconds: 300));
-    (tester.state(find.byType(HomePage)) as HomePageState).go('bible');
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData.dark(useMaterial3: true),
+        home: BibleScreen(onSourceBack: () {}),
+      ),
+    ));
     await settle(tester, 16);
     // صورة تشخيصية أولاً: تُظهر حال الشاشة كما هي، حتى لو فشل الزرع أو الضغط.
     await capture(key, 'note_bible_before');
@@ -137,9 +144,14 @@ void main() {
     tester0 = tester;
     await boot(tester);
     final key = GlobalKey();
-    await tester.pumpWidget(RepaintBoundary(key: key, child: const AsfarApp()));
-    await tester.pump(const Duration(milliseconds: 300));
-    (tester.state(find.byType(HomePage)) as HomePageState).go('quran');
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData.dark(useMaterial3: true),
+        home: QuranScreen(onSourceBack: () {}),
+      ),
+    ));
     await settle(tester, 16);
     await capture(key, 'note_quran_before');
     final ayah = find.textContaining('الْحَمْدُ لِلَّهِ', findRichText: true);
