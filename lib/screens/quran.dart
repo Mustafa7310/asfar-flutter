@@ -1136,6 +1136,29 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
     );
   }
 
+  /// يفتح محرّر الملاحظة الموحّد على هذه الآية، ثم يعيد تحميل النص في اللوحة.
+  Future<void> _openSharedNote() async {
+    final nav = Navigator.of(context);
+    final saved = notes[k] ?? '';
+    final draft = ctl.text;
+    nav.pop();
+    if (!mounted) return;
+    await VerseMarks.showActions(
+      context,
+      k,
+      _refLine(),
+      verse: widget.ayah,
+      headerTitle: 'ملاحظة على الآية',
+      onChanged: () {},
+    );
+    if (!mounted) return;
+    notes = await VerseMarks.notes();
+    highlights = await VerseMarks.highlights();
+    ctl.text = notes[k] ?? '';
+    if (ctl.text.isEmpty && draft.trim().isNotEmpty && saved.trim().isEmpty) ctl.text = draft;
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!ready) return const SizedBox(height: 160, child: Center(child: CircularProgressIndicator()));
@@ -1178,10 +1201,25 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                   ),
                 )
               else
-                AtInsertField(
-                  controller: ctl, minLines: 7, maxLines: 12, onChanged: _onInput,
-                  style: TextStyle(color: AsfarPalette.text, fontSize: 14, height: 1.7),
-                  decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع... اكتب @ لإدراج شاهد'),
+                // نافذة الملاحظة واحدة في التطبيق: زر يفتح محرّر الملاحظة نفسه الذي
+                // يفتحه الكتاب المقدس والسنة، ولا محرّر ثانٍ هنا.
+                GestureDetector(
+                  onTap: _openSharedNote,
+                  child: Container(
+                    width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
+                    child: Row(children: [
+                      Icon(Icons.edit_note, size: 18, color: AsfarPalette.accentText),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          ctl.text.trim().isEmpty ? 'اكتب ملاحظتك على هذه الآية' : ctl.text.trim(),
+                          maxLines: 3, overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13.5, height: 1.7, color: ctl.text.trim().isEmpty ? AsfarPalette.muted : AsfarPalette.text),
+                        ),
+                      ),
+                    ]),
+                  ),
                 ),
               if (status.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(status, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
               const SizedBox(height: 8),
@@ -1194,14 +1232,6 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
                   if (hasNote) _ic(Icons.delete_outline, 'حذف الملاحظة', _delete),
-                  GestureDetector(
-                    onTap: _commit,
-                    child: Container(
-                      width: 38, height: 38, margin: const EdgeInsetsDirectional.only(end: 6), alignment: Alignment.center,
-                      decoration: BoxDecoration(color: AsfarPalette.accent, borderRadius: BorderRadius.circular(12)),
-                      child: Icon(Icons.save_outlined, size: 19, color: AsfarPalette.onAccent),
-                    ),
-                  ),
                   _ic(Icons.link, 'ربط مواضع', _link),
                   const SizedBox(width: 4),
                   for (final name in VerseMarks.swatchOrder)
