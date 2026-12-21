@@ -1,0 +1,59 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:asfar/core/verse_marks.dart';
+
+/// صورة نافذة الملاحظة الموحّدة: نفس النافذة التي يفتحها كل قسم.
+/// الخرج PNG في out/note_window.png.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('نافذة الملاحظة الموحّدة', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'asfar_theme_mode': 'dark',
+      'asfar_palette': 'p2',
+      'asfar_notes_v1': '{"BIBLE|1|1": "ملاحظة محفوظة على العدد الأول"}',
+    });
+    tester.view.physicalSize = const Size(824, 1830);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      final l = FontLoader('AsfarMessiri')..addFont(File('assets/fonts/Masiri.ttf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+      await l.load();
+      final mi = FontLoader('MaterialIcons')
+        ..addFont(File('test/fonts/MaterialIcons-Regular.otf').readAsBytes().then((b) => ByteData.view(b.buffer)));
+      await mi.load();
+    });
+    final key = GlobalKey();
+    late BuildContext ctx;
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        theme: ThemeData.dark(useMaterial3: true),
+        home: Builder(builder: (c) {
+          ctx = c;
+          return Scaffold(body: Center(child: Text('—')));
+        }),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.runAsync(() => VerseMarks.showActions(ctx, 'BIBLE|1|1', 'تكوين ١:١'));
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.runAsync(() async {
+      final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 2);
+      final d = await img.toByteData(format: ui.ImageByteFormat.png);
+      Directory('out').createSync(recursive: true);
+      File('out/note_window.png').writeAsBytesSync(d!.buffer.asUint8List());
+    });
+  });
+}
