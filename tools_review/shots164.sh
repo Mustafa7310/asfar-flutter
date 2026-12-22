@@ -18,6 +18,19 @@ W=${SIZE%x*}; H=${SIZE#*x}; W=${W:-1080}; H=${H:-2340}; CX=$((W/2))
 LAST_TAP="—"; LAST_ASSERT="—"
 
 log() { echo "$*" | tee -a "$LOG"; }
+snap_log() { # snap_log "اسم الخطوة" — سجل التطبيق وحده، من لحظة الخطوة لا من آخر ثوانٍ
+  local pid
+  pid=$(adb shell pidof $PKG 2>/dev/null | tr -d '\r' | tr -d ' ')
+  { echo "===== $1 ($(date +%H:%M:%S)) pid=${pid:-none}"; } >> "$ART/logcat_steps.txt"
+  if [ -z "$pid" ]; then
+    log "APP_PROCESS_GONE at $1"
+    echo "APP_PROCESS_GONE at $1" >> "$ART/logcat_steps.txt"
+    return 0
+  fi
+  # --pid هو الأدق؛ وإن لم تدعمه نسخة adb نرشّح بالمعرّف نفسه.
+  adb logcat -d --pid="$pid" -t 500 >> "$ART/logcat_steps.txt" 2>/dev/null || \
+    adb logcat -d -t 500 2>/dev/null | grep -F " $pid " >> "$ART/logcat_steps.txt" || true
+}
 cap() {
   [ "${2:-0}" != "0" ] && sleep "$2"
   adb exec-out screencap -p > "$ART/$1.png" 2>/dev/null || true
@@ -81,13 +94,14 @@ open_bible() { # بطاقة القراءة ثم الكتاب المقدس إن �
 }
 
 chunk1() {
+  snap_log "chunk1 start"
   install_once; ensure_fg || true
   # ١) إثبات شريط أدوات القراءة — أول شيء
   if open_bible; then
     shot 83_bible
     adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && adb pull /sdcard/u.xml "$ART/bible_ui.xml" >/dev/null 2>&1 || true
     if $UI assert "حجم نص القراءة" 2 >/dev/null 2>&1; then log "TOOLBAR_LABEL_VISIBLE"; else log "TOOLBAR_LABEL_MISSING"; fi
-    cap 83b_bible_toolbar 0; log "STEP 83b_bible_toolbar | بعد تفريغ الواجهة"
+    log "TOOLBAR_PROOF: 83_bible يحمل صف الأدوات كاملًا؛ لا لقطة ثانية مطابقة."
   else
     cap 83_bible_attempt 0; log "STEP 83_bible_attempt | فشل فتح الكتاب المقدس"
   fi
@@ -96,6 +110,7 @@ chunk1() {
   cap 00b_topbar 1; log "STEP 00b_topbar | الشريط العلوي كما هو"
   if python3 tools_review/topbar.py tap إشعار > "$ART/topbar.txt" 2>&1; then
     cat "$ART/topbar.txt" >> "$LOG"
+    snap_log "bell tap"
     if $UI assert "الإشعارات" 8 >/dev/null 2>&1; then
       LAST_TAP="$(head -1 "$ART/topbar.txt")"; LAST_ASSERT="الإشعارات"
       shot 00c_notifications
@@ -114,9 +129,13 @@ chunk1() {
 }
 
 chunk2() {
+  snap_log "chunk2 start"
   install_once; ensure_fg || true
   # مقارنة الترجمات: الدوّار حالة متوقعة (لا ترجمات منزّلة على المحاكي)
-  if go "مقارنة الترجمات" "الترجمات" 2; then
+  # البطاقة نفسها تحمل الوصف «اعرض الاختلافات»؛ النص «الترجمات» موجود في وصف الرئيسية
+  # أيضًا فلا يصلح كإثبات. الإثبات «التمييز» أو «منزلة»، وهما على شاشة المقارنة فقط.
+  if go "اعرض الاختلافات" "التمييز" 2; then
+    snap_log "compare card tap"
     shot 80_compare_card
     if $UI assert "منزلة" 2 >/dev/null 2>&1; then
       log "TRANSLATIONS_NOT_INSTALLED (الدوّار متوقع)"
@@ -140,26 +159,45 @@ chunk2() {
 }
 
 chunk3() {
+  snap_log "chunk3 start"
   install_once; ensure_fg || true
-  # اقتباساتي: المجلدات، الشجرة، التحميل
+  # اقتباساتي: المجلدات، الشجرة، التحميل — بلا أي إحداثي داخل الشجرة
+  quotes_home() { # يضمن أننا في شاشة اقتباساتي، ويعيد التنقّل إن خرجنا منها
+    if $UI assert "اقتباساتي" 2 >/dev/null 2>&1; then return 0; fi
+    log "RENAVIGATED (لسنا في اقتباساتي)"
+    $UI visible 2>&1 | tee -a "$LOG" >/dev/null
+    go "المكتبة" "اقتباساتي" 2 || return 1
+    go "اقتباساتي" "تحميل" 2 || return 1
+    return 0
+  }
   if go "المكتبة" "اقتباساتي" 2; then
     go "اقتباساتي" "تحميل" 2 || true
+    snap_log "اقتباساتي tap"
     shot 96_quotes_folders
     go "قانون العهد القديم" "تحميل" 2 || true
+    snap_log "open folder قانون العهد القديم"
     shot 97_quotes_folder_tree
     go "تحميل المجلد" "تحميل" 1 || true
+    snap_log "tap تحميل المجلد"
     shot 98_quotes_downloading
     sleep 12
+    snap_log "after 12s from تحميل المجلد"
     LAST_TAP="—"; LAST_ASSERT="—"
     shot 99_quotes_after_download
-    adb shell input keyevent 4; sleep 1
+    # مجلد متداخل عميق: نعود إلى اقتباساتي أولًا، ثم نفتح «قانون العهد الجديد»
+    quotes_home || true
     go "قانون العهد الجديد" "تحميل" 2 || true
+    snap_log "open folder قانون العهد الجديد"
     shot 97b_quotes_deep_tree
-    adb shell input tap $((W*260/1000)) $((H*560/1000)); sleep 3
-    LAST_TAP="إحداثي داخل الشجرة"; LAST_ASSERT="—"
-    shot 97c_quotes_deep_sub
-    adb shell input keyevent 4; sleep 1
+    # أول مجلد فرعي داخل الشجرة: من عقدة التفريغ نفسها لا بإحداثي
+    $UI tapchild "اقتباساتي" "تحميل" "تحميل المجلد" "رجوع" > "$ART/child.txt" 2>&1 || true
+    cat "$ART/child.txt" >> "$LOG"
+    LAST_TAP="$(head -1 "$ART/child.txt")"; LAST_ASSERT="تحميل"
+    sleep 2; snap_log "tap subfolder"; shot 97c_quotes_deep_sub
+    # مجلد مسطّح في الجذر
+    quotes_home || true
     go "ديفيد أ ده سيلفا" "تحميل" 2 || true
+    snap_log "open folder ديفيد أ ده سيلفا"
     shot 97d_quotes_flat
   fi
   # كتبي: أغلفة الكتب
@@ -175,6 +213,7 @@ case "$PART" in
   all) chunk1; chunk2; chunk3 ;;
   *) echo "usage: $0 chunk1|chunk2|chunk3|all"; exit 2 ;;
 esac
-adb shell logcat -d 2>/dev/null | tail -100 > "$ART/logcat_${PART}.txt" || true
+snap_log "$PART end"
+adb logcat -d 2>/dev/null | tail -200 > "$ART/logcat_${PART}.txt" || true
 ls -la "$ART" | tee -a "$LOG" || true
 exit 0

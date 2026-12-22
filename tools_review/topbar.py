@@ -45,13 +45,30 @@ if mode == 'list':
     sys.exit(0)
 
 target = sys.argv[2] if len(sys.argv) > 2 else 'إشعار'
+
+# ١) عنصر معنون يحمل الكلمة (أفضل حالة)
 for x1, y1, x2, y2, label, clickable in sorted(items):
     if target in label:
         x, y = (x1 + x2) // 2, (y1 + y2) // 2
         print(f'TOPBAR_TAP {target} at {x},{y} ({label})')
         subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
         sys.exit(0)
-print(f'TOPBAR_NO_MATCH {target}')
+
+# ٢) لا وصف ولا نص: الجرس أيقونة صامتة. في هذا الشريط الأيقونات الصامتة مرتّبة
+#    من اليسار: القائمة ثم الجرس، فالثانية هي الجرس. لا نخمّن إحداثيًا: نأخذ
+#    العقدة نفسها من التفريغ ونطبع قائمتها كاملة.
+unlabeled = [(x1, y1, x2, y2) for x1, y1, x2, y2, label, clickable in sorted(items) if not label]
+print(f'TOPBAR_UNLABELED count={len(unlabeled)}')
+for i, (x1, y1, x2, y2) in enumerate(unlabeled, 1):
+    print(f'  idx={i} at {(x1+x2)//2},{(y1+y2)//2} bounds=({x1},{y1},{x2},{y2})')
+print('TOPBAR_ALL:')
 for x1, y1, x2, y2, label, clickable in sorted(items):
-    print(f'  {(x1+x2)//2} {(y1+y2)//2} {int(clickable)} {label}')
+    print(f'  {(x1+x2)//2} {(y1+y2)//2} clickable={int(clickable)} "{label}"')
+if len(unlabeled) >= 2:
+    x1, y1, x2, y2 = unlabeled[1]
+    x, y = (x1 + x2) // 2, (y1 + y2) // 2
+    print(f'TAPPED_UNLABELED idx=2 at {x},{y} bounds=({x1},{y1},{x2},{y2})')
+    subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
+    sys.exit(0)
+print('TOPBAR_NO_MATCH (أقل من عقدتين صامتتين) — لا ننقر')
 sys.exit(1)

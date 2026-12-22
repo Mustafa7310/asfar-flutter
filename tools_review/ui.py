@@ -113,6 +113,33 @@ def main():
         print(visible_line(ns))
         return 1
 
+    if cmd == 'tapchild':
+        # أول عقدة نصية داخل مساحة المحتوى وليست من عناصر الواجهة المعروفة،
+        # تُؤخذ من التفريغ نفسه. تُطبع باسمها وحدودها قبل النقر.
+        excl = set(sys.argv[2:])
+        size = subprocess.run(['adb', 'shell', 'wm', 'size'], capture_output=True, text=True).stdout
+        m = re.search(r'(\d+)x(\d+)', size)
+        screen_h = int(m.group(2)) if m else 2340
+        cands = []
+        for n in ns:
+            label = n['text'].strip() or n['desc'].strip()
+            if not label or label in excl:
+                continue
+            x, y = centre(n)
+            if y < screen_h * 15 // 100 or y > screen_h * 90 // 100:
+                continue
+            cands.append((y, x, n, label))
+        if not cands:
+            print('CHILD_NOT_FOUND')
+            print(visible_line(ns))
+            return 1
+        cands.sort(key=lambda c: (c[0], c[1]))
+        _, _, n, label = cands[0]
+        x, y = centre(n)
+        print(f'TAPCHILD "{label}" at {x},{y} bounds={n["bounds"]}')
+        subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
+        return 0
+
     if cmd == 'visible':
         print(visible_line(ns))
         return 0
