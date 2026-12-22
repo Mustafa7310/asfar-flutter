@@ -65,21 +65,31 @@ ls -la "$ART"
 
 # مقارنة الترجمات: كارت المقارنة وشريط التمييز والاختلافات
 home7() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10; }
+open7() { # open7 "label" "marker" [tries]
+  local i
+  for i in $(seq 1 "${3:-4}"); do
+    settle_tap "$1" 8 || true
+    sleep 6
+    if has "$2"; then echo "OPENED $1"; return 0; fi
+  done
+  echo "NOT_OPENED $1"; return 1
+}
 home7
-settle_tap "مقارنة الترجمات" 12 || true
-sleep 14
-cap 80_compare_card 3
-settle_tap "التمييز" 8 || true
-cap 81_highlight_bar 3
-settle_tap "الاختلافات" 8 || true
-sleep 4
-cap 82_differences 3
+if open7 "مقارنة الترجمات" "الترجمات"; then
+  sleep 8; cap 80_compare_card 3 || true
+  settle_tap "التمييز" 8 || true; cap 81_highlight_bar 3 || true
+  settle_tap "الاختلافات" 8 || true; sleep 3; cap 82_differences 3 || true
+fi
 back 2
 # الضغط المطول على آية في الكتاب المقدس: القائمة ثم نافذة الملاحظة
 home7
-settle_tap "القراءة" 10 || true
-settle_tap "الكتاب المقدس" 10 || true
-sleep 8
-cap 83_bible 3
-adb shell input swipe $CX $((H*880/1000)) $CX $((H*880/1000)) 900; sleep 4
-cap 84_longpress_menu 3
+if open7 "القراءة" "المصدر"; then
+  if open7 "الكتاب المقدس" "إصحاح"; then
+    sleep 6; cap 83_bible 3 || true
+    adb shell input swipe $CX $((H*880/1000)) $CX $((H*880/1000)) 900 || true
+    sleep 4; cap 84_longpress_menu 3 || true
+  fi
+fi
+adb shell am force-stop $PKG || true
+ls -la "$ART" || true
+exit 0

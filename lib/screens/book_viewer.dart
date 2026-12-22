@@ -378,11 +378,14 @@ Future<List<BookChapter>> parseEpub(Uint8List bytes, String name) async {
 BookChapter _chapterOf(List<BookBlock> blocks, String path) {
   final t = _titleOf(blocks, path);
   var body = blocks;
-  if (blocks.isNotEmpty && blocks.first.heading && blocks.first.text == t) {
+  if (blocks.isNotEmpty && blocks.first.heading && _plain(blocks.first.text) == _plain(t)) {
     body = blocks.sublist(1);
   }
   return BookChapter(t, body);
 }
+
+/// نص العنوان بلا أرقام ترقيم في أوله، للمقارنة بين عنوان الفصل وأول عنوان في المتن.
+String _plain(String t) => t.replaceFirst(RegExp(r'^[0-9\u0660-\u0669]+\s*'), '').trim();
 
 String _titleOf(List<BookBlock> blocks, String path) {
   // أرقام زائدة في أول العنوان (بقايا ترقيم المصدر) لا تُعرض.
