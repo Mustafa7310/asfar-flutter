@@ -45,6 +45,10 @@ class BookViewerPage extends StatefulWidget {
   final String path;
   final String title;
 
+  /// العنوان كما يُعرض: بلا امتداد الملف (‎.epub‎ و‎.pdf‎ وغيرها).
+  static String plainTitle(String t) =>
+      t.replaceFirst(RegExp(r'\.(epub|pdf|docx?|cbz|cbr|txt|md|rtf|odt|html?)$', caseSensitive: false), '').trim();
+
   @override
   State<BookViewerPage> createState() => _BookViewerPageState();
 }
@@ -110,7 +114,7 @@ class _BookViewerPageState extends State<BookViewerPage> {
           backgroundColor: AsfarPalette.bg,
           elevation: 0,
           iconTheme: IconThemeData(color: AsfarPalette.text),
-          title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+          title: Text(BookViewerPage.plainTitle(widget.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
         ),
         body: _body(),
       ),
