@@ -56,28 +56,34 @@ install_once() {
 
 chunk1() {
   install_once
-  # ١) إثبات إصلاح شريط أدوات القراءة — أول شيء، كتلة صغيرة
-  if open_screen "قراءة" "اختيار المصدر" 2; then
-    if open_screen "الكتاب المقدس" "إصحاح" 2; then
+  # ١) إثبات إصلاح شريط أدوات القراءة — أول شيء، كتلة صغيرة ومكتفية بذاتها
+  waitfor "الرئيسية" 15 || { echo "APP_NOT_READY (لا شريط سفلي)"; visible; }
+  if open_screen "قراءة" "الكتاب المقدس" 2; then
+    # قد يفتح القارئ على آخر مصدر، أو على قائمة المصادر: في الحالتين «الكتاب المقدس» ظاهر.
+    if ! has "إصحاح"; then tapq "الكتاب المقدس" 3 || true; fi
+    if waitfor "إصحاح" 10; then
       cap 83_bible 2
       adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && adb pull /sdcard/u.xml "$ART/bible_ui.xml" >/dev/null 2>&1 || true
-      has "حجم نص القراءة" && echo "TOOLBAR_LABEL_VISIBLE" || echo "TOOLBAR_LABEL_MISSING"
+      if has "حجم نص القراءة"; then echo "TOOLBAR_LABEL_VISIBLE"; else echo "TOOLBAR_LABEL_MISSING"; fi
       cap 83b_bible_toolbar 0
+    else
+      echo "PROOF_MISSING إصحاح (صفحة الكتاب المقدس)"; visible; cap 83_bible_attempt 0
     fi
   fi
   # ٢) الشريط العلوي وجرس الإشعارات وشاشة الإشعارات
   fresh 4
   cap 00b_topbar 1
-  # الجرس أيقونة بلا نص غالبًا: نجرب الوصف ثم الإحداثي القديم كخطة بديلة.
-  if ! tapq "إشعارات" 2; then
-    echo "BELL_TEXT_NOT_FOUND — نجرّب الإحداثي"
-    adb shell input tap $((W*130/1000)) $((H*143/1000)); sleep 3
-  fi
-  if waitfor "الإشعارات" 6 || waitfor "تحديث" 4 || waitfor "جديد" 4; then
-    cap 00c_notifications 1
-    adb shell input keyevent 4; sleep 1
+  # الجرس: من تفريغ الواجهة لا من إحداثي مخمّن. إن لم يجد الوصف، يطبع ما رآه ويمضي.
+  if python3 tools_review/topbar.py tap إشعار > "$ART/topbar.txt" 2>&1; then
+    if waitfor "الإشعارات" 8 || waitfor "تحديث" 4 || waitfor "جديد" 4; then
+      cap 00c_notifications 1
+      adb shell input keyevent 4; sleep 1
+    else
+      echo "PROOF_MISSING الإشعارات (شاشة)"; visible; cap 00c_notifications_attempt 0
+    fi
   else
-    echo "PROOF_MISSING الإشعارات (شاشة)"; visible; cap 00c_notifications_attempt 0
+    echo "BELL_NOT_IN_DUMP — عناصر الشريط العلوي في topbar.txt"
+    cat "$ART/topbar.txt" || true
   fi
   # ٣) كتبي: بطاقات المكتبات
   fresh 4
@@ -93,9 +99,12 @@ chunk2() {
   # مقارنة الترجمات: الكارت، ثم شريط التمييز، ثم الاختلافات
   fresh 5
   if open_screen "مقارنة" "الترجمات" 2; then
+    # على المحاكي لا ترجمات منزّلة، فالدوّار حالة متوقعة لا انهيار: نصوّره ونقولها في السجل.
     cap 80_compare_card 2
+    if has "٠ منزّلة" || has "0 منزّلة"; then echo "TRANSLATIONS_NOT_INSTALLED (الدوّار متوقع)"; fi
     tapq "التمييز" 2 || true; cap 81_highlight_bar 1
     tapq "الاختلافات" 2 || true; cap 82_differences 2
+    has "الاختلافات" && echo "COMPARE_TOOLBAR_OK" || echo "COMPARE_TOOLBAR_MISSING"
   fi
   adb shell logcat -d 2>/dev/null | tail -80 > "$ART/logcat_compare.txt" || true
   # الضغط المطول على آية في الكتاب المقدس
