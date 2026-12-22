@@ -90,7 +90,13 @@ cap 95_book_card 3
 # اقتباساتي
 back 2
 settle_tap "اقتباساتي" 8 || true
-cap 96_quotes_folders 2
+cap 96_quotes_folders 3
+# داخل مجلد اقتباسات من الكتالوج: الشجرة الفرعية ثم تنزيل المجلد كاملًا
+settle_tap "قانون العهد القديم" 10 || true
+sleep 6; cap 97_quotes_folder_tree 3 || true
+settle_tap "تحميل المجلد" 8 || true
+sleep 6; cap 98_quotes_downloading 3 || true
+sleep 40; cap 99_quotes_offline 3 || true
 
 adb shell am force-stop $PKG || true
 ls -la "$ART"
