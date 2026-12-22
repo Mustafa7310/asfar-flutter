@@ -3,7 +3,19 @@ set -x
 ART=$GITHUB_WORKSPACE/shots; mkdir -p "$ART"
 PKG=it.plus.asfar.asfar
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}; CX=$((W/2))
-cap() { sleep "${2:-2}"; timeout 40 adb exec-out screencap -p > "$ART/$1.png" || { sleep 4; timeout 40 adb exec-out screencap -p > "$ART/$1.png"; }; }
+cap() {
+  sleep "${2:-2}"
+  local i
+  for i in 1 2 3; do
+    adb wait-for-device >/dev/null 2>&1 || true
+    if adb shell screencap -p /sdcard/_cap.png >/dev/null 2>&1 && adb pull /sdcard/_cap.png "$ART/$1.png" >/dev/null 2>&1 && [ -s "$ART/$1.png" ]; then
+      return 0
+    fi
+    sleep 5
+  done
+  echo "CAP_FAILED $1"
+  return 1
+}
 has() { python3 tools_review/xy.py "$1" >/dev/null 2>&1; }
 # ينتظر سكون القائمة (إحداثيات ثابتة مرتين) ثم ينقر على العنصر
 settle_tap() {
