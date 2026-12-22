@@ -57,8 +57,10 @@ for x1, y1, x2, y2, label, clickable in sorted(items):
 # ٢) لا وصف ولا نص: الجرس أيقونة صامتة. في هذا الشريط الأيقونات الصامتة مرتّبة
 #    من اليسار: القائمة ثم الجرس، فالثانية هي الجرس. لا نخمّن إحداثيًا: نأخذ
 #    العقدة نفسها من التفريغ ونطبع قائمتها كاملة.
-unlabeled = [(x1, y1, x2, y2) for x1, y1, x2, y2, label, clickable in sorted(items) if not label]
-print(f'TOPBAR_UNLABELED count={len(unlabeled)}')
+# العقد الصامتة القابلة للنقر فقط: طبقة شريط الحالة (clickable=0) ليست زرًّا،
+# وكانت تُحسب فتنزاح الفهرسة. بعد استبعادها يبقى: أيقونة القائمة ثم الجرس.
+unlabeled = [(x1, y1, x2, y2) for x1, y1, x2, y2, label, clickable in sorted(items) if not label and clickable]
+print(f'TOPBAR_UNLABELED_CLICKABLE count={len(unlabeled)}')
 for i, (x1, y1, x2, y2) in enumerate(unlabeled, 1):
     print(f'  idx={i} at {(x1+x2)//2},{(y1+y2)//2} bounds=({x1},{y1},{x2},{y2})')
 print('TOPBAR_ALL:')

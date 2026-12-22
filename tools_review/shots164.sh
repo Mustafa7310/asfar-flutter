@@ -189,16 +189,28 @@ chunk3() {
     go "قانون العهد الجديد" "تحميل" 2 || true
     snap_log "open folder قانون العهد الجديد"
     shot 97b_quotes_deep_tree
-    # أول مجلد فرعي داخل الشجرة: من عقدة التفريغ نفسها لا بإحداثي
-    $UI tapchild "اقتباساتي" "تحميل" "تحميل المجلد" "رجوع" > "$ART/child.txt" 2>&1 || true
-    cat "$ART/child.txt" >> "$LOG"
-    LAST_TAP="$(head -1 "$ART/child.txt")"; LAST_ASSERT="تحميل"
-    sleep 2; snap_log "tap subfolder"; shot 97c_quotes_deep_sub
-    # مجلد مسطّح في الجذر
+    # مجلد فرعي داخل الشجرة: بطاقة مجلد من التفريغ (وصفها يحمل «مجلد»)، لا تبويب رأس
+    if $UI folderchild > "$ART/child.txt" 2>&1; then
+      cat "$ART/child.txt" >> "$LOG"
+      LAST_TAP="$(head -1 "$ART/child.txt")"; LAST_ASSERT="المجلدات"
+      if $UI assert "المجلدات" 4 >/dev/null 2>&1; then
+        snap_log "tap subfolder"; sleep 2; shot 97c_quotes_deep_sub
+      else
+        log "ASSERT_FAIL \"المجلدات\" بعد نقر المجلد الفرعي"
+        $UI visible 2>&1 | tee -a "$LOG" >/dev/null
+      fi
+    else
+      cat "$ART/child.txt" >> "$LOG"
+      log "NO_SUBFOLDER — لم يُنقر شيء"
+    fi
+    # مجلد مسطّح في الجذر: لقطة مستقلة فقط إن فُتح فعلًا
     quotes_home || true
-    go "ديفيد أ ده سيلفا" "تحميل" 2 || true
-    snap_log "open folder ديفيد أ ده سيلفا"
-    shot 97d_quotes_flat
+    if go "ديفيد أ ده سيلفا" "تحميل" 2; then
+      snap_log "open folder ديفيد أ ده سيلفا"
+      shot 97d_quotes_flat
+    else
+      log "NO_FLAT_FOLDER — لم تُلتقط 97d (لا تكرار لـ97c)"
+    fi
   fi
   # كتبي: أغلفة الكتب
   fresh 6; ensure_fg || true

@@ -140,6 +140,36 @@ def main():
         subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
         return 0
 
+    if cmd == 'folderchild':
+        # بطاقة مجلد داخل الشجرة: وصفها يحمل «مجلد» (وغالبًا «صورة · »). تُستبعد
+        # تبويبات الرأس وعناصر التنقّل بالنص، فلا يُنقر «فيديوهاتي» أو «كتبي» بالخطأ.
+        chrome = {'كتبي', 'فيديوهاتي', 'اقتباساتي', 'إضافة', 'عرض قائمة', 'قائمة', 'رجوع', 'تحميل', 'تحميل المجلد'}
+        size = subprocess.run(['adb', 'shell', 'wm', 'size'], capture_output=True, text=True).stdout
+        m = re.search(r'(\d+)x(\d+)', size)
+        screen_h = int(m.group(2)) if m else 2340
+        cands = []
+        for n in ns:
+            label = (n['desc'] or n['text']).strip()
+            if not label or label in chrome or n['text'].strip() in chrome:
+                continue
+            blob = n['desc'] + ' ' + n['text']
+            if 'مجلد' not in blob:
+                continue
+            x, y = centre(n)
+            if y < screen_h * 18 // 100 or y > screen_h * 92 // 100:
+                continue
+            cands.append((y, x, n, label))
+        if not cands:
+            print('NO_SUBFOLDER')
+            print(visible_line(ns, 24))
+            return 1
+        cands.sort(key=lambda c: (c[0], c[1]))
+        _, _, n, label = cands[0]
+        x, y = centre(n)
+        print(f'TAPFOLDER "{label}" at {x},{y} bounds={n["bounds"]}')
+        subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
+        return 0
+
     if cmd == 'visible':
         print(visible_line(ns))
         return 0
