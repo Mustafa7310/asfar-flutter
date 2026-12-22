@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/notices_notify.dart';
 import 'core/at_insert.dart';
 import 'core/theme.dart';
 import 'screens/home.dart';
@@ -253,6 +254,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     Reminders.markOpened();
     scheduleBackgroundUpdateCheck();
+    NoticesNotify.check();
     // نافذة أول تشغيل تأخذ الأولوية على عرض التحديث، فلا تتراكم نافذتان.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
@@ -293,7 +295,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) Reminders.plan();
-    if (state == AppLifecycleState.resumed) { Reminders.markOpened(); Bubbles.onAppResumed(); _sync?.syncNow(); _drive?.syncNow(); }
+    if (state == AppLifecycleState.resumed) { Reminders.markOpened(); Bubbles.onAppResumed(); _sync?.syncNow(); _drive?.syncNow(); NoticesNotify.check(); }
   }
 
   final _key = GlobalKey<ScaffoldState>();

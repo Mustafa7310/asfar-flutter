@@ -67,6 +67,34 @@ class Notify {
   /// الضغط على الإشعار أو على زر «فتح أسفار» يعيد فتح التطبيق.
   static void _onResponse(NotificationResponse response) {}
 
+  /// إشعار المستخدم بإضافة أو تعديل في المكتبة أو بتحديث التطبيق.
+  /// قناة مستقلة «أخبار المكتبة» حتى يستطيع إسكاتها وحدها.
+  static Future<void> news(String title, String body, {int id = 0}) async {
+    await init();
+    try {
+      await _p.show(
+        id,
+        title,
+        body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            'library_news', 'أخبار المكتبة',
+            channelDescription: 'إشعارات ما أُضيف أو عُدّل في المكتبة وتحديثات التطبيق',
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+            color: accentColor(),
+            category: AndroidNotificationCategory.recommendation,
+            largeIcon: const DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+            styleInformation: BigTextStyleInformation(body),
+            subText: 'أسفار',
+          ),
+        ),
+      );
+    } catch (e) {
+      quietCatch(e);
+    }
+  }
+
   /// إشعار التقدم: قناة هادئة بلا صوت مع شريط تقدم، ضمن مجموعة التنزيلات.
   static AndroidNotificationDetails _progressDetails(int progress) =>
       AndroidNotificationDetails(
