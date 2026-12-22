@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/quotes_catalog.dart';
 import '../data/refs.dart';
 import 'personal.dart';
 import 'quote_pickers.dart';
@@ -29,6 +30,7 @@ class AtInsert {
     ('qtafsir', '۞', 'تفسير القرآن'),
     ('btafsir', '✎', 'تفسير الكتاب المقدس'),
     ('chat', '◌', 'المحادثات'),
+    ('quotes', '❝', 'اقتباساتي'),
     ('link', '↗', 'إضافة رابط'),
   ];
 
@@ -85,7 +87,7 @@ class AtInsert {
         try {
           final j = jsonDecode(Uri.decodeComponent(payload));
           final source = '${j['source'] ?? ''}';
-          if (!['jewish', 'church', 'sunna', 'qtafsir', 'btafsir'].contains(source)) return ('[اقتباس غير صالح]', 'quote');
+          if (!['jewish', 'church', 'sunna', 'qtafsir', 'btafsir', 'quotes'].contains(source)) return ('[اقتباس غير صالح]', 'quote');
           return ('${j['label'] ?? ''}', source);
         } catch (_) {
           return ('[اقتباس غير متاح]', 'quote');
@@ -142,6 +144,7 @@ class AtInsert {
       'church' => 'التقليد الكنسي',
       'qtafsir' => 'تفاسير القرآن الكريم',
       'btafsir' => 'تفاسير الكتاب المقدس',
+      'quotes' => 'اقتباساتي',
       _ => 'شاهد نصي',
     };
   }
@@ -201,8 +204,8 @@ class AtInsert {
               child: Row(children: [
                 Builder(builder: (_) {
                   // نفس أيقونات وألوان بطاقات أقسام القراءة.
-                  const icons = {'quran': 'rd_quran', 'bible': 'rd_bible', 'jewish': 'rd_jewish', 'church': 'rd_church', 'sunna': 'rd_sunna', 'qtafsir': 'rd_tafsir_quran', 'btafsir': 'rd_tafsir_bible', 'chat': 'at_chat', 'link': 'at_link'};
-                  final cols = {'quran': const Color(0xFF10B981), 'sunna': const Color(0xFF22C55E), 'qtafsir': const Color(0xFF0EA5E9), 'bible': const Color(0xFF6366F1), 'church': const Color(0xFFA855F7), 'btafsir': const Color(0xFFF43F5E), 'jewish': const Color(0xFFEF4444), 'chat': AsfarPalette.accent, 'link': AsfarPalette.muted};
+                  const icons = {'quran': 'rd_quran', 'bible': 'rd_bible', 'jewish': 'rd_jewish', 'church': 'rd_church', 'sunna': 'rd_sunna', 'qtafsir': 'rd_tafsir_quran', 'btafsir': 'rd_tafsir_bible', 'chat': 'at_chat', 'quotes': 'dr_saved', 'link': 'at_link'};
+                  final cols = {'quran': const Color(0xFF10B981), 'sunna': const Color(0xFF22C55E), 'qtafsir': const Color(0xFF0EA5E9), 'bible': const Color(0xFF6366F1), 'church': const Color(0xFFA855F7), 'btafsir': const Color(0xFFF43F5E), 'jewish': const Color(0xFFEF4444), 'chat': AsfarPalette.accent, 'quotes': AsfarPalette.accent, 'link': AsfarPalette.muted};
                   final c = cols[s.$1] ?? AsfarPalette.text;
                   return Container(
                     width: 34, height: 34,
@@ -236,6 +239,8 @@ class AtInsert {
         return QuotePickers.qtafsir(context);
       case 'btafsir':
         return QuotePickers.btafsir(context);
+      case 'quotes':
+        return _quotesPick(context);
     }
     return null;
   }
@@ -249,6 +254,90 @@ class AtInsert {
     ctl.value = TextEditingValue(
       text: v.substring(0, pos) + token + v.substring(pos + del),
       selection: TextSelection.collapsed(offset: pos + token.length),
+    );
+  }
+
+  /// «اقتباساتي»: شجرة مجلدات الاقتباسات المحفوظة، ببحث في الأسماء والمسارات.
+  /// تُدرج شاهدًا QUOTE28 مصدره quotes فيظهر بوسم المجلد والاسم، ويفتح الصورة من رابطها.
+  static Future<String?> _quotesPick(BuildContext context) async {
+    QuotesCatalog cat;
+    try {
+      cat = await QuotesCatalog.load();
+    } catch (e) {
+      quietCatch(e);
+      if (context.mounted) {
+        await _message(context, 'إدراج من اقتباساتي',
+            'تعذّر تحميل فهرس الاقتباسات. افتح «اقتباساتي» مرة واحدة (يحتاج إنترنت أول مرة) ثم أعد المحاولة.');
+      }
+      return null;
+    }
+    if (!context.mounted) return null;
+    if (cat.images.isEmpty) {
+      await _message(context, 'إدراج من اقتباساتي', 'لا توجد اقتباسات محفوظة بعد. نزّل مجلد اقتباسات من المكتبة أولًا.');
+      return null;
+    }
+    final folderName = {for (final f in cat.folders) f.id: f.name};
+    var q = '';
+    final ctl = TextEditingController();
+    String sub(QuoteImage i) {
+      final f = folderName[i.folder] ?? '';
+      final pth = i.path.trim();
+      return [f, pth].where((x) => x.trim().isNotEmpty).join(' · ');
+    }
+
+    return showDialog<String>(
+      context: context,
+      builder: (d) => StatefulBuilder(builder: (d, ss) {
+        final l = q.toLowerCase();
+        final items = q.isEmpty
+            ? cat.images
+            : [
+                for (final i in cat.images)
+                  if (i.name.toLowerCase().contains(l) || i.path.toLowerCase().contains(l) || (folderName[i.folder] ?? '').toLowerCase().contains(l)) i
+              ];
+        return AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('إدراج من اقتباساتي', style: TextStyle(color: AsfarPalette.text, fontSize: 15)),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 340,
+            child: Column(children: [
+              TextField(
+                controller: ctl,
+                onChanged: (v) => ss(() => q = v.trim()),
+                style: TextStyle(color: AsfarPalette.text, fontSize: 13),
+                decoration: const InputDecoration(hintText: 'بحث في المجلدات والاقتباسات'),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: items.isEmpty
+                    ? Center(child: Text('لا نتائج', style: TextStyle(color: AsfarPalette.muted, fontSize: 12.5)))
+                    : ListView.builder(
+                        itemCount: items.length,
+                        itemBuilder: (_, k) {
+                          final i = items[k];
+                          return ListTile(
+                            dense: true,
+                            title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AsfarPalette.text, fontSize: 13)),
+                            subtitle: Text(sub(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AsfarPalette.muted, fontSize: 11)),
+                            onTap: () {
+                              final label = [folderName[i.folder] ?? '', i.name]
+                                  .where((x) => x.trim().isNotEmpty)
+                                  .join(' · ')
+                                  .replaceAll(RegExp(r'[|\[\]]'), ' ')
+                                  .trim();
+                              final payload = jsonEncode({'source': 'quotes', 'label': label, 'text': '', 'url': i.url, 'license': ''});
+                              Navigator.pop(d, '[[QUOTE28|${Uri.encodeComponent(payload)}]]');
+                            },
+                          );
+                        },
+                      ),
+              ),
+            ]),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق'))],
+        );
+      }),
     );
   }
 
