@@ -62,7 +62,7 @@ jobs:
           path: out/hl_boxes.png
           if-no-files-found: ignore
       - name: اختبار البطاقة اللغوية (الصرف العربي ومفاتيح الحزم وفهرس المفردات)
-        run: flutter test test/lexical_test.dart
+        run: flutter test test/lexical_test.dart test/library_card_tap_test.dart
       - name: حراسة إجراءات رسالة العبد
         run: flutter test test/abd_message_actions_test.dart || true
       - name: اختبار استرجاع مرشد الدليل
