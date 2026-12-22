@@ -334,7 +334,7 @@ Future<List<BookChapter>> parseEpub(Uint8List bytes, String name) async {
     final chapters = <BookChapter>[];
     for (final k in files.keys.where((k) => RegExp(r'\.x?html?$', caseSensitive: false).hasMatch(k)).toList()..sort()) {
       final blocks = htmlBlocks(_decodeText(files[k]!), images: files, baseDir: k.contains('/') ? k.substring(0, k.lastIndexOf('/') + 1) : '');
-      if (blocks.isNotEmpty) chapters.add(BookChapter(_titleOf(blocks, k), blocks));
+      if (blocks.isNotEmpty) chapters.add(_chapterOf(blocks, k));
     }
     return chapters;
   }
@@ -366,9 +366,20 @@ Future<List<BookChapter>> parseEpub(Uint8List bytes, String name) async {
     if (key.isEmpty) continue;
     final blocks = htmlBlocks(_decodeText(files[key]!), images: files, baseDir: key.contains('/') ? key.substring(0, key.lastIndexOf('/') + 1) : '');
     if (blocks.isEmpty) continue;
-    chapters.add(BookChapter(_titleOf(blocks, key), blocks));
+    chapters.add(_chapterOf(blocks, key));
   }
   return chapters;
+}
+
+/// فصل بعنوانه من أول عنوان فيه، ويُحذف ذلك العنوان من المتن حتى لا يتكرر
+/// (العنوان يُعرض في الرأس أصلًا).
+BookChapter _chapterOf(List<BookBlock> blocks, String path) {
+  final t = _titleOf(blocks, path);
+  var body = blocks;
+  if (blocks.isNotEmpty && blocks.first.heading && blocks.first.text == t) {
+    body = blocks.sublist(1);
+  }
+  return BookChapter(t, body);
 }
 
 String _titleOf(List<BookBlock> blocks, String path) {

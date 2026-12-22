@@ -169,6 +169,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
       if (i['th'] == true) {
         final f = await LibraryStore.getBlob('bthumb', i['id']);
         if (f != null) bthumb[i['id']] = f;
+      } else if (LibraryStore.ext('${i['name']}') == 'epub') {
+        // ملف epub بلا مصغّرة: أول صورة في الكتاب هي غلافه.
+        final book = await LibraryStore.getBlob('book', i['id']);
+        if (book != null) {
+          try {
+            final chapters = await parseEpub(await book.readAsBytes(), '${i['name']}');
+            Uint8List? t;
+            for (final c in chapters) {
+              for (final b in c.blocks) {
+                if (b.image != null && b.image!.isNotEmpty) {
+                  t = b.image;
+                  break;
+                }
+              }
+              if (t != null) break;
+            }
+            if (t != null) {
+              await LibraryStore.putBlob('bthumb', i['id'], t);
+              bthumb[i['id']] = await LibraryStore.blobFile('bthumb', i['id']);
+              i['th'] = true;
+              await LibraryStore.writeLibrary(ld);
+            }
+          } catch (e) {
+            quietCatch(e);
+          }
+        }
       } else if (LibraryStore.ext('${i['name']}') == 'pdf') {
         // ملفات أقدم بلا مصغّرة: توليد كسول من الصفحة الأولى
         final book = await LibraryStore.getBlob('book', i['id']);

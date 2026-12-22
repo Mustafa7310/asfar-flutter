@@ -325,6 +325,15 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
             await LibraryLocal.download(displayName(l), title: b.title, link: b.link, format: b.format);
           }
           done++;
+          // المصغّرة تُبنى مع التنزيل، فتظهر البطاقة بغلافها فورًا في «على الجهاز».
+          final nf = LibraryLocal.find(b.title);
+          if (nf != null) {
+            try {
+              await _thumbOf(nf);
+            } catch (e) {
+              quietCatch(e);
+            }
+          }
         } catch (_) {
           failed++;
         }
