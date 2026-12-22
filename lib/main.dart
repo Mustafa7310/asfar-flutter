@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/notices_notify.dart';
-import 'core/notice_worker.dart';
 import 'core/at_insert.dart';
 import 'core/theme.dart';
 import 'screens/home.dart';
@@ -256,8 +255,6 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     Reminders.markOpened();
     scheduleBackgroundUpdateCheck();
     NoticesNotify.check();
-    NoticeWorker.start();
-    NoticeWorker.once();
     // نافذة أول تشغيل تأخذ الأولوية على عرض التحديث، فلا تتراكم نافذتان.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
