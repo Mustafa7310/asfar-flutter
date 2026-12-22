@@ -273,6 +273,8 @@ List<BookBlock> htmlBlocks(String html, {Map<String, Uint8List>? images, String 
     });
   }
   var h = html.replaceAll(RegExp(r'<(script|style)[\s\S]*?</\1>', caseSensitive: false), '');
+  // رأس المستند (ومن فيه <title>) لا يُعرض في المتن: عنوان الكتاب يأتي من اسمه.
+  h = h.replaceAll(RegExp(r'<head[\s\S]*?</head>', caseSensitive: false), '');
   h = h.replaceAll(RegExp(r'<h[1-6][^>]*>', caseSensitive: false), '\u0001');
   h = h.replaceAll(RegExp(r'</h[1-6]>', caseSensitive: false), '\u0002');
   h = h.replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n');
@@ -383,8 +385,13 @@ BookChapter _chapterOf(List<BookBlock> blocks, String path) {
 }
 
 String _titleOf(List<BookBlock> blocks, String path) {
+  // أرقام زائدة في أول العنوان (بقايا ترقيم المصدر) لا تُعرض.
+  String clean(String t) => t.replaceFirst(RegExp(r'^[0-9\u0660-\u0669]+\s*'), '').trim();
   for (final b in blocks) {
-    if (b.heading && b.text.length <= 120) return b.text;
+    if (b.heading && b.text.length <= 120) {
+      final c = clean(b.text);
+      return c.isEmpty ? b.text : c;
+    }
   }
   final first = blocks.first.text;
   if (first.length <= 60) return first;

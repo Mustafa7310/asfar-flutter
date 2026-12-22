@@ -64,14 +64,22 @@ adb shell am force-stop $PKG || true
 ls -la "$ART"
 
 # مقارنة الترجمات: كارت المقارنة وشريط التمييز والاختلافات
-home7() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 9; }
-home7; tap "مقارنة الترجمات" 10 || true
+home7() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10; }
+home7
+settle_tap "مقارنة الترجمات" 12 || true
+sleep 14
 cap 80_compare_card 3
-tap "التمييز" 4 || true; cap 81_highlight_bar 2
-tap "الاختلافات" 4 || true; cap 82_differences 2
+settle_tap "التمييز" 8 || true
+cap 81_highlight_bar 3
+settle_tap "الاختلافات" 8 || true
+sleep 4
+cap 82_differences 3
 back 2
 # الضغط المطول على آية في الكتاب المقدس: القائمة ثم نافذة الملاحظة
-home7; tap "القراءة" 5 || true; tap "الكتاب المقدس" 10 || true
+home7
+settle_tap "القراءة" 10 || true
+settle_tap "الكتاب المقدس" 10 || true
+sleep 8
 cap 83_bible 3
-adb shell input swipe $CX $((H*470/1000)) $CX $((H*470/1000)) 900; sleep 3
-cap 84_longpress_menu 2
+adb shell input swipe $CX $((H*880/1000)) $CX $((H*880/1000)) 900; sleep 4
+cap 84_longpress_menu 3
