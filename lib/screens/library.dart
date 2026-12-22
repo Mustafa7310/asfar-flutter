@@ -57,6 +57,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   /// كتالوج الاقتباسات الأونلاين (مجلدات وصور تُحمَّل عند الطلب)، والمجلد المفتوح منه.
   QuotesCatalog qcat0 = const QuotesCatalog([], [], origin: 'none');
   String qcatFolder = '';
+  /// مجلدات الاقتباسات المنزَّلة كاملة (تُفتح بلا إنترنت).
+  final Set<String> qoff = {};
+  /// تقدّم تنزيل كل مجلد: id => (تم، الكل).
+  final Map<String, (int, int)> qprog = {};
   final burl = TextEditingController(), vurl = TextEditingController(), qurl = TextEditingController();
 
   /// أوضاع العرض: قائمة أو شبكة، محفوظة على الجهاز، ومستقلة لكل قسم
@@ -135,6 +139,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _load();
     _loadViewModes();
     _loadQuotesCatalog();
+    _loadQOffline();
   }
 
   @override
@@ -1484,23 +1489,108 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
       );
 
+  /// المجلدات المنزَّلة كاملة محفوظة في التفضيلات، فتُعرف بلا فحص ملفات.
+  Future<void> _loadQOffline() async {
+    final p = await SharedPreferences.getInstance();
+    final v = p.getStringList('asfar_qoff_v1') ?? const [];
+    if (mounted) setState(() => qoff..clear()..addAll(v));
+  }
+
+  Future<void> _saveQOffline() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList('asfar_qoff_v1', qoff.toList());
+  }
+
+  /// تنزيل مجلد اقتباسات كاملًا: صوره وصور كل مجلداته الفرعية، فُيفتح بعدها بلا إنترنت.
+  Future<void> _qcatDownload(QuoteFolder f) async {
+    if (qprog.containsKey(f.id)) return;
+    final imgs = qcat0.deepImagesOf(f.id);
+    if (imgs.isEmpty) {
+      setState(() => msg = 'لا صور في هذا المجلد.');
+      return;
+    }
+    setState(() => qprog[f.id] = (0, imgs.length));
+    var done = 0, failed = 0;
+    for (final i in imgs) {
+      try {
+        await QuoteCache.fetch(i);
+        done++;
+      } catch (_) {
+        failed++;
+      }
+      if (!mounted) return;
+      setState(() => qprog[f.id] = (done + failed, imgs.length));
+    }
+    qoff.add(f.id);
+    await _saveQOffline();
+    if (!mounted) return;
+    setState(() => qprog.remove(f.id));
+    setState(() => msg = failed == 0
+        ? 'نُزّل «${f.name}» كاملًا: $done صورة، ويُفتح بلا إنترنت.'
+        : 'نُزّل «${f.name}»: $done صورة، وفشل $failed.');
+  }
+
   /// بطاقة مجلد من كتالوج الاقتباسات: غلاف يُنزَّل عند الطلب، واسم وعدد ووسم.
   Widget _qcatCard(QuoteFolder f) {
     final n = f.count > 0 ? f.count : qcat0.imagesOf(f.id).length;
     final cover = f.cover.isNotEmpty
         ? f.cover
         : (qcat0.imagesOf(f.id).isNotEmpty ? qcat0.imagesOf(f.id).first.url : '');
+    final prog = qprog[f.id];
+    final off = qoff.contains(f.id);
+    final nAll = f.count > 0 ? f.count : qcat0.deepImagesOf(f.id).length;
     return _card(GestureDetector(
       onTap: () => setState(() { qcatFolder = f.id; msg = ''; }),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         AspectRatio(
           aspectRatio: 1.25,
-          child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _QThumb(url: cover, id: 'cover:${f.id}')),
+          child: Stack(children: [
+            Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _QThumb(url: cover, id: 'cover:${f.id}'))),
+            // أيقونة التحميل: تنزّل المجلد كله (مع مجلداته الفرعية) ليفتح بلا إنترنت.
+            PositionedDirectional(
+              bottom: 6,
+              start: 6,
+              child: GestureDetector(
+                onTap: off || prog != null ? null : () => _qcatDownload(f),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AsfarPalette.bg.withValues(alpha: .78),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AsfarPalette.border),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (prog != null) ...[
+                      SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          value: prog.$2 == 0 ? null : prog.$1 / prog.$2,
+                          color: AsfarPalette.accentText,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text('${prog.$1}/${prog.$2}', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    ] else if (off) ...[
+                      Icon(Icons.offline_pin, size: 14, color: AsfarPalette.accentText),
+                      const SizedBox(width: 5),
+                      Text('محفوظ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+                    ] else ...[
+                      Icon(Icons.file_download_outlined, size: 14, color: AsfarPalette.text),
+                      const SizedBox(width: 5),
+                      Text('تحميل', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                    ],
+                  ]),
+                ),
+              ),
+            ),
+          ]),
         ),
         const SizedBox(height: 8),
         Text(f.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
         const SizedBox(height: 2),
-        Text('$n صورة${f.cat.isNotEmpty ? ' · ${f.cat}' : ''}', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+        Text('${nAll > 0 ? nAll : n} صورة${f.cat.isNotEmpty ? ' · ${f.cat}' : ''}', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
       ]),
     ));
   }
@@ -1513,16 +1603,33 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return _quotesView();
     }
     final imgs = qcat0.imagesOf(folder.id);
+    // الشجرة كما في الملف المضغوط: مجلدات فرعية أولًا ثم صور هذا المجلد.
+    final subs = qcat0.childrenOf(folder.id);
+    final all = qcat0.deepImagesOf(folder.id).length;
+    final off = qoff.contains(folder.id);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
-        _btn('← المجلدات', () => setState(() => qcatFolder = '')),
+        _btn(folder.parent.isEmpty ? '← المجلدات' : '← المجلد الأعلى',
+            () => setState(() => qcatFolder = folder.parent)),
         Text(folder.name, style: TextStyle(fontWeight: FontWeight.w800, color: AsfarPalette.text)),
         _viewBtn('q', qgrid),
+        if (all > 0 && !off)
+          _btn(qprog[folder.id] != null ? 'يُنزَّل…' : 'تحميل المجلد',
+              qprog[folder.id] != null ? null : () => _qcatDownload(folder), accent: true),
       ]),
       if (folder.note.isNotEmpty) _muted(folder.note),
-      _muted('${imgs.length} صورة. تُحمَّل عند فتحها وتُحفظ على الجهاز، فلا تُنزَّل مرتين.'),
-      if (imgs.isEmpty)
+      _muted(off
+          ? 'محفوظ على الجهاز: $all صورة في ${1 + subs.length} مجلدًا، ويُفتح بلا إنترنت.'
+          : '$all صورة في ${subs.length + 1} مجلدًا. أيقونة التحميل تنزّل المجلد كله بلا إنترنت.'),
+      if (subs.isNotEmpty) ...[
+        const SizedBox(height: 6),
+        _flow([for (final k in subs) _qcatCard(k)], grid: qgrid, ratio: .9),
+        const SizedBox(height: 10),
+      ],
+      if (imgs.isEmpty && subs.isEmpty)
         _muted('المجلد فارغ.')
+      else if (imgs.isEmpty)
+        _muted('لا صور في هذا المجلد نفسه؛ افتح مجلدًا فرعيًا.')
       else
         _flow([
           for (final i in imgs)

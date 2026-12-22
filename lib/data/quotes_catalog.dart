@@ -11,10 +11,12 @@ import 'package:path_provider/path_provider.dart';
 /// الصور لا تُحمَّل إلا عند الطلب، وتُحفظ في مجلد الكتالوج على الجهاز كما تُحفظ الأغلفة.
 class QuoteFolder {
   final String id, name, cat, cover, note;
+  /// المجلد الأب داخل الشجرة نفسها كما في الملف المضغوط ('' للجذر).
+  final String parent;
   final int count;
   const QuoteFolder({
     required this.id, required this.name, this.cat = '', this.cover = '',
-    this.note = '', this.count = 0,
+    this.note = '', this.count = 0, this.parent = '',
   });
 }
 
@@ -42,6 +44,30 @@ class QuotesCatalog {
   List<QuoteImage> imagesOf(String folder) =>
       [for (final i in images) if (i.folder == folder) i];
 
+  /// المجلدات الفرعية المباشرة.
+  List<QuoteFolder> childrenOf(String folder) =>
+      [for (final f in folders) if (f.parent == folder) f];
+
+  /// المجلد نفسه وكل ما تحته، بترتيب العمق.
+  List<QuoteFolder> subtreeOf(String folder) {
+    final out = <QuoteFolder>[];
+    void go(String id) {
+      final me = folders.where((f) => f.id == id).firstOrNull;
+      if (me != null) out.add(me);
+      for (final c in childrenOf(id)) {
+        go(c.id);
+      }
+    }
+    go(folder);
+    return out;
+  }
+
+  /// كل صور المجلد وكل مجلداته الفرعية.
+  List<QuoteImage> deepImagesOf(String folder) {
+    final ids = {for (final f in subtreeOf(folder)) f.id};
+    return [for (final i in images) if (ids.contains(i.folder)) i];
+  }
+
   static Future<File> _cache() async {
     final d = await getApplicationSupportDirectory();
     final dir = Directory('${d.path}/packs');
@@ -53,25 +79,50 @@ class QuotesCatalog {
     final j = jsonDecode(raw);
     if (j is! Map) return const QuotesCatalog([], [], origin: 'bad');
     final folders = <QuoteFolder>[];
-    for (final f in (j['folders'] as List? ?? const [])) {
-      if (f is! Map) continue;
-      final id = '${f['id'] ?? ''}'.trim();
-      final name = '${f['name'] ?? ''}'.trim();
-      if (id.isEmpty || name.isEmpty) continue;
-      folders.add(QuoteFolder(
-        id: id, name: name,
-        cat: '${f['cat'] ?? ''}'.trim(),
-        cover: '${f['cover'] ?? ''}'.trim(),
-        note: '${f['note'] ?? ''}'.trim(),
-        count: (f['count'] is num) ? (f['count'] as num).toInt() : 0,
-      ));
-    }
     final images = <QuoteImage>[];
+
+    void takeImages(Object? list, String folderId) {
+      for (final i in (list is List ? list : const [])) {
+        if (i is! Map) continue;
+        final id = '${i['id'] ?? ''}'.trim();
+        final url = '${i['url'] ?? ''}'.trim();
+        if (id.isEmpty || !(url.startsWith('https://') || url.startsWith('http://'))) continue;
+        images.add(QuoteImage(
+          id: id, folder: folderId,
+          name: '${i['name'] ?? id}'.trim(), url: url,
+          bytes: (i['bytes'] is num) ? (i['bytes'] as num).toInt() : 0,
+          source: '${i['source'] ?? ''}'.trim(),
+        ));
+      }
+    }
+
+    // شجرة المجلدات كما في الملف المضغوط: تُسطَّح مع حفظ الأب، فتُعرض متداخلة.
+    void walk(Object? list, String parent) {
+      for (final f in (list is List ? list : const [])) {
+        if (f is! Map) continue;
+        final id = '${f['id'] ?? ''}'.trim();
+        final name = '${f['name'] ?? ''}'.trim();
+        if (id.isEmpty || name.isEmpty) continue;
+        folders.add(QuoteFolder(
+          id: id, name: name,
+          cat: '${f['cat'] ?? ''}'.trim(),
+          cover: '${f['cover'] ?? ''}'.trim(),
+          note: '${f['note'] ?? ''}'.trim(),
+          count: (f['count'] is num) ? (f['count'] as num).toInt() : 0,
+          parent: '${f['parent'] ?? parent}'.trim(),
+        ));
+        takeImages(f['images'], id);
+        walk(f['folders'] ?? f['children'], id);
+      }
+    }
+
+    walk(j['folders'], '');
     for (final i in (j['images'] as List? ?? const [])) {
       if (i is! Map) continue;
       final id = '${i['id'] ?? ''}'.trim();
       final url = '${i['url'] ?? ''}'.trim();
       if (id.isEmpty || !(url.startsWith('https://') || url.startsWith('http://'))) continue;
+      if (images.any((x) => x.id == id)) continue;
       images.add(QuoteImage(
         id: id, folder: '${i['folder'] ?? ''}'.trim(),
         name: '${i['name'] ?? id}'.trim(), url: url,
