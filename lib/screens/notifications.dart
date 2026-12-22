@@ -41,12 +41,42 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _open(AppNotice n) {
+    // «اقتباساتي» له تبويبه، وبقية المكتبات تُفتح في الكتالوج. معرّف فارغ أو
+    // غير معروف يفتح جذر المكتبة كما هو، بلا خطأ.
+    final quotes = n.libraryId == 'section-اقتباساتي';
+    final entry = quotes ? '' : (n.libraryId.startsWith('section-') ? n.libraryId : '');
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => Scaffold(
         backgroundColor: AsfarPalette.bg,
-        body: SafeArea(child: LibraryScreen(onBack: () => Navigator.of(context).pop())),
+        body: SafeArea(
+          child: LibraryScreen(
+            onBack: () => Navigator.of(context).pop(),
+            initialTab: quotes ? 2 : 0,
+            initialEntry: entry,
+          ),
+        ),
       ),
     ));
+  }
+
+  /// أيقونة كل نوع إشعار.
+  IconData _iconOf(AppNotice n) {
+    switch (n.kind) {
+      case 'library_added':
+        return Icons.library_add_outlined;
+      case 'library_updated':
+        return Icons.library_books_outlined;
+      case 'book_added':
+        return Icons.note_add_outlined;
+      case 'book_updated':
+        return Icons.auto_stories_outlined;
+      case 'app':
+      case 'version':
+      case 'update':
+        return Icons.system_update_alt;
+      default:
+        return Icons.info_outline;
+    }
   }
 
   @override
@@ -86,7 +116,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(n.isApp ? Icons.system_update_alt : Icons.library_books_outlined, size: 17, color: AsfarPalette.accentText),
+            Icon(_iconOf(n), size: 17, color: AsfarPalette.accentText),
             const SizedBox(width: 8),
             Expanded(child: Text(n.title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
             if (unread) Container(width: 8, height: 8, decoration: BoxDecoration(color: AsfarPalette.accent, shape: BoxShape.circle)),

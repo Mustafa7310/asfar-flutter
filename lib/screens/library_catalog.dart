@@ -37,7 +37,10 @@ Future<Uint8List?> authorBytesOf(String? file) async {
 }
 
 class LibraryCatalogScreen extends StatefulWidget {
-  const LibraryCatalogScreen({super.key, this.embedded = false, this.header});
+  const LibraryCatalogScreen({super.key, this.embedded = false, this.header, this.openEntry = ''});
+
+  /// معرّف مكتبة يُفتح تلقائيًا بعد التحميل (من إشعار مثلًا).
+  final String openEntry;
   final bool embedded;
 
   /// صف الأزرار الذي ترسمه الشاشة الأم (مكتبة الجهاز) ويُعرض أعلى البحث.
@@ -151,9 +154,26 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
         photos = p;
         err = c == null || c.libraries.isEmpty ? 'تعذر تحميل الكتالوج، ولا نسخة محفوظة على الجهاز بعد.' : null;
       });
+      _openRequested(c);
     } catch (e) {
       if (mounted) setState(() => err = 'تعذر تحميل الكتالوج.');
     }
+  }
+
+  bool _openedRequested = false;
+
+  /// يفتح المكتبة المطلوبة من إشعار، مرة واحدة، وبلا انهيار لو لم تُوجد.
+  void _openRequested(LibraryCatalog? c) {
+    if (_openedRequested || widget.openEntry.isEmpty || c == null) return;
+    final e = c.libraries.where((l) => l.id == widget.openEntry).firstOrNull;
+    if (e == null) return;
+    _openedRequested = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => LibraryEntryScreen(entry: e, photo: photos[e.name]),
+      ));
+    });
   }
 
   @override

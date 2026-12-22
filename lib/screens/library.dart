@@ -30,7 +30,11 @@ import '../core/num_safe.dart';
 class LibraryScreen extends StatefulWidget {
   final VoidCallback onBack;
   final VoidCallback? onSendToAbd;
-  const LibraryScreen({super.key, required this.onBack, this.onSendToAbd});
+  /// تبويب البداية: 0 كتبي، 1 فيديوهاتي، 2 اقتباساتي (من إشعار مثلًا).
+  final int initialTab;
+  /// مكتبة تُفتح في الكتالوج بعد التحميل (من إشعار).
+  final String initialEntry;
+  const LibraryScreen({super.key, required this.onBack, this.onSendToAbd, this.initialTab = 0, this.initialEntry = ''});
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
 }
@@ -138,6 +142,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialTab > 0 && widget.initialTab < tabs.length) {
+      tab = widget.initialTab;
+      if (tab == 2) catalogView = false;
+    }
+    if (widget.initialEntry.isNotEmpty) {
+      tab = 0;
+      catalogView = true;
+    }
     _load();
     _loadViewModes();
     _loadQuotesCatalog();
@@ -2001,7 +2013,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         const SizedBox(height: 12),
         _resume(),
         _catalogSwitch(),
-        Expanded(child: LibraryCatalogScreen(embedded: true, header: _topActions())),
+        Expanded(child: LibraryCatalogScreen(embedded: true, header: _topActions(), openEntry: widget.initialEntry)),
       ]);
     }
     return ListView(padding: const EdgeInsets.fromLTRB(12, 14, 12, 20), children: [
