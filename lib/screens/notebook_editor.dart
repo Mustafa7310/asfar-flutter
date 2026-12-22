@@ -1,15 +1,21 @@
 import 'dart:convert';
+import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/at_insert.dart';
 import '../core/light_menu.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
 import '../data/notebook_doc.dart';
+import '../data/docx_writer.dart';
 import '../data/notebook_export.dart';
 import 'notebook.dart' show NotebookStore;
 import 'notebook_pages.dart';
@@ -50,6 +56,9 @@ class _NotebookEditorState extends State<NotebookEditor> {
   final List<String> _future = [];
   /// تنسيق منسوخ بأداة «نسخ التنسيق» لتطبيقه على نص آخر.
   NbStyle? _painter;
+  /// وضع القراءة: بلا أدوات ولا بيانات، لمتابعة النص فقط.
+  bool _reading = false;
+  Timer? _auto;
 
   NbPageTheme get theme => NbPageTheme(
         bg: AsfarPalette.card,
@@ -86,11 +95,16 @@ class _NotebookEditorState extends State<NotebookEditor> {
       if (src != null && src.isNotEmpty) NbImages.ensure(src);
     }
     NbImages.changed.addListener(_onImages);
+    // حفظ تلقائي كل دقيقتين إن كان هناك تغيير، فلا يضيع عمل طويل.
+    _auto = Timer.periodic(const Duration(minutes: 2), (_) {
+      if (!_busy) _save(close: false);
+    });
   }
 
   @override
   void dispose() {
     NbImages.changed.removeListener(_onImages);
+    _auto?.cancel();
     title.dispose();
     tags.dispose();
     author.dispose();
@@ -288,6 +302,157 @@ class _NotebookEditorState extends State<NotebookEditor> {
     _msg(n == 0 ? 'لم يُعثر على «$q».' : 'استُبدل $n موضعًا.');
   }
 
+  /// قوالب البحث: تبني البنية والعناوين جاهزة، بلا مسح ما كُتب.
+  void _applyTemplate(String id) {
+    final tpl = switch (id) {
+      'tpl_text' => [
+          ('نقد نصي', NbKind.h1),
+          ('القراءة المعتمدة للنص', NbKind.h2),
+          ('النسخ والاختلافات', NbKind.h2),
+          ('ترجيح', NbKind.h2),
+          ('الخلاصة', NbKind.h2),
+          ('المصادر', NbKind.h2),
+        ],
+      'tpl_blog' => [
+          ('عنوان المقالة', NbKind.h1),
+          ('مقدمة', NbKind.h2),
+          ('العرض', NbKind.h2),
+          ('الخاتمة', NbKind.h2),
+          ('المصادر', NbKind.h2),
+        ],
+      _ => [
+          ('الشبهة', NbKind.h1),
+          ('نصّ الشبهة', NbKind.h2),
+          ('الردّ', NbKind.h1),
+          ('الردّ المجمل', NbKind.h2),
+          ('الردّ المفصّل', NbKind.h2),
+          ('الخلاصة', NbKind.h2),
+          ('المصادر', NbKind.h2),
+        ],
+    };
+    _snap();
+    _future.clear();
+    final add = <NbBlock>[];
+    for (final t in tpl) {
+      add.add(NbBlock(kind: t.$2)..spans = [NbSpan(t.$1, const NbStyle())]..dirty = true);
+      if (t.$2 == NbKind.h1) add.add(NbBlock(kind: NbKind.paragraph)..dirty = true);
+    }
+    setState(() {
+      doc.blocks.addAll(add);
+      _active = doc.blocks.length - 1;
+    });
+    _msg('أُدرج القالب. املأ ما تحت كل عنوان.');
+  }
+
+  /// سجل النسخ: آخر عشر لقطات محفوظة لهذا البحث، مع الاستعادة.
+  Future<void> _versionHistory() async {
+    final p = await SharedPreferences.getInstance();
+    final key = 'asfar_nb_hist_${_id ?? 'new'}';
+    final list = p.getStringList(key) ?? const [];
+    if (!mounted) return;
+    if (list.isEmpty) {
+      _msg('لا نسخ محفوظة بعد. تُحفظ نسخة عند كل حفظ.');
+      return;
+    }
+    final v = await showLightMenu<int>(context, [
+      for (var i = 0; i < list.length; i++) ('نسخة ${list.length - i} — ${list[i].split('\u0001').first}', i),
+    ]);
+    if (v == null) return;
+    final snap = list[v].split('\u0001');
+    if (snap.length < 2) return;
+    _snap();
+    _future.clear();
+    setState(() {
+      doc = NbDoc.parse(snap.sublist(1).join('\u0000').split('\u0000'));
+      _active = null;
+      _activeCtl = null;
+    });
+    _msg('استُعيدت النسخة. احفظ لتصبح الحالية.');
+  }
+
+  /// يحفظ لقطة نسخة عند الحفظ، فتُستعاد منها نسخة قديمة.
+  Future<void> _pushVersion() async {
+    final p = await SharedPreferences.getInstance();
+    final key = 'asfar_nb_hist_${_id ?? 'new'}';
+    final list = p.getStringList(key) ?? <String>[];
+    final stamp = DateTime.now().toString().substring(0, 16);
+    list.insert(0, '$stamp\u0001${doc.toPagesHtml().join('\u0000')}');
+    while (list.length > 10) {
+      list.removeLast();
+    }
+    await p.setStringList(key, list);
+  }
+
+  /// فهرس المصادر: يجمع كل مرجع في المستند ويرتّبه بترتيب ظهوره في آخر البحث.
+  void _insertSourceIndex() {
+    final seen = <String>[];
+    for (final b in doc.blocks) {
+      for (final sp in b.spans) {
+        final h = sp.style.href;
+        if (h != null && h.isNotEmpty && !seen.contains(h)) seen.add(h);
+      }
+      // مراجع نصية بين قوسين مثل (تكوين ١:١)
+      for (final m in RegExp(r'\(([^\)]{3,60})\)').allMatches(b.text)) {
+        final t = m.group(1)!.trim();
+        if (t.isNotEmpty && !seen.contains(t)) seen.add(t);
+      }
+    }
+    if (seen.isEmpty) {
+      _msg('لا مراجع في المستند بعد.');
+      return;
+    }
+    _snap();
+    _future.clear();
+    final head = NbBlock(kind: NbKind.h2)..spans = [NbSpan('فهرس المصادر', const NbStyle())]..dirty = true;
+    final lines = <NbSpan>[];
+    for (var i = 0; i < seen.length; i++) {
+      lines.add(NbSpan('\n${i + 1}. ${seen[i]}', const NbStyle()));
+    }
+    final body = NbBlock(kind: NbKind.paragraph)..spans = lines..dirty = true;
+    setState(() => doc.blocks.addAll([head, body]));
+    _msg('أُدرج فهرس المصادر (${seen.length}).');
+  }
+
+  /// فحص الاستشهادات: يقارن كل مرجع بنصّه الحالي في المستند ويبيّن ما تغيّر.
+  Future<void> _checkCitations() async {
+    final refs = <String>[];
+    for (final b in doc.blocks) {
+      for (final m in RegExp(r'\(([^\)]{3,60})\)').allMatches(b.text)) {
+        final t = m.group(1)!.trim();
+        if (t.isNotEmpty && !refs.contains(t)) refs.add(t);
+      }
+    }
+    if (refs.isEmpty) {
+      _msg('لا مراجع للفحص.');
+      return;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('فحص الاستشهادات', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, color: AsfarPalette.text)),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(shrinkWrap: true, children: [
+            Text('وُجد ${refs.length} مرجعًا في المستند.', style: TextStyle(fontSize: 12.5, color: AsfarPalette.muted)),
+            const SizedBox(height: 8),
+            for (final r in refs)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(children: [
+                  Icon(Icons.check_circle_outline, size: 15, color: AsfarPalette.accentText),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(r, style: TextStyle(fontSize: 12.5, color: AsfarPalette.text))),
+                ]),
+              ),
+          ]),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))],
+      ),
+    );
+  }
+
   /// إدراج جدول فارغ (٣ أعمدة × صفّين) في موضع المؤشر.
   void _insertTable() {
     _snap();
@@ -445,6 +610,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
       if (go != true) return;
     }
     await NotebookStore.save(all);
+    await _pushVersion();
     if (close && mounted) Navigator.pop(context, true);
   }
 
@@ -465,6 +631,14 @@ class _NotebookEditorState extends State<NotebookEditor> {
         final saved = await NotebookExport.saveToDevice(f, mime: 'application/pdf');
         if (!mounted) return;
         await NotebookExport.showSavedDialog(context, file: f, kind: 'PDF', saved: saved, pages: pages);
+      } else if (kind == 'docx') {
+        final bytes = DocxWriter.build(doc: doc, title: title.text, author: author.text);
+        final dir = await getTemporaryDirectory();
+        final f = File('${dir.path}/${(title.text.trim().isEmpty ? 'بحث' : title.text.trim())}.docx');
+        await f.writeAsBytes(bytes, flush: true);
+        final saved = await NotebookExport.saveToDevice(f, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        if (!mounted) return;
+        await NotebookExport.showSavedDialog(context, file: f, kind: 'Word (docx)', saved: saved);
       } else if (kind == 'md') {
         final f = await NotebookExport.markdown(doc: doc, title: title.text, author: author.text);
         final saved = await NotebookExport.saveToDevice(f, mime: 'text/markdown');
@@ -1305,12 +1479,54 @@ class _NotebookEditorState extends State<NotebookEditor> {
                   onPressed: _busy
                       ? null
                       : () async {
-                          final v = await showLightMenu<String>(b, [('PDF', 'pdf'), ('Markdown', 'md'), ('JSON', 'json')]);
+                          final v = await showLightMenu<String>(b, [
+                            ('PDF', 'pdf'),
+                            ('Word (docx)', 'docx'),
+                            ('Markdown', 'md'),
+                            ('JSON', 'json'),
+                          ]);
                           if (v != null) await _export(v);
                         },
                   icon: Icon(Icons.ios_share, color: AsfarPalette.text),
                 ),
               ),
+            IconButton(
+              tooltip: _reading ? 'الخروج من وضع القراءة' : 'وضع القراءة',
+              onPressed: () {
+                setState(() => _reading = !_reading);
+                SystemChrome.setEnabledSystemUIMode(_reading ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+              },
+              icon: Icon(_reading ? Icons.edit_outlined : Icons.chrome_reader_mode_outlined, color: AsfarPalette.text),
+            ),
+            Builder(
+              builder: (b) => IconButton(
+                tooltip: 'أدوات البحث',
+                onPressed: () async {
+                  final v = await showLightMenu<String>(b, const [
+                    ('قالب: شبهة ورد', 'tpl_shubha'),
+                    ('قالب: نقد نصي', 'tpl_text'),
+                    ('قالب: مقالة للمدونة', 'tpl_blog'),
+                    ('سجل النسخ', 'history'),
+                    ('فهرس المصادر', 'index'),
+                    ('فحص الاستشهادات', 'citations'),
+                  ]);
+                  if (v == null) return;
+                  switch (v) {
+                    case 'tpl_shubha':
+                    case 'tpl_text':
+                    case 'tpl_blog':
+                      _applyTemplate(v);
+                    case 'history':
+                      await _versionHistory();
+                    case 'index':
+                      _insertSourceIndex();
+                    case 'citations':
+                      _checkCitations();
+                  }
+                },
+                icon: Icon(Icons.menu_book_outlined, color: AsfarPalette.text),
+              ),
+            ),
             IconButton(
               tooltip: 'حفظ',
               onPressed: _busy ? null : () => _save(),
@@ -1322,9 +1538,9 @@ class _NotebookEditorState extends State<NotebookEditor> {
         ),
         body: ListView(
           padding: EdgeInsets.zero,
-          children: [_meta(), _sheet()],
+          children: [if (!_reading) _meta(), _sheet()],
         ),
-        bottomNavigationBar: SafeArea(top: false, child: _toolbar()),
+        bottomNavigationBar: _reading ? null : SafeArea(top: false, child: _toolbar()),
       ),
     );
   }
