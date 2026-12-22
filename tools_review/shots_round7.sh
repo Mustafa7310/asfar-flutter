@@ -33,6 +33,11 @@ adb install -r app-release.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10
 tap "متابعة بدون حساب" 6 || true
+# الشريط العلوي: أيقونة القائمة وجرس الإشعارات، ثم شاشة الإشعارات
+sleep 3; cap 00b_topbar 2 || true
+adb shell input tap $((W*150/1000)) $((H*143/1000)); sleep 4
+cap 00c_notifications 3 || true
+back 2
 
 # مقارنة الترجمات: كارت المقارنة وشريط التمييز والاختلافات (أولًا، والمحاكي بذاكرة نظيفة)
 home7() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 10; }
