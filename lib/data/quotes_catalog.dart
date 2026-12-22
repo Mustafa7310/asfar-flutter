@@ -22,11 +22,32 @@ class QuoteFolder {
 
 class QuoteImage {
   final String id, folder, name, url, source;
+  /// مسار المجلد الفرعي داخل الملف المضغوط بأسماء عربية كما هي، و'' للجذر.
+  /// هذا هو مصدر الحقيقة لبناء الشجرة.
+  final String path;
   final int bytes;
   const QuoteImage({
     required this.id, required this.folder, required this.name, required this.url,
-    this.bytes = 0, this.source = '',
+    this.bytes = 0, this.source = '', this.path = '',
   });
+}
+
+/// عقدة في شجرة مجلد اقتباسات، مبنية من مسارات الصور.
+class QuoteNode {
+  final String name, path;
+  final List<QuoteImage> images;
+  final List<QuoteNode> children;
+  const QuoteNode(this.name, this.path, this.images, this.children);
+  int get deepCount => images.length + children.fold<int>(0, (a, c) => a + c.deepCount);
+  /// أول صورة في العقدة أو في أول مجلد فرعي فيها: غلاف البطاقة.
+  QuoteImage? get cover {
+    if (images.isNotEmpty) return images.first;
+    for (final c in children) {
+      final k = c.cover;
+      if (k != null) return k;
+    }
+    return null;
+  }
 }
 
 class QuotesCatalog {
@@ -62,6 +83,38 @@ class QuotesCatalog {
     return out;
   }
 
+  /// شجرة المجلد مبنيّة من مسارات الصور (`path`) — لا تعتمد على `subfolders`.
+  /// الصور التي لا مسار لها تبقى في جذر الشجرة.
+  QuoteNode treeOf(String folder) {
+    final root = <String, _Node>{};
+    _Node at(List<String> segs) {
+      _Node n = root.putIfAbsent('', () => _Node('', ''));
+      var acc = '';
+      for (final s in segs) {
+        acc = acc.isEmpty ? s : '$acc/$s';
+        n = n.kids.putIfAbsent(s, () => _Node(s, acc));
+      }
+      return n;
+    }
+
+    final own = folders.where((f) => f.id == folder).firstOrNull?.name.trim() ?? '';
+    for (final i in imagesOf(folder)) {
+      final segs = i.path
+          .split(RegExp(r'[\\/]+'))
+          .map((x) => x.trim())
+          .where((x) => x.isNotEmpty)
+          .toList();
+      // مسار يبدأ باسم المجلد نفسه لا يُكرَّر في الشجرة.
+      if (segs.isNotEmpty && own.isNotEmpty && segs.first == own) segs.removeAt(0);
+      at(segs).imgs.add(i);
+    }
+    QuoteNode build(_Node n) => QuoteNode(
+          n.name, n.path, n.imgs,
+          [for (final k in n.kids.values) build(k)],
+        );
+    return build(root[''] ?? _Node('', ''));
+  }
+
   /// كل صور المجلد وكل مجلداته الفرعية.
   List<QuoteImage> deepImagesOf(String folder) {
     final ids = {for (final f in subtreeOf(folder)) f.id};
@@ -92,6 +145,7 @@ class QuotesCatalog {
           name: '${i['name'] ?? id}'.trim(), url: url,
           bytes: (i['bytes'] is num) ? (i['bytes'] as num).toInt() : 0,
           source: '${i['source'] ?? ''}'.trim(),
+          path: '${i['path'] ?? ''}'.trim(),
         ));
       }
     }
@@ -128,6 +182,7 @@ class QuotesCatalog {
         name: '${i['name'] ?? id}'.trim(), url: url,
         bytes: (i['bytes'] is num) ? (i['bytes'] as num).toInt() : 0,
         source: '${i['source'] ?? ''}'.trim(),
+        path: '${i['path'] ?? ''}'.trim(),
       ));
     }
     final v = (j['v'] is num) ? (j['v'] as num).toInt() : 0;
@@ -192,4 +247,12 @@ class QuoteCache {
     }
     return n;
   }
+}
+
+/// عقدة بناء مؤقتة لشجرة المسارات.
+class _Node {
+  final String name, path;
+  final List<QuoteImage> imgs = [];
+  final Map<String, _Node> kids = {};
+  _Node(this.name, this.path);
 }
