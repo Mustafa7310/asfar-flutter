@@ -1,0 +1,131 @@
+"""أدوات واجهة من تفريغ uiautomator: بحث بالاسم، نقر بمركز العقدة، انتظار نص، وفحص المقدمة.
+
+لا إحداثيات مخمّنة في أي أمر: كل نقر يأتي من عقدة موجودة في التفريغ، ويُطبع مع حدودها
+حتى يظهر في السجل ما نُقر بالضبط.
+
+الاستخدام:
+  python3 tools_review/ui.py tap "القراءة"     # ينقر أول عقدة نصها/وصفها مطابق
+  python3 tools_review/ui.py assert "إصحاح" 8  # ينتظر ظهور النص حتى ٨ ثوانٍ
+  python3 tools_review/ui.py fg                # هل التطبيق في المقدمة؟
+  python3 tools_review/ui.py visible           # أول ١٦ نصًّا ظاهرًا
+  python3 tools_review/ui.py nodes             # كل العقد (للتشخيص)
+"""
+import re
+import subprocess
+import sys
+import time
+
+PKG = 'it.plus.asfar.asfar'
+
+
+def dump():
+    subprocess.run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/u.xml'], capture_output=True)
+    return subprocess.run(['adb', 'shell', 'cat', '/sdcard/u.xml'], capture_output=True, text=True).stdout
+
+
+def nodes(xml):
+    out = []
+    for m in re.finditer(r'<node[^>]*>', xml):
+        tag = m.group(0)
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if not b:
+            continue
+        x1, y1, x2, y2 = map(int, b.groups())
+        t = re.search(r'text="([^"]*)"', tag)
+        d = re.search(r'content-desc="([^"]*)"', tag)
+        p = re.search(r'package="([^"]*)"', tag)
+        out.append({
+            'bounds': (x1, y1, x2, y2),
+            'text': (t.group(1) if t else ''),
+            'desc': (d.group(1) if d else ''),
+            'pkg': (p.group(1) if p else ''),
+        })
+    return out
+
+
+def find(ns, label):
+    for n in ns:
+        if n['text'].strip() == label:
+            return n
+    for n in ns:
+        if n['desc'].strip() == label:
+            return n
+    for n in ns:
+        if label in n['text'] or label in n['desc']:
+            return n
+    return None
+
+
+def centre(n):
+    x1, y1, x2, y2 = n['bounds']
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+def visible_line(ns, limit=16):
+    seen, parts = set(), []
+    for n in ns:
+        s = n['text'].strip() or n['desc'].strip()
+        if not s or s in seen:
+            continue
+        seen.add(s)
+        parts.append(s)
+        if len(parts) >= limit:
+            break
+    return 'VISIBLE: ' + ' | '.join(parts)
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else 'visible'
+    ns = nodes(dump())
+
+    if cmd == 'tap':
+        label = sys.argv[2]
+        n = find(ns, label)
+        if not n:
+            print(f'TAP_NOT_FOUND "{label}"')
+            print(visible_line(ns))
+            return 1
+        x, y = centre(n)
+        print(f'TAP "{label}" at {x},{y} bounds={n["bounds"]} text="{n["text"]}" desc="{n["desc"]}"')
+        subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
+        return 0
+
+    if cmd == 'assert':
+        text = sys.argv[2]
+        secs = int(sys.argv[3]) if len(sys.argv) > 3 else 8
+        t0 = time.time()
+        while True:
+            if find(ns, text):
+                print(f'ASSERT_OK "{text}" after {time.time() - t0:.1f}s')
+                return 0
+            if time.time() - t0 >= secs:
+                print(f'ASSERT_FAIL "{text}" after {time.time() - t0:.1f}s')
+                print(visible_line(ns))
+                return 1
+            time.sleep(1)
+            ns = nodes(dump())
+
+    if cmd == 'fg':
+        if any(n['pkg'] == PKG for n in ns):
+            print('FG app')
+            return 0
+        print('FG other')
+        print(visible_line(ns))
+        return 1
+
+    if cmd == 'visible':
+        print(visible_line(ns))
+        return 0
+
+    if cmd == 'nodes':
+        for n in ns:
+            if n['text'].strip() or n['desc'].strip():
+                print(n['bounds'], repr(n['text']), repr(n['desc']))
+        return 0
+
+    print(f'unknown command {cmd}')
+    return 2
+
+
+if __name__ == '__main__':
+    sys.exit(main())
