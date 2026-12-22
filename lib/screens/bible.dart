@@ -457,52 +457,53 @@ class _BibleScreenState extends State<BibleScreen> {
               }, w: 118),
             ]),
             const SizedBox(height: 8),
-            Row(children: [
-              // فحص لغوي: كل كلمة تفتح البطاقة اللغوية المشتركة (نفس بطاقة القرآن والمقارنة).
-              GestureDetector(
-                onTap: books.isEmpty ? null : () => setState(() => lingCheck = !lingCheck),
-                child: IntrinsicWidth(child: Container(
-                  height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
-                  decoration: BoxDecoration(color: lingCheck ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text(lingCheck ? 'إيقاف الفحص' : 'فحص لغوي',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: lingCheck ? AsfarPalette.onAccent : AsfarPalette.text)),
-                )),
-              ),
-              const SizedBox(width: 8),
-              // اللغة الأصلية: شاشة بين السطور (طبقات TAHOT / TAGNT).
-              GestureDetector(
-                onTap: books.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => Scaffold(backgroundColor: AsfarPalette.bg, body: SafeArea(child: InterlinearScreen(code: bookCodes[bookIdx], chapter: chapter, onBack: () => Navigator.of(context).pop()))))),
-                child: IntrinsicWidth(child: Container(
-                  height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
-                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Text('اللغة الأصلية', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
-                )),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Container(
-                  height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
+            Wrap(
+              spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                // فحص لغوي: كل كلمة تفتح البطاقة اللغوية المشتركة (نفس بطاقة القرآن والمقارنة).
+                GestureDetector(
+                  onTap: books.isEmpty ? null : () => setState(() => lingCheck = !lingCheck),
+                  child: IntrinsicWidth(child: Container(
+                    height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+                    decoration: BoxDecoration(color: lingCheck ? AsfarPalette.accent : AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                    child: Text(lingCheck ? 'إيقاف الفحص' : 'فحص لغوي',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: lingCheck ? AsfarPalette.onAccent : AsfarPalette.text)),
+                  )),
+                ),
+                // اللغة الأصلية: شاشة بين السطور (طبقات TAHOT / TAGNT).
+                GestureDetector(
+                  onTap: books.isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => Scaffold(backgroundColor: AsfarPalette.bg, body: SafeArea(child: InterlinearScreen(code: bookCodes[bookIdx], chapter: chapter, onBack: () => Navigator.of(context).pop()))))),
+                  child: IntrinsicWidth(child: Container(
+                    height: 38, padding: const EdgeInsets.symmetric(horizontal: 14), alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                    child: Text('اللغة الأصلية', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AsfarPalette.text)),
+                  )),
+                ),
+                // حجم النص: عرض ثابت داخل Wrap فلا ينضغط الصف. كان Expanded يضيّق هذا
+                // الصندوق إلى أقل من عرض أزراره، فيطفح الصف ويرسم فلاتر شريط
+                // «RIGHT OVERFLOWED BY 90 PIXELS» رأسيًا فوق نص القراءة.
+                Container(
+                  width: 210, height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
                   child: Row(children: [
-                    Text('حجم نص القراءة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+                    Flexible(child: Text('حجم نص القراءة', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
                     const Spacer(),
                     _round('−', fontSize <= 12 ? null : () => _setFont(fontSize - 1)),
                     SizedBox(width: 28, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)))),
                     _round('＋', fontSize >= 40 ? null : () => _setFont(fontSize + 1)),
                   ]),
                 ),
-              ),
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: () => setState(() => focusMode = !focusMode),
-                child: Container(
-                  width: 40, height: 40, alignment: Alignment.center,
-                  decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: AsfarGlyph('focus', size: 20, stroke: 1.8),
+                GestureDetector(
+                  onTap: () => setState(() => focusMode = !focusMode),
+                  child: Container(
+                    width: 40, height: 40, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
+                    child: AsfarGlyph('focus', size: 20, stroke: 1.8),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           ]),
         ),
         const SizedBox(height: 6),
