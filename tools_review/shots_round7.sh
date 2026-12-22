@@ -97,6 +97,17 @@ sleep 6; cap 97_quotes_folder_tree 3 || true
 settle_tap "تحميل المجلد" 8 || true
 sleep 6; cap 98_quotes_downloading 3 || true
 sleep 40; cap 99_quotes_offline 3 || true
+# مجلد متداخل عميق: «قانون العهد الجديد» ثم أول مجلد فرعي فيه
+back 3
+settle_tap "قانون العهد الجديد" 10 || true
+sleep 5; cap 97b_quotes_deep_tree 3 || true
+adb shell input tap $((W*260/1000)) $((H*560/1000)); sleep 5
+cap 97c_quotes_deep_sub 3 || true
+back 3
+# مجلد مسطّح في الجذر
+settle_tap "ديفيد أ ده سيلفا" 10 || true
+sleep 5; cap 97d_quotes_flat 3 || true
+back 3
 
 adb shell am force-stop $PKG || true
 ls -la "$ART"
