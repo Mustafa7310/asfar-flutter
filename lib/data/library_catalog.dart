@@ -84,11 +84,24 @@ class LibraryCatalog {
     return File('${dir.path}/libraries.json');
   }
 
+  /// هل هذا القسم هو «اقتباساتي»؟ (له تبويبه الخاص، ولا يُعرض بين الكتب)
+  static bool _isQuotesSection(Map l) {
+    final id = '${l['id'] ?? ''}'.trim();
+    final name = '${l['name'] ?? ''}'.trim();
+    final kind = '${l['kind'] ?? ''}'.trim().toLowerCase();
+    if (id == 'section-اقتباساتي' || id == 'اقتباساتي') return true;
+    if (kind == 'quotes' || kind == 'quote' || kind == 'اقتباسات') return true;
+    if (name == 'اقتباساتي') return true;
+    return false;
+  }
+
   static LibraryCatalog parse(String raw, {String origin = 'cache'}) {
     final doc = jsonDecode(raw) as Map<String, dynamic>;
     final out = <LibraryEntry>[];
     for (final l in (doc['libraries'] as List? ?? const [])) {
       if (l is! Map) continue;
+      // قسم «اقتباساتي» ليس مكتبة كتب: لا يظهر في «كتبي» ولو جاء في نسخة قديمة.
+      if (_isQuotesSection(l)) continue;
       final books = <LibraryBook>[];
       for (final b in (l['books'] as List? ?? const [])) {
         if (b is! Map) continue;

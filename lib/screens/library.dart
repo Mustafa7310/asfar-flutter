@@ -333,7 +333,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ]);
 
   // ================= books =================
-  List<Map<String, dynamic>> _lf(String parent) => _l(ld['folders']).where((f) => (f['parent'] ?? '') == parent).toList();
+  /// «اقتباساتي» ليس مكتبة كتب: له تبويبه، فلا يظهر بين مجلدات «كتبي».
+  bool _isQuotesFolder(Map f) => '${f['name'] ?? ''}'.trim() == 'اقتباساتي';
+
+  List<Map<String, dynamic>> _lf(String parent) => _l(ld['folders'])
+      .where((f) => (f['parent'] ?? '') == parent && (parent.isNotEmpty || !_isQuotesFolder(f)))
+      .toList();
   List<String> _cats(Map f) => (f['cats'] is List && (f['cats'] as List).isNotEmpty) ? [for (final x in f['cats']) x.toString()] : ((f['cat'] ?? '').toString().isNotEmpty ? [f['cat'].toString()] : <String>[]);
   List<String> _descend(String id) => [id, for (final f in _lf(id)) ..._descend(f['id'])];
   List<Map<String, dynamic>> _folderPath(String id) {
