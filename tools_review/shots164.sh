@@ -12,7 +12,9 @@ PART="${1:-all}"
 ART="${GITHUB_WORKSPACE:-$PWD}/shots"; mkdir -p "$ART"
 LOG="$ART/capture_log.txt"; : > "$LOG"
 PKG=it.plus.asfar.asfar
-UI="python3 tools_review/ui.py"
+UI="timeout 90 python3 tools_review/ui.py"
+# كل نداء adb محدود بمهلة وبلا stdin، وخطؤه إلى ملف بدل أن يعلّق الأنبوب.
+adb() { timeout 60 command adb "$@" < /dev/null 2>>"$ART/adb_err.txt"; }
 SIZE=$(adb shell wm size 2>/dev/null | grep -oE '[0-9]+x[0-9]+' | tail -1)
 W=${SIZE%x*}; H=${SIZE#*x}; W=${W:-1080}; H=${H:-2340}; CX=$((W/2))
 LAST_TAP="—"; LAST_ASSERT="—"
@@ -99,7 +101,7 @@ chunk1() {
   # ١) إثبات شريط أدوات القراءة — أول شيء
   if open_bible; then
     shot 83_bible
-    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && adb pull /sdcard/u.xml "$ART/bible_ui.xml" >/dev/null 2>&1 || true
+    timeout 60 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 < /dev/null && timeout 60 adb pull /sdcard/u.xml "$ART/bible_ui.xml" >/dev/null 2>&1 || true
     if $UI assert "حجم نص القراءة" 2 >/dev/null 2>&1; then log "TOOLBAR_LABEL_VISIBLE"; else log "TOOLBAR_LABEL_MISSING"; fi
     log "TOOLBAR_PROOF: 83_bible يحمل صف الأدوات كاملًا؛ لا لقطة ثانية مطابقة."
   else
@@ -108,15 +110,16 @@ chunk1() {
   # ٢) الشريط العلوي وجرس الإشعارات
   fresh 6; ensure_fg || true
   cap 00b_topbar 1; log "STEP 00b_topbar | الشريط العلوي كما هو"
-  if python3 tools_review/topbar.py tap إشعار > "$ART/topbar.txt" 2>&1; then
+  if timeout 90 python3 tools_review/topbar.py tap إشعار > "$ART/topbar.txt" 2>&1 < /dev/null; then
     cat "$ART/topbar.txt" >> "$LOG"
     snap_log "bell tap"
+    { echo "ADB_DEVICES after bell:"; timeout 30 command adb devices 2>&1 | tail -3; } | tee -a "$LOG" >/dev/null
     if $UI assert "الإشعارات" 8 >/dev/null 2>&1; then
       LAST_TAP="$(head -1 "$ART/topbar.txt")"; LAST_ASSERT="الإشعارات"
       shot 00c_notifications
       adb shell input keyevent 4; sleep 1
     else
-      log "ASSERT_FAIL \"الإشعارات\""; $UI visible 2>&1 | tee -a "$LOG" >/dev/null
+      log "ASSERT_FAIL \"الإشعارات\" — الخطوة غير حرجة، نكمل"; $UI visible 2>&1 | tee -a "$LOG" >/dev/null || true
       cap 00c_notifications_attempt 0; log "STEP 00c_notifications_attempt"
     fi
   else
@@ -228,4 +231,6 @@ esac
 snap_log "$PART end"
 adb logcat -d 2>/dev/null | tail -200 > "$ART/logcat_${PART}.txt" || true
 ls -la "$ART" | tee -a "$LOG" || true
+# لا يبقى أي طفل يمسك الأنبوب: كل نداء أعلاه له مهلة وstdin مغلق، وهذا خروج صريح.
+
 exit 0
