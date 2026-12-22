@@ -17,6 +17,8 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         BubblesChannel.register(this, flutterEngine)
+        // فحص إشعارات المكتبة في الخلفية بلا خادم: كل ست ساعات، وعند التثبيت/التحديث مرة.
+        NoticesWorker.schedule(applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "asfar/media").setMethodCallHandler { call, result ->
             if (call.method == "saveImage") {
                 val path = call.argument<String>("path") ?: return@setMethodCallHandler result.error("args", "path", null)
