@@ -63,6 +63,8 @@ home7
 if open7 "القراءة" "المصدر"; then
   if open7 "الكتاب المقدس" "إصحاح"; then
     sleep 6; cap 83_bible 3 || true
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true
+    adb pull /sdcard/u.xml "$ART/bible_ui.xml" >/dev/null 2>&1 || true
     adb shell input swipe $CX $((H*880/1000)) $CX $((H*880/1000)) 900 || true
     sleep 4; cap 84_longpress_menu 3 || true
   fi
