@@ -17,6 +17,26 @@ import uuid
 from PIL import Image
 
 
+def _lookup_image(raw: str, image_map: dict):
+    """يربط مرجع الصورة بملفها داخل الحزمة: بالاسم أولًا، ثم برقم الصورة.
+
+    الحزم تأتي من تصدير CHM/HTML حيث تشير الصفحات إلى `*_files/image004.jpg`
+    بينما الملفات المخزَّنة اسمها `img-004.bmp`. الربط بالرقم هو استعادة للاسم
+    لا تخمين للمحتوى؛ وما لا يُطابق يُحذف بدل عرض صورة في غير موضعها.
+    """
+    import urllib.parse
+    name = urllib.parse.unquote(raw).split('/')[-1].lower()
+    if name in image_map:
+        return image_map[name]
+    m = re.search(r'(\d+)', name)
+    if m:
+        num = int(m.group(1))
+        cand = image_map.get(f'#{num}')
+        if cand is not None:
+            return cand
+    return None
+
+
 def _sections(html: str, image_map: dict) -> list:
     """يقسم body عند <hr> ويعيد مقاطع XHTML صحيحة البنية (lxml يغلق الوسوم الناقصة)."""
     from lxml import html as LH, etree
@@ -28,9 +48,10 @@ def _sections(html: str, image_map: dict) -> list:
     for el in list(body.xpath('.//script|.//style|.//meta|.//link')):
         el.drop_tree()
     for img in list(body.xpath('.//img')):
-        src = (img.get('src') or '').split('/')[-1].lower()
-        if src in image_map:
-            img.set('src', f'../img/{image_map[src]}')
+        raw = (img.get('src') or '').split('/')[-1]
+        key = _lookup_image(raw, image_map)
+        if key is not None:
+            img.set('src', f'../img/{key}')
         else:
             img.drop_tree()
     def xml_safe(v: str) -> str:
@@ -40,7 +61,17 @@ def _sections(html: str, image_map: dict) -> list:
             and ord(c) not in (0x7f, 0xfffe, 0xffff)
             and not (0xd800 <= ord(c) <= 0xdfff)
         )
-    for el in body.iter():
+    # وسوم/خصائص Word (v: o: w:) ليست XHTML صالحًا: تُزال بدل إسقاط الصفحة.
+    for el in list(body.iter()):
+        if isinstance(el.tag, str) and ':' in el.tag:
+            try:
+                el.drop_tag()
+            except Exception:
+                pass
+            continue
+        for k in list(el.attrib):
+            if ':' in k:
+                del el.attrib[k]
         if el.text:
             el.text = xml_safe(el.text)
         if el.tail:
@@ -109,7 +140,24 @@ def build(zip_path: str, out_path: str, title: str) -> dict:
         else:
             images[base.lower()] = (base, data)
 
-    chapters = _sections(html, images)
+    # فهرس رقم -> اسم الصورة الناتجة (لا يُضاف إلا حين يكون الرقم وحيدًا)
+    num_map = {}
+    dup = set()
+    for name, (new, _) in images.items():
+        m = re.search(r'(\d+)', name)
+        if not m:
+            continue
+        n = int(m.group(1))
+        if n in num_map and num_map[n] != new:
+            dup.add(n)
+        num_map[n] = new
+    for n in dup:
+        num_map.pop(n, None)
+    image_lookup = dict(images)
+    for n, new in num_map.items():
+        image_lookup[f'#{n}'] = new
+
+    chapters = _sections(html, image_lookup)
     if not chapters:
         raise SystemExit('لم يُستخرج أي فصل من الكتاب')
 
@@ -136,6 +184,45 @@ def build(zip_path: str, out_path: str, title: str) -> dict:
         ).encode('utf-8')
     for name, (new, data) in images.items():
         files[f'OEBPS/img/{new}'] = data
+    lang = 'ar'
+    uid = f'urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, zip_path + title)}'
+    files = {}
+    files['mimetype'] = b'application/epub+zip'
+    files['META-INF/container.xml'] = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+        '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>'
+        '</rootfiles></container>'
+    ).encode()
+    files['OEBPS/style.css'] = (
+        'html,body{direction:rtl;text-align:right;font-family:"Amiri","Noto Naskh Arabic",serif;'
+        'line-height:1.9;}img{max-width:100%;height:auto;}'
+    ).encode()
+    for i, ch in enumerate(chapters, 1):
+        files[f'OEBPS/text/ch{i:03d}.xhtml'] = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            f'<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="{lang}" lang="{lang}" dir="rtl">'
+            f'<head><title>{title} — {i}</title><link rel="stylesheet" href="../style.css"/></head>'
+            f'<body>{ch}</body></html>'
+        ).encode('utf-8')
+    for name, (new, data) in images.items():
+        files[f'OEBPS/img/{new}'] = data
+    # فهرس رقم -> اسم الصورة الناتجة (لا يُضاف إلا حين يكون الرقم وحيدًا)
+    num_map = {}
+    dup = set()
+    for name, (new, _) in images.items():
+        m = re.search(r'(\d+)', name)
+        if not m:
+            continue
+        n = int(m.group(1))
+        if n in num_map and num_map[n] != new:
+            dup.add(n)
+        num_map[n] = new
+    for n in dup:
+        num_map.pop(n, None)
+    image_lookup = dict(images)
+    for n, new in num_map.items():
+        image_lookup[f'#{n}'] = new
 
     manifest = ''.join(
         f'<item id="ch{i}" href="text/ch{i:03d}.xhtml" media-type="application/xhtml+xml"/>'

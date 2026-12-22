@@ -18,7 +18,7 @@ import '../data/library_store.dart';
 import 'library_cards.dart';
 import '../core/resume_card.dart';
 import 'library.dart' show pdfThumb;
-import 'book_viewer.dart' show parseEpub;
+import 'book_viewer.dart' show parseEpub, opensInApp, BookViewerPage;
 import 'pdf_marks.dart' show PdfMarkViewer;
 
 /// تبويب «كتبي»: بطاقة «كمّل من حيث وقفت»، ثم أزرار المكتبة، ثم البحث، ثم
@@ -662,12 +662,8 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
   Future<void> _makeThumb(LibraryBook b) async {
     final f = LibraryLocal.find(b.title);
     if (f == null) return;
-    if (LibraryStore.ext('${f['name']}') != 'pdf') return;
-    final blob = await LibraryStore.getBlob('book', '${f['id']}');
-    if (blob == null) return;
-    final t = await pdfThumb(blob);
+    final t = await _thumbOf(f);
     if (t == null) return;
-    await LibraryLocal.saveThumb('${f['id']}', t);
     if (mounted) setState(() {});
   }
 
@@ -681,6 +677,18 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
     final file = await LibraryStore.getBlob('book', '${f['id']}');
     if (file == null) return _say('الملف غير موجود على الجهاز.');
     final ext = LibraryStore.ext('${f['name']}');
+    final name = '${f['name']}';
+    // ما يقرأه التطبيق (pdf/epub/docx/cbz) يُفتح داخله، والباقي يُرسل لتطبيق آخر.
+    if (ext != 'pdf' && opensInApp(name)) {
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: BookViewerPage(path: file.path, title: name),
+        ),
+      ));
+      return;
+    }
     if (ext != 'pdf') {
       await launchUrl(Uri.file(file.path), mode: LaunchMode.externalApplication);
       return;
