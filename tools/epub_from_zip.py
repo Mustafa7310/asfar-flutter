@@ -33,12 +33,20 @@ def _sections(html: str, image_map: dict) -> list:
             img.set('src', f'../img/{image_map[src]}')
         else:
             img.drop_tree()
-    ctrl = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
+    def xml_safe(v: str) -> str:
+        return ''.join(
+            c for c in v
+            if (ord(c) >= 0x20 or c in '\t\n\r')
+            and ord(c) not in (0x7f, 0xfffe, 0xffff)
+            and not (0xd800 <= ord(c) <= 0xdfff)
+        )
     for el in body.iter():
         if el.text:
-            el.text = ctrl.sub('', el.text)
+            el.text = xml_safe(el.text)
         if el.tail:
-            el.tail = ctrl.sub('', el.tail)
+            el.tail = xml_safe(el.tail)
+        for k, v in list(el.attrib.items()):
+            el.set(k, xml_safe(v))
     for f in list(body.xpath('.//font')):
         try:
             f.drop_tag()

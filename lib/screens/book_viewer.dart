@@ -172,15 +172,21 @@ class _BookViewerPageState extends State<BookViewerPage> {
                 child: Text(c.title, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 18, height: 1.6, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
               ),
             for (final b in c.blocks)
-              Padding(
-                padding: EdgeInsets.only(bottom: b.heading ? 10 : 8),
-                child: Text(
-                  b.text,
-                  style: b.heading
-                      ? TextStyle(fontSize: 15.5, height: 1.75, fontWeight: FontWeight.w700, color: AsfarPalette.text)
-                      : TextStyle(fontSize: 15, height: 1.9, color: AsfarPalette.text),
+              if (b.image != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10, top: 2),
+                  child: Image.memory(b.image!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                )
+              else
+                Padding(
+                  padding: EdgeInsets.only(bottom: b.heading ? 10 : 8),
+                  child: Text(
+                    b.text,
+                    style: b.heading
+                        ? TextStyle(fontSize: 15.5, height: 1.75, fontWeight: FontWeight.w700, color: AsfarPalette.text)
+                        : TextStyle(fontSize: 15, height: 1.9, color: AsfarPalette.text),
+                  ),
                 ),
-              ),
           ],
         ),
       ),
@@ -210,7 +216,9 @@ class _BookViewerPageState extends State<BookViewerPage> {
 class BookBlock {
   final String text;
   final bool heading;
-  const BookBlock(this.text, {this.heading = false});
+  /// صورة داخل الكتاب (EPUB): تُرسم كما هي بدل نص.
+  final Uint8List? image;
+  const BookBlock(this.text, {this.heading = false, this.image});
 }
 
 class BookChapter {
@@ -252,7 +260,18 @@ String decodeEntities(String s) {
 }
 
 /// يحوّل صفحة XHTML إلى فقرات نصية: العناوين تُعلَّم، وكل ما بين الوسوم نص.
-List<BookBlock> htmlBlocks(String html) {
+/// [images] خريطة مسار الصورة داخل الحزمة -> بايتاتها، و[baseDir] مجلد الفصل داخل الحزمة.
+List<BookBlock> htmlBlocks(String html, {Map<String, Uint8List>? images, String baseDir = ''}) {
+  final imgKeys = <String>[];
+  if (images != null) {
+    html = html.replaceAllMapped(RegExp(r'<img\b[^>]*?src\s*=\s*"([^"]+)"[^>]*>', caseSensitive: false), (m) {
+      final src = Uri.decodeFull(m.group(1)!).split('#').first;
+      final key = _resolvePath(baseDir, src);
+      if (!images.containsKey(key)) return '';
+      imgKeys.add(key);
+      return '\n\u0003${imgKeys.length - 1}\u0003\n';
+    });
+  }
   var h = html.replaceAll(RegExp(r'<(script|style)[\s\S]*?</\1>', caseSensitive: false), '');
   h = h.replaceAll(RegExp(r'<h[1-6][^>]*>', caseSensitive: false), '\u0001');
   h = h.replaceAll(RegExp(r'</h[1-6]>', caseSensitive: false), '\u0002');
@@ -261,14 +280,34 @@ List<BookBlock> htmlBlocks(String html) {
   h = h.replaceAll(RegExp(r'<[^>]*>'), '');
   h = decodeEntities(h);
   final out = <BookBlock>[];
+  final marker = RegExp(r'^\u0003(\d+)\u0003$');
   for (final raw in h.split('\n')) {
     var line = raw.replaceAll('\u0002', '').trim();
+    final img = marker.firstMatch(line);
+    if (img != null) {
+      final idx = int.tryParse(img.group(1)!) ?? -1;
+      final key = idx >= 0 && idx < imgKeys.length ? imgKeys[idx] : '';
+      final bytes = images?[key];
+      if (bytes != null && bytes.isNotEmpty) out.add(BookBlock('', image: bytes));
+      continue;
+    }
     final heading = line.contains('\u0001');
     line = line.replaceAll('\u0001', '').trim();
     if (line.isEmpty) continue;
     out.add(BookBlock(line, heading: heading));
   }
   return out;
+}
+
+/// يطابق مسار صورة نسبيًا مع مفاتيح الحزمة (بلا فواصل زائدة أو رموز).
+String _resolvePath(String baseDir, String src) {
+  final clean = src.startsWith('/') ? src.substring(1) : src;
+  final candidates = <String>[
+    if (baseDir.isNotEmpty) '$baseDir$clean',
+    clean,
+  ];
+  final norm = <String>{for (final c in candidates) c.replaceAll('//', '/')};
+  return norm.first;
 }
 
 // ---------------------------------------------------------------------------
@@ -294,7 +333,7 @@ Future<List<BookChapter>> parseEpub(Uint8List bytes, String name) async {
     // ملف بلا OPF: نقرأ صفحات XHTML بترتيبها.
     final chapters = <BookChapter>[];
     for (final k in files.keys.where((k) => RegExp(r'\.x?html?$', caseSensitive: false).hasMatch(k)).toList()..sort()) {
-      final blocks = htmlBlocks(_decodeText(files[k]!));
+      final blocks = htmlBlocks(_decodeText(files[k]!), images: files, baseDir: k.contains('/') ? k.substring(0, k.lastIndexOf('/') + 1) : '');
       if (blocks.isNotEmpty) chapters.add(BookChapter(_titleOf(blocks, k), blocks));
     }
     return chapters;
@@ -325,7 +364,7 @@ Future<List<BookChapter>> parseEpub(Uint8List bytes, String name) async {
       orElse: () => '',
     );
     if (key.isEmpty) continue;
-    final blocks = htmlBlocks(_decodeText(files[key]!));
+    final blocks = htmlBlocks(_decodeText(files[key]!), images: files, baseDir: key.contains('/') ? key.substring(0, key.lastIndexOf('/') + 1) : '');
     if (blocks.isEmpty) continue;
     chapters.add(BookChapter(_titleOf(blocks, key), blocks));
   }
