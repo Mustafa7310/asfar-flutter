@@ -2,7 +2,7 @@ set -x
 # لقطات: كتاب EPUB واحد في القارئ (التحفة المقدسية) + كتبي + اقتباساتي.
 ART=$GITHUB_WORKSPACE/shots; mkdir -p "$ART"
 PKG=it.plus.asfar.asfar
-SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}
+SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}; CX=$((W/2))
 cap() { sleep "${2:-2}"; timeout 40 adb exec-out screencap -p > "$ART/$1.png" || { sleep 4; timeout 40 adb exec-out screencap -p > "$ART/$1.png"; }; }
 has() { python3 tools_review/xy.py "$1" >/dev/null 2>&1; }
 # ينتظر سكون القائمة (إحداثيات ثابتة مرتين) ثم ينقر على العنصر
@@ -62,3 +62,16 @@ cap 96_quotes_folders 2
 
 adb shell am force-stop $PKG || true
 ls -la "$ART"
+
+# مقارنة الترجمات: كارت المقارنة وشريط التمييز والاختلافات
+home7() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 9; }
+home7; tap "مقارنة الترجمات" 10 || true
+cap 80_compare_card 3
+tap "التمييز" 4 || true; cap 81_highlight_bar 2
+tap "الاختلافات" 4 || true; cap 82_differences 2
+back 2
+# الضغط المطول على آية في الكتاب المقدس: القائمة ثم نافذة الملاحظة
+home7; tap "القراءة" 5 || true; tap "الكتاب المقدس" 10 || true
+cap 83_bible 3
+adb shell input swipe $CX $((H*470/1000)) $CX $((H*470/1000)) 900; sleep 3
+cap 84_longpress_menu 2
