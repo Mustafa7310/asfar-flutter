@@ -25,8 +25,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _load() async {
-    read = await NotificationsFeed.readIds();
-    final list = await NotificationsFeed.load();
+    // أي فشل في التخزين أو الشبكة يجب أن ينتهي بشاشة «لا إشعارات بعد» لا باستثناء
+    // غير ملتقط: الاستثناء داخل Future لم يُنتظر من initState لا يُصلح الواجهة،
+    // ويظهر في بناء التصحيح كخطأ أحمر بدل شاشة.
+    List<AppNotice> list = const [];
+    try {
+      read = await NotificationsFeed.readIds();
+      list = await NotificationsFeed.load();
+    } catch (_) {
+      list = const [];
+    }
     if (!mounted) return;
     setState(() {
       items = list;
@@ -35,8 +43,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     // فتح الشاشة يعني أنها رُئيت: تُعلَّم كلها مقروءة، ويختفي شعار العدّاد.
     final ids = [for (final i in list) i.id];
     if (ids.isNotEmpty) {
-      await NotificationsFeed.markRead(ids);
-      if (mounted) setState(() => read = {...read, ...ids});
+      try {
+        await NotificationsFeed.markRead(ids);
+        if (mounted) setState(() => read = {...read, ...ids});
+      } catch (_) {
+        // تعذّر الحفظ: تبقى النقطة ظاهرة، والشاشة تعمل.
+      }
     }
   }
 
@@ -153,10 +165,15 @@ class _NotifBellState extends State<NotifBell> {
   }
 
   Future<void> _check() async {
-    final read = await NotificationsFeed.readIds();
-    final items = await NotificationsFeed.load();
-    if (!mounted) return;
-    setState(() => unread = items.any((i) => !read.contains(i.id)));
+    // الجرس يبقى صامتًا إن تعذّر التخزين أو الشبكة، بدل استثناء غير ملتقط في initState.
+    try {
+      final read = await NotificationsFeed.readIds();
+      final items = await NotificationsFeed.load();
+      if (!mounted) return;
+      setState(() => unread = items.any((i) => !read.contains(i.id)));
+    } catch (_) {
+      // لا شيء: بلا نقطة.
+    }
   }
 
   Future<void> _open() async {
