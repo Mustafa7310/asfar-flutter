@@ -646,6 +646,79 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ]),
       ));
 
+  /// هل حفظت المكتبة هويتها من الكتالوج (نبذة أو لينكات)؟
+  bool _hasIdentity(Map f) {
+    final b = (f['bio'] ?? '').toString().trim();
+    final l = f['links'];
+    return b.isNotEmpty || (l is List && l.isNotEmpty);
+  }
+
+  /// نبذة المؤلف ولينكاته كما حفظت من الكتالوج، تُعرض من «على الجهاز» بلا إنترنت.
+  Future<void> _libIdentity(Map f) async {
+    final bio = (f['bio'] ?? '').toString().trim();
+    final links = <Map>[];
+    final raw = f['links'];
+    if (raw is List) {
+      for (final x in raw) {
+        if (x is Map && (x['u'] ?? '').toString().isNotEmpty) links.add(x);
+      }
+    }
+    final pic = libpic[f['id']];
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AsfarPalette.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .6,
+        maxChildSize: .92,
+        minChildSize: .3,
+        builder: (ctx, sc) => ListView(
+          controller: sc,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+          children: [
+            Row(children: [
+              if (pic != null)
+                ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(pic, width: 56, height: 56, fit: BoxFit.cover))
+              else
+                Container(width: 56, height: 56, decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12)), alignment: Alignment.center, child: Icon(Icons.person_outline, color: AsfarPalette.muted)),
+              const SizedBox(width: 12),
+              Expanded(child: Text('${f['name'] ?? ''}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AsfarPalette.text))),
+              _icon(Icons.close, () => Navigator.pop(ctx), tip: 'إغلاق'),
+            ]),
+            if (bio.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              for (final para in bio.split(RegExp(r'\n+')).map((x) => x.trim()).where((x) => x.isNotEmpty))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(para, textAlign: TextAlign.justify, style: TextStyle(fontSize: 12.5, height: 1.9, color: AsfarPalette.text)),
+                ),
+            ],
+            if (links.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text('تابعه على', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
+              const SizedBox(height: 8),
+              for (final l in links)
+                InkWell(
+                  onTap: () => launchUrl(Uri.parse('${l['u']}'), mode: LaunchMode.externalApplication),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(children: [
+                      Icon(Icons.link, size: 18, color: AsfarPalette.muted),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text('${l['t'] ?? l['u']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text))),
+                      Icon(Icons.open_in_new, size: 15, color: AsfarPalette.muted),
+                    ]),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _booksView() {
     final subs = _lf(lf);
     final curF = lf.isEmpty ? null : _l(ld['folders']).where((f) => f['id'] == lf).firstOrNull;
@@ -717,7 +790,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   cover: libpic[f['id']] == null ? null : Image.file(libpic[f['id']]!, fit: BoxFit.cover),
                   tags: [for (final c in _cats(f)) _tag(c)],
                   colorHex: f['color']?.toString(),
-                  trailing: [_icon(Icons.more_horiz, () => _bookOptions(f['id']), tip: 'خيارات')],
+                  trailing: [
+                    if (_hasIdentity(f)) _icon(Icons.info_outline, () => _libIdentity(f), tip: 'نبذة المؤلف'),
+                    _icon(Icons.more_horiz, () => _bookOptions(f['id']), tip: 'خيارات'),
+                  ],
                   onTap: () => setState(() { lf = f['id']; msg = ''; menu = false; }),
                 )
               : _card(

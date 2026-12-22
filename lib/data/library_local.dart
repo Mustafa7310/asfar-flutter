@@ -34,6 +34,36 @@ class LibraryLocal {
 
   static bool has(String title) => find(title) != null;
 
+  /// يحفظ صورة المؤلف والنبذة واللينكات مع مجلد المكتبة على الجهاز،
+  /// فتظهر بطاقتها في «على الجهاز» كما في الكتالوج.
+  static Future<void> saveLibraryMeta(
+    String name, {
+    Uint8List? photo,
+    String bio = '',
+    String bioSource = '',
+    List<MapEntry<String, String>> links = const [],
+  }) async {
+    final id = _folder(name);
+    final f = folders.firstWhere((x) => '${x['id']}' == id, orElse: () => <String, dynamic>{});
+    if (f.isEmpty) return;
+    if (bio.trim().isNotEmpty) f['bio'] = bio.trim();
+    if (bioSource.trim().isNotEmpty) f['bioSource'] = bioSource.trim();
+    if (links.isNotEmpty) f['links'] = [for (final l in links) {'t': l.key, 'u': l.value}];
+    if (photo != null && photo.isNotEmpty) {
+      await LibraryStore.putBlob('bthumb', 'lib:$id', photo);
+      f['pic'] = true;
+    }
+    await LibraryStore.writeLibrary(_lib);
+  }
+
+  /// بيانات مكتبة محفوظة على الجهاز (نبذة/لينكات/صورة).
+  static Map<String, dynamic>? meta(String folderId) {
+    for (final f in folders) {
+      if ('${f['id']}' == folderId) return f;
+    }
+    return null;
+  }
+
   /// مجلد المكتبة على الجهاز باسم المؤلف، يُنشأ أول مرة.
   static String _folder(String name) {
     final n = name.trim();

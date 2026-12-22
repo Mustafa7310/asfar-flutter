@@ -24,6 +24,18 @@ import 'pdf_marks.dart' show PdfMarkViewer;
 /// تبويب «كتبي»: بطاقة «كمّل من حيث وقفت»، ثم أزرار المكتبة، ثم البحث، ثم
 /// مكتبات المؤلفين (بصورة أو بحرف)، ثم الأقسام. ولكل مكتبة صفحتها: كتبها
 /// بأغلفتها وأزرارها. والنبذة واللينكات في ورقة مستقلة تُفتح من «!».
+/// صورة المؤلف كما في الكتالوج: تُقرأ من الأصول لتُحفظ مع المكتبة على الجهاز.
+Future<Uint8List?> authorBytesOf(String? file) async {
+  if (file == null || file.isEmpty) return null;
+  try {
+    final d = await rootBundle.load('assets/authors/$file');
+    return d.buffer.asUint8List();
+  } catch (e) {
+    quietCatch(e);
+    return null;
+  }
+}
+
 class LibraryCatalogScreen extends StatefulWidget {
   const LibraryCatalogScreen({super.key, this.embedded = false, this.header});
   final bool embedded;
@@ -287,6 +299,9 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
       ),
     );
   }
+  /// صورة المؤلف كما في الكتالوج: تُقرأ من الأصول لتُحفظ مع المكتبة على الجهاز.
+  Future<Uint8List?> _authorBytes(String? file) => authorBytesOf(file);
+
   /// تنزيل مكتبة كاملة أوفلاين: كل ملفاتها واحدًا بعد الآخر، مع تخطي المنزَّل.
   Future<void> _downloadLibrary(LibraryEntry l) async {
     if (dlLib.isNotEmpty) return;
@@ -314,6 +329,13 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
           failed++;
         }
       }
+      // تُحفظ هوية المكتبة معها: الصورة والنبذة واللينكات، فتُعرض في «على الجهاز» كبطاقة الكتالوج.
+      await LibraryLocal.saveLibraryMeta(
+        displayName(l),
+        photo: await _authorBytes(photos[l.name]),
+        bio: l.bio,
+        links: l.links,
+      );
       _note('تم تنزيل المكتبة: $done ملفًا${skipped > 0 ? '، و$skipped كان منزَّلًا' : ''}${failed > 0 ? '، وفشل $failed' : ''}.');
     } finally {
       if (mounted) setState(() => dlLib = '');
@@ -649,6 +671,13 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
               title: b.title, link: b.link, format: b.format);
       await _loadLocal();
       await _makeThumb(b);
+      // مكتبة الجهاز تأخذ هوية مكتبة الكتالوج: الصورة والنبذة واللينكات.
+      await LibraryLocal.saveLibraryMeta(
+        _LibraryCatalogScreenState.displayName(widget.entry),
+        photo: await authorBytesOf(widget.photo),
+        bio: widget.entry.bio,
+        links: widget.entry.links,
+      );
       _say('نُزّل «$name» إلى مكتبة الجهاز، ويفتح من البطاقة بلا إنترنت.');
       if (open && mounted) await _openLocalByTitle(b.title);
     } catch (e) {
