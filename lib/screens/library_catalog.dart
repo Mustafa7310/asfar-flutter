@@ -18,6 +18,7 @@ import '../data/library_store.dart';
 import 'library_cards.dart';
 import '../core/resume_card.dart';
 import 'library.dart' show pdfThumb;
+import 'book_viewer.dart' show parseEpub;
 import 'pdf_marks.dart' show PdfMarkViewer;
 
 /// تبويب «كتبي»: بطاقة «كمّل من حيث وقفت»، ثم أزرار المكتبة، ثم البحث، ثم
@@ -885,10 +886,30 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
 
 /// أول صفحة من ملف منزَّل: تُرسم مرة وتُحفظ، فتصير غلاف البطاقة نفسها.
 Future<File?> _thumbOf(Map<String, dynamic> f) async {
-  if (LibraryStore.ext('${f['name']}') != 'pdf') return null;
+  final ext = LibraryStore.ext('${f['name']}');
+  if (ext != 'pdf' && ext != 'epub') return null;
   final src = await LibraryStore.getBlob('book', '${f['id']}');
   if (src == null) return null;
-  final t = await pdfThumb(src, width: 600);
+  Uint8List? t;
+  if (ext == 'pdf') {
+    t = await pdfThumb(src, width: 600);
+  } else {
+    // أول صورة في أول فصل من الكتاب: هي غلافه في الغالب.
+    try {
+      final chapters = await parseEpub(await src.readAsBytes(), '${f['name']}');
+      for (final c in chapters) {
+        for (final b in c.blocks) {
+          if (b.image != null && b.image!.isNotEmpty) {
+            t = b.image;
+            break;
+          }
+        }
+        if (t != null) break;
+      }
+    } catch (e) {
+      quietCatch(e);
+    }
+  }
   if (t == null) return null;
   await LibraryLocal.saveThumb('${f['id']}', t);
   final dir = await getTemporaryDirectory();
