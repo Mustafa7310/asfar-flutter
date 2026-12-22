@@ -47,6 +47,9 @@ class _NotebookEditorState extends State<NotebookEditor> {
   bool _busy = false;
 
   final List<String> _history = [];
+  final List<String> _future = [];
+  /// تنسيق منسوخ بأداة «نسخ التنسيق» لتطبيقه على نص آخر.
+  NbStyle? _painter;
 
   NbPageTheme get theme => NbPageTheme(
         bg: AsfarPalette.card,
@@ -122,6 +125,264 @@ class _NotebookEditorState extends State<NotebookEditor> {
       _active = null;
       _activeCtl = null;
       _selImage = null;
+    });
+  }
+
+  void _redo() {
+    if (_future.isEmpty) {
+      _msg('لا يوجد ما يمكن إعادته.');
+      return;
+    }
+    final next = _future.removeLast();
+    _history.add(doc.toPagesHtml().join('\u0000'));
+    setState(() {
+      doc = NbDoc.parse(next.split('\u0000'));
+      _active = null;
+      _activeCtl = null;
+      _selImage = null;
+    });
+  }
+
+  /// الكتلة النشطة (التي فيها المؤشر).
+  NbBlock? get _activeBlock {
+    final i = _active;
+    if (i == null || i < 0 || i >= doc.blocks.length) return null;
+    return doc.blocks[i];
+  }
+
+  /// تطبيق تغيير على الكتلة النشطة، مع لقطة للتراجع.
+  void _onBlock(void Function(NbBlock b) f) {
+    final b = _activeBlock;
+    if (b == null) {
+      _msg('ضع المؤشر في السطر الذي تريد تغييره أولًا.');
+      return;
+    }
+    _snap();
+    _future.clear();
+    f(b);
+    b.touch();
+    setState(() {});
+  }
+
+  void _setKind(NbKind k) => _onBlock((b) => b.kind = k);
+  void _setAlign(String? a) => _onBlock((b) => b.align = a);
+  void _setFont(String f) => _onBlock((b) => b.font = f);
+  void _setSpacing(double? v) => _onBlock((b) => b.lineHeight = v);
+  void _indent(int d) => _onBlock((b) => b.indent = (b.indent + d).clamp(0, 6).toDouble());
+
+  /// إدراج نص في موضع المؤشر داخل الكتلة النشطة.
+  void _insertAtCursor(String text) {
+    final ctl = _activeCtl;
+    final b = _activeBlock;
+    if (ctl == null || b == null) {
+      _msg('ضع المؤشر في النص أولًا.');
+      return;
+    }
+    _snap();
+    _future.clear();
+    final sel = ctl.selection;
+    final t = ctl.text;
+    final start = sel.isValid ? sel.start : t.length;
+    final end = sel.isValid ? sel.end : t.length;
+    final nt = t.replaceRange(start, end, text);
+    b.text = nt;
+    setState(() {});
+    _focusUid = b.uid;
+  }
+
+  void _toggleItalic() {
+    if (_selectionHas((s) => s.italic)) {
+      _applySel((s) => s.copyWith(italic: false));
+      return;
+    }
+    if (_selectionHas((s) => true)) {
+      _applySel((s) => s.copyWith(italic: true));
+      return;
+    }
+    _msg('اختر نصًا لتطبيق المائل عليه.');
+  }
+
+  void _toggleStrike() {
+    if (_selectionHas((s) => s.strike)) {
+      _applySel((s) => s.copyWith(strike: false));
+      return;
+    }
+    if (_selectionHas((s) => true)) {
+      _applySel((s) => s.copyWith(strike: true));
+      return;
+    }
+    _msg('اختر نصًا لتطبيق الشطب عليه.');
+  }
+
+  /// نسخ تنسيق النص المحدد.
+  void _copyFormat() {
+    final ctl = _activeCtl;
+    final i = _active;
+    if (ctl == null || i == null || i >= doc.blocks.length) {
+      _msg('اختر نصًا لتنسخ تنسيقه.');
+      return;
+    }
+    final sel = ctl.selection;
+    if (!sel.isValid || sel.isCollapsed) {
+      _msg('اختر نصًا لتنسخ تنسيقه.');
+      return;
+    }
+    final part = NbSpans.slice(doc.blocks[i].spans, sel.start, sel.end);
+    if (part.isEmpty) return;
+    setState(() => _painter = part.first.style);
+    _msg('نُسخ التنسيق. حدّد نصًا آخر ثم «لصق التنسيق».');
+  }
+
+  void _pasteFormat() {
+    final st = _painter;
+    if (st == null) {
+      _msg('لا تنسيق منسوخ. استخدم «نسخ التنسيق» أولًا.');
+      return;
+    }
+    _applySel((_) => st);
+  }
+
+  /// عدد الكلمات في المستند كله.
+  int get _words {
+    var n = 0;
+    for (final b in doc.blocks) {
+      if (!b.isText) continue;
+      n += b.text.split(RegExp(r'\s+')).where((w) => w.trim().isNotEmpty).length;
+    }
+    return n;
+  }
+
+  /// بحث واستبدال في كل الكتل النصية.
+  Future<void> _findReplace() async {
+    final find = TextEditingController();
+    final rep = TextEditingController();
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('بحث واستبدال', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, color: AsfarPalette.text)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: find, decoration: _dec('ابحث عن')),
+          const SizedBox(height: 8),
+          TextField(controller: rep, decoration: _dec('استبدل بـ')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('استبدال الكل')),
+        ],
+      ),
+    );
+    final q = find.text;
+    if (go != true || q.isEmpty) return;
+    _snap();
+    _future.clear();
+    var n = 0;
+    for (final b in doc.blocks) {
+      if (!b.isText) continue;
+      final t = b.text;
+      if (!t.contains(q)) continue;
+      n += q.allMatches(t).length;
+      b.text = t.replaceAll(q, rep.text);
+    }
+    setState(() {});
+    _msg(n == 0 ? 'لم يُعثر على «$q».' : 'استُبدل $n موضعًا.');
+  }
+
+  /// إدراج جدول فارغ (٣ أعمدة × صفّين) في موضع المؤشر.
+  void _insertTable() {
+    _snap();
+    _future.clear();
+    final at = (_active ?? doc.blocks.length - 1) + 1;
+    final t = NbBlock(kind: NbKind.table, rows: [['', '', ''], ['', '', '']], headerRow: true)..dirty = true;
+    setState(() {
+      doc.blocks.insert(at.clamp(0, doc.blocks.length), t);
+      _active = at;
+    });
+  }
+
+  /// إدراج رابط: يلفّ التحديد برابط، أو يضع النص رابطًا في سطر جديد.
+  Future<void> _insertLink() async {
+    final ctl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AsfarPalette.card,
+        title: Text('إدراج رابط', style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 16, color: AsfarPalette.text)),
+        content: TextField(controller: ctl, decoration: _dec('https://…'), keyboardType: TextInputType.url),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إدراج')),
+        ],
+      ),
+    );
+    final url = ctl.text.trim();
+    if (ok != true || !url.startsWith('http')) return;
+    if (_selectionHas((s) => true)) {
+      _applySel((s) => s.copyWith(href: url));
+      return;
+    }
+    _insertAtCursor(url);
+  }
+
+  /// فاصل صفحة قبل الكتلة النشطة.
+  void _insertPageBreak() {
+    final b = _activeBlock;
+    if (b == null) {
+      _msg('ضع المؤشر في السطر الذي تريد بدء صفحة جديدة بعده.');
+      return;
+    }
+    _snap();
+    _future.clear();
+    final i = doc.blocks.indexOf(b);
+    if (i + 1 < doc.blocks.length) {
+      setState(() => doc.blocks[i + 1].pageBreak = true);
+      _msg('سيبدأ ما بعد هذا السطر في صفحة جديدة.');
+    } else {
+      final nb = NbBlock(kind: NbKind.paragraph)..dirty = true;
+      setState(() {
+        nb.pageBreak = true;
+        doc.blocks.add(nb);
+      });
+    }
+  }
+
+  /// إدراج رمز في موضع المؤشر.
+  Future<void> _insertSymbol() async {
+    const symbols = ['ﷺ', 'ﷻ', '﷽', '﴿', '﴾', '۞', '﷼', '—', '…', '«»', 'ﷺ'];
+    final v = await showLightMenu<String>(context, [for (final s in symbols) (s, s)]);
+    if (v == null) return;
+    _insertAtCursor(v);
+  }
+
+  /// إدراج حاشية مرقّمة في آخر المستند مع علامتها في المتن.
+  void _insertFootnote() {
+    _snap();
+    _future.clear();
+    final no = doc.blocks.where((b) => b.kind == NbKind.footnote).length + 1;
+    final f = NbBlock(kind: NbKind.footnote)..dirty = true;
+    f.noteNo = no;
+    setState(() => doc.blocks.add(f));
+    _insertAtCursor(' [$no]');
+  }
+
+  /// فهرس محتويات تلقائي من العناوين، يُدرج في موضع المؤشر.
+  void _insertToc() {
+    final heads = [for (final b in doc.blocks) if (b.kind == NbKind.h1 || b.kind == NbKind.h2 || b.kind == NbKind.h3) b];
+    if (heads.isEmpty) {
+      _msg('لا عناوين بعد. اجعل سطرًا عنوانًا أولًا.');
+      return;
+    }
+    _snap();
+    _future.clear();
+    final at = (_active ?? doc.blocks.length - 1) + 1;
+    final toc = NbBlock(kind: NbKind.paragraph)..dirty = true;
+    toc.spans = [
+      NbSpan('فهرس المحتويات', const NbStyle(bold: true)),
+      for (final h in heads) NbSpan('\n${h.kind == NbKind.h1 ? '' : h.kind == NbKind.h2 ? '  ' : '    '}${h.text}', const NbStyle()),
+    ];
+    setState(() {
+      doc.blocks.insert(at.clamp(0, doc.blocks.length), toc);
+      _active = at;
     });
   }
 
@@ -295,14 +556,6 @@ class _NotebookEditorState extends State<NotebookEditor> {
       return;
     }
     setState(() => _bg = c);
-  }
-
-  void _setSize(double? v) {
-    if (_selectionHas((s) => true)) {
-      _applySel((s) => v == null ? s.copyWith(clearSize: true) : s.copyWith(size: v));
-      return;
-    }
-    setState(() => _size = v);
   }
 
   void _clearTools() => setState(() {
@@ -568,6 +821,66 @@ class _NotebookEditorState extends State<NotebookEditor> {
         ),
       );
 
+  /// زر نصّي صغير لقوائم التنسيق (النمط، الخط، المحاذاة، التباعد، الإدراج).
+  Widget _tbText(String label, String tip, VoidCallback? onTap, {bool active = false}) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 6),
+        child: Tooltip(
+          message: tip,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(11),
+            child: Container(
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: active ? AsfarPalette.accent.withValues(alpha: .18) : AsfarPalette.inset,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(color: active ? AsfarPalette.accent : AsfarPalette.border),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: active ? AsfarPalette.accentText : AsfarPalette.text)),
+                const SizedBox(width: 4),
+                Icon(Icons.keyboard_arrow_down, size: 14, color: AsfarPalette.muted),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  Widget _tbSep() => Container(
+        width: 1,
+        height: 24,
+        margin: const EdgeInsetsDirectional.only(end: 6),
+        color: AsfarPalette.border,
+      );
+
+  /// اسم نمط الفقرة الحالي، كما في معالجات النصوص.
+  String get _kindLabel => switch (_activeBlock?.kind) {
+        NbKind.h1 => 'عنوان ١',
+        NbKind.h2 => 'عنوان ٢',
+        NbKind.h3 => 'عنوان ٣',
+        NbKind.quote => 'اقتباس',
+        NbKind.pre => 'نصّ ثابت',
+        NbKind.bullet => 'قائمة نقطية',
+        NbKind.number => 'قائمة مرقّمة',
+        NbKind.footnote => 'حاشية',
+        _ => 'فقرة',
+      };
+
+  String get _alignLabel => switch (_activeBlock?.align) {
+        'center' => 'توسيط',
+        'left' => 'يسار',
+        'justify' => 'ضبط',
+        'right' => 'يمين',
+        _ => 'محاذاة',
+      };
+
+  String get _fontLabel {
+    final f = _activeBlock?.font ?? '';
+    return f.isEmpty ? 'الخط' : (f == 'AsfarMessiri' ? 'المسيري' : (f == 'serif' ? 'مُذيّل' : 'بلا مُذيّل'));
+  }
+
   Widget _toolbar() {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
@@ -578,24 +891,116 @@ class _NotebookEditorState extends State<NotebookEditor> {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(children: [
-          _tb(Icons.undo, 'التراجع عن الخطوة السابقة', _undo),
-          _tb(Icons.near_me_outlined, 'إيقاف أداة التنسيق', _clearTools, active: _bold || _underline || _color != null || _bg != null || _size != null),
+          _tb(Icons.undo, 'تراجع', _undo),
+          _tb(Icons.redo, 'إعادة', _redo),
+          _tbSep(),
+          Builder(
+            builder: (b) => _tbText(_kindLabel, 'نمط الفقرة', () async {
+              final v = await showLightMenu<NbKind>(b, const [
+                ('فقرة', NbKind.paragraph),
+                ('عنوان ١', NbKind.h1),
+                ('عنوان ٢', NbKind.h2),
+                ('عنوان ٣', NbKind.h3),
+                ('اقتباس', NbKind.quote),
+                ('نصّ ثابت', NbKind.pre),
+              ], selected: _activeBlock?.kind);
+              if (v != null) _setKind(v);
+            }, active: _activeBlock != null && _activeBlock!.kind != NbKind.paragraph),
+          ),
+          Builder(
+            builder: (b) => _tbText(_fontLabel, 'عائلة الخط', () async {
+              final v = await showLightMenu<String>(b, const [
+                ('خط التطبيق', ''),
+                ('المسيري (عناوين)', 'AsfarMessiri'),
+                ('مُذيّل (Serif)', 'serif'),
+                ('بلا مُذيّل (Sans)', 'sans-serif'),
+              ], selected: _activeBlock?.font ?? '');
+              if (v != null) _setFont(v);
+            }, active: (_activeBlock?.font ?? '').isNotEmpty),
+          ),
+          Builder(
+            builder: (b) => _tbText('${base.round()} px', 'حجم الخط الأساسي', () async {
+              final v = await showLightMenu<double>(b, [for (final s in _sizes) ('${s.round()} px', s)], selected: base);
+              if (v != null) setState(() => base = v);
+            }),
+          ),
+          _tbSep(),
+          _tb(Icons.format_bold, 'سميك', _toggleBold, active: _bold),
+          _tb(Icons.format_italic, 'مائل', _toggleItalic),
+          _tb(Icons.format_underlined, 'تحته خط', _toggleUnderline, active: _underline),
+          _tb(Icons.format_strikethrough, 'مشطوب', _toggleStrike),
           _tb(Icons.format_color_text, 'لون الكلمات', () => _colorSheet(highlight: false), active: _color != null),
           _tb(Icons.brush_outlined, 'تمييز الكلمات', () => _colorSheet(highlight: true), active: _bg != null),
-          _tb(Icons.format_bold, 'زيادة السمك', _toggleBold, active: _bold),
-          _tb(Icons.format_underlined, 'خط تحت الكلمات', _toggleUnderline, active: _underline),
+          _tbSep(),
           Builder(
-            builder: (b) => _tb(Icons.format_size, 'حجم الخط', () async {
-              final v = await showLightMenu<double>(b, [for (final s in _sizes) ('${s.round()} px', s), ('الافتراضي', 0)], selected: _size);
-              if (v == null) return;
-              _setSize(v == 0 ? null : v);
-            }, active: _size != null),
+            builder: (b) => _tbText(_alignLabel, 'محاذاة الفقرة', () async {
+              final v = await showLightMenu<String>(b, const [
+                ('يمين', 'right'),
+                ('توسيط', 'center'),
+                ('يسار', 'left'),
+                ('ضبط (justify)', 'justify'),
+                ('بلا محاذاة', ''),
+              ], selected: _activeBlock?.align ?? '');
+              _setAlign(v == null || v.isEmpty ? null : v);
+            }, active: _activeBlock?.align != null),
           ),
-          _tb(Icons.add, 'إضافة سطر', _addLine),
-          _tb(Icons.numbers, 'إظهار أو إخفاء أرقام الصفحات', _toggleNumbers, active: numbers),
-          _tb(Icons.link, 'إدراج مرجع أو رابط', _insertReference),
-          _tb(Icons.image_outlined, 'إضافة صورة', _busy ? null : _addImage),
+          _tb(Icons.format_list_bulleted, 'قائمة نقطية', () => _setKind(_activeBlock?.kind == NbKind.bullet ? NbKind.paragraph : NbKind.bullet), active: _activeBlock?.kind == NbKind.bullet),
+          _tb(Icons.format_list_numbered, 'قائمة مرقّمة', () => _setKind(_activeBlock?.kind == NbKind.number ? NbKind.paragraph : NbKind.number), active: _activeBlock?.kind == NbKind.number),
+          _tb(Icons.format_indent_increase, 'زيادة الإزاحة', () => _indent(1)),
+          _tb(Icons.format_indent_decrease, 'تقليل الإزاحة', () => _indent(-1)),
+          Builder(
+            builder: (b) => _tbText('تباعد', 'تباعد الأسطر', () async {
+              final v = await showLightMenu<double>(b, const [
+                ('١٫٤', 1.4),
+                ('١٫٧', 1.7),
+                ('٢٫٠', 2.0),
+                ('الافتراضي', 0),
+              ], selected: _activeBlock?.lineHeight);
+              _setSpacing(v == null || v == 0 ? null : v);
+            }, active: _activeBlock?.lineHeight != null),
+          ),
+          _tbSep(),
+          _tb(Icons.format_paint, 'نسخ التنسيق', _copyFormat, active: _painter != null),
+          _tb(Icons.brush, 'لصق التنسيق', _pasteFormat),
+          Builder(
+            builder: (b) => _tbText('إدراج', 'إدراج عنصر', () async {
+              final v = await showLightMenu<String>(b, const [
+                ('صورة', 'image'),
+                ('جدول', 'table'),
+                ('رابط', 'link'),
+                ('فاصل صفحة', 'break'),
+                ('رمز', 'symbol'),
+                ('حاشية', 'footnote'),
+                ('فهرس المحتويات', 'toc'),
+              ]);
+              if (v == null) return;
+              switch (v) {
+                case 'image':
+                  await _addImage();
+                case 'table':
+                  _insertTable();
+                case 'link':
+                  await _insertLink();
+                case 'break':
+                  _insertPageBreak();
+                case 'symbol':
+                  await _insertSymbol();
+                case 'footnote':
+                  _insertFootnote();
+                case 'toc':
+                  _insertToc();
+              }
+            }),
+          ),
+          _tb(Icons.find_replace, 'بحث واستبدال', _findReplace),
           Builder(builder: (b) => _tb(Icons.wrap_text, 'موضع الصورة والتفاف النص', () => _imageMenu(b))),
+          _tb(Icons.link, 'إدراج مرجع أو رابط', _insertReference),
+          _tb(Icons.numbers, 'أرقام الصفحات', _toggleNumbers, active: numbers),
+          _tb(Icons.near_me_outlined, 'إيقاف أدوات التنسيق', _clearTools, active: _bold || _underline || _color != null || _bg != null || _size != null),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4),
+            child: Text('$_words كلمة', style: TextStyle(fontSize: 11, color: AsfarPalette.muted)),
+          ),
         ]),
       ),
     );

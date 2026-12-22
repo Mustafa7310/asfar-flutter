@@ -10,7 +10,7 @@ String _numStr(double d) => d == d.roundToDouble() ? '${d.round()}' : d.toString
 /// تُحرَّر تُكتب كما هي حرفًا بحرف. فالتحرير لا يُسطّح تنسيقًا لم يمسّه المستخدم،
 /// وأي عنصر لا نعرف كيف نحرّره (جدول معقّد، وسائط، كود) يبقى كتلة [NbKind.raw]
 /// بنصّها الأصلي دون أي تغيير.
-enum NbKind { paragraph, h1, h2, h3, h4, h5, h6, quote, bullet, number, pre, image, table, rule, raw }
+enum NbKind { paragraph, h1, h2, h3, h4, h5, h6, quote, bullet, number, pre, image, table, rule, footnote, raw }
 
 /// نمط داخل السطر: ما يكتبه الموقع في وسوم b/i/u/mark/span style/a.
 class NbStyle {
@@ -95,6 +95,12 @@ class NbBlock {
   bool headerRow;
   int listNumber;
 
+  /// عائلة الخط ('' = خط المستند) وتباعد الأسطر داخل الكتلة.
+  String font;
+  double? lineHeight;
+  /// رقم الحاشية في المتن (0 = ليست حاشية).
+  int noteNo;
+
   NbBlock({
     required this.kind,
     List<NbSpan>? spans,
@@ -108,6 +114,9 @@ class NbBlock {
     this.rows,
     this.headerRow = false,
     this.listNumber = 1,
+    this.font = '',
+    this.lineHeight,
+    this.noteNo = 0,
   }) : spans = spans ?? <NbSpan>[];
 
   NbBlock.paragraph(List<NbSpan> s, {String? raw, String? align}) : this(kind: NbKind.paragraph, spans: s, raw: raw, align: align);
@@ -267,7 +276,14 @@ class NbDoc {
       _ => 'p',
     };
     final dir = b.dir == null || b.dir == 'auto' ? '' : ' dir="${b.dir}"';
-    final al = b.align == null ? '' : ' style="text-align:${b.align}"';
+    final css = StringBuffer();
+    if (b.align != null) css.write('text-align:${b.align};');
+    if (b.font.isNotEmpty) css.write('font-family:${b.font};');
+    if (b.lineHeight != null) css.write('line-height:${_numStr(b.lineHeight!)};');
+    final al = css.isEmpty ? '' : ' style="$css"';
+    if (b.kind == NbKind.footnote) {
+      return '<p$dir$al class="nb-note" id="nb-note-${b.noteNo}"><sup>${b.noteNo}</sup> $inner</p>';
+    }
     if (b.kind == NbKind.quote) return '<blockquote><p$dir$al>$inner</p></blockquote>';
     if (inner.isEmpty) return '<$tag$dir$al><br></$tag>';
     return '<$tag$dir$al>$inner</$tag>';
