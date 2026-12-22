@@ -1,3 +1,4 @@
+import 'notifications.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/light_menu.dart';
@@ -392,6 +393,7 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                   ]),
                 ),
                 const Spacer(),
+                const NotifBell(),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => Scaffold.of(context).openEndDrawer(),
@@ -399,7 +401,7 @@ class _AsfarHeaderState extends State<AsfarHeader> {
                       width: 40,
                       height: 40,
                       child: Center(
-                          child: svgIcon('settings_menu', AsfarPalette.text, 22))),
+                          child: svgIcon('menu_list', AsfarPalette.text, 22))),
                 ),
               ]),
             ),
