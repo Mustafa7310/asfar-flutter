@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# لقطات preview164 — ثلاثة أجزاء مستقلة، كل جزء يقف عند حدّه الزمني ويحفظ لقطاته.
+# لقطات preview164 — ثلاثة أجزاء مستقلة، كل جزء يحفظ لقطاته ويقف عند حدّه.
 # الاستخدام: bash tools_review/shots164.sh chunk1|chunk2|chunk3|all
 #
-# مبادئ هذا السكربت:
-#  - لا انتظار ثابت طويل: بدل sleep 6-10 بعد كل نقرة، ننتظر ظهور النص المطلوب
-#    (waitfor) بسقف قصير، فنكسب دقائق حين يفتح الشاشة أسرع.
-#  - اللقطة المهمة أولًا: شريط أدوات القراءة (إثبات إصلاح الطفح) في أول دقيقة من
-#    الجزء الأول، حتى لو تعثّر ما بعده.
-#  - كل جزء يبدأ بتشغيل نظيف للتطبيق، ولا يعتمد على جزء قبله.
-#  - cap بلا انتظار افتراضي، ومحاولة ثانية واحدة فقط إن جاء الملف فارغًا.
+# قواعد هذا السكربت:
+#  - كل نقرة تتبعها انتظار لنص يخص الشاشة المطلوبة (proof) قبل التصوير، ومحاولة
+#    ثانية واحدة فقط عند الفشل، وسطر سجل يسمّي العنصر الناقص والنصوص الظاهرة بدلًا منه.
+#  - أسماء الأزرار في الشريط السفلي قصيرة: «قراءة» و«مقارنة» و«المكتبة» — لا «القراءة»
+#    ولا «مقارنة الترجمات»؛ المطابقة جزئية، فالاسم الطويل لا يطابق النص القصير.
+#  - الانتظار بالظهور لا بالثواني، وcap بلا تأخير افتراضي، والتثبيت مرة واحدة.
 set -u
 PART="${1:-all}"
 ART="${GITHUB_WORKSPACE:-$PWD}/shots"; mkdir -p "$ART"
@@ -26,22 +25,23 @@ cap() { # cap NAME [تأخير ثانية]
   if [ -s "$ART/$1.png" ]; then echo "SHOT $1"; else echo "CAP_FAILED $1"; fi
 }
 has() { python3 tools_review/xy.py "$1" >/dev/null 2>&1; }
-waitfor() { # waitfor "نص" سقف_ثوانٍ
-  local i n="${2:-8}"
-  for i in $(seq 1 "$n"); do has "$1" && return 0; sleep 1; done
-  return 1
-}
-tapq() { # tapq "نص" [تأخير]
-  if python3 tools_review/tap.py "$1" >/dev/null 2>&1; then sleep "${2:-2}"; return 0; fi
-  echo "TAP_MISSING $1"; return 1
+waitfor() { local i n="${2:-8}"; for i in $(seq 1 "$n"); do has "$1" && return 0; sleep 1; done; return 1; }
+tapq() { if python3 tools_review/tap.py "$1" >/dev/null 2>&1; then sleep "${2:-2}"; return 0; fi; echo "TAP_MISSING $1"; return 1; }
+visible() { # سطر تشخيص: النصوص الظاهرة الآن (يساعد على معرفة أين وقعنا)
+  adb shell uiautomator dump /sdcard/d.xml >/dev/null 2>&1 || true
+  adb shell cat /sdcard/d.xml 2>/dev/null | grep -oE 'text="[^"]+"' | head -14 | tr '\n' ' ' | sed 's/^/VISIBLE: /' || true
+  echo
 }
 open_screen() { # open_screen "عنصر" "نص الإثبات" [محاولات]
   local i
   for i in $(seq 1 "${3:-2}"); do
     tapq "$1" 2 || true
     waitfor "$2" 6 && { echo "OPENED $1"; return 0; }
+    echo "PROOF_MISSING $2 after tap $1 (try $i)"
   done
-  echo "NOT_OPENED $1"; return 1
+  visible
+  echo "NOT_OPENED $1"
+  return 1
 }
 fresh() { adb shell am force-stop $PKG >/dev/null 2>&1; adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep "${1:-5}"; }
 
@@ -51,27 +51,38 @@ install_once() {
   fi
   adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null || true
   fresh 6
-  tapq "متابعة بدون حساب" 3 || true   # أول تشغيل فقط؛ يُتجاهل بأمان بعدها
+  tapq "متابعة بدون حساب" 3 || true
 }
 
 chunk1() {
   install_once
-  # ١) إثبات إصلاح شريط الأدوات — أول شيء، قبل أي تنقّل آخر
-  if open_screen "القراءة" "المصدر" 2 && open_screen "الكتاب المقدس" "إصحاح" 2; then
-    cap 83_bible 2
-    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && adb pull /sdcard/u.xml "$ART/bible_ui.xml" >/dev/null 2>&1 || true
-    has "حجم نص القراءة" && echo "TOOLBAR_LABEL_VISIBLE" || echo "TOOLBAR_LABEL_MISSING"
+  # ١) إثبات إصلاح شريط أدوات القراءة — أول شيء، كتلة صغيرة
+  if open_screen "قراءة" "اختيار المصدر" 2; then
+    if open_screen "الكتاب المقدس" "إصحاح" 2; then
+      cap 83_bible 2
+      adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1 && adb pull /sdcard/u.xml "$ART/bible_ui.xml" >/dev/null 2>&1 || true
+      has "حجم نص القراءة" && echo "TOOLBAR_LABEL_VISIBLE" || echo "TOOLBAR_LABEL_MISSING"
+      cap 83b_bible_toolbar 0
+    fi
   fi
   # ٢) الشريط العلوي وجرس الإشعارات وشاشة الإشعارات
   fresh 4
   cap 00b_topbar 1
-  adb shell input tap $((W*130/1000)) $((H*143/1000)); sleep 3
-  cap 00c_notifications 1
-  adb shell input keyevent 4; sleep 1
+  # الجرس أيقونة بلا نص غالبًا: نجرب الوصف ثم الإحداثي القديم كخطة بديلة.
+  if ! tapq "إشعارات" 2; then
+    echo "BELL_TEXT_NOT_FOUND — نجرّب الإحداثي"
+    adb shell input tap $((W*130/1000)) $((H*143/1000)); sleep 3
+  fi
+  if waitfor "الإشعارات" 6 || waitfor "تحديث" 4 || waitfor "جديد" 4; then
+    cap 00c_notifications 1
+    adb shell input keyevent 4; sleep 1
+  else
+    echo "PROOF_MISSING الإشعارات (شاشة)"; visible; cap 00c_notifications_attempt 0
+  fi
   # ٣) كتبي: بطاقات المكتبات
   fresh 4
   tapq "المكتبة" 2 || true
-  waitfor "اقتباساتي" 8 || true
+  waitfor "اقتباساتي" 8 || { echo "PROOF_MISSING اقتباساتي (كتبي)"; visible; }
   cap 90_kotobi_libraries 1
   adb shell input tap $CX $((H*500/1000)); sleep 3
   cap 91_library_entry 1
@@ -81,7 +92,7 @@ chunk2() {
   install_once
   # مقارنة الترجمات: الكارت، ثم شريط التمييز، ثم الاختلافات
   fresh 5
-  if open_screen "مقارنة الترجمات" "الترجمات" 2; then
+  if open_screen "مقارنة" "الترجمات" 2; then
     cap 80_compare_card 2
     tapq "التمييز" 2 || true; cap 81_highlight_bar 1
     tapq "الاختلافات" 2 || true; cap 82_differences 2
@@ -89,7 +100,7 @@ chunk2() {
   adb shell logcat -d 2>/dev/null | tail -80 > "$ART/logcat_compare.txt" || true
   # الضغط المطول على آية في الكتاب المقدس
   fresh 5
-  if open_screen "القراءة" "المصدر" 2 && open_screen "الكتاب المقدس" "إصحاح" 2; then
+  if open_screen "قراءة" "اختيار المصدر" 2 && open_screen "الكتاب المقدس" "إصحاح" 2; then
     sleep 2
     adb shell input swipe $CX $((H*880/1000)) $CX $((H*880/1000)) 800 || true
     sleep 3; cap 84_longpress_menu 1
@@ -99,12 +110,12 @@ chunk2() {
 
 chunk3() {
   install_once
-  # اقتباساتي: المجلدات، الشجرة الفرعية، التحميل، والفتح بلا إنترنت
+  # اقتباساتي: المجلدات، الشجرة الفرعية، التحميل، والفتح بعد التنزيل
   fresh 5
   tapq "المكتبة" 2 || true
-  waitfor "اقتباساتي" 8 || true
+  waitfor "اقتباساتي" 8 || { echo "PROOF_MISSING اقتباساتي (كتبي)"; visible; }
   tapq "اقتباساتي" 3 || true
-  waitfor "تحميل" 6 || true
+  waitfor "تحميل" 6 || echo "PROOF_MISSING تحميل (اقتباساتي)"
   cap 96_quotes_folders 1
   tapq "قانون العهد القديم" 3 || true
   cap 97_quotes_folder_tree 2
