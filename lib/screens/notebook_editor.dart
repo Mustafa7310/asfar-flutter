@@ -14,11 +14,13 @@ import '../core/at_insert.dart';
 import '../core/light_menu.dart';
 import '../core/personal.dart';
 import '../core/theme.dart';
+import '../data/bible_repo.dart';
 import '../data/notebook_doc.dart';
 import '../data/docx_writer.dart';
 import '../data/notebook_export.dart';
 import 'notebook.dart' show NotebookStore;
 import 'notebook_pages.dart';
+import 'translation_picker.dart';
 import '../core/num_safe.dart';
 
 /// محرّر البحث كما في الموقع: شريط تنسيق (لون الكلمات، تمييز، سميك، خط تحت، حجم
@@ -463,6 +465,148 @@ class _NotebookEditorState extends State<NotebookEditor> {
       doc.blocks.insert(at.clamp(0, doc.blocks.length), t);
       _active = at;
     });
+  }
+
+  /// إدراج جدول مقارنة داخل المستند: إصحاح واحد في عدة ترجمات، صف لكل عدد
+  /// وعمود لكل ترجمة وأول عمود رقم العدد — نفس كتلة «جدول» بلا نوع جديد.
+  Future<void> _insertCompareTable() async {
+    final repo = BibleRepo();
+    List<TranslationEntry> cat;
+    try {
+      cat = await loadTranslationCatalog();
+    } catch (_) {
+      _msg('تعذر تحميل فهرس الترجمات. تحقق من الاتصال ثم أعد المحاولة.');
+      return;
+    }
+    if (!mounted) return;
+    if (cat.isEmpty) {
+      _msg('لا توجد ترجمات متاحة.');
+      return;
+    }
+    final picked = <int>{0, 1, 2}.where((i) => i < cat.length).toSet();
+    List<BibleBook> books;
+    try {
+      final v0 = cat[picked.first].asVersion;
+      books = await repo.books(v0.api, extras: v0.extras);
+    } catch (_) {
+      books = const [];
+    }
+    if (!mounted) return;
+    if (books.isEmpty) {
+      _msg('تعذر تحميل قائمة الأسفار. تحقق من الاتصال ثم أعد المحاولة.');
+      return;
+    }
+    var bookIdx = 0;
+    var chapter = 1;
+    final fromCtl = TextEditingController(text: '1');
+    final toCtl = TextEditingController(text: '3');
+    final qCtl = TextEditingController();
+    var q = '';
+
+    final cfg = await showDialog<(int, int, int, int, List<int>)>(
+      context: context,
+      builder: (d) => StatefulBuilder(builder: (d, ss) {
+        final l = q.toLowerCase();
+        final list = q.isEmpty
+            ? <int>[for (var i = 0; i < cat.length; i++) i]
+            : <int>[for (var i = 0; i < cat.length; i++) if (cat[i].name.toLowerCase().contains(l)) i];
+        return AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('جدول مقارنة', style: TextStyle(color: AsfarPalette.text, fontSize: 16)),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 420,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                  child: DropdownButton<int>(
+                    value: bookIdx, isExpanded: true, dropdownColor: AsfarPalette.card,
+                    items: [for (var i = 0; i < books.length; i++) DropdownMenuItem(value: i, child: Text(books[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AsfarPalette.text)))],
+                    onChanged: (v) => ss(() { bookIdx = v ?? 0; chapter = 1; }),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 110,
+                  child: DropdownButton<int>(
+                    value: chapter, isExpanded: true, dropdownColor: AsfarPalette.card,
+                    items: [for (var c = 1; c <= books[bookIdx].chapters; c++) DropdownMenuItem(value: c, child: Text(Personal.arNum(c), style: TextStyle(fontSize: 13, color: AsfarPalette.text)))],
+                    onChanged: (v) => ss(() => chapter = v ?? 1),
+                  ),
+                ),
+              ]),
+              Row(children: [
+                Expanded(child: TextField(controller: fromCtl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'من العدد'))),
+                const SizedBox(width: 8),
+                Expanded(child: TextField(controller: toCtl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'إلى العدد'))),
+              ]),
+              const SizedBox(height: 10),
+              Text('الترجمات (${Personal.arNum(picked.length)} مختارة)', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+              TextField(controller: qCtl, onChanged: (v) => ss(() => q = v.trim()), decoration: const InputDecoration(hintText: 'بحث في الترجمات')),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: list.length,
+                  itemBuilder: (_, k) {
+                    final i = list[k];
+                    return CheckboxListTile(
+                      dense: true, value: picked.contains(i), contentPadding: EdgeInsets.zero,
+                      title: Text(cat[i].name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: AsfarPalette.text)),
+                      onChanged: (v) => ss(() => v == true ? picked.add(i) : picked.remove(i)),
+                    );
+                  },
+                ),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('إلغاء')),
+            TextButton(
+              onPressed: picked.isEmpty
+                  ? null
+                  : () {
+                      final a = int.tryParse(fromCtl.text.trim()) ?? 1;
+                      final b = int.tryParse(toCtl.text.trim()) ?? a;
+                      Navigator.pop(d, (bookIdx, chapter, a <= b ? a : b, a <= b ? b : a, picked.toList()..sort()));
+                    },
+              child: const Text('إدراج'),
+            ),
+          ],
+        );
+      }),
+    );
+    if (cfg == null || !mounted) return;
+    final (bIdx, ch, from, to, idxs) = cfg;
+    _msg('جارٍ جمع نصوص المقارنة…');
+    final texts = <int, Map<int, String>>{};
+    await Future.wait([
+      for (final i in idxs)
+        () async {
+          try {
+            texts[i] = await repo.verses(cat[i].asVersion, bIdx, books[bIdx].id, ch);
+          } catch (_) {
+            texts[i] = const {};
+          }
+        }(),
+    ]);
+    if (!mounted) return;
+    final table = <List<String>>[
+      ['العدد', for (final i in idxs) cat[i].shortName.isNotEmpty ? cat[i].shortName : cat[i].name],
+      for (var v = from; v <= to; v++)
+        [Personal.arNum(v), for (final i in idxs) (texts[i]?[v] ?? '').replaceAll(RegExp(r'\s+'), ' ').trim()],
+    ];
+    if (table.length <= 1) {
+      _msg('لا أعداد في هذا النطاق.');
+      return;
+    }
+    _snap();
+    _future.clear();
+    final at = (_active ?? doc.blocks.length - 1) + 1;
+    final t = NbBlock(kind: NbKind.table, rows: table, headerRow: true)..dirty = true;
+    setState(() {
+      doc.blocks.insert(at.clamp(0, doc.blocks.length), t);
+      _active = at;
+    });
+    _msg('أُدرج جدول المقارنة (${Personal.arNum(table.length - 1)} عددًا في ${Personal.arNum(idxs.length)} ترجمة).');
   }
 
   /// إدراج رابط: يلفّ التحديد برابط، أو يضع النص رابطًا في سطر جديد.
@@ -1141,6 +1285,7 @@ class _NotebookEditorState extends State<NotebookEditor> {
               final v = await showLightMenu<String>(b, const [
                 ('صورة', 'image'),
                 ('جدول', 'table'),
+                ('جدول مقارنة', 'ctable'),
                 ('رابط', 'link'),
                 ('فاصل صفحة', 'break'),
                 ('رمز', 'symbol'),
@@ -1153,6 +1298,8 @@ class _NotebookEditorState extends State<NotebookEditor> {
                   await _addImage();
                 case 'table':
                   _insertTable();
+                case 'ctable':
+                  await _insertCompareTable();
                 case 'link':
                   await _insertLink();
                 case 'break':
