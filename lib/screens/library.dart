@@ -1545,6 +1545,34 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   /// بطاقة مجلد من كتالوج الاقتباسات: غلاف يُنزَّل عند الطلب، واسم وعدد ووسم.
+  /// ارتفاع ثابت لسطرَي العنوان (13.5 × 1.3 × 2) ولسطر العدد، فلا يتحرّك صفُّ العدد
+  /// بطول الاسم ولا تختلف أطوال بطاقات الشبكة.
+  static const double _qTitleH = 36;
+  static const double _qCountH = 18;
+
+  /// أيقونة تنزيل المجلد بشكل أيقونة بطاقة الكتاب في كتبي نفسها
+  /// (download_for_offline_outlined ١٨، وcheck_circle بلون التمييز عند الحفظ).
+  Widget _qcatDlIcon({required (int, int)? prog, required bool off, VoidCallback? onTap}) {
+    if (prog != null) {
+      return SizedBox(
+        width: 18,
+        height: 18,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: CircularProgressIndicator(strokeWidth: 2, value: prog.$2 == 0 ? null : prog.$1 / prog.$2),
+        ),
+      );
+    }
+    return GestureDetector(
+      onTap: onTap,
+      child: Icon(
+        off ? Icons.check_circle : Icons.download_for_offline_outlined,
+        size: 18,
+        color: off ? AsfarPalette.accent : AsfarPalette.muted,
+      ),
+    );
+  }
+
   Widget _qcatCard(QuoteFolder f) {
     final n = f.count > 0 ? f.count : qcat0.imagesOf(f.id).length;
     final cover = f.cover.isNotEmpty
@@ -1558,53 +1586,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         AspectRatio(
           aspectRatio: 1.25,
-          child: Stack(children: [
-            Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _QThumb(url: cover, id: 'cover:${f.id}'))),
-            // أيقونة التحميل: تنزّل المجلد كله (مع مجلداته الفرعية) ليفتح بلا إنترنت.
-            PositionedDirectional(
-              bottom: 6,
-              start: 6,
-              child: GestureDetector(
-                onTap: off || prog != null ? null : () => _qcatDownload(f),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: AsfarPalette.bg.withValues(alpha: .78),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: AsfarPalette.border),
-                  ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (prog != null) ...[
-                      SizedBox(
-                        width: 12,
-                        height: 12,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          value: prog.$2 == 0 ? null : prog.$1 / prog.$2,
-                          color: AsfarPalette.accentText,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text('${prog.$1}/${prog.$2}', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-                    ] else if (off) ...[
-                      Icon(Icons.offline_pin, size: 14, color: AsfarPalette.accentText),
-                      const SizedBox(width: 5),
-                      Text('محفوظ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
-                    ] else ...[
-                      Icon(Icons.file_download_outlined, size: 14, color: AsfarPalette.text),
-                      const SizedBox(width: 5),
-                      Text('تحميل', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
-                    ],
-                  ]),
-                ),
-              ),
-            ),
-          ]),
+          child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _QThumb(url: cover, id: 'cover:${f.id}')),
         ),
         const SizedBox(height: 8),
-        Text(f.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        // العنوان: سطران محجوزان دائمًا، فلا يقصّ اسمٌ طويل سطرَ العدد ولا يحرّكه.
+        SizedBox(
+          height: _qTitleH,
+          child: Text(f.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        ),
         const SizedBox(height: 2),
-        Text('${nAll > 0 ? nAll : n} صورة${f.cat.isNotEmpty ? ' · ${f.cat}' : ''}', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+        // أيقونة التنزيل بنفس شكل بطاقة الكتاب في كتبي: ١٨ بكسل، صح عند الحفظ،
+        // ودوّار أثناء التنزيل — في سطر العدد نفسه لا فوق الغلاف.
+        SizedBox(
+          height: _qCountH,
+          child: Row(children: [
+            Expanded(
+              child: Text('${nAll > 0 ? nAll : n} صورة${f.cat.isNotEmpty ? ' · ${f.cat}' : ''}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.2, color: AsfarPalette.muted)),
+            ),
+            _qcatDlIcon(prog: prog, off: off, onTap: off || prog != null ? null : () => _qcatDownload(f)),
+          ]),
+        ),
       ]),
     ));
   }
@@ -1636,9 +1639,26 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        Text(n.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        // سطران محجوزان للعنوان، وسطر واحد ثابت للعدد: صفوف البطاقات تبقى على خط واحد
+        // مهما طال الاسم أو قصر.
+        SizedBox(
+          height: _qTitleH,
+          child: Text(n.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, height: 1.3, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+        ),
         const SizedBox(height: 2),
-        Text('${n.deepCount} صورة${n.children.isNotEmpty ? ' · ${n.children.length} مجلد' : ''}', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+        // نفس أيقونة بطاقة الكتاب، في سطر العدد. وحدّة التنزيل هي مجلد الكتالوج
+        // الحاوي (لا يوجد تنزيل لمجلد فرعي وحده)، فالأيقونة تنزّله كله وتُظهر حالته.
+        SizedBox(
+          height: _qCountH,
+          child: Row(children: [
+            Expanded(
+              child: Text('${n.deepCount} صورة${n.children.isNotEmpty ? ' · ${n.children.length} مجلد' : ''}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, height: 1.2, color: AsfarPalette.muted)),
+            ),
+            _qcatDlIcon(prog: qprog[f.id], off: qoff.contains(f.id), onTap: qoff.contains(f.id) || qprog[f.id] != null ? null : () => _qcatDownload(f)),
+          ]),
+        ),
       ]),
     ));
   }
