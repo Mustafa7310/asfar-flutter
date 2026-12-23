@@ -260,9 +260,10 @@ class CompareExport {
     final sc = scheme ?? ThemeController.instance.scheme;
     final rows = _rows(secs, twoCols, sc);
     final total = rows.fold<double>(_margin * 2, (a, r) => a + r.height);
-    // صورة واحدة طويلة بأعلى جودة (×٣) دائمًا: تُرسم شرائح متتابعة وتُكتب في ملف PNG واحد بالتدفق،
+    // صورة واحدة طويلة بأعلى جودة (×٤ = عرض ٤٨٠٠ بكسل) دائمًا: تُرسم شرائح متتابعة وتُكتب في ملف PNG واحد بالتدفق،
     // فلا تُحمَّل الصورة كلها في الذاكرة مرة واحدة (شريحة واحدة + البيانات المضغوطة فقط).
-    const scale = 3.0;
+    // الملف يُكتب PNG بلا ضغط مفقود، ويُنسخ للمعرض كما هو بلا تصغير.
+    const scale = 4.0;
     final wPx = (_w * scale).round(), hPx = (total * scale).ceil();
     final out = <Uint8List>[];
     final png = _PngStream(wPx, hPx);
@@ -277,9 +278,10 @@ class CompareExport {
       await Future<void>.delayed(Duration.zero);
     }
     out.add(png.finish());
-    // معاينة صغيرة للنافذة (الصورة الكاملة أكبر من أن تُفكّ للعرض).
+    // معاينة النافذة: بعرض حتى ١٢٠٠ بكسل بدل ٦٠٠، فلا تظهر ضبابية عند عرضها
+    // على شاشة عالية الكثافة (الصورة الكاملة أكبر من أن تُفكّ للعرض).
     try {
-      final ps = math.min(0.5, 4000 / total);
+      final ps = math.min(1.0, 4000 / total);
       final pi = await _draw(rows, twoCols, total, sc, scale: ps);
       final pb = await pi.toByteData(format: ui.ImageByteFormat.png);
       pi.dispose();
