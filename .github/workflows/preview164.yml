@@ -83,7 +83,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: capture screens chunk1
-        if: always()
+        if: success()
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -105,7 +105,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: capture screens chunk2
-        if: always()
+        if: success()
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -127,7 +127,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: capture screens chunk3
-        if: always()
+        if: success()
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -147,4 +147,3 @@ jobs:
           name: shots164-3
           path: shots/
           if-no-files-found: ignore
-
