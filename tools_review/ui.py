@@ -161,7 +161,11 @@ def main():
             if not label or label in chrome or n['text'].strip() in chrome:
                 continue
             blob = n['desc'] + ' ' + n['text']
-            if 'مجلد' not in blob:
+            # بطاقة المجلد وحدها: اسمها ثم «<n> صورة · <m> مجلد». فتُستبعد فقرة الرأس
+            # («← المجلدات») وتبويبات الشريط، وكل ما يبدأ بسهم رجوع.
+            if 'مجلد' not in blob or 'صورة' not in blob:
+                continue
+            if label.startswith('←') or label.startswith('→') or label in ('المجلدات', 'تحميل', 'قائمة', 'عرض قائمة'):
                 continue
             x, y = centre(n)
             if y < screen_h * 18 // 100 or y > screen_h * 92 // 100:
