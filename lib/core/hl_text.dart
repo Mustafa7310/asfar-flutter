@@ -154,8 +154,12 @@ class _HlPainted extends StatelessWidget {
 
 
   TextPainter _layout(BuildContext context, double maxWidth) {
+    // النمط الفعّال كما يبنيه Text نفسه: النمط المحيط (DefaultTextStyle) ثم
+    // النمط الممرَّر فوقه. بلا هذا الدمج كان الرسم يخرج بقياسات مختلفة عن النص
+    // غير المميّز (تباعد حروف وخط من الثيم)، فيتزحزح النص لحظة تطبيق التمييز.
+    final eff = DefaultTextStyle.of(context).style.merge(style);
     final tp = TextPainter(
-      text: TextSpan(style: style, children: spans),
+      text: TextSpan(style: eff, children: spans),
       textAlign: align,
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
@@ -228,8 +232,33 @@ int _lineIndexOf(List<ui.LineMetrics> metrics, Rect b) {
 /// — يُقصّ إلى حدود سطرها فلا يغطي السطرين حوله (سطر القرآن ٢٫٤em)،
 /// — الدمج على كل سطر وحده: المقطع المنكسر يُرسم مربعاً لكل سطر،
 /// — والمتقارب أفقاً يلتحم في مربع واحد بلا خط فاصل.
+/// يدمج مديّن بلون واحد يفصلهما فراغ فقط (مسافة بين كلمتين) في مدى واحد،
+/// فالكلمات المتجاورة باللون نفسه تظهر مربّعًا واحدًا لحظة التطبيق نفسها،
+/// لا بعد إعادة البناء. يعمل على المدى كله، والرسم يقصّه لكل سطر.
+List<({int start, int end, Color color})> mergeAcrossSpaces(List<({int start, int end, Color color})> runs, String plain) {
+  if (runs.length < 2) return runs;
+  final sorted = [...runs]..sort((a, b) => a.start.compareTo(b.start));
+  final out = <({int start, int end, Color color})>[];
+  for (final r in sorted) {
+    if (out.isNotEmpty) {
+      final last = out.last;
+      var adjacent = r.start <= last.end;
+      if (!adjacent && last.end <= plain.length && r.start <= plain.length) {
+        adjacent = plain.substring(last.end, r.start).trim().isEmpty;
+      }
+      if (adjacent && HlText.sameInk(last.color, r.color)) {
+        out[out.length - 1] = (start: last.start, end: r.end > last.end ? r.end : last.end, color: last.color);
+        continue;
+      }
+    }
+    out.add(r);
+  }
+  return out;
+}
+
 void paintHlBoxes(Canvas canvas, TextPainter tp, List<({int start, int end, Color color})> runs, {Offset origin = Offset.zero}) {
   final size = tp.size;
+  runs = mergeAcrossSpaces(runs, tp.text?.toPlainText() ?? '');
   if (size.width <= 0 || size.height <= 0) return;
   final metrics = tp.computeLineMetrics();
   void drawBox(Rect r, Paint paint) {
