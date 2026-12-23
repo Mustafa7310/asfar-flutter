@@ -1583,11 +1583,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final nAll = f.count > 0 ? f.count : qcat0.deepImagesOf(f.id).length;
     return _card(GestureDetector(
       onTap: () => setState(() { qcatFolder = f.id; qcatPath = ''; msg = ''; }),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        AspectRatio(
-          aspectRatio: 1.25,
-          child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _QThumb(url: cover, id: 'cover:${f.id}')),
-        ),
+      child: LayoutBuilder(builder: (ctx, box) {
+        // البطاقة في الشبكة مقاسها ثابت (GridView childAspectRatio)؛ الغلاف يأخذ الفائض
+        // بـExpanded بدل AspectRatio ثابت، فلا يطفح العمود مهما كان ارتفاع الخلية.
+        final bounded = box.maxHeight.isFinite;
+        debugPrint('[qcatCard] h=${bounded ? box.maxHeight.toStringAsFixed(1) : "inf"} fixed=${(8 + _qTitleH + 2 + _qCountH)} slack=${bounded ? (box.maxHeight - (8 + _qTitleH + 2 + _qCountH)).toStringAsFixed(1) : "n/a"}');
+        final coverBox = bounded
+            ? Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _QThumb(url: cover, id: 'cover:${f.id}')))
+            : AspectRatio(aspectRatio: 1.25, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _QThumb(url: cover, id: 'cover:${f.id}')));
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        coverBox,
         const SizedBox(height: 8),
         // العنوان: سطران محجوزان دائمًا، فلا يقصّ اسمٌ طويل سطرَ العدد ولا يحرّكه.
         SizedBox(
@@ -1608,7 +1613,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _qcatDlIcon(prog: prog, off: off, onTap: off || prog != null ? null : () => _qcatDownload(f)),
           ]),
         ),
-      ]),
+        ]);
+      }),
     ));
   }
 
@@ -1628,16 +1634,17 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final cover = n.cover;
     return _card(GestureDetector(
       onTap: () => setState(() { qcatPath = n.path; msg = ''; }),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        AspectRatio(
-          aspectRatio: 1.25,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: cover == null
-                ? Container(color: AsfarPalette.inset, child: Icon(Icons.folder_outlined, size: 32, color: AsfarPalette.muted))
-                : _QThumb(url: cover.url, id: cover.id),
-          ),
-        ),
+      child: LayoutBuilder(builder: (ctx, box) {
+        final bounded = box.maxHeight.isFinite;
+        debugPrint('[qcatNodeCard] h=${bounded ? box.maxHeight.toStringAsFixed(1) : "inf"} fixed=${(8 + _qTitleH + 2 + _qCountH)} slack=${bounded ? (box.maxHeight - (8 + _qTitleH + 2 + _qCountH)).toStringAsFixed(1) : "n/a"}');
+        final inner = ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: cover == null
+              ? Container(color: AsfarPalette.inset, child: Icon(Icons.folder_outlined, size: 32, color: AsfarPalette.muted))
+              : _QThumb(url: cover.url, id: cover.id),
+        );
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        bounded ? Expanded(child: inner) : AspectRatio(aspectRatio: 1.25, child: inner),
         const SizedBox(height: 8),
         // سطران محجوزان للعنوان، وسطر واحد ثابت للعدد: صفوف البطاقات تبقى على خط واحد
         // مهما طال الاسم أو قصر.
@@ -1659,7 +1666,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
             _qcatDlIcon(prog: qprog[f.id], off: qoff.contains(f.id), onTap: qoff.contains(f.id) || qprog[f.id] != null ? null : () => _qcatDownload(f)),
           ]),
         ),
-      ]),
+        ]);
+      }),
     ));
   }
 
