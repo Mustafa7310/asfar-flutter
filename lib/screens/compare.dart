@@ -242,8 +242,11 @@ class CompareScreenState extends State<CompareScreen> {
       }
       spans.add(TextSpan(text: ws[k], style: diff ? style.copyWith(color: const Color(0xFFFFB380)) : style));
       pos += ws[k].length;
-      spans.add(TextSpan(text: ' ', style: style));
-      pos += 1;
+      // مسافة بين الكلمات فقط: مسافة زائدة بعد آخر كلمة تغيّر كسر السطر فتزحزح النص.
+      if (k < ws.length - 1) {
+        spans.add(TextSpan(text: ' ', style: style));
+        pos += 1;
+      }
     }
     void Function(int)? tap;
     if (onTap != null) {
