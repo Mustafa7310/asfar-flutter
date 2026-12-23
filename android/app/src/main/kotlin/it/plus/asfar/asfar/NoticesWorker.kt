@@ -51,7 +51,7 @@ class NoticesWorker(private val ctx: Context, params: WorkerParameters) : Worker
             return Result.success()
         }
         val since = p.getLong(K_SINCE, now)
-        val seen = HashSet(p.getStringSet(K_SEEN, emptySet()) ?: emptySet())
+        val seen = readSeen(p)
         val items = fetch() ?: return Result.retry()
 
         val fresh = ArrayList<Notice>()
@@ -62,7 +62,7 @@ class NoticesWorker(private val ctx: Context, params: WorkerParameters) : Worker
             fresh.add(n)
         }
         if (fresh.isEmpty()) {
-            p.edit().putStringSet(K_SEEN, seen).apply()
+            writeSeen(p, seen)
             return Result.success()
         }
 
@@ -86,7 +86,8 @@ class NoticesWorker(private val ctx: Context, params: WorkerParameters) : Worker
             sent++
             room--
         }
-        p.edit().putStringSet(K_SEEN, seen).putLong(dayKey, today + sent).apply()
+        writeSeen(p, seen)
+        p.edit().putLong(dayKey, today + sent).apply()
         return Result.success()
     }
 
@@ -183,6 +184,52 @@ class NoticesWorker(private val ctx: Context, params: WorkerParameters) : Worker
         } catch (_: SecurityException) {
             // إذن الإشعارات مسحوب: لا شيء.
         }
+    }
+
+    /**
+     * قراءة معرّفات «ما رُئي» بلا انفجار نوعي: shared_preferences في هذه النسخة تحفظ
+     * List<String> نصًّا (JSON) لا Set، وgetStringSet على مفتاح نصّي يرمي ClassCastException
+     * فتفشل العامل في كل تشغيل: java.lang.String cannot be cast to java.util.Set.
+     */
+    private fun readSeen(p: android.content.SharedPreferences): MutableSet<String> {
+        try {
+            val set = p.getStringSet(K_SEEN, null)
+            if (set != null) return HashSet(set)
+        } catch (_: ClassCastException) {
+            // المخزَّن نصّ لا Set: يُقرأ نصًّا أدناه.
+        }
+        val raw = try {
+            p.getString(K_SEEN, null)
+        } catch (_: ClassCastException) {
+            null
+        }
+        if (raw.isNullOrEmpty()) return HashSet()
+        return try {
+            val arr = JSONArray(raw)
+            val out = HashSet<String>()
+            for (i in 0 until arr.length()) {
+                val v = arr.optString(i)
+                if (v.isNotEmpty()) out.add(v)
+            }
+            out
+        } catch (_: Exception) {
+            HashSet()
+        }
+    }
+
+    /**
+     * الكتابة بنفس نوع القيمة الموجودة: Set إن كان المخزَّن Set، ونصّ JSON إن كان نصًّا
+     * (وهو شكل ما تكتبه Dart)، فلا يصطدم التطبيق بنوع مختلف عند القراءة. المفتاح الغائب
+     * يُكتب نصًّا لأنه الشكل الذي تكتبه Dart.
+     */
+    private fun writeSeen(p: android.content.SharedPreferences, values: Set<String>) {
+        val isSet = try {
+            p.getStringSet(K_SEEN, null) != null
+        } catch (_: ClassCastException) {
+            false
+        }
+        if (isSet) p.edit().putStringSet(K_SEEN, values).apply()
+        else p.edit().putString(K_SEEN, JSONArray(values.toList()).toString()).apply()
     }
 
     companion object {
