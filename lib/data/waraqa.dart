@@ -238,14 +238,16 @@ class WaraqaEngine {
     final openF = dylib.lookupFunction<Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>, Int32),
         Pointer<Void> Function(Pointer<Utf8>, Pointer<Utf8>, int)>('waraqa_open');
     final dirP = dir.path.toNativeUtf8();
-    // بالاسم لا بالمسار: المُحمِّل يجدها في مجلد مكتبات التطبيق داخل الحزمة.
-    final libP = WaraqaInstall.ortSoname.toNativeUtf8();
+    // لا مسار للمكتبة إطلاقًا (nullptr): المحرك يفتحها بالاسم وحده عبر dlopen،
+    // فيجدها مُحمِّل أندرويد في مجلد مكتبات التطبيق داخل الحزمة. تمرير الاسم
+    // "libonnxruntime.so" كمسار صريح كان المحرك يحوّله إلى مسار مطلق نسبةً
+    // لمجلد العمل (وهو "/" في تطبيق أندرويد)، فيفشل:
+    // «cannot resolve ONNX Runtime library libonnxruntime.so: No such file or directory».
     Pointer<Void> h;
     try {
-      h = openF(dirP, libP, 1);
+      h = openF(dirP, nullptr, 1);
     } finally {
       malloc.free(dirP);
-      malloc.free(libP);
     }
     if (h == nullptr) {
       final msg = _lastError(dylib);
