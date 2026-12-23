@@ -14,7 +14,18 @@ LOG="$ART/capture_log.txt"; : > "$LOG"
 PKG=it.plus.asfar.asfar
 UI="timeout 90 python3 tools_review/ui.py"
 # كل نداء adb محدود بمهلة وبلا stdin، وخطؤه إلى ملف بدل أن يعلّق الأنبوب.
-adb() { timeout 60 command adb "$@" < /dev/null 2>>"$ART/adb_err.txt"; }
+# ملاحظة: "command" كلمة مدمجة في الصدفة، ولا يصلح تمريرها إلى timeout (يفشل بـos error 2)،
+# فالمسار يُحلّ مرة واحدة بـcommand -v ثم يُنفَّذ.
+ADB="$(command -v adb 2>/dev/null || true)"
+if [ -z "$ADB" ]; then echo "ADB_NOT_FOUND على هذا الجهاز"; exit 1; fi
+adb() { timeout 60 "$ADB" "$@" < /dev/null 2>>"$ART/adb_err.txt"; }
+selftest() { # اختبار سريع: لا نشغّل أي خطوة على adb ميت
+  if ! adb version >/dev/null 2>&1; then
+    log "ADB_SELFTEST_FAILED — adb version لم ينجح؛ نوقف بدل إنتاج تشغيل أخضر بلا صور"
+    exit 1
+  fi
+  log "ADB_OK $(adb version 2>/dev/null | head -1)"
+}
 SIZE=$(adb shell wm size 2>/dev/null | grep -oE '[0-9]+x[0-9]+' | tail -1)
 W=${SIZE%x*}; H=${SIZE#*x}; W=${W:-1080}; H=${H:-2340}; CX=$((W/2))
 LAST_TAP="—"; LAST_ASSERT="—"
@@ -76,8 +87,15 @@ go() { # go "اسم البطاقة/العنصر" "نص الإثبات" [محاو
 }
 
 install_once() {
+  if [ ! -f app-release.apk ]; then
+    log "APK_MISSING — لا يوجد app-release.apk في مجلد العمل"
+    exit 1
+  fi
   if [ -z "$(adb shell pm path $PKG 2>/dev/null)" ]; then
-    adb install -r app-release.apk || { log "INSTALL_FAILED"; exit 0; }
+    if ! adb install -r app-release.apk; then
+      log "INSTALL_FAILED — التشغيل يفشل بصوت عالٍ بدل نجاح بلا صور"
+      exit 1
+    fi
   fi
   adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null || true
   fresh 8
@@ -96,6 +114,7 @@ open_bible() { # بطاقة القراءة ثم الكتاب المقدس إن �
 }
 
 chunk1() {
+  selftest
   snap_log "chunk1 start"
   install_once; ensure_fg || true
   # ١) إثبات شريط أدوات القراءة — أول شيء
@@ -113,7 +132,7 @@ chunk1() {
   if timeout 90 python3 tools_review/topbar.py tap إشعار > "$ART/topbar.txt" 2>&1 < /dev/null; then
     cat "$ART/topbar.txt" >> "$LOG"
     snap_log "bell tap"
-    { echo "ADB_DEVICES after bell:"; timeout 30 command adb devices 2>&1 | tail -3; } | tee -a "$LOG" >/dev/null
+    { echo "ADB_DEVICES after bell:"; timeout 30 "$ADB" devices < /dev/null 2>&1 | tail -3; } | tee -a "$LOG" >/dev/null
     if $UI assert "الإشعارات" 8 >/dev/null 2>&1; then
       LAST_TAP="$(head -1 "$ART/topbar.txt")"; LAST_ASSERT="الإشعارات"
       shot 00c_notifications
@@ -132,6 +151,7 @@ chunk1() {
 }
 
 chunk2() {
+  selftest
   snap_log "chunk2 start"
   install_once; ensure_fg || true
   # مقارنة الترجمات: الدوّار حالة متوقعة (لا ترجمات منزّلة على المحاكي)
@@ -162,6 +182,7 @@ chunk2() {
 }
 
 chunk3() {
+  selftest
   snap_log "chunk3 start"
   install_once; ensure_fg || true
   # اقتباساتي: المجلدات، الشجرة، التحميل — بلا أي إحداثي داخل الشجرة

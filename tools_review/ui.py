@@ -18,9 +18,17 @@ import time
 PKG = 'it.plus.asfar.asfar'
 
 
+def _run(args, text=True):
+    """نداء adb بمهلة: تفريغ الواجهة قد يتعلّق، ولا نريد سكربتًا ينتظر للأبد."""
+    try:
+        return subprocess.run(args, capture_output=True, text=text, timeout=60)
+    except (subprocess.TimeoutExpired, FileNotFoundError, PermissionError, OSError) as e:
+        return subprocess.CompletedProcess(args, 124, '' if text else b'', str(e))
+
+
 def dump():
-    subprocess.run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/u.xml'], capture_output=True)
-    return subprocess.run(['adb', 'shell', 'cat', '/sdcard/u.xml'], capture_output=True, text=True).stdout
+    _run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/u.xml'])
+    return _run(['adb', 'shell', 'cat', '/sdcard/u.xml']).stdout
 
 
 def nodes(xml):
@@ -87,7 +95,7 @@ def main():
             return 1
         x, y = centre(n)
         print(f'TAP "{label}" at {x},{y} bounds={n["bounds"]} text="{n["text"]}" desc="{n["desc"]}"')
-        subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
+        _run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
         return 0
 
     if cmd == 'assert':
@@ -117,7 +125,7 @@ def main():
         # أول عقدة نصية داخل مساحة المحتوى وليست من عناصر الواجهة المعروفة،
         # تُؤخذ من التفريغ نفسه. تُطبع باسمها وحدودها قبل النقر.
         excl = set(sys.argv[2:])
-        size = subprocess.run(['adb', 'shell', 'wm', 'size'], capture_output=True, text=True).stdout
+        size = _run(['adb', 'shell', 'wm', 'size']).stdout
         m = re.search(r'(\d+)x(\d+)', size)
         screen_h = int(m.group(2)) if m else 2340
         cands = []
@@ -137,14 +145,14 @@ def main():
         _, _, n, label = cands[0]
         x, y = centre(n)
         print(f'TAPCHILD "{label}" at {x},{y} bounds={n["bounds"]}')
-        subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
+        _run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
         return 0
 
     if cmd == 'folderchild':
         # بطاقة مجلد داخل الشجرة: وصفها يحمل «مجلد» (وغالبًا «صورة · »). تُستبعد
         # تبويبات الرأس وعناصر التنقّل بالنص، فلا يُنقر «فيديوهاتي» أو «كتبي» بالخطأ.
         chrome = {'كتبي', 'فيديوهاتي', 'اقتباساتي', 'إضافة', 'عرض قائمة', 'قائمة', 'رجوع', 'تحميل', 'تحميل المجلد'}
-        size = subprocess.run(['adb', 'shell', 'wm', 'size'], capture_output=True, text=True).stdout
+        size = _run(['adb', 'shell', 'wm', 'size']).stdout
         m = re.search(r'(\d+)x(\d+)', size)
         screen_h = int(m.group(2)) if m else 2340
         cands = []
@@ -167,7 +175,7 @@ def main():
         _, _, n, label = cands[0]
         x, y = centre(n)
         print(f'TAPFOLDER "{label}" at {x},{y} bounds={n["bounds"]}')
-        subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
+        _run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
         return 0
 
     if cmd == 'visible':

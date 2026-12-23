@@ -11,12 +11,20 @@ import re
 import subprocess
 import sys
 
+def _run(args, text=True):
+    """نداء adb بمهلة: تفريغ الواجهة قد يتعلّق، ولا نريد سكربتًا ينتظر للأبد."""
+    try:
+        return subprocess.run(args, capture_output=True, text=text, timeout=60)
+    except (subprocess.TimeoutExpired, FileNotFoundError, PermissionError, OSError) as e:
+        return subprocess.CompletedProcess(args, 124, '' if text else b'', str(e))
+
+
 def dump():
-    subprocess.run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/t.xml'], capture_output=True)
-    return subprocess.run(['adb', 'shell', 'cat', '/sdcard/t.xml'], capture_output=True, text=True).stdout
+    _run(['adb', 'shell', 'uiautomator', 'dump', '/sdcard/t.xml'])
+    return _run(['adb', 'shell', 'cat', '/sdcard/t.xml']).stdout
 
 def h():
-    out = subprocess.run(['adb', 'shell', 'wm', 'size'], capture_output=True, text=True).stdout
+    out = _run(['adb', 'shell', 'wm', 'size']).stdout
     m = re.search(r'(\d+)x(\d+)', out)
     return int(m.group(2)) if m else 2340
 
@@ -51,7 +59,7 @@ for x1, y1, x2, y2, label, clickable in sorted(items):
     if target in label:
         x, y = (x1 + x2) // 2, (y1 + y2) // 2
         print(f'TOPBAR_TAP {target} at {x},{y} ({label})')
-        subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
+        _run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
         sys.exit(0)
 
 # ٢) لا وصف ولا نص: الجرس أيقونة صامتة. في هذا الشريط الأيقونات الصامتة مرتّبة
@@ -70,7 +78,7 @@ if len(unlabeled) >= 2:
     x1, y1, x2, y2 = unlabeled[1]
     x, y = (x1 + x2) // 2, (y1 + y2) // 2
     print(f'TAPPED_UNLABELED idx=2 at {x},{y} bounds=({x1},{y1},{x2},{y2})')
-    subprocess.run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
+    _run(['adb', 'shell', 'input', 'tap', str(x), str(y)])
     sys.exit(0)
 print('TOPBAR_NO_MATCH (أقل من عقدتين صامتتين) — لا ننقر')
 sys.exit(1)
