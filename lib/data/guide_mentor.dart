@@ -2,6 +2,7 @@ import '../screens/abd.dart' show AbdClient, AbdConfig;
 import '../screens/home_tiles.g.dart' show homeTiles;
 import 'ar_normalize.dart' show arNorm;
 import 'guide_data.dart';
+import '../core/model_errors.dart';
 import 'audio_sources.dart';
 
 /// مُرشد الدليل: يجيب عن أسئلة التطبيق من محتوى التطبيق نفسه فقط.
@@ -204,11 +205,45 @@ ${excerpts.isEmpty ? 'لا مقتطف مطابق.' : excerpts.toString()}
   static Future<String> ask(String question, List<Map<String, dynamic>> history) async {
     final cfg = await AbdConfig.load();
     final err = AbdClient.configError(cfg);
-    if (err != null) return 'لا يمكن السؤال الآن: $err اضبط النموذج من إعدادات العبد العبراني.';
+    // بلا مفتاح مضبوط: لا نحاول نداءً يفشل أصلًا؛ الجواب من الفهرس المحلي.
+    if (err != null) return '${ModelErrors.offlineLine(null)}\n\n${localAnswer(question)}';
     final wire = <Map<String, dynamic>>[
       for (final m in history) {'role': m['role'], 'content': m['content']},
       {'role': 'user', 'content': question},
     ];
-    return AbdClient.complete(cfg, systemPrompt(question), wire);
+    try {
+      return await AbdClient.complete(cfg, systemPrompt(question), wire);
+    } catch (e) {
+      // التفاصيل التقنية في السجل وحده، والمستخدم يرى ملخصًا من الدليل.
+      await ModelErrors.log('guide', e, key: cfg.key);
+      return '${ModelErrors.offlineLine(e)}\n\n${localAnswer(question)}';
+    }
+  }
+
+  /// جواب من فهرس الدليل المحلي وحده: عنوان القسم ثم مقاطعه، بلا نموذج.
+  static String localAnswer(String question, {int limit = 5}) {
+    final hits = search(question, limit: limit);
+    if (hits.isEmpty) {
+      return 'لم أجد في دليل التطبيق مقطعًا مطابقًا لسؤالك. جرّب كلمات أخرى، أو افتح صفحة القسم من قائمة الدليل.';
+    }
+    final subs = {for (final t in guideTiles) t.sub};
+    final b = StringBuffer();
+    String? last;
+    for (final h in hits) {
+      final t = h.block.t.trim();
+      // العناوين وعناوين الأقسام ليست خطوات: تُطبع كاسم قسم مرة واحدة فقط.
+      if (t.isEmpty || h.block.k.startsWith('h') || (h.block.k == 'p' && subs.contains(t))) continue;
+      final title = guideTiles.where((x) => x.key == h.key).map((x) => x.title).firstOrNull ?? h.key;
+      if (title != last) {
+        if (last != null) b.writeln();
+        b.writeln('$title:');
+        last = title;
+      }
+      b.writeln(h.block.k == 'li' ? '• $t' : t);
+    }
+    if (b.isEmpty) {
+      return 'لم أجد في دليل التطبيق مقطعًا مطابقًا لسؤالك. جرّب كلمات أخرى، أو افتح صفحة القسم من قائمة الدليل.';
+    }
+    return b.toString().trimRight();
   }
 }

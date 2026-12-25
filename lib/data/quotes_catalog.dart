@@ -189,6 +189,30 @@ class QuotesCatalog {
     return QuotesCatalog(folders, images, version: v, origin: origin);
   }
 
+  /// الكتالوج المخزّن على الجهاز فقط، بلا أي طلب شبكة: يصلح للبحث عن معرّف صورة
+  /// من رابطها داخل وسوم قديمة، وللعرض بلا إنترنت.
+  static Future<QuotesCatalog?> cachedOnly() async {
+    try {
+      final c = await _cache();
+      if (!await c.exists()) return null;
+      return parse(await c.readAsString(), origin: 'cache');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// معرّف صورة اقتباس من رابطها: من الكتالوج المخزّن إن وُجد، وإلا مفتاح ثابت
+  /// مشتق من الرابط نفسه (فوسم قديم بلا معرّف يبقى قابلًا للعرض من المخزّن).
+  static Future<String> idForUrl(String url) async {
+    final u = url.trim();
+    if (u.isEmpty) return '';
+    final cat = await cachedOnly();
+    final hit = cat?.images.where((i) => i.url.trim() == u).firstOrNull;
+    if (hit != null && hit.id.isNotEmpty) return hit.id;
+    final tail = u.length <= 90 ? u : u.substring(u.length - 90);
+    return 'url-${tail.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')}';
+  }
+
   /// المخزّن أولًا (يفتح بلا إنترنت)، ثم الشبكة تحدّثه في الخلفية.
   static Future<QuotesCatalog> load() async {
     final c = await _cache();
@@ -224,6 +248,20 @@ class QuoteCache {
   static Future<File?> cached(String id) async {
     final f = File('${(await _dir()).path}/${_key(id)}.img');
     return await f.exists() && await f.length() > 0 ? f : null;
+  }
+
+  /// صورة من رابطها: من المخزّن إن كانت محفوظة، وإلا تُنزَّل مرة واحدة بمفتاح
+  /// ثابت من الرابط. تُرجع null إن لم تكن متاحة (بلا إنترنت أول مرة مثلًا).
+  static Future<File?> byUrl(String url) async {
+    final id = await QuotesCatalog.idForUrl(url);
+    if (id.isEmpty) return null;
+    final have = await cached(id);
+    if (have != null) return have;
+    try {
+      return await fetch(QuoteImage(id: id, folder: '', name: id, url: url));
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<File> fetch(QuoteImage img) async {

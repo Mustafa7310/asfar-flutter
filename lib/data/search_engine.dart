@@ -8,6 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/ar_root.dart';
+import 'library_store.dart';
+import 'library_texts.dart';
 import 'beblia_repo.dart';
 import 'bible_repo.dart';
 import 'bolls_repo.dart';
@@ -51,6 +54,10 @@ class SearchTarget {
   factory SearchTarget.hadith(int bookIndex, int n) => SearchTarget._('hadith', '', bookIndex, n, 0, null);
   factory SearchTarget.note(String key) => SearchTarget._('note', key, 0, 0, 0, null);
   factory SearchTarget.concept(Ref ref) => SearchTarget._('concept', '', 0, 0, 0, ref);
+  /// صورة اقتباس: id = معرّف الصورة.
+  factory SearchTarget.quote(String imageId) => SearchTarget._('quote', imageId, 0, 0, 0, null);
+  /// فيديو: id = معرّف الفيديو، a = الثانية التي وردت فيها الكلمة.
+  factory SearchTarget.video(String videoId, int seconds) => SearchTarget._('video', videoId, seconds, 0, 0, null);
 }
 
 class SearchHit {
@@ -59,7 +66,9 @@ class SearchHit {
   final String text; // النص الكامل؛ يُقتطع عند العرض إلى 900 حرف مثل الموقع
   final int score; // ترتيب الوضع الموضوعي في بحث الترجمات
   final SearchTarget? target;
-  const SearchHit(this.group, this.where, this.text, {this.score = 0, this.target});
+  /// مطابقة بالجذر وحده: تُعرض بعد الشواهد المباشرة وموسومة، فلا تُقدَّم شاهدًا للموضوع.
+  final bool byRoot;
+  const SearchHit(this.group, this.where, this.text, {this.score = 0, this.target, this.byRoot = false});
 }
 
 class SearchOutcome {
@@ -128,16 +137,49 @@ const topicCatalog = <String, List<String>>{
   'الصيام والزكاة والصدقة': ['صيام', 'صوم', 'زكاة', 'صدقة', 'عشور', 'إحسان', 'فقراء'],
   'العلم والتعلم': ['علم', 'تعلم', 'معرفة', 'عقل', 'فهم', 'تفقه'],
   'الصبر والابتلاء': ['صبر', 'ابتلاء', 'بلاء', 'محنة', 'احتمال', 'تجربة'],
-  'الرحمة والتسامح': ['رحمة', 'رحيم', 'تسامح', 'غفران', 'عفو', 'رأفة'],
+  // الصيغ المشتقة مكتوبة صراحةً: البحث الموضوعي لا يشهد بالجذر، فما لم يكن
+  // اللفظ في الفهرس لا يُعرض شاهدًا («الرحمن» و«المرحوم» من جذر «رحمة»).
+  'الرحمة والتسامح': ['رحمة', 'رحيم', 'تسامح', 'غفران', 'عفو', 'رأفة', 'الرحمن', 'المرحوم', 'مرحوم', 'راحم', 'مترحم', 'استرحام'],
   'الأنبياء والرسل': ['نبي', 'رسول', 'رسل', 'أنبياء', 'مرسل'],
   'الشكر والنعمة': ['شكر', 'نعمة', 'حمد', 'تسبيح', 'امتنان'],
   'الأمانة والصدق': ['أمانة', 'صدق', 'كذب', 'وفاء', 'غش', 'شهادة'],
   'الإخلاص والنية': ['إخلاص', 'نية', 'رياء', 'قلب', 'خلوص'],
+  // مفردات القرآن والحديث: بدونها كان البحث الموضوعي يطابق حرفيًا في هذه الأقسام
+  // لأن كتالوج الموقع (٣٠ موضوعًا) مبني على لغة الكتاب المقدس.
+  'التوحيد والشرك': ['توحيد', 'وحدانية', 'أحد', 'الصمد', 'شرك', 'مشرك', 'أشرك', 'وثن', 'أصنام', 'ند'],
+  'الهداية والضلال': ['هدى', 'هداية', 'يهدي', 'ضلال', 'ضل', 'يضل', 'غواية', 'رشد', 'صراط'],
+  'الجنة والنار': ['جنة', 'جنات', 'نار', 'جهنم', 'سعير', 'لظى', 'حور', 'نعيم', 'عذاب'],
+  'اليوم الآخر': ['قيامة', 'بعث', 'نشور', 'حساب', 'ميزان', 'شفاعة', 'برزخ', 'آخرة'],
+  'القدر والقضاء': ['قدر', 'قضاء', 'مكتوب', 'لوح', 'مشيئة', 'أجل', 'رزق', 'تقدير'],
+  'النفاق والكفر': ['نفاق', 'منافق', 'كفر', 'كافر', 'ردة', 'تكذيب', 'جحود'],
+  'الجهاد والصبر': ['جهاد', 'قتال', 'صبر', 'صابر', 'ثبات', 'رباط', 'شهادة', 'نصر', 'فتح'],
+  'الحج والصلاة': ['حج', 'عمرة', 'كعبة', 'قبلة', 'صلاة', 'ركوع', 'سجود', 'أذان', 'وضوء'],
+  'الزكاة والصدقة': ['زكاة', 'صدقة', 'إنفاق', 'مال', 'فقراء', 'مسكين', 'عطاء'],
+  'الأسرة في القرآن': ['زواج', 'نكاح', 'طلاق', 'عدة', 'مهر', 'زوج', 'زوجة', 'والدين', 'أولاد', 'ميراث'],
+  'الأخلاق القرآنية': ['تقوى', 'إحسان', 'عدل', 'صدق', 'أمانة', 'عفو', 'حلم', 'شكر'],
+  'الوحي والقرآن': ['وحي', 'قرآن', 'آية', 'آيات', 'سورة', 'كتاب', 'تنزيل', 'نزل', 'جبريل'],
+  'الأنبياء في القرآن': ['نبي', 'رسول', 'موسى', 'عيسى', 'إبراهيم', 'نوح', 'يوسف', 'داود', 'محمد'],
+  'الخلق والإنسان': ['خلق', 'خلقنا', 'إنسان', 'بشر', 'نفس', 'طين', 'سلالة', 'ذرية'],
+  'العلم والعقل': ['علم', 'يعلم', 'عقل', 'يتفكرون', 'يتدبرون', 'ألباب', 'حكمة', 'بصيرة'],
 };
 
 /// TOPIC_ALIASES في الموقع.
 const topicAliases = <String, String>{
   'الايمان': 'الإيمان والأعمال',
+  'التوحيد': 'التوحيد والشرك',
+  'الشرك': 'التوحيد والشرك',
+  'الجنه': 'الجنة والنار',
+  'النار': 'الجنة والنار',
+  'القيامه': 'اليوم الآخر',
+  'القدر': 'القدر والقضاء',
+  'النفاق': 'النفاق والكفر',
+  'الجهاد': 'الجهاد والصبر',
+  'الحج': 'الحج والصلاة',
+  'الزكاه': 'الزكاة والصدقة',
+  'الصدقه': 'الزكاة والصدقة',
+  'الاخلاق': 'الأخلاق القرآنية',
+  'الوحي': 'الوحي والقرآن',
+  'الانبياء': 'الأنبياء في القرآن',
   'الخلاص': 'التوبة والخلاص',
   'النبوة': 'الوحي والنبوة',
   'الخلق': 'الخلق والطبيعة',
@@ -209,7 +251,9 @@ TopicTerms topicTermsFor(String raw) {
   final variants = <String>{for (final t in tokens) ..._stripPrefixes(t)}.toList();
   final topics = <String>[], raws = <String>[];
   for (final e in topicCatalog.entries) {
-    final termToks = e.value.map(nz).expand(_stripPrefixes).toList();
+    // الألفاظ المركبة («قال الرب») تُطابق كعبارة، ولا يُستعمل أحد طرفيها وحده
+    // كلفظ موضوع، وإلا صار «قال» وحده شاهدًا على «الوحي والنبوة».
+    final termToks = e.value.where((t) => !t.contains(' ')).map(nz).expand(_stripPrefixes).toList();
     if (_topicNameHit(e.key, termToks, variants)) {
       topics.add(e.key);
       raws.addAll(e.value);
@@ -233,26 +277,129 @@ class _Matcher {
       : q = searchNormalize(query),
         tt = topical ? topicTermsFor(query) : null;
 
-  /// مطابقة searchAll: النص الحرفي أو أي لفظ من ألفاظ الموضوع.
+  /// جذور ألفاظ الموضوع، تُحسب مرة واحدة لكل بحث.
+  late final List<String> _termRoots = [
+    for (final x in (tt?.terms ?? const <String>[])) if (arSkeleton(x).length >= 3) arSkeleton(x),
+  ];
+
+  /// هياكل كلمات النص. نحدّ الكلمات المفحوصة حتى لا يثقل النص الطويل البحث.
+  static Set<String> _skeletonsOf(String normalizedText) {
+    final out = <String>{};
+    var n = 0;
+    for (final w in normalizedText.split(RegExp(r'[^\u0600-\u06FF]+'))) {
+      if (w.length < 3) continue;
+      final k = arSkeleton(w);
+      if (k.isNotEmpty) out.add(k);
+      if (++n >= 400) break;
+    }
+    return out;
+  }
+
+  /// مطابقة searchAll:
+  /// - بحث موضوعي: لفظ من ألفاظ الموضوع حرفيًا. الجذر لا يشهد للموضوع، فما لم
+  ///   يكن لفظًا في الفهرس لا يُعرض شاهدًا (يمنع مثل «نبات» شاهدًا على «بيت»).
+  /// - بحث نصي: كلمة الطلب حرفيًا أو صيغة من جذرها، فيتوسّع البحث بالجذر.
   bool hit(String text) {
     final nt = searchNormalize(text);
     final t = tt;
-    if (t != null) {
-      return nt.contains(q) || t.terms.any((x) => x.length > 1 && nt.contains(x));
+    if (nt.contains(q)) return true;
+    if (t != null) return t.terms.any((x) => x.length > 1 && nt.contains(x));
+    final k = arSkeleton(q);
+    if (k.length < 3) return false;
+    final sk = _skeletonsOf(nt);
+    if (sk.isEmpty) return false;
+    for (final s in sk) {
+      if (s == k || s.contains(k) || k.contains(s)) return true;
     }
-    return nt.contains(q);
+    return false;
+  }
+
+  /// هل النتيجة من الجذر وحده؟ لا لفظ من الموضوع ولا نص الطلب فيها حرفيًا.
+  bool isRootOnly(String text) {
+    final nt = searchNormalize(text);
+    if (nt.contains(q)) return false;
+    if (tt != null) return false; // البحث الموضوعي لا يقبل إلا لفظًا من الفهرس
+    final k = arSkeleton(q);
+    if (k.length < 3) return false;
+    final sk = _skeletonsOf(nt);
+    if (sk.isEmpty) return false;
+    for (final s in sk) {
+      if (s == k || s.contains(k) || k.contains(s)) return true;
+    }
+    return false;
+  }
+
+  /// صلة النتيجة بالموضوع: ألفاظ الموضوع في سطر الموضع أعلى وزنًا من ألفاظه
+  /// في النص، والمطابقة الحرفية أعلى من مطابقة الجذر، وكل لفظ مختلف يزيد.
+  int rank(String text, String where) {
+    final nw = topicNormalize(where).toLowerCase();
+    final nt = searchNormalize(text);
+    final t = tt;
+    var s = 0;
+    if (q.length > 1 && nt.contains(q)) s += 2;
+    if (q.length > 2 && nw.contains(q)) s += 4;
+    if (t == null) {
+      // بحث نصي: الصيغة من الجذر تُحتسب بدرجة أدنى من الكلمة نفسها.
+      if (s == 0 && isRootOnly(text)) s = 1;
+      return s;
+    }
+    final roots = _termRoots;
+    final sk = roots.isEmpty ? const <String>{} : _skeletonsOf(nt);
+    final distinct = <String>{};
+    for (final x in t.terms) {
+      if (x.length < 2) continue;
+      if (nw.contains(x)) {
+        s += 4;
+        distinct.add(x);
+        continue;
+      }
+      if (nt.contains(x)) {
+        distinct.add(x);
+        continue;
+      }
+      final k = arSkeleton(x);
+      if (k.length < 3) continue;
+      for (final w in sk) {
+        if (w == k || w.contains(k) || k.contains(w)) {
+          distinct.add(x);
+          break;
+        }
+      }
+    }
+    s += math.min(distinct.length, 6);
+    return s;
   }
 
   /// مطابقة executeUnifiedSearch للترجمات: تغطية موزونة لألفاظ المفهوم. يعيد 0 عند عدم التطابق.
   int score(String text) {
     final nt = searchNormalize(text);
     final t = tt;
-    if (t == null) return nt.contains(q) ? 1 : 0;
+    if (t == null) {
+      if (nt.contains(q)) return 3;
+      return isRootOnly(text) ? 1 : 0;
+    }
     final terms = t.terms.where((x) => x.length > 1).toList();
     final hits = terms.where((x) => nt.contains(x)).length;
     final required = terms.length <= 3 ? 1 : math.max(2, (terms.length * 0.12).ceil());
     final literal = nt.contains(q);
-    return (literal || hits >= required) ? hits + (literal ? 3 : 0) : 0;
+    // مطابقة الجذر: توسّع الاستدعاء ولا تسبق المطابقة الحرفية في الترتيب.
+    var rootOnly = 0;
+    if (!literal && hits < terms.length && _termRoots.isNotEmpty) {
+      final sk = _skeletonsOf(nt);
+      for (final x in terms) {
+        if (nt.contains(x)) continue;
+        final k = arSkeleton(x);
+        if (k.length < 3) continue;
+        for (final w in sk) {
+          if (w == k || w.contains(k) || k.contains(w)) {
+            rootOnly++;
+            break;
+          }
+        }
+      }
+    }
+    final enough = literal || hits >= required || hits + rootOnly >= required;
+    return enough ? hits + (literal ? 3 : 0) + (rootOnly > 0 ? 1 : 0) : 0;
   }
 }
 
@@ -328,7 +475,8 @@ class SearchEngine {
 
   static void _add(SearchOutcome out, Set<String> seen, _Matcher m, String group, String text, String where, SearchTarget? target,
       {int limit = 100}) {
-    if (!m.hit(text)) return;
+    final sc = m.rank(text, where);
+    if (sc <= 0) return;
     final key = jsonEncode([group, where, text]);
     if (seen.contains(key)) return;
     seen.add(key);
@@ -337,7 +485,41 @@ class SearchEngine {
       out.order.add(group);
       return [];
     });
-    if (list.length < limit) list.add(SearchHit(group, where, text, target: target));
+    final root = m.isRootOnly(text);
+    final w = root ? '$where · مطابقة جذر' : where;
+    if (list.length < limit) {
+      list.add(SearchHit(group, w, text, score: sc, target: target, byRoot: root));
+      return;
+    }
+    // القائمة ممتلئة: تحلّ النتيجة الأعلى صلة محل الأضعف من نوعها، فيبقى أفضل ١٠٠
+    // لا أول ١٠٠، ولا يزاحم الجذريُّ الشاهدَ المباشر. ويُحجز للجذري سُدس المواضع
+    // حتى يظهر توسيع البحث حين تكثر الشواهد المباشرة.
+    final rootCap = math.max(1, (limit / 6).floor());
+    if (root && list.where((h) => h.byRoot).length >= rootCap) return;
+    var low = -1;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].byRoot != root) continue;
+      if (low < 0 || list[i].score < list[low].score) low = i;
+    }
+    if (low >= 0 && sc > list[low].score) {
+      list[low] = SearchHit(group, w, text, score: sc, target: target, byRoot: root);
+    }
+  }
+
+  /// ترتيب نتائج كل قسم بالصلة (الأعلى أولًا)، والثابت يبقى على ترتيبه.
+  static void _rankGroups(SearchOutcome out) {
+    for (final g in out.groups.keys) {
+      final l = out.groups[g]!;
+      final idx = <SearchHit, int>{};
+      for (var i = 0; i < l.length; i++) {
+        idx[l[i]] = i;
+      }
+      l.sort((a, b) {
+        if (a.byRoot != b.byRoot) return a.byRoot ? 1 : -1; // الشاهد المباشر دائمًا أولًا
+        final d = b.score.compareTo(a.score);
+        return d != 0 ? d : idx[a]!.compareTo(idx[b]!);
+      });
+    }
   }
 
   /// المتن القرآني الكامل: يُجلب مرة ويُحفظ بنفس معرف الموقع.
@@ -721,6 +903,65 @@ class SearchEngine {
     } catch (e) { quietCatch(e); }
   }
 
+  /// نصوص الاقتباسات: النص المستخرج لكل صورة في «اقتباساتي»، من سجل الصورة نفسه.
+  static Future<void> _searchQuotes(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    try {
+      final q = await LibraryStore.readQuotes();
+      final folders = <String, String>{
+        for (final f in (q['folders'] as List)) if (f is Map) '${f['id'] ?? ''}': '${f['name'] ?? ''}',
+      };
+      // النص في ملف جانبي لا في السجل (٢٫٢٦ مليون حرف) — يُقرأ عند أول بحث فقط.
+      final texts = await LibraryTexts.quoteTexts();
+      for (final img in (q['images'] as List)) {
+        if (img is! Map) continue;
+        final text = (texts['${img['id'] ?? ''}']?.text ?? '').trim();
+        if (text.isEmpty) continue;
+        // البحث لصفحات الاقتباس فقط: الغلاف والمخطوط والفارغ والصورة الفوتوغرافية
+        // تبقى ظاهرة في شاشة اقتباساتي، لكن نصّها لا يدخل البحث.
+        if (LibraryTexts.quoteKindOf(img['kind']) != 'page') continue;
+        final name = '${img['name'] ?? ''}'.trim();
+        final folder = folders['${img['folder'] ?? ''}'] ?? '';
+        final where = [if (name.isNotEmpty) name, if (folder.isNotEmpty) folder].join(' · ');
+        _add(out, seen, m, 'اقتباساتي', text, where.isEmpty ? 'اقتباس' : where, SearchTarget.quote('${img['id'] ?? ''}'));
+      }
+    } catch (e) {
+      quietCatch(e);
+    }
+  }
+
+  /// تفريغات الفيديوهات: نص كل فيديو من المفتاح المحلي، مع زمن أول مقطع فيه الكلمة.
+  static Future<void> _searchVideos(SearchOutcome out, Set<String> seen, _Matcher m) async {
+    try {
+      final texts = await LibraryTexts.videoTexts();
+      for (final vt in texts.values) {
+        final body = vt.plain;
+        if (body.isEmpty) continue;
+        final title = vt.title.trim().isNotEmpty ? vt.title.trim() : 'فيديو ${vt.videoId}';
+        // الزمن يُحسب على النص المطبَّع، فلا يفوته اختلاف الهمزة أو التشكيل.
+        final nq = searchNormalize(m.q);
+        double? at;
+        for (final seg in vt.segments) {
+          if (nq.length >= 2 && searchNormalize(seg.text).contains(nq)) {
+            at = seg.t0;
+            break;
+          }
+        }
+        final stamp = at == null ? '' : ' · عند ${_clock(at)}';
+        _add(out, seen, m, 'فيديوهاتي', body, '$title$stamp', SearchTarget.video(vt.videoId, (at ?? 0).round()));
+      }
+    } catch (e) {
+      quietCatch(e);
+    }
+  }
+
+  /// زمن بصيغة د:ثا أو س:د:ثا.
+  static String _clock(double seconds) {
+    final s = seconds.round();
+    final h = s ~/ 3600, m = (s % 3600) ~/ 60, sec = s % 60;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return h > 0 ? '$h:${two(m)}:${two(sec)}' : '$m:${two(sec)}';
+  }
+
   /// الوضع الموضوعي: شواهد المفاهيم المطابقة من فهرس refs/parallels.
   static void _searchConcepts(SearchOutcome out, Set<String> seen, _Matcher m) {
     final tt = m.tt;
@@ -832,6 +1073,8 @@ class SearchEngine {
     await _searchChurch(out, seen, m);
     await _searchJewish(out, seen, m);
     await _searchNotes(out, seen, m);
+    await _searchQuotes(out, seen, m);
+    await _searchVideos(out, seen, m);
     _searchConcepts(out, seen, m);
     final t = m.tt;
     if (t != null) {
@@ -839,6 +1082,7 @@ class SearchEngine {
       out.topicRawTerms = t.rawTerms;
       out.topicTokens = t.tokens;
     }
+    _rankGroups(out);
     return out;
   }
 
@@ -859,7 +1103,10 @@ class SearchEngine {
             if (s <= 0) return;
             final key = '$b-$ch-$v-$id';
             if (!seen.add(key)) return;
-            scored.add(SearchHit('الكتاب المقدس', label(text, b, ch, v, id), text, score: s, target: SearchTarget.bible(id, b, ch, v)));
+            final root = m.isRootOnly(text);
+            final lab = label(text, b, ch, v, id);
+            scored.add(SearchHit('الكتاب المقدس', root ? '$lab · مطابقة جذر' : lab, text,
+                score: s, target: SearchTarget.bible(id, b, ch, v), byRoot: root));
           });
         });
       });
@@ -918,8 +1165,12 @@ class SearchEngine {
       }
     } catch (e) { quietCatch(e); }
     out.sourcesEmpty = !hadSources;
+    // الشاهد المباشر قبل الجذري دائمًا، ثم الأعلى صلة.
+    scored.sort((a, b) {
+      if (a.byRoot != b.byRoot) return a.byRoot ? 1 : -1;
+      return b.score.compareTo(a.score);
+    });
     if (m.tt != null) {
-      scored.sort((a, b) => b.score.compareTo(a.score));
       out.topicNames = m.tt!.topics;
       out.topicRawTerms = m.tt!.rawTerms;
       out.topicTokens = m.tt!.tokens;
@@ -988,6 +1239,8 @@ class _Always extends _Matcher {
   _Always() : super('__', false);
   @override
   bool hit(String text) => true;
+  @override
+  int rank(String text, String where) => 1;
 }
 
 /// Scans one SVD verse shard for spans whose normalized Arabic word contains [q].
