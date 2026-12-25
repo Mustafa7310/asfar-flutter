@@ -120,7 +120,12 @@ class HlText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = runs ?? const <({int start, int end, Color color})>[];
-    if (list.isEmpty) {
+    // خلفيات المقاطع (backgroundColor) تدخل المسار المرسوم نفسه: مربّع واحد
+    // مستدير بحجم السطر، لا مستطيل خلفية نصّ مسطّح. فكل الشاشات (القرآن،
+    // الكتاب المقدس، السنة، التفاسير، الكنيسي، اليهودي، المقارنة) ترسم براسم
+    // واحد، ولو كانت تكتب التمييز خلفيةً في نمط المقطع.
+    final all = mergeRuns([...list, ...runsOf(spans)]);
+    if (all.isEmpty) {
       final plain = Text.rich(TextSpan(style: style, children: spans), textAlign: align);
       if (onTapAt == null) return plain;
       final key = GlobalKey();
@@ -136,9 +141,8 @@ class HlText extends StatelessWidget {
     // التمييز يُرسم بحواف شبه دائرية: نصّ واحد يُخطَّط مرة واحدة (TextPainter)،
     // وتُرسم خلفياته من صناديق التخطيط نفسه، ثم يُرسم النص فوقها. فلا ينحرف
     // المربّع عن كلمته أبدًا، ويأخذ الحواف المدوّرة التي لا تقبلها خلفية النص.
-    // خلفيات النص الأصلية تُرسم كذلك، فلا يضيع تمييز جاء في النمط نفسه.
-    final all = mergeRuns([...list, ...runsOf(spans)]);
-    return _HlPainted(spans: spans, runs: all, align: align, style: style, onTapAt: onTapAt);
+    // الخلفيات تُشال من المقاطع قبل الرسم، فلا تُرسم مرتين (مستطيل فوق مستطيل).
+    return _HlPainted(spans: stripped(spans, keepWidgets: true), runs: all, align: align, style: style, onTapAt: onTapAt);
   }
 }
 
@@ -277,21 +281,32 @@ void paintHlBoxes(Canvas canvas, TextPainter tp, List<({int start, int end, Colo
     final boxes = tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end));
     if (boxes.isEmpty) continue;
     final fs = _fontSizeAt(tp.text ?? const TextSpan(), r.start);
-    final topPad = fs * 0.60, bottomPad = fs * 1.34;
     final lines = <int, List<Rect>>{};
     for (final b in boxes) {
       final key = _lineIndexOf(metrics, Rect.fromLTRB(b.left, b.top, b.right, b.bottom));
-      final c = (b.top + b.bottom) / 2;
-      var top = c - topPad;
-      var bottom = c + bottomPad;
+      final idx = key < 0 ? 0 : (key >= metrics.length ? metrics.length - 1 : key);
+      double top, bottom, left, right;
       if (metrics.isNotEmpty) {
-        final idx = key < 0 ? 0 : (key >= metrics.length ? metrics.length - 1 : key);
+        // الصندوق من خط الأساس لا من صندوق الحرف: ارتفاعه من مقاييس الخط نفسها
+        // (١٫١٢em فوق الأساس و٠٫٥٢em تحته) فيتوسّط كتلة الحروف ويغطي التشكيل،
+        // ويُقصّ إلى حدّي سطره رأسيًا وأفقيًا فلا يمتد فوق السطر ولا تحته ولا
+        // يخرج من عرضه — الارتفاع واحد في كل الأقسام لأي حجم خط أو ارتفاع سطر.
         final m = metrics[idx];
+        top = m.baseline - fs * 1.12;
+        bottom = m.baseline + fs * 0.52;
         final lt = m.baseline - m.ascent, lb = m.baseline + m.descent;
         if (top < lt) top = lt;
         if (bottom > lb) bottom = lb;
+        left = b.left < m.left ? m.left : b.left;
+        final lineRight = m.left + m.width;
+        right = b.right > lineRight ? lineRight : b.right;
+      } else {
+        top = b.top;
+        bottom = b.bottom;
+        left = b.left;
+        right = b.right;
       }
-      lines.putIfAbsent(key, () => []).add(Rect.fromLTRB(b.left, top, b.right, bottom));
+      lines.putIfAbsent(idx, () => []).add(Rect.fromLTRB(left, top, right, bottom));
     }
     final paint = Paint()..color = r.color;
     for (final line in lines.values) {

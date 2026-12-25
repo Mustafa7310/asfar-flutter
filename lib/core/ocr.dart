@@ -4,10 +4,7 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
-import '../data/pack_schema.dart';
 import '../data/waraqa.dart';
-import '../data/packs.dart';
-import '../screens/abd.dart';
 import 'log.dart';
 
 /// خطأ في قراءة نص صفحة ممسوحة، برسالة عربية جاهزة للعرض.
@@ -98,53 +95,4 @@ class OcrEngine {
 
   OcrEngine._();
 
-  static const askText =
-      'استخرج كل نص هذه الصفحة كما هو وبالترتيب، سطرًا بعد سطر، بلا شرح ولا تعليق ولا ترجمة. '
-      'حافظ على علامات الترقيم والأرقام. وإن لم يكن في الصفحة نص فاكتب كلمة واحدة: لا نص.';
-
-  /// هل المحرّك جاهز؟ (حزمة مثبتة + نموذج يقبل الصور)
-  static Future<String?> ready() async {
-    if (!PackStore.instance.hasOcr) return 'ثبّت «قارئ النصوص الممسوحة» من الإضافات أولًا.';
-    final cfg = await AbdConfig.load();
-    final err = AbdClient.configError(cfg);
-    if (err != null) return 'افتح إعدادات العبد العبراني وأضف نموذجًا يقبل الصور (مثل Gemini بمفتاحه المجاني).';
-    if (AbdClient.isFreeEndpoint(cfg.endpoint)) return '«العبد الافتراضي» المجاني لا يقبل الصور؛ أضف نموذجًا يقبل الصور من إعدادات العبد العبراني.';
-    return null;
-  }
-
-  /// يقرأ نص صفحة من صورتها. يرمي [OcrFailure] برسالة عربية عند التعذر.
-  static Future<String> page(Uint8List png, {required AbdPack pack}) async {
-    final block = await ready();
-    if (block != null) throw OcrFailure(block);
-    final cfg = await AbdConfig.load();
-    final String out;
-    try {
-      out = await AbdClient.complete(
-        cfg,
-        pack.instructions,
-        [
-          {
-            'role': 'user',
-            'content': [
-              {'type': 'text', 'text': askText},
-              {
-                'type': 'image_url',
-                'image_url': {'url': 'data:image/png;base64,${base64Encode(png)}'},
-              },
-            ],
-          },
-        ],
-        temperature: 0,
-        maxTokens: 6000,
-      );
-    } catch (e) {
-      throw OcrFailure('تعذر الاتصال بالنموذج: $e');
-    }
-    final t = out.trim();
-    if (t.isEmpty) throw const OcrFailure('النموذج رجع نصًا فاضيًا.');
-    if (t.replaceAll(RegExp(r'[\s.،]'), '') == 'لانص') {
-      throw const OcrFailure('لم يُعثر على نص في هذه الصفحة.');
-    }
-    return t;
-  }
 }

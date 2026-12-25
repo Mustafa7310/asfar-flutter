@@ -234,6 +234,16 @@ class VerseMarks {
     VoidCallback? onPlayChapter,
     String? headerTitle,
     bool showHighlight = true,
+    /// لون التمييز الحالي حين لا يكون في مخزن VerseMarks (تمييزات أقسام
+    /// القراءة محفوظة في ReaderMarks).
+    String? highlightOverride,
+    /// كتابة اللون في مخزن الشاشة نفسها؛ غيابه يعني المخزن العام.
+    Future<void> Function(String? color)? onSetColor,
+    /// مرشحو الشواهد حين تبنيها الشاشة محليًا (القرآن): تُعرض في منتقي واحد
+    /// داخل البطاقة ويُدرج المختار في نص الملاحظة نفسه.
+    Future<List<Map<String, String>>> Function()? witnessCandidates,
+    /// اسم زر الصوت حين يختلف عن «صوت الإصحاح» (القرآن: «تلاوة الآية»).
+    String? playLabel,
   }) async {
     final hi = await highlights();
     final notesMap = await notes();
@@ -253,7 +263,7 @@ class VerseMarks {
         noteKey: key,
         refLabel: refLabel + (versionName != null ? ' · $versionName' : ''),
         verseNo: verseNo,
-        highlight: hi[key],
+        highlight: highlightOverride ?? hi[key],
         savedNote: saved,
         draftText: draftText,
         onChanged: onChanged,
@@ -267,6 +277,10 @@ class VerseMarks {
         onPlayChapter: onPlayChapter,
         headerTitle: headerTitle,
         showHighlight: showHighlight,
+        highlightOverride: highlightOverride,
+        onSetColor: onSetColor,
+        witnessCandidates: witnessCandidates,
+        playLabel: playLabel,
       ),
     );
   }
@@ -281,6 +295,10 @@ class _VerseActionCard extends StatefulWidget {
   final String noteKey, refLabel, verseNo, savedNote;
   final String? highlight, draftText, headerTitle;
   final bool showHighlight;
+  final String? highlightOverride;
+  final Future<void> Function(String? color)? onSetColor;
+  final Future<List<Map<String, String>>> Function()? witnessCandidates;
+  final String? playLabel;
   final VoidCallback? onChanged, onCommentary, onInterlinear, onWitnesses, onRelatedRefs, onQuranTafsir, onParallelSet, onDiffTable, onPlayChapter;
   const _VerseActionCard({
     required this.noteKey,
@@ -299,6 +317,10 @@ class _VerseActionCard extends StatefulWidget {
     this.onDiffTable,
     this.onPlayChapter,
     this.headerTitle,
+    this.highlightOverride,
+    this.onSetColor,
+    this.witnessCandidates,
+    this.playLabel,
     this.showHighlight = true,
   });
 
@@ -319,7 +341,10 @@ class _VerseActionCardState extends State<_VerseActionCard> {
   @override
   void initState() {
     super.initState();
-    editing = widget.savedNote.isEmpty || widget.draftText != null;
+    // النافذة تفتح مختصرة دائمًا في كل الأقسام: محتوى الملاحظة وشارة «محفوظ»
+    // وقلم. الأدوات (الألوان والتصنيف وصف الأيقونات وحفظ وحذف) لا تظهر إلا
+    // بعد ضغط القلم أو بدء الكتابة.
+    editing = false;
     dirty = widget.draftText != null;
     if (dirty) status = 'استُعيدت المسودة المحفوظة';
     note.addListener(() {
@@ -352,7 +377,13 @@ class _VerseActionCardState extends State<_VerseActionCard> {
 
   Future<void> _color(String name) async {
     final off = widget.highlight == name;
-    await VerseMarks.setHighlight(widget.noteKey, off ? 'none' : name);
+    final next = off ? null : name;
+    if (widget.onSetColor != null) {
+      // تمييز أقسام القراءة: يُكتب في مخزنها (ReaderMarks) لا في المخزن العام.
+      await widget.onSetColor!(next);
+    } else {
+      await VerseMarks.setHighlight(widget.noteKey, next ?? 'none');
+    }
     widget.onChanged?.call();
     if (mounted) Navigator.of(context).pop(); // the page closes the popover after a color
   }
@@ -598,6 +629,112 @@ class _VerseActionCardState extends State<_VerseActionCard> {
         ),
       );
 
+  /// منتقي شواهد واحد داخل البطاقة: مرشحون من الشاشة، بحث، تحديد، ثم إدراج
+  /// الشواهد المختارة في نص الملاحظة نفسها (كان في نافذة القرآن القديمة).
+  Future<void> _witnessPicker() async {
+    final f = widget.witnessCandidates;
+    if (f == null) return;
+    setState(() => status = 'جارٍ تجهيز الشواهد من النصوص المحفوظة…');
+    List<Map<String, String>> cands;
+    try {
+      cands = await f();
+    } catch (e) {
+      quietCatch(e);
+      if (mounted) setState(() => status = 'تعذر تجهيز الشواهد الآن. أعد المحاولة.');
+      return;
+    }
+    if (!mounted) return;
+    setState(() => status = null);
+    final q = TextEditingController();
+    final sel = <String, Map<String, String>>{};
+    await showDialog<void>(
+      context: context,
+      builder: (c) => StatefulBuilder(builder: (c, set) {
+        final nq = q.text.trim();
+        final shown = [
+          for (final x in cands)
+            if (nq.isEmpty || '${x['text']} ${x['label']}'.contains(nq)) x,
+        ];
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            backgroundColor: AsfarPalette.card,
+            title: Text('ربط الشواهد والآيات', style: TextStyle(fontSize: 16, color: AsfarPalette.text)),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('مطابقة آلية بقواعد معلنة وليست إحالات موثقة. عدد المرشحين: ${VerseMarks.arabicNum('${cands.length}')}. يُعرض أول ١٠٠ مطابق.',
+                    style: TextStyle(fontSize: 12, color: AsfarPalette.muted, height: 1.6)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: q,
+                  onChanged: (_) => set(() {}),
+                  style: TextStyle(color: AsfarPalette.text, fontSize: 13),
+                  decoration: const InputDecoration(hintText: 'بحث في نص الشاهد أو مرجعه'),
+                ),
+                const SizedBox(height: 6),
+                Flexible(
+                  child: ListView(shrinkWrap: true, children: [
+                    for (final x in shown.take(100))
+                      CheckboxListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: sel.containsKey(x['token']),
+                        onChanged: (v) => set(() {
+                          if (v == true) {
+                            sel[x['token']!] = x;
+                          } else {
+                            sel.remove(x['token']);
+                          }
+                        }),
+                        title: Text('${x['label']}\n${x['text']}', style: TextStyle(fontSize: 13, color: AsfarPalette.text, height: 1.6)),
+                      ),
+                  ]),
+                ),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c), child: Text('إلغاء', style: TextStyle(color: AsfarPalette.muted))),
+              TextButton(
+                onPressed: sel.isEmpty
+                    ? null
+                    : () {
+                        final add = sel.values.map((x) => '${x['token']}\n${x['text']}').join('\n\n');
+                        note.text = (note.text.isEmpty ? '' : '${note.text}\n\n') + add;
+                        setState(() => dirty = true);
+                        Navigator.pop(c);
+                      },
+                child: Text('إدراج الشواهد المحددة', style: TextStyle(color: AsfarPalette.accentText)),
+              ),
+            ],
+          ),
+        );
+      }),
+    );
+    q.dispose();
+  }
+
+  /// موضوع الموضع كما يسمّيه عنوان النافذة: «ملاحظة على الحديث» ← «الحديث».
+  String get _subject {
+    final t = widget.headerTitle;
+    if (t == null) return 'هذا الموضع';
+    final i = t.indexOf('على ');
+    return i >= 0 ? t.substring(i + 4) : t;
+  }
+
+  /// شارة «محفوظ»: تظهر في وضع العرض حين للموضع ملاحظة محفوظة.
+  Widget _savedBadge() => Container(
+        margin: const EdgeInsetsDirectional.only(end: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(8)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.check_circle_outline, size: 13, color: AsfarPalette.muted),
+          const SizedBox(width: 4),
+          Text('محفوظ', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AsfarPalette.muted)),
+        ]),
+      );
+
   /// زر الحفظ البرتقالي المدور في صف الإجراءات (شكل الموقع).
   Widget _saveBtn() => GestureDetector(
         onTap: _save,
@@ -681,6 +818,23 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                               decoration: const InputDecoration(hintText: 'اكتب ملاحظتك على هذا الموضع — اكتب @ لإدراج شاهد...'),
                             ),
                           )
+                        else if (widget.savedNote.isEmpty)
+                          GestureDetector(
+                            onTap: () => setState(() => editing = true),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                              decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: AsfarPalette.border)),
+                              child: Row(children: [
+                                Icon(Icons.edit_note, size: 18, color: AsfarPalette.accentText),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text('اكتب ملاحظتك على $_subject',
+                                      style: TextStyle(fontSize: 13.5, height: 1.7, color: AsfarPalette.muted)),
+                                ),
+                              ]),
+                            ),
+                          )
                         else
                           Container(
                             padding: const EdgeInsets.all(12),
@@ -694,8 +848,11 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                           Padding(padding: const EdgeInsets.only(top: 4), child: Text(status!, style: TextStyle(fontSize: 11, color: AsfarPalette.muted))),
                         const SizedBox(height: 8),
                         // الأيقونات لا تظهر إلا في وضع التعديل؛ في وضع العرض يظهر زر التعديل فقط.
-                        if (widget.savedNote.isNotEmpty && !editing)
-                          Align(alignment: AlignmentDirectional.centerStart, child: _sqIcon(Icons.edit_outlined, () => setState(() => editing = true)))
+                        if (!editing)
+                          Row(children: [
+                            if (widget.savedNote.isNotEmpty) _savedBadge(),
+                            _sqIcon(Icons.edit_outlined, () => setState(() => editing = true)),
+                          ])
                         else
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
@@ -724,10 +881,13 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                           ]),
                         ),
                         const SizedBox(height: 8),
+                        // الأدوات (التصنيف وصف الأيقونات وقالب جاهز وسجل التعديلات
+                        // والنسخ) لا تظهر في وضع العرض المختصر؛ مكانها وضع التعديل فقط.
+                        if (editing)
                         Wrap(spacing: 6, runSpacing: 6, children: [
                           _btn(tags.isEmpty ? 'التصنيف ▾' : 'التصنيف (${tags.length}) ▾', _topics),
                           if (widget.onPlayChapter != null)
-                            _btn('صوت الإصحاح', () {
+                            _btn(widget.playLabel ?? 'صوت الإصحاح', () {
                               widget.onPlayChapter!();
                               final s = VerseAudio.instance.state.value;
                               setState(() => status = s.error ?? (s.credit.isEmpty ? 'جارٍ تشغيل الإصحاح من أوله…' : s.credit));
@@ -737,7 +897,8 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                           if (widget.onQuranTafsir != null) _btn('تفسير القرآن', () => _closeThen(widget.onQuranTafsir), icon: Icons.nightlight_outlined),
                           if (widget.onRelatedRefs != null) _btn('مراجع مرتبطة', () => _closeThen(widget.onRelatedRefs), icon: Icons.link),
                           if (widget.onInterlinear != null) _btn('اللغة الأصلية', () => _closeThen(widget.onInterlinear), icon: Icons.translate),
-                          if (widget.onWitnesses != null) _btn('الشواهد النصية', () => _closeThen(widget.onWitnesses), icon: Icons.layers_outlined),
+                          if (widget.onWitnesses != null || widget.witnessCandidates != null)
+                            _btn('الشواهد النصية', () => widget.witnessCandidates != null ? _witnessPicker() : _closeThen(widget.onWitnesses), icon: Icons.layers_outlined),
                           if (widget.onParallelSet != null) _btn('＋ مجموعة توازٍ', () => _closeThen(widget.onParallelSet), icon: Icons.add),
                           _btn('قالب جاهز ▾', _templates, icon: Icons.view_agenda_outlined),
                           _btn('سجل التعديلات', _history, icon: Icons.history),

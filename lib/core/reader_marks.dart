@@ -68,6 +68,37 @@ class ReaderMarks {
     await _save();
   }
 
+  /// فهارس كلمات المدى الذي يبدأ عند [first] (متجاورة بنفس اللون).
+  List<int> runIndexes(String passage, int first) {
+    final m = marks[passage] ?? const <int, String>{};
+    final c = m[first];
+    if (c == null) return const [];
+    final out = <int>[];
+    var k = first;
+    while (m[k] == c) {
+      out.add(k);
+      k++;
+    }
+    return out;
+  }
+
+  /// يلوّن مدى التمييز كله بلون جديد، أو يزيله ([color] == null).
+  /// تستخدمه نافذة الملاحظة الموحّدة، فتغيّر اللون من داخل النافذة كما في القرآن.
+  Future<void> recolorRun(String passage, int first, String? color) async {
+    final idx = runIndexes(passage, first);
+    if (idx.isEmpty) return;
+    final m = marks.putIfAbsent(passage, () => {});
+    for (final k in idx) {
+      if (color == null) {
+        m.remove(k);
+      } else {
+        m[k] = color;
+      }
+    }
+    if (m.isEmpty) marks.remove(passage);
+    await _save();
+  }
+
   /// مفتاح الملاحظة المرتبطة بمدى تمييز: مفتاح الموضع الرباعي نفسه + |highlight|لون-أول-كلمة
   /// (يتبع صيغة الموقع jewishHighlightNoteKey حتى تظهر في صفحة الملاحظات بإحالة مقروءة).
   static String noteKey(String passage, String color, int firstIdx) => '$passage|highlight|$color-$firstIdx';
@@ -156,10 +187,50 @@ Widget readerMarkText({
   );
 }
 
-/// نافذة ملاحظة مرتبطة بموضع تمييز: نفس نافذة ملاحظة الكتاب المقدس (VerseMarks.showActions)
-/// بلا مربعات التمييز، وتُحفظ ضمن الملاحظات العامة.
-Future<void> showReaderMarkNote(BuildContext context, {required String noteKey, required String refLabel, String verseText = ''}) =>
-    VerseMarks.showActions(context, noteKey, refLabel, headerTitle: 'ملاحظة', showHighlight: false);
+/// نافذة ملاحظة مرتبطة بموضع تمييز: نفس نافذة ملاحظة القرآن والكتاب المقدس
+/// (VerseMarks.showActions) بالحرف — نفس البطاقة ونفس الحقول ونفس الأزرار
+/// ونفس أوضاع العرض والتعديل. الفرق الوحيد أن صف ألوان التمييز لا يظهر هنا:
+/// ألوان هذه المقاطع تُحفظ في مخزن ReaderMarks لا في VerseMarks، فالصف هنا
+/// سيكتب في مخزن لا تقرأه الشاشة (زر بلا أثر). يُفتح لو وُصل بالمخزن الصحيح.
+Future<void> showReaderMarkNote(
+  BuildContext context, {
+  required String noteKey,
+  required String refLabel,
+  String verseText = '',
+  String headerTitle = 'ملاحظة',
+  /// قسم صاحب المقطع (sunna / qtafsir / btafsir / church / jewish): به يُقرأ
+  /// مخزن التمييز الصحيح وتُكتب ألوانه من داخل النافذة.
+  String? section,
+}) async {
+  // المفتاح بصيغة ReaderMarks.noteKey: passage|highlight|color-firstIdx
+  String? passage;
+  int? first;
+  if (section != null) {
+    final at = noteKey.lastIndexOf('|highlight|');
+    if (at > 0) {
+      passage = noteKey.substring(0, at);
+      final tail = noteKey.substring(at + '|highlight|'.length).split('-');
+      if (tail.length == 2) first = int.tryParse(tail[1]);
+    }
+  }
+  ReaderMarks? store;
+  String? current;
+  if (passage != null && first != null) {
+    store = ReaderMarks(section!);
+    await store.load();
+    current = store.of(passage)[first];
+  }
+  if (!context.mounted) return;
+  await VerseMarks.showActions(
+    context,
+    noteKey,
+    refLabel,
+    headerTitle: headerTitle,
+    showHighlight: true,
+    highlightOverride: current,
+    onSetColor: store == null ? null : (c) => store!.recolorRun(passage!, first!, c),
+  );
+}
 
 
 

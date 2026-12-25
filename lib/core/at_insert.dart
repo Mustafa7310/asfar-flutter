@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/quotes_catalog.dart';
 import '../data/refs.dart';
 import 'personal.dart';
+import 'quote_insert.dart';
 import 'quote_pickers.dart';
 import 'theme.dart';
 import '../screens/home.dart' show svgIcon;
@@ -257,8 +258,8 @@ class AtInsert {
     );
   }
 
-  /// «اقتباساتي»: شجرة مجلدات الاقتباسات المحفوظة، ببحث في الأسماء والمسارات.
-  /// تُدرج شاهدًا QUOTE28 مصدره quotes فيظهر بوسم المجلد والاسم، ويفتح الصورة من رابطها.
+  /// «اقتباساتي» (بند ١٢): منتقي بالمجلدات ومصغّرات الصور، ومعاينة كبيرة قبل الإدراج.
+  /// الصور من كتالوج «اقتباساتي» نفسه ومصغّراته، لا أسطر رقم ومسار.
   static Future<String?> _quotesPick(BuildContext context) async {
     QuotesCatalog cat;
     try {
@@ -276,69 +277,7 @@ class AtInsert {
       await _message(context, 'إدراج من اقتباساتي', 'لا توجد اقتباسات محفوظة بعد. نزّل مجلد اقتباسات من المكتبة أولًا.');
       return null;
     }
-    final folderName = {for (final f in cat.folders) f.id: f.name};
-    var q = '';
-    final ctl = TextEditingController();
-    String sub(QuoteImage i) {
-      final f = folderName[i.folder] ?? '';
-      final pth = i.path.trim();
-      return [f, pth].where((x) => x.trim().isNotEmpty).join(' · ');
-    }
-
-    return showDialog<String>(
-      context: context,
-      builder: (d) => StatefulBuilder(builder: (d, ss) {
-        final l = q.toLowerCase();
-        final items = q.isEmpty
-            ? cat.images
-            : [
-                for (final i in cat.images)
-                  if (i.name.toLowerCase().contains(l) || i.path.toLowerCase().contains(l) || (folderName[i.folder] ?? '').toLowerCase().contains(l)) i
-              ];
-        return AlertDialog(
-          backgroundColor: AsfarPalette.card,
-          title: Text('إدراج من اقتباساتي', style: TextStyle(color: AsfarPalette.text, fontSize: 15)),
-          content: SizedBox(
-            width: double.maxFinite,
-            height: 340,
-            child: Column(children: [
-              TextField(
-                controller: ctl,
-                onChanged: (v) => ss(() => q = v.trim()),
-                style: TextStyle(color: AsfarPalette.text, fontSize: 13),
-                decoration: const InputDecoration(hintText: 'بحث في المجلدات والاقتباسات'),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: items.isEmpty
-                    ? Center(child: Text('لا نتائج', style: TextStyle(color: AsfarPalette.muted, fontSize: 12.5)))
-                    : ListView.builder(
-                        itemCount: items.length,
-                        itemBuilder: (_, k) {
-                          final i = items[k];
-                          return ListTile(
-                            dense: true,
-                            title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AsfarPalette.text, fontSize: 13)),
-                            subtitle: Text(sub(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AsfarPalette.muted, fontSize: 11)),
-                            onTap: () {
-                              final label = [folderName[i.folder] ?? '', i.name]
-                                  .where((x) => x.trim().isNotEmpty)
-                                  .join(' · ')
-                                  .replaceAll(RegExp(r'[|\[\]]'), ' ')
-                                  .trim();
-                              final payload = jsonEncode({'source': 'quotes', 'label': label, 'text': '', 'url': i.url, 'license': ''});
-                              Navigator.pop(d, '[[QUOTE28|${Uri.encodeComponent(payload)}]]');
-                            },
-                          );
-                        },
-                      ),
-              ),
-            ]),
-          ),
-          actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق'))],
-        );
-      }),
-    );
+    return QuoteInsert.pick(context);
   }
 
   static Future<String?> _chatPick(BuildContext context) async {
@@ -465,6 +404,30 @@ class AtInsert {
     final kind = m[1]!;
     if (kind == 'CHAT' || kind == 'ASFAI' || kind == 'LINK29') return;
     final (label, source) = _label(kind, m[2]!);
+    // اقتباس مصوّر من «اقتباساتي»: يُعرض بصورته من مخزّن الجهاز (أو الكتالوج)،
+    // لا بنصّ ولا برسالة خطأ — الصورة هي الاقتباس.
+    if (kind == 'QUOTE28') {
+      String src = '', url = '', id = '';
+      try {
+        final j = jsonDecode(Uri.decodeComponent(m[2]!));
+        src = '${j['source'] ?? ''}';
+        url = '${j['url'] ?? ''}';
+        id = '${j['id'] ?? ''}';
+      } catch (e) { quietCatch(e); }
+      if (src == 'quotes' && url.trim().isNotEmpty) {
+        final qid = id.trim().isNotEmpty ? id.trim() : await QuotesCatalog.idForUrl(url.trim());
+        if (!context.mounted) return;
+        await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => QuotePreviewPage(
+            imgs: [QuoteImage(id: qid, folder: '', name: label, url: url.trim())],
+            startId: qid,
+            caption: (_) => label,
+            withInsert: false,
+          ),
+        ));
+        return;
+      }
+    }
     var text = '';
     if (kind == 'QUOTE28') {
       try {

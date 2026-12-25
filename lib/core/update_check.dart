@@ -49,15 +49,44 @@ const updateTexts = {
   UpdateState.error: 'تعذر التحقق من التحديث. حاول لاحقًا.',
 };
 
-/// Reads the latest public release of Mustafa7310/asfar-android (no account, free GitHub API).
+/// مستودع التطبيق نفسه الذي تُنشر فيه الإصدارات (asfar-flutter)، لا مستودعًا آخر.
+const _repo = 'Mustafa7310/asfar-flutter';
+
+/// وسم إصدار تطبيق حقيقي: v1.2.3 فقط. إصدارات البيانات (thumb-v1، books-v2، packs،
+/// quotes-v1، covers-v1، waraqa-ort-v1) تُستثنى، وكذلك أي وسم آخر.
+final _appTag = RegExp(r'^v(\d+)\.(\d+)\.(\d+)$');
+
+/// يقرأ إصدارات المستودع (لا /releases/latest) لأن آخر إصدار منشور قد يكون إصدار
+/// بيانات لا تطبيقًا، أو إصدار تطبيق معلَّمًا prerelease فلا يعيده /latest أصلًا.
+/// نأخذ أعلى وسم تطبيق بينها.
 Future<UpdateResult> fetchLatestRelease() async {
   await _ensureVersion();
   try {
-    final r = await http.get(Uri.parse('https://api.github.com/repos/Mustafa7310/asfar-android/releases/latest'),
+    final r = await http.get(Uri.parse('https://api.github.com/repos/$_repo/releases?per_page=100'),
         headers: {'Accept': 'application/vnd.github+json'}).timeout(const Duration(seconds: 12));
     if (r.statusCode != 200) return const UpdateResult(UpdateState.error);
-    final j = jsonDecode(utf8.decode(r.bodyBytes));
-    final tag = '${j['tag_name'] ?? ''}';
+    final list = jsonDecode(utf8.decode(r.bodyBytes));
+    if (list is! List) return const UpdateResult(UpdateState.error);
+    // أحدث إصدار تطبيق منشور (بالتاريخ)، لا أعلى رقم: أرقام الإصدارات في هذا
+    // المستودع ليست متصاعدة بالزمن (فرع 0.17 نُشر قبل 0.16.7)، فالأحدث نشرًا هو
+    // «آخر نسخة» فعلًا.
+    Map? best;
+    var bestTag = '';
+    var bestAt = '';
+    for (final rel in list.whereType<Map>()) {
+      if (rel['draft'] == true) continue;
+      final tag = '${rel['tag_name'] ?? ''}'.trim();
+      if (!_appTag.hasMatch(tag)) continue;
+      final at = '${rel['published_at'] ?? rel['created_at'] ?? ''}';
+      if (best == null || at.compareTo(bestAt) > 0) {
+        best = rel;
+        bestTag = tag;
+        bestAt = at;
+      }
+    }
+    if (best == null) return const UpdateResult(UpdateState.error);
+    final j = best;
+    final tag = bestTag;
     if (!isNewer(tag, appVersion)) return UpdateResult(UpdateState.current, tag);
     String url = '${j['html_url'] ?? ''}';
     String? arm;
