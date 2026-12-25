@@ -57,6 +57,41 @@ jobs:
           cargo ndk -t arm64-v8a -t x86_64 -o ../android/app/src/main/jniLibs build --release
           ls -l ../android/app/src/main/jniLibs/*
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: اختبارات حاجزة (منطق فقط)
+        # توقف البناء لو فشلت: اختبارات منطق سريعة، بلا ذهبيات وبلا بلاجنات أصلية
+        # وبلا شبكة. أي اختبار هش (goldens/shots/PDFium/secure_storage) يبقى في
+        # الخطوة التالية غير الحاجزة.
+        run: |
+          timeout 300 flutter test --no-pub \
+            test/data_numeric_fields_test.dart \
+            test/diff_table_button_test.dart \
+            test/at_insert_test.dart \
+            test/hl_boxes_test.dart \
+            test/hl_match_test.dart \
+            test/refs_test.dart \
+            test/notes_fmt_test.dart \
+            test/pdf_text_layer_test.dart \
+            test/archive_round2_test.dart \
+            test/beblia_parse_test.dart \
+            test/dl_catalog_test.dart \
+            test/lexical_test.dart \
+            test/packs_test.dart \
+            test/reader_marks_test.dart \
+            test/search_all_test.dart \
+            test/sync_test.dart \
+            test/table_visual_test.dart \
+            test/timeline_search_test.dart \
+            test/update_offer_test.dart \
+            test/witness_attachment_test.dart \
+            test/notes_crash_test.dart \
+            test/notebook_layout_test.dart \
+            test/reply_pdf_test.dart \
+            test/saved_page_test.dart \
+            test/screens_test.dart \
+            test/drive_sync_test.dart \
+            test/topic_roots_test.dart \
+            test/library_search_test.dart \
+            test/library_texts_test.dart
       - name: Full test suite (exit code and log saved)
         # الاختبارات غير حاجزة: نتيجتها تُحفظ ولا تُفشل البناء. وحدّ زمني حتى لا
         # يوقف البناء اختبار ينتظر الشبكة.
