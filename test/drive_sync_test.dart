@@ -62,8 +62,9 @@ class FakeDrive {
 
   /// يستخرج الجزء الثاني (المحتوى) من multipart/related.
   Map<String, dynamic> _body(String raw) {
+    // جسم multipart/related: جزء أول للبيانات الوصفية (name/parents) وجزء ثانٍ للمحتوى.
     final parts = raw.split('\r\n\r\n');
-    return jsonDecode(parts[1].split('\r\n--')[0].trim()) as Map<String, dynamic>;
+    return jsonDecode(parts.last.split('\r\n--')[0].trim()) as Map<String, dynamic>;
   }
 }
 

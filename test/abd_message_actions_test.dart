@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:asfar/screens/abd.dart';
@@ -32,6 +33,33 @@ Map<String, dynamic> _userMsgWithCompare() => {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  // خزنة المفاتيح الآمنة بلاجن أصلي لا يعمل في اختبار الويدجت. بدون هذا الـmock
+  // يفشل تحميل الإعدادات فيتوقف _load قبل تحميل السجل، فتظهر «لا توجد محادثات».
+  final vault = <String, String>{};
+  setUp(() {
+    vault.clear();
+    const ch = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(ch, (call) async {
+      final args = (call.arguments as Map?) ?? const {};
+      final k = '${args['key'] ?? ''}';
+      switch (call.method) {
+        case 'read':
+          return vault[k];
+        case 'write':
+          vault[k] = '${args['value'] ?? ''}';
+          return null;
+        case 'delete':
+          vault.remove(k);
+          return null;
+        case 'readAll':
+          return Map<String, String>.from(vault);
+        default:
+          return null;
+      }
+    });
+  });
 
   Future<void> pumpWithHistory(WidgetTester t) async {
     SharedPreferences.setMockInitialValues({

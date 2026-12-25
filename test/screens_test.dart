@@ -29,6 +29,9 @@ void main() {
   testWidgets('concepts list, detail, timeline', (t) async {
     await t.pumpWidget(wrap(const ConceptsScreen()));
     await t.pump(const Duration(milliseconds: 300));
+    // الشاشة تفتح على تبويبات الأديان، وقائمة الموضوعات خلف زر «الموضوعات والخط الزمني».
+    await t.tap(find.text('الموضوعات والخط الزمني'));
+    await t.pump(const Duration(milliseconds: 300));
     expect(find.text('الله وصفاته'), findsOneWidget);
     await t.tap(find.text('الخط الزمني'));
     await t.pump(const Duration(milliseconds: 300));
@@ -37,7 +40,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     await t.tapAt(const Offset(300, 300));
     await t.pump();
-    await t.tap(find.text('المفاهيم'));
+    await t.tap(find.text('رجوع'));
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('الله وصفاته'));
     await t.pump(const Duration(milliseconds: 300));

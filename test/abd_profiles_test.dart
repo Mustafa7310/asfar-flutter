@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:asfar/screens/abd.dart';
@@ -5,15 +6,44 @@ import 'package:asfar/screens/abd.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  // خزنة المفاتيح الآمنة بلاجن أصلي لا يعمل في اختبار الويدجت: نُعيد null للقراءة
+  // ونقبل الكتابة، فيبقى الاختبار عن منطق البروفايلات لا عن البيئة.
+  final vault = <String, String>{};
+  setUp(() {
+    vault.clear();
+    const ch = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(ch, (call) async {
+      final args = (call.arguments as Map?) ?? const {};
+      final k = '${args['key'] ?? ''}';
+      switch (call.method) {
+        case 'read':
+          return vault[k];
+        case 'write':
+          vault[k] = '${args['value'] ?? ''}';
+          return null;
+        case 'delete':
+          vault.remove(k);
+          return null;
+        case 'readAll':
+          return Map<String, String>.from(vault);
+        default:
+          return null;
+      }
+    });
+  });
+
   test('old single connection migrates into one active profile', () async {
     SharedPreferences.setMockInitialValues({
       'asfar_ai_config_v2': '{"endpoint":"https://x/v1/chat/completions","model":"m1","remember":true,"provider37":"openai"}',
       'asfar_ai_key_v1': 'k1',
     });
     final c = await AbdConfig.load();
-    expect(c.profiles.length, 1);
-    expect(c.activeProfileId, c.profiles.first.id);
-    expect(c.profiles.first.name, 'm1');
+    // «العبد الافتراضي» يُضاف دائمًا (ensureFreeProfile)، فالمُرحَّل يكون الثاني.
+    expect(c.profiles.length, 2);
+    final migrated = c.profiles.firstWhere((p) => p.id != kAbdFreeId);
+    expect(c.activeProfileId, migrated.id);
+    expect(migrated.name, 'm1');
     expect(c.model, 'm1');
     expect(c.key, 'k1');
   });
@@ -28,9 +58,11 @@ void main() {
     c.activeProfileId = 'p2';
     await c.save();
     final d = await AbdConfig.load();
-    expect(d.profiles.length, 2);
-    expect(d.profiles[0].key, 'ka');
-    expect(d.profiles[1].key, '');
+    // بروفايلان محفوظان + «العبد الافتراضي» الذي يُضاف دائمًا.
+    expect(d.profiles.length, 3);
+    // البحث بالمعرّف لا بالترتيب: «العبد الافتراضي» قد يأتي أولًا.
+    expect(d.profiles.firstWhere((x) => x.id == 'p1').key, 'ka');
+    expect(d.profiles.firstWhere((x) => x.id == 'p2').key, '');
     expect(d.activeProfileId, 'p2');
     expect(d.model, 'b');
   });

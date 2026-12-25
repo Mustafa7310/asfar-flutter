@@ -21,6 +21,9 @@ void main() {
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    // البطاقة تُفتح مختصرة (بند ٧: الأدوات تظهر في وضع التعديل فقط)، فندخل التعديل أولًا.
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
     expect(find.text('جدول الاختلافات'), findsOneWidget);
     await tester.tap(find.text('جدول الاختلافات'));
     await tester.pumpAndSettle();
