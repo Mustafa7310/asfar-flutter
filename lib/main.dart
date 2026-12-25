@@ -20,6 +20,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'data/disk_cache.dart';
 import 'data/search_engine.dart';
+import 'data/library_store.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'core/nav_target.dart';
 import 'data/original_lang.dart' show bookCodes;
 import 'core/update_check.dart';
@@ -207,7 +209,62 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       case 'concept':
         go('concepts');
         break;
+      case 'video':
+        _openVideoHit(t.id, t.a);
+        break;
+      case 'quote':
+        _openQuoteHit(t.id, hit.where);
+        break;
     }
+  }
+
+  /// فيديو من نتيجة البحث: يفتح على الزمن نفسه (يوتيوب يقبل t بالثواني).
+  Future<void> _openVideoHit(String videoId, int seconds) async {
+    final url = seconds > 0
+        ? 'https://www.youtube.com/watch?v=$videoId&t=${seconds}s'
+        : 'https://www.youtube.com/watch?v=$videoId';
+    try {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (e) {
+      quietCatch(e);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر فتح الفيديو.')));
+    }
+  }
+
+  /// صورة اقتباس من نتيجة البحث: تُعرض في نافذة من ملفها المحفوظ.
+  Future<void> _openQuoteHit(String imageId, String label) async {
+    if (!mounted) return;
+    final f = await LibraryStore.blobFile('img', imageId);
+    if (!mounted) return;
+    if (!await f.exists()) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الصورة غير موجودة على هذا الجهاز.')));
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (c) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Dialog(
+          backgroundColor: AsfarPalette.card,
+          insetPadding: const EdgeInsets.all(16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+              child: Row(children: [
+                Expanded(
+                  child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
+                ),
+                IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => Navigator.pop(c)),
+              ]),
+            ),
+            Flexible(child: InteractiveViewer(child: Image.file(f, fit: BoxFit.contain))),
+            const SizedBox(height: 10),
+          ]),
+        ),
+      ),
+    );
   }
 
   void _wireAbdAttachments() {
