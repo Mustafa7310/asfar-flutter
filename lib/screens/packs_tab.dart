@@ -351,7 +351,7 @@ class _PacksTabState extends State<PacksTab> {
         ],
       ],
       const SizedBox(height: 14),
-      _groupHead('إضافات العبد العبراني', 'مساعدات وظيفة واحدة، لكل واحدة محادثة خاصة بها في سجل المحادثات.', assistants.length),
+      _groupHead('إضافات العبد العبراني', 'مساعدات متخصصة، لكل واحدة محادثة خاصة بها في سجل المحادثات.', assistants.length),
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Text('إجابات الإضافات من النموذج أو من فهرس، فراجع كل نتيجة بنفسك قبل الاعتماد عليها.', style: TextStyle(fontSize: 11, height: 1.5, color: AsfarPalette.muted)),
@@ -359,7 +359,7 @@ class _PacksTabState extends State<PacksTab> {
       if (assistants.isEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text('لا توجد إضافات في المتجر. يمكنك إنشاء واحدة بصورة واسم ووظيفة.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+          child: Text('لا توجد إضافات في المتجر. يمكنك إنشاء واحدة بصورة واسم وتعليمات.', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
         )
       else
         for (final g in groups.entries) ...[
@@ -855,7 +855,7 @@ class _PackEditorState extends State<_PackEditor> {
                 minLines: 8,
                 maxLines: 16,
                 decoration: InputDecoration(
-                  labelText: kind == 'addon' ? 'وظيفة الإضافة' : 'التعليمات',
+                  labelText: kind == 'addon' ? 'ما تؤديه الإضافة' : 'التعليمات',
                   hintText: kind == 'addon' ? 'مثال: أعطني وزن الكلمة في المعاجم وموضعها فقط.' : 'اكتب التعليمات بصيغة أوامر واضحة للعبد…',
                 ),
                 style: const TextStyle(fontSize: 13, height: 1.7),
@@ -870,7 +870,7 @@ class _PackEditorState extends State<_PackEditor> {
               Text('النوع', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
               const SizedBox(height: 6),
               Wrap(spacing: 8, runSpacing: 6, children: [
-                for (final k in const [('instructions', 'تعليمات تُضاف للعبد'), ('addon', 'إضافة: وظيفة واحدة ومحادثة خاصة')])
+                for (final k in const [('instructions', 'تعليمات تُضاف للعبد'), ('addon', 'إضافة: محادثة خاصة')])
                   GestureDetector(
                     onTap: () => setState(() => kind = k.$1),
                     child: Container(
@@ -904,7 +904,7 @@ class _PackEditorState extends State<_PackEditor> {
                 ]),
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text('وظيفة الإضافة: اكتب الوظيفة الوحيدة التي تؤديها الإضافة، وتكون الإجابة قصيرة ومباشرة.',
+                  child: Text('اكتب ما تؤديه الإضافة، وتكون الإجابة قصيرة ومباشرة.',
                       style: TextStyle(fontSize: 11, height: 1.6, color: AsfarPalette.muted)),
                 ),
               ],

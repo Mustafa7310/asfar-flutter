@@ -448,7 +448,7 @@ class _ChurchReaderState extends State<ChurchReader> {
                     await rmarks.pruneNotes(_passage(e, part, p));
                   },
                   onOpenNote: (k, label) async {
-                    await showReaderMarkNote(context, noteKey: k, refLabel: label, verseText: p.text);
+                    await showReaderMarkNote(context, noteKey: k, refLabel: label, verseText: p.text, headerTitle: 'ملاحظة على المقطع', section: 'church');
                     if (mounted) setState(() {});
                   },
                 )
@@ -511,7 +511,14 @@ class _ChurchReaderState extends State<ChurchReader> {
             ]),
           ),
         ),
-      if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
+      if (error != null)
+        Row(children: [
+          Expanded(child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
+          GestureDetector(
+            onTap: loading ? null : () => _load(),
+            child: Text('إعادة المحاولة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText, decoration: TextDecoration.underline)),
+          ),
+        ]),
       if (part != null)
         Container(
           padding: const EdgeInsets.all(18), decoration: _card(),

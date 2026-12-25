@@ -277,10 +277,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
             child: Container(
               height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-              child: Row(children: [
-                // في وضع التمييز تظهر نقاط الألوان فنخفي التسمية حتى لا يتجاوز الصف حافة الشاشة.
-                if (!hlMode) Text('حجم نص القراءة', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
-                const Spacer(),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 _round('−', fs <= 13 ? null : () => _setFs(fs - 1)),
                 SizedBox(width: 28, child: Center(child: Text(arabicDigits(fs.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)))),
                 _round('＋', fs >= 26 ? null : () => _setFs(fs + 1)),
@@ -402,7 +399,7 @@ class _BTafsirScreenState extends State<BTafsirScreen> {
               await rmarks.pruneNotes(passage);
             },
             onOpenNote: (k, lb) async {
-              await showReaderMarkNote(context, noteKey: k, refLabel: lb, verseText: t);
+              await showReaderMarkNote(context, noteKey: k, refLabel: lb, verseText: t, headerTitle: 'ملاحظة على التفسير', section: 'btafsir');
               if (mounted) setState(() {});
             },
           )

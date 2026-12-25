@@ -481,9 +481,23 @@ class CompareScreenState extends State<CompareScreen> {
     });
   }
 
+  /// تحميل المقارنة بمهلة كلية: لا سبينر مفتوح إلى ما لا نهاية.
+  /// كل ترجمة لها مهلة ٣٠ ثانية داخل _loadVersion، ومهلة المرحلة كلها ٤٥ ثانية،
+  /// وبعدها رسالة عربية وزر إعادة.
   Future<void> _load() async {
     setState(() { loading = true; error = null; });
     try {
+      await _loadWork().timeout(const Duration(seconds: 45));
+    } on TimeoutException {
+      if (!mounted) return;
+      setState(() { loading = false; error = 'استغرق تحميل المقارنة وقتًا طويلًا. تحقق من الاتصال ثم أعد المحاولة.'; });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() { loading = false; error = 'تعذر التحميل. تحقق من الاتصال.'; });
+    }
+  }
+
+  Future<void> _loadWork() async {
       await _ensureCatalog();
       // الأسفار الزائدة تظهر في القائمة فقط إن كانت ترجمة مختارة تحملها،
       // فلا تُقارن ترجمة لا تملك السفر إلا بوسم «غير متوفرة في هذا السفر».
@@ -504,10 +518,6 @@ class CompareScreenState extends State<CompareScreen> {
       }
       setState(() => loading = false);
       _pos.saveNow();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() { loading = false; error = 'تعذر التحميل. تحقق من الاتصال.'; });
-    }
   }
 
   /// يستعيد آخر موضع مقارنة (سفر+أصحاح+ترجمات+مدى ثم التمرير) إلا لو جاء هدف صريح.
@@ -1407,7 +1417,14 @@ class CompareScreenState extends State<CompareScreen> {
       ),
       const SizedBox(height: 20),
       if (loading) Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: AsfarPalette.accent))),
-      if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
+      if (error != null)
+        Row(children: [
+          Expanded(child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
+          GestureDetector(
+            onTap: loading ? null : () => _load(),
+            child: Text('إعادة المحاولة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText, decoration: TextDecoration.underline)),
+          ),
+        ]),
       if (!loading && selected.isEmpty)
         Padding(padding: EdgeInsets.all(24), child: Text('اختر ترجمة واحدة على الأقل لتظهر في المقارنة.', textAlign: TextAlign.center, style: TextStyle(color: AsfarPalette.muted))),
       if (!loading && error == null)

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../core/log.dart';
 import '../data/concepts_pack.dart';
 import '../data/refs.dart';
 
@@ -23,11 +24,19 @@ class _ConceptsTabsState extends State<ConceptsTabs> {
   @override
   void initState() {
     super.initState();
-    ConceptsPack.load().then((p) {
+    _loadPack();
+  }
+
+  /// تحميل حزمة المفاهيم: رسالة عربية قصيرة عند الفشل (بلا نص خطأ خام) وزر إعادة.
+  Future<void> _loadPack() async {
+    setState(() => error = null);
+    try {
+      final p = await ConceptsPack.load();
       if (mounted) setState(() => pack = p);
-    }).catchError((e) {
-      if (mounted) setState(() => error = 'تعذر تحميل حزمة المفاهيم: $e');
-    });
+    } catch (e) {
+      quietCatch(e);
+      if (mounted) setState(() => error = 'تعذر تحميل حزمة المفاهيم. تحقق من الاتصال ثم أعد المحاولة.');
+    }
   }
 
   @override
@@ -90,14 +99,27 @@ class _ConceptsTabsState extends State<ConceptsTabs> {
               '${ConceptsPack.religions.map((r) => '${ConceptsPack.religionNames[r]} ${p.of(r).length}').join(' · ')}',
               style: TextStyle(fontSize: 11.5, height: 1.6, color: AsfarPalette.muted)),
         ),
-      if (error != null) Padding(padding: const EdgeInsets.all(16), child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
+      if (error != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Row(children: [
+            Expanded(child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
+            GestureDetector(
+              onTap: () => _loadPack(),
+              child: Text('إعادة المحاولة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText, decoration: TextDecoration.underline)),
+            ),
+          ]),
+        ),
       if (p == null && error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       if (p != null)
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
             children: [
-              for (final entry in p.byCategory(p.search(query).where((c) => c.religion == religion).toList()).entries) ...[
+              // البحث في تاب دين واحد كان يعطي فراغًا مضلِّلًا لو النتيجة في تاب آخر:
+              // نقول للمستخدم أين وُجدت وبنقرة ينتقل إليها.
+              if (query.trim().isNotEmpty && _hitsIn(p, religion).isEmpty) _elsewhere(p),
+              for (final entry in p.byCategory(_hitsIn(p, religion)).entries) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 6, bottom: 8),
                   child: Text(entry.key, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AsfarPalette.accentText)),
@@ -113,6 +135,49 @@ class _ConceptsTabsState extends State<ConceptsTabs> {
           ),
         ),
     ]);
+  }
+
+  /// نتائج البحث الحالية داخل تاب الدين المفتوح.
+  List<ReligionConcept> _hitsIn(ConceptsPack p, String rel) =>
+      p.search(query).where((c) => c.religion == rel).toList();
+
+  /// «لا نتائج» ليست نهاية الكلام: نذكر أين وُجدت النتائج في الأديان الأخرى،
+  /// وبنقرة على الدين ينتقل التاب إليه.
+  Widget _elsewhere(ConceptsPack p) {
+    final all = p.search(query);
+    final others = <String, int>{};
+    for (final c in all) {
+      if (c.religion == religion) continue;
+      others[c.religion] = (others[c.religion] ?? 0) + 1;
+    }
+    final mineName = ConceptsPack.religionNames[religion] ?? religion;
+    if (others.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 8, bottom: 10),
+        child: Text('لا نتائج لـ«$query» في $mineName ولا في بقية الأديان.',
+            style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.muted)),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('لا نتائج لـ«$query» في $mineName. وُجدت في:',
+            style: TextStyle(fontSize: 12.5, height: 1.7, color: AsfarPalette.text)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 6, children: [
+          for (final e in others.entries)
+            GestureDetector(
+              onTap: () => setState(() => religion = e.key),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999), border: Border.all(color: AsfarPalette.border)),
+                child: Text('${ConceptsPack.religionNames[e.key] ?? e.key} · ${e.value}',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)),
+              ),
+            ),
+        ]),
+      ]),
+    );
   }
 
   Widget _card(ReligionConcept c) => GestureDetector(

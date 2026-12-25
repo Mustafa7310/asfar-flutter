@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/model_errors.dart';
 import '../core/theme.dart';
 import '../data/guide_mentor.dart';
 
@@ -52,8 +53,10 @@ class _MentorSheetState extends State<_MentorSheet> {
       final sec = GuideMentor.sectionKeyFor(q);
       setState(() => _msgs.add({'role': 'assistant', 'content': a, if (sec != null) 'sec': sec}));
     } catch (e) {
+      // لا نص مزوّد على الشاشة: رسالة عربية موحّدة، والتفاصيل في السجل.
+      await ModelErrors.log('guide_sheet', e);
       if (!mounted) return;
-      setState(() => _err = 'تعذر إكمال الطلب: $e');
+      setState(() => _err = ModelErrors.message(e));
     }
     if (mounted) setState(() => _busy = false);
     _jump();

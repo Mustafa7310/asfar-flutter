@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'book_viewer.dart';
@@ -19,11 +20,13 @@ import '../core/file_names.dart';
 import '../core/theme.dart';
 import '../core/resume_card.dart';
 import '../data/library_store.dart';
+import '../data/library_texts.dart';
 import '../data/quotes_catalog.dart';
 import '../core/iter.dart';
 import '../core/log.dart';
 import 'library_catalog.dart';
 import '../core/num_safe.dart';
+import '../core/quote_thumb.dart';
 
 /// المكتبة: كتبي (nested folders of files), فيديوهاتي (links with title/thumbnail), اقتباساتي (image folders).
 /// Mirrors the web "p99" library. Data keys: asfar_library_v1 / asfar_videos_v1 / asfar_quotes_v1 (see LibraryStore).
@@ -165,6 +168,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _load() async {
+    // دفعة صغيرة في الخلفية لجلب ترجمة الفيديوهات القديمة (٣ في التشغيل،
+    // ولا إعادة محاولة قبل أسبوع). لا تعطّل الواجهة.
+    unawaited(LibraryTexts.fetchVideoTexts());
     vd = await LibraryStore.readVideos();
     qd = await LibraryStore.readQuotes();
     ld = await LibraryStore.readLibrary();
@@ -946,6 +952,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     if ((it['title'] as String).isEmpty) it['title'] = '${it['src']} · ${DateTime.now().toString().substring(0, 10)}';
     (vd['items'] as List).add(it);
     await LibraryStore.writeVideos(vd);
+    unawaited(LibraryTexts.fetchVideoTextNow(u)); // ترجمة اللينك الجديد فورًا
     vurl.clear();
     busy = false;
     msg = m.meta
@@ -1589,8 +1596,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         final bounded = box.maxHeight.isFinite;
         debugPrint('[qcatCard] h=${bounded ? box.maxHeight.toStringAsFixed(1) : "inf"} fixed=${(8 + _qTitleH + 2 + _qCountH)} slack=${bounded ? (box.maxHeight - (8 + _qTitleH + 2 + _qCountH)).toStringAsFixed(1) : "n/a"}');
         final coverBox = bounded
-            ? Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _QThumb(url: cover, id: 'cover:${f.id}')))
-            : AspectRatio(aspectRatio: 1.25, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: _QThumb(url: cover, id: 'cover:${f.id}')));
+            ? Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(10), child: QThumb(url: cover, id: 'cover:${f.id}')))
+            : AspectRatio(aspectRatio: 1.25, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: QThumb(url: cover, id: 'cover:${f.id}')));
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         coverBox,
         const SizedBox(height: 8),
@@ -1641,7 +1648,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           borderRadius: BorderRadius.circular(10),
           child: cover == null
               ? Container(color: AsfarPalette.inset, child: Icon(Icons.folder_outlined, size: 32, color: AsfarPalette.muted))
-              : _QThumb(url: cover.url, id: cover.id),
+              : QThumb(url: cover.url, id: cover.id),
         );
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         bounded ? Expanded(child: inner) : AspectRatio(aspectRatio: 1.25, child: inner),
@@ -1728,7 +1735,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               onTap: () => _viewCatalogImage(imgs, i.id),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: AspectRatio(aspectRatio: 1, child: _QThumb(url: i.url, id: i.id, cacheWidth: 400)),
+                child: AspectRatio(aspectRatio: 1, child: QThumb(url: i.url, id: i.id, cacheWidth: 400)),
               ),
             ),
         ], grid: qgrid, ratio: 1),
@@ -2204,52 +2211,3 @@ Future<Uint8List?> pdfThumb(File file, {int width = 300}) async {
   }
 }
 
-/// صورة اقتباس من الكتالوج: تُقرأ من المخزّن على الجهاز إن وُجدت، وإلا تُنزَّل مرة
-/// واحدة وتُحفظ. لا مربّع أسود: مؤشّر تحميل، ثم أيقونة كسر عند الفشل.
-class _QThumb extends StatefulWidget {
-  final String url, id;
-  final int cacheWidth;
-  final BoxFit fit;
-  const _QThumb({required this.url, required this.id, this.cacheWidth = 300, this.fit = BoxFit.cover});
-  @override
-  State<_QThumb> createState() => _QThumbState();
-}
-
-class _QThumbState extends State<_QThumb> {
-  File? file;
-  bool failed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    if (widget.url.isEmpty) return;
-    final have = await QuoteCache.cached(widget.id);
-    if (have != null) {
-      if (mounted) setState(() => file = have);
-      return;
-    }
-    try {
-      final f = await QuoteCache.fetch(QuoteImage(id: widget.id, folder: '', name: widget.id, url: widget.url));
-      if (mounted) setState(() => file = f);
-    } catch (_) {
-      if (mounted) setState(() => failed = true);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final f = file;
-    if (f != null) return Image.file(f, fit: widget.fit, cacheWidth: widget.cacheWidth);
-    return Container(
-      color: AsfarPalette.inset,
-      alignment: Alignment.center,
-      child: failed
-          ? Icon(Icons.broken_image_outlined, size: 18, color: AsfarPalette.muted)
-          : const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-    );
-  }
-}

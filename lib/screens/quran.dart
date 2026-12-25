@@ -129,48 +129,18 @@ class _QuranScreenState extends State<QuranScreen> {
 
   Future<void> _verseSheet(String key, String refLabel, String ayahText, int n) async {
     if (!mounted) return;
-    final sName = riwaya != null ? rSurahs[surah - 1].name : (surahs.isEmpty ? '' : surahs[surah - 1].name);
-    Offset? pos;
-    await showGeneralDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'إغلاق',
-      barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 120),
-      pageBuilder: (c, _, __) => StatefulBuilder(builder: (c, set) {
-        final mq = MediaQuery.of(c);
-        final w = (mq.size.width - 16).clamp(240.0, 360.0);
-        final full = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 16;
-        final maxH = mq.size.height * .75 < full ? mq.size.height * .75 : full;
-        pos ??= Offset((mq.size.width - w) / 2, mq.padding.top + 56);
-        final p = Offset(pos!.dx.clamp(4.0, (mq.size.width - w - 4).clamp(4.0, 9999.0)), pos!.dy.clamp(4.0, (mq.size.height - 120).clamp(4.0, 9999.0)));
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: Stack(children: [
-            Positioned(
-              left: p.dx, top: p.dy, width: w,
-              child: Material(
-                color: AsfarPalette.card, elevation: 14, borderRadius: BorderRadius.circular(18),
-                clipBehavior: Clip.antiAlias,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: (maxH - p.dy + mq.padding.top).clamp(220.0, maxH)),
-                  child: MediaQuery.removePadding(
-                    context: c, removeTop: true, removeBottom: true,
-                    child: MediaQuery(
-                      data: mq.copyWith(viewInsets: EdgeInsets.zero),
-                      child: QuranVersePanel(
-                        noteKey: key, refLabel: refLabel, ayahText: ayahText, surahName: sName, surah: surah, ayah: n, surahs: surahs,
-                        witnessCandidates: () => _witnessCandidates(key),
-                        onDrag: (d) => set(() => pos = p + d),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ]),
-        );
-      }),
+    // نافذة الملاحظة واحدة في التطبيق: البطاقة المشتركة نفسها التي تفتحها بقية
+    // الأقسام، تفتح مختصرة وتُظهر أدواتها في وضع التعديل.
+    await VerseMarks.showActions(
+      context,
+      key,
+      refLabel,
+      verse: n,
+      headerTitle: 'ملاحظة على الآية',
+      onChanged: _loadMarks,
+      witnessCandidates: () => _witnessCandidates(key),
+      playLabel: 'تلاوة الآية',
+      onPlayChapter: () => VerseAudio.instance.playQuranAyah(surah, n),
     );
     _loadMarks();
   }
@@ -382,16 +352,15 @@ class _QuranScreenState extends State<QuranScreen> {
       } else {
         spans.add(TextSpan(text: '$t ', style: base.copyWith(backgroundColor: hi != null ? VerseMarks.colors[hi] : null)));
       }
-      // The page's number button has 2px side padding and the verse span 1.76px; the gap between spans is a normal space.
-      final hiBg = hi != null ? VerseMarks.colors[hi] : null;
-      // الفراغات حول رقم الآية نصوص بنفس خلفية التمييز (لا عناصر WidgetSpan) فلا تظهر فجوات في التظليل.
-      spans.add(TextSpan(text: '\u200A', style: base.copyWith(backgroundColor: hiBg, letterSpacing: 1)));
+      // رقم الآية وفراغاه بلا خلفية: المربّع يقف عند آخر كلمة من العدد
+      // ولا يغطي علامة الآية (طلب المستخدم).
+      spans.add(TextSpan(text: '\u200A', style: base.copyWith(letterSpacing: 1)));
       final noted = (notes[noteKey] ?? '').isNotEmpty;
       spans.add(TextSpan(
           text: '﴿${arabicDigits(i + 1)}﴾',
-          style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: asfarBody(fontSize * .78), height: 2.4 / .78, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400, backgroundColor: hiBg),
+          style: TextStyle(fontFamily: 'AsfarQuranUnicode', fontSize: asfarBody(fontSize * .78), height: 2.4 / .78, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
           recognizer: TapGestureRecognizer()..onTap = () => _verseSheet(noteKey, refLabel, t, i + 1)));
-      spans.add(TextSpan(text: '\u200A', style: base.copyWith(backgroundColor: hiBg, letterSpacing: 2.5)));
+      spans.add(TextSpan(text: '\u200A', style: base.copyWith(letterSpacing: 2.5)));
       spans.add(TextSpan(text: ' ', style: base));
     }
     return Stack(children: [

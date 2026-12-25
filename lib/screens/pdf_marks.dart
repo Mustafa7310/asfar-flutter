@@ -12,7 +12,6 @@ import '../core/ocr.dart';
 import '../core/reader_marks.dart';
 import '../core/verse_marks.dart';
 import '../data/packs.dart';
-import 'abd.dart' show AbdConfig;
 import '../data/compare_export.dart';
 import '../data/pdf_text_layer.dart';
 import 'pdf_redraw.dart';
@@ -180,11 +179,17 @@ class _MarksPainter extends CustomPainter {
 /// قارئ PDF مع شريط القلم والتظليل والتراجع، وحفظ الصفحة أو إرسالها للعبد العبراني.
 class PdfMarkViewer extends StatefulWidget {
   final String path, bookId;
+  /// رابط الكتاب في الكتالوج: يُفتح منه مباشرة (range/progressive) بلا تنزيل كامل.
+  /// يُستخدم حين لا يكون الملف على الجهاز.
+  final String? url;
   final String? title; // اسم الملف كما يظهر للمستخدم، لإحالة الملاحظات
   final int initialPage;
   final void Function(int page) onPage;
   final Future<void> Function(Uint8List png, int page)? onSendPage;
-  const PdfMarkViewer({super.key, required this.path, required this.bookId, this.title, required this.initialPage, required this.onPage, this.onSendPage});
+  const PdfMarkViewer({super.key, required this.path, required this.bookId, this.url, this.title, required this.initialPage, required this.onPage, this.onSendPage});
+
+  /// فتح أونلاين: رابط موجود وبلا ملف محلي.
+  bool get online => (url ?? '').trim().isNotEmpty && path.trim().isEmpty;
   @override
   State<PdfMarkViewer> createState() => _PdfMarkViewerState();
 }
@@ -200,6 +205,8 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   int penColor = colors[0], hlColor = colors[6];
   double penW = 3.5, hlAlpha = VerseMarks.highlightAlpha;
   int rev = 0, curPage = 1;
+  /// يزيده زر «إعادة المحاولة» فيُعاد فتح المستند من الشبكة.
+  int _reload = 0;
   Timer? _barT;
   /// ألوان القارئ تتبع ثيم التطبيق كما كانت قبل إضافة ثيم مستقل للقارئ (أُزيل بطلب المستخدم).
   bool get _darkReader => Theme.of(context).brightness == Brightness.dark;
@@ -278,7 +285,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     final h = _hlAt(pn, rel);
     if (h == null) return;
     final title = _titleForNote;
-    await showReaderMarkNote(context, noteKey: 'pdf|$title|$pn|highlight|${h.id}', refLabel: '$title · صفحة $pn', verseText: h.text);
+    await showReaderMarkNote(context, noteKey: 'pdf|$title|$pn|highlight|${h.id}', refLabel: '$title · صفحة $pn', verseText: h.text, headerTitle: 'ملاحظة على الصفحة');
     await _loadNotedIds();
     if (mounted) setState(() => rev++);
   }
@@ -949,51 +956,22 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     );
   }
 
-  /// قراءة نص الصفحة الممسوحة بالـOCR (حزمة الإضافات): ترسل صورة الصفحة للنموذج
-  /// المحدد في إعدادات العبد العبراني، وتحفظ النص محليًا، فيُقرأ بعدها بلا إنترنت.
+  /// قراءة نص الصفحة الممسوحة بمحرك «ورقة» المحلي وحده: بلا نموذج ولا مفتاح
+  /// ولا إرسال صورة، وبلا إنترنت بعد التثبيت.
   Future<void> _ocrPage() async {
     if (busy) return;
-    final pack = PackStore.instance.ocrPack;
-    if (pack == null) {
+    final pn = ctrl.pageNumber ?? curPage;
+    final local = await OcrEngine.localReady();
+    if (!mounted) return;
+    if (!local) {
       _toast('ثبّت «قارئ النصوص الممسوحة» من الإضافات أولًا');
       return;
     }
-    final pn = ctrl.pageNumber ?? curPage;
-    // محرك «ورقة» المحلي إن كان مثبتًا: قراءة على الجهاز بلا نموذج ولا مفتاح ولا إرسال صورة.
-    final local = await OcrEngine.localReady();
-    if (!mounted) return;
-    final ready = local ? null : await OcrEngine.ready();
-    if (!mounted) return;
-    if (ready != null) {
-      _toast(ready);
-      return;
-    }
-    final cfg = await AbdConfig.load();
-    if (!mounted) return;
-    final ok = local
-        ? true
-        : await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        backgroundColor: AsfarPalette.card,
-        title: Text('قراءة نص الصفحة $pn؟', style: TextStyle(fontSize: 16, color: AsfarPalette.text)),
-        content: Text(
-          'ستُرسَل صورة الصفحة إلى النموذج «${cfg.model}» المحدد في إعدادات العبد العبراني، والنص العائد يُحفظ على الجهاز. '
-          'لا شيء آخر يخرج من الجهاز.',
-          style: TextStyle(fontSize: 13.5, height: 1.8, color: AsfarPalette.muted),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('ابدأ القراءة')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
     setState(() => busy = true);
     try {
       final png = await _renderPage(pn, withMarks: false);
       if (png == null) throw const OcrFailure('تعذر تجهيز صورة الصفحة.');
-      final text = local ? await OcrEngine.pageLocal(png) : await OcrEngine.page(png, pack: pack);
+      final text = await OcrEngine.pageLocal(png);
       await _ocr.put(pn, text);
       _pageFutures.remove(pn);
       _pageTexts.remove(pn);
@@ -1123,11 +1101,76 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     );
   }
 
+  /// شريط تحميل عربي أثناء فتح الكتاب أونلاين (بالميغابايت إن عُرف الحجم).
+  Widget _loadBanner(BuildContext c, int done, int? total) {
+    final pct = (total != null && total > 0) ? (done / total).clamp(0.0, 1.0) : null;
+    final mb = (done / (1024 * 1024)).toStringAsFixed(1);
+    final all = (total != null && total > 0) ? ' من ${(total / (1024 * 1024)).toStringAsFixed(1)} م.ب' : '';
+    return Center(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.6, value: pct)),
+        const SizedBox(height: 10),
+        Text('يُفتح من الإنترنت… $mb$all م.ب', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+      ]),
+    );
+  }
+
+  /// فشل الفتح: رسالة عربية قصيرة وإعادة المحاولة، بلا نص خطأ خام.
+  Widget _failBanner(BuildContext c, Object e, StackTrace? st) {
+    quietCatch(e);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.cloud_off, size: 30, color: AsfarPalette.muted),
+          const SizedBox(height: 10),
+          Text('تعذّر فتح الكتاب الآن. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.text)),
+          const SizedBox(height: 10),
+          TextButton(onPressed: () => setState(() => _reload++), child: const Text('إعادة المحاولة')),
+        ]),
+      ),
+    );
+  }
+
+  Widget _viewer(bool drawing) {
+    final params = PdfViewerParams(
+      backgroundColor: _paneBg,
+      panEnabled: !drawing,
+      scaleEnabled: !drawing,
+      textSelectionParams: PdfTextSelectionParams(enabled: !drawing),
+      calculateInitialPageNumber: (doc, c) => widget.initialPage.clamp(1, doc.pages.length),
+      onPageChanged: (n) { if (n != null) { curPage = n; widget.onPage(n); } },
+      pageOverlaysBuilder: _overlay,
+      loadingBannerBuilder: _loadBanner,
+      errorBannerBuilder: (c, e, st, ref) => _failBanner(c, e, st),
+      onGeneralTap: (c, ct, d) {
+        if (d.type == PdfViewerGeneralTapType.tap && !drawing) {
+          _tapBar();
+        }
+        return false;
+      },
+    );
+    if (widget.online) {
+      // range + تحميل تدريجي: الصفحات تُجلب عند الحاجة بدل انتظار الملف كله.
+      return PdfViewer.uri(
+        Uri.parse(widget.url!),
+        key: ValueKey('q-online-$_reload'),
+        controller: ctrl,
+        preferRangeAccess: true,
+        useProgressiveLoading: true,
+        params: params,
+      );
+    }
+    return PdfViewer.file(widget.path, key: ValueKey('q-local-$_reload'), controller: ctrl, params: params);
+  }
+
   @override
   Widget build(BuildContext context) {
     final drawing = tool.isNotEmpty;
     final showPanel = open && panel && (tool == 'pen' || tool == 'hl');
-    final redrawOn = redraw != 'off' && !textMode;
+    // وضع إعادة الرسم يحتاج الملف على الجهاز، فلا يُفعَّل في الفتح أونلاين.
+    final redrawOn = !widget.online && redraw != 'off' && !textMode;
     if (redrawOn) {
       _redrawSrc ??= RedrawSource(widget.path);
       if (textTotal <= 0) _openTextMode();
@@ -1145,25 +1188,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
           ),
         )
       else
-      Positioned.fill(
-        child: PdfViewer.file(widget.path,
-            controller: ctrl,
-            params: PdfViewerParams(
-              backgroundColor: _paneBg,
-              panEnabled: !drawing,
-              scaleEnabled: !drawing,
-              textSelectionParams: PdfTextSelectionParams(enabled: !drawing),
-              calculateInitialPageNumber: (doc, c) => widget.initialPage.clamp(1, doc.pages.length),
-              onPageChanged: (n) { if (n != null) { curPage = n; widget.onPage(n); } },
-              pageOverlaysBuilder: _overlay,
-              onGeneralTap: (c, ct, d) {
-                if (d.type == PdfViewerGeneralTapType.tap && !drawing) {
-                  _tapBar();
-                }
-                return false;
-              },
-            )),
-      ),
+      Positioned.fill(child: _viewer(drawing)),
       if (textMode) Positioned.fill(child: _textPane()),
       if (!textMode && pageBar)
         Positioned(
@@ -1190,7 +1215,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (!textMode) _roundBtn(Icon(Icons.article_outlined, size: 20, color: AsfarPalette.text), _toggleText),
+              if (!textMode && !widget.online) _roundBtn(Icon(Icons.article_outlined, size: 20, color: AsfarPalette.text), _toggleText),
               if (!textMode)
                 _roundBtn(
                     Icon(

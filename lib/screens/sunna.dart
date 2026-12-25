@@ -313,7 +313,7 @@ class _SunnaScreenState extends State<SunnaScreen> {
                         await rmarks.pruneNotes(_passage(h));
                       },
                       onOpenNote: (k, label) async {
-                        await showReaderMarkNote(context, noteKey: k, refLabel: label, verseText: h.text);
+                        await showReaderMarkNote(context, noteKey: k, refLabel: label, verseText: h.text, headerTitle: 'ملاحظة على الحديث', section: 'sunna');
                         if (mounted) setState(() {});
                       },
                     )

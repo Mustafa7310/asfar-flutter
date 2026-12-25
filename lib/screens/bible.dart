@@ -484,11 +484,9 @@ class _BibleScreenState extends State<BibleScreen> {
                 // الصندوق إلى أقل من عرض أزراره، فيطفح الصف ويرسم فلاتر شريط
                 // «RIGHT OVERFLOWED BY 90 PIXELS» رأسيًا فوق نص القراءة.
                 Container(
-                  width: 210, height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
+                  width: 130, height: 38, padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(999)),
-                  child: Row(children: [
-                    Flexible(child: Text('حجم نص القراءة', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AsfarPalette.muted))),
-                    const Spacer(),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     _round('−', fontSize <= 12 ? null : () => _setFont(fontSize - 1)),
                     SizedBox(width: 28, child: Center(child: Text(arabicDigits(fontSize.round()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AsfarPalette.accentText)))),
                     _round('＋', fontSize >= 40 ? null : () => _setFont(fontSize + 1)),
@@ -565,6 +563,7 @@ class _BibleScreenState extends State<BibleScreen> {
                       verseKeys[e.key] = verseKeys[e.key] ?? GlobalKey();
                       void openActions() => VerseMarks.showActions(
                             context, noteKey, refLabel,
+                            headerTitle: 'ملاحظة على العدد',
                             bookName: books.isEmpty ? '' : books[bookIdx].name, chapter: chapter, verse: e.key,
                             versionName: ver.name,
                             onChanged: _loadMarks,
@@ -595,7 +594,7 @@ class _BibleScreenState extends State<BibleScreen> {
                             ),
                             TextSpan(
                               text: '﴿${ver.rtl ? arabicDigits(e.key) : e.key}﴾ ',
-                              style: TextStyle(fontSize: asfarBody(fontSize * .78), height: 2.2, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400, backgroundColor: hi != null ? VerseMarks.colors[hi] : null),
+                              style: TextStyle(fontSize: asfarBody(fontSize * .78), height: 2.2, color: noted ? VerseMarks.noteIndicator(AsfarPalette.accent) : AsfarPalette.accent, fontWeight: noted ? FontWeight.w800 : FontWeight.w400),
                               recognizer: TapGestureRecognizer()..onTap = openActions,
                             ),
                             ...(lingCheck

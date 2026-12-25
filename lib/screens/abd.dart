@@ -35,6 +35,8 @@ import '../data/search_engine.dart';
 import '../data/sources_log.dart';
 import 'notebook.dart' show NotebookStore;
 import '../core/log.dart';
+import '../core/model_errors.dart';
+import '../core/request_budget.dart';
 import '../core/secret_store.dart';
 import '../core/num_safe.dart';
 
@@ -204,6 +206,8 @@ class AbdPrefs {
   bool suggestions = true, readingSources = false, islamic = true, citation = true;
   String userName = '', assistantName = '', detail = 'balanced', level = 'متوسط', customInstructions = '';
   int font = 14;
+  /// حد النص المرفق بالحروف (0 = الافتراضي بحسب المزوّد).
+  int textBudget = 0;
   List<String> channels = [];
   Map<String, dynamic> _extra = {};
 
@@ -227,6 +231,7 @@ class AbdPrefs {
         r.assistantName = '${j['assistantName'] ?? ''}';
         r.detail = details.containsKey(j['detail']) ? j['detail'] : 'balanced';
         r.font = ((j['font'] is num) ? asInt(j['font']) : 14).clamp(12, 22);
+        r.textBudget = ((j['textBudget'] is num) ? asInt(j['textBudget']) : 0).clamp(0, 500000);
         r.level = levels.contains(j['level']) ? j['level'] : 'متوسط';
         r.readingSources = j['readingSources'] == true;
         final c = '${j['customInstructions'] ?? ''}';
@@ -255,6 +260,7 @@ class AbdPrefs {
           'assistantName': assistantName,
           'detail': detail,
           'font': font,
+          'textBudget': textBudget,
           'level': level,
           'readingSources': readingSources,
           'customInstructions': customInstructions,
@@ -473,11 +479,42 @@ class AbdClient {
     return 'openai';
   }
 
+  /// موديلات المفتاح نفسه كما يراها المزوّد (Gemini: GET /models).
+  /// تُستعمل لتفسير «الموديل غير متاح» بدل رسالة مبهمة.
+  static Future<List<String>> listModels(AbdConfig c) async {
+    if (providerOf(c) != 'gemini') return const [];
+    try {
+      var base = c.endpoint.trim();
+      final u = Uri.parse(base);
+      base = '${u.scheme}://${u.host}/${u.pathSegments.isNotEmpty ? u.pathSegments.first : 'v1beta'}';
+      final r = await http.get(Uri.parse('$base/models'), headers: {'x-goog-api-key': c.key}).timeout(const Duration(seconds: 20));
+      if (r.statusCode < 200 || r.statusCode >= 300) return const [];
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      final out = <String>[];
+      for (final m in ((j is Map ? j['models'] : null) as List? ?? const [])) {
+        if (m is! Map) continue;
+        final n = '${m['name'] ?? ''}'.replaceFirst('models/', '').trim();
+        if (n.isEmpty) continue;
+        final methods = (m['supportedGenerationMethods'] as List?)?.map((x) => '$x').toList() ?? const [];
+        if (methods.isNotEmpty && !methods.contains('generateContent')) continue;
+        out.add(n);
+      }
+      return out;
+    } catch (e) {
+      await ModelErrors.log('list_models', e, key: c.key);
+      return const [];
+    }
+  }
+
   static String? configError(AbdConfig c) {
     if (c.endpoint.trim().isEmpty) return 'أدخل رابط API الكامل.';
     final u = Uri.tryParse(c.endpoint.trim());
     if (u == null || !(u.scheme == 'https' || u.scheme == 'http') || u.host.isEmpty) return 'رابط API غير صالح.';
     if (c.model.trim().isEmpty) return 'أدخل اسم النموذج.';
+    // جيمناي يحتاج نسخة API في الرابط (v1beta أو v1)، وإلا صار المسار ناقصًا وردّ 404.
+    if (providerOf(c) == 'gemini' && !RegExp(r'/v1(?:beta|alpha)?(/|$)').hasMatch(u.path)) {
+      return 'رابط Gemini يحتاج نسخة API، مثل: https://generativelanguage.googleapis.com/v1beta';
+    }
     if (c.key.trim().isEmpty && providerOf(c) != 'ollama') return 'أدخل مفتاح API.';
     return null;
   }
@@ -594,6 +631,8 @@ class AbdClient {
     switch (provider) {
       case 'gemini':
         var path = url.path;
+        // رابط ينتهي بـ/models أو /models/ لا يُكرَّر، وإلا صار /models/models/… وردّ 404.
+        path = path.replaceAll(RegExp(r'/models/?$'), '');
         if (!RegExp(r':(?:streamGenerateContent|generateContent)$').hasMatch(path)) {
           path = '${path.replaceAll(RegExp(r'/$'), '')}/models/${Uri.encodeComponent(c.model)}:generateContent';
         }
@@ -663,7 +702,19 @@ class AbdClient {
           ],
         };
     }
-    final r = await http.post(url, headers: headers, body: jsonEncode(body)).timeout(const Duration(seconds: 120));
+    Future<http.Response> send() =>
+        http.post(url, headers: headers, body: jsonEncode(body)).timeout(const Duration(seconds: 120));
+    var r = await send();
+    // جيمناي: بعض الموديلات لا تدعم أداة بحث Google، فيرد 400 بسببها لا بسبب الطلب.
+    // نعيد المحاولة مرة واحدة بلا الأداة بدل إظهار فشل اتصال للمستخدم.
+    if (provider == 'gemini' && r.statusCode == 400 && body.containsKey('tools')) {
+      final t = utf8.decode(r.bodyBytes).toLowerCase();
+      if (t.contains('tool') || t.contains('google_search') || t.contains('googlesearch') || t.contains('unknown name') || t.contains('not supported')) {
+        body.remove('tools');
+        lastSearchAsked = false;
+        r = await send();
+      }
+    }
     dynamic j;
     try {
       j = jsonDecode(utf8.decode(r.bodyBytes));
@@ -846,6 +897,8 @@ class _AbdScreenState extends State<AbdScreen> {
   bool busy = false, settings = false, sheet = false, histOpen = false, trackMenu = false, loaded = false;
   final _pdfKeys = <int, GlobalKey>{};
   String? error, status;
+  /// سطر إعلام اختصار النص المرفق، يُعرض مرة واحدة مع الطلب.
+  String? _budgetNote;
   String track = 'general';
   int _gen = 0;
   String histQ = '';
@@ -1100,6 +1153,7 @@ class _AbdScreenState extends State<AbdScreen> {
       }
     }
     if (userText.isEmpty) parts.removeAt(0);
+    _budgetNote = _trimAttachmentTexts(parts, cfg, userText);
     final m = <String, dynamic>{
       'role': 'user',
       'content': parts.length > 1 || snap.any((f) => f.text != null || f.type == 'voice') ? parts : userText,
@@ -1126,7 +1180,7 @@ class _AbdScreenState extends State<AbdScreen> {
 
   Future<void> _ask() async {
     final gen = ++_gen;
-    setState(() { busy = true; error = null; status = null; });
+    setState(() { busy = true; error = null; status = _budgetNote; _budgetNote = null; });
     _toBottom();
     final lastUser = msgs.lastWhere((m) => m['role'] == 'user', orElse: () => {});
     final addon = activeAddon;
@@ -1176,10 +1230,11 @@ class _AbdScreenState extends State<AbdScreen> {
       await _saveHistory(_firstUserText());
     } catch (e) {
       if (gen != _gen) return;
-      var raw = e is TimeoutException ? 'انتهت مهلة الطلب.' : e.toString().replaceFirst('Exception: ', '');
-      if (cfg.key.isNotEmpty) raw = raw.split(cfg.key).join('[مفتاح محجوب]');
-      error = 'تعذر إكمال الطلب: $raw\nتحقق من إعدادات المزود والاتصال.';
-      status = raw;
+      // لا نص مزوّد على الشاشة: رسالة عربية موحّدة، والتفاصيل التقنية في السجل.
+      await ModelErrors.log('abd', e, key: cfg.key);
+      final msg = ModelErrors.message(e);
+      error = msg;
+      status = msg;
       if (msgs.isNotEmpty) await _saveHistory(_firstUserText());
     }
     if (mounted && gen == _gen) setState(() => busy = false);
@@ -1250,6 +1305,32 @@ class _AbdScreenState extends State<AbdScreen> {
             )
       ];
 
+  /// تقليم نصوص المرفقات (الصفحات/الكتاب/الاقتباسات) قبل الإرسال حتى تتناسب مع
+  /// حد الخدمة: السؤال نفسه لا يُمسّ، والمساحة الباقية تُوزَّع على المرفقات بالترتيب،
+  /// وكل مرفق يُبقي فقراته الأقرب لكلمات السؤال. يرجع سطر إعلام أو null.
+  String? _trimAttachmentTexts(List<Map<String, dynamic>> parts, AbdConfig cfg, String userText) {
+    final provider = AbdClient.providerOf(cfg);
+    final limit = RequestBudget.limitFor(provider, prefs.textBudget);
+    var budget = limit - userText.length;
+    var before = 0, after = 0, touched = false;
+    for (final p in parts) {
+      if (p['type'] != 'text' || p['hidden'] != true) continue;
+      final t = '${p['text'] ?? ''}';
+      if (t.length < 600) continue; // تعليمات قصيرة لا تُقلَّم
+      before += t.length;
+      final cap = budget > 800 ? budget : 800;
+      final (trimmed, did) = RequestBudget.trim(t, maxChars: cap, focus: userText);
+      if (did) {
+        p['text'] = trimmed;
+        touched = true;
+      }
+      after += trimmed.length;
+      budget -= trimmed.length;
+    }
+    if (!touched || before == 0) return null;
+    return RequestBudget.notice(before, after);
+  }
+
   /// تركيب رسالة المستخدم من نصها ومرفقاتها: نفس ما يبنيه الإرسال أول مرة.
   Future<Map<String, dynamic>> _composeUserMsg(String userText, List<AbdAttachment> snap, {String? comparisonHtml, String? trackId}) async {
     final voiceOnly = userText.isEmpty && snap.isNotEmpty && snap.every((f) => f.type == 'voice');
@@ -1272,6 +1353,8 @@ class _AbdScreenState extends State<AbdScreen> {
       }
     }
     if (userText.isEmpty) parts.removeAt(0);
+    final note = _trimAttachmentTexts(parts, cfg, userText);
+    if (note != null) _budgetNote = note;
     final tk = trackId ?? track;
     return <String, dynamic>{
       'role': 'user',
@@ -1400,8 +1483,6 @@ class _AbdScreenState extends State<AbdScreen> {
                         alignment: AlignmentDirectional.center,
                         child: Text(activeAddon!.title, maxLines: 1, style: TextStyle(fontFamily: 'AsfarMessiri', fontSize: 17, fontWeight: FontWeight.w700, color: AsfarPalette.text)),
                       ),
-                      const SizedBox(height: 3),
-                      _pill('وظيفة واحدة', AsfarPalette.accent),
                     ]),
                   ),
                   const SizedBox(width: 10),
@@ -2586,10 +2667,16 @@ class _SettingsState extends State<_Settings> {
       ok = false;
       detail = 'انتهت مهلة اختبار الاتصال بعد 20 ثانية.';
     } catch (e) {
-      var m = e.toString().replaceFirst('Exception: ', '');
-      if (widget.cfg.key.isNotEmpty) m = m.split(widget.cfg.key).join('[مفتاح محجوب]');
+      await ModelErrors.log('abd_test', e, key: widget.cfg.key);
       ok = false;
-      detail = 'فشل الاختبار: $m';
+      detail = ModelErrors.message(e);
+      // موديل غير متاح: نعرض الموديلات التي يراها المفتاح فعلًا.
+      if (ModelErrors.classify(e) == ModelFailure.modelUnavailable && AbdClient.providerOf(widget.cfg) == 'gemini') {
+        final names = await AbdClient.listModels(widget.cfg);
+        if (names.isNotEmpty) {
+          detail = '$detail\nالموديلات المتاحة لمفتاحك: ${names.take(8).join('، ')}${names.length > 8 ? ' وغيرها' : ''}.';
+        }
+      }
     }
     if (!mounted) return;
     setState(() => testing = false);
@@ -2638,6 +2725,10 @@ class _SettingsState extends State<_Settings> {
           ...kids,
         ]),
       );
+
+  /// حقل حد النص المرفق: نصّه رقم محفوظ في التفضيلات (0 = افتراضي المزوّد).
+  late final TextEditingController _budgetCtl =
+      TextEditingController(text: widget.prefs.textBudget > 0 ? '${widget.prefs.textBudget}' : '0');
 
   Widget _checkRow(String label, bool v, VoidCallback f, {String? badge}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
@@ -2691,6 +2782,13 @@ class _SettingsState extends State<_Settings> {
         _field(model, ltr: true, hint: 'اسم النموذج كما يقدمه مزود الخدمة'),
         _label('مفتاح API'),
         _field(key, secret: true, ltr: true, hint: 'الصق مفتاح API هنا'),
+        _label('حد النص المرفق في الطلب (حروف)'),
+        _field(_budgetCtl, ltr: true, hint: '0 = الافتراضي بحسب المزوّد', onChanged: (v) {
+          final n = int.tryParse(v.trim()) ?? 0;
+          widget.prefs.textBudget = n < 0 ? 0 : (n > 500000 ? 500000 : n);
+          widget.onPrefs();
+        }),
+        _hint('قبل الإرسال يُقلَّم نص الصفحات/الكتاب المرفق ليتناسب مع هذا الحد، مع إبقاء الفقرات الأقرب لسؤالك. 0 يعني الافتراضي: 12000 حرف للمزوّدين المتوافقين مع OpenAI، و40000 لـAnthropic، و60000 لـGemini.'),
         const SizedBox(height: 6),
         Row(children: [
           Expanded(child: Text('تذكر المفتاح على هذا الجهاز (أقل أمانًا؛ لا تفعّلها على جهاز مشترك)', style: TextStyle(fontSize: 12, height: 1.6, color: AsfarPalette.muted))),

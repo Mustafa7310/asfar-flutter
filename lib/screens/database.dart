@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../core/theme.dart';
 import '../data/library_store.dart' show LibraryStore, ArchiveResult;
 import '../data/sync_client.dart';
+import '../data/library_texts.dart';
 import '../data/web_backup.dart';
 import 'pc_widgets.dart' show PcField, pcSheet;
 import '../core/log.dart';
@@ -274,7 +275,9 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
       await for (final e in dir.list()) {
         if (e is! File) continue;
         final name = e.uri.pathSegments.last;
-        if (!name.startsWith('asfar_pdfmarks_') || !name.endsWith('.json')) continue;
+        final pdf = name.startsWith('asfar_pdfmarks_') && name.endsWith('.json');
+        // نصوص الاقتباسات ملف لا مفتاح، فتُحفظ مع الملفات وإلا ضاعت في الاسترجاع.
+        if (!pdf && name != LibraryTexts.quoteTextsFileName) continue;
         try {
           out[name] = await e.readAsString();
         } catch (e) { quietCatch(e); }
@@ -283,24 +286,32 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
     return out;
   }
 
-  /// كتابة ملفات التعليقات المستعادة؛ تقبل فقط أسماء `asfar_pdfmarks_*.json`
-  /// حتى لا يُكتب أي مسار آخر من محتوى ملف خارجي.
-  static Future<int> _writeFiles(Object? files) async {
+  /// كتابة الملفات المستعادة؛ تقبل فقط أسماء `asfar_pdfmarks_*.json` وملف
+  /// نصوص الاقتباسات، حتى لا يُكتب أي مسار آخر من محتوى ملف خارجي.
+  /// [groups] أقسام الاستيراد المختارة: ملف نصوص الاقتباسات يتبع قسم المكتبة.
+  static Future<int> _writeFiles(Object? files, {Set<String>? groups}) async {
     if (files is! Map) return 0;
     var n = 0;
+    var texts = false;
     try {
       final dir = await getApplicationDocumentsDirectory();
       for (final e in files.entries) {
         final name = '${e.key}';
         final v = e.value;
         if (v is! String) continue;
-        if (!name.startsWith('asfar_pdfmarks_') || !name.endsWith('.json') || name.contains('/')) continue;
+        if (name.contains('/')) continue;
+        final pdf = name.startsWith('asfar_pdfmarks_') && name.endsWith('.json');
+        final qt = name == LibraryTexts.quoteTextsFileName;
+        if (!pdf && !qt) continue;
+        if (qt && groups != null && !groups.contains('lib')) continue;
         try {
           await File('${dir.path}/$name').writeAsString(v);
           n++;
+          if (qt) texts = true;
         } catch (e) { quietCatch(e); }
       }
     } catch (e) { quietCatch(e); }
+    if (texts) LibraryTexts.forgetQuoteTextsCache();
     return n;
   }
 
@@ -447,8 +458,8 @@ class _DatabaseScreenState extends State<DatabaseScreen> {
         else if (v is String) { await p.setString(e.key, v); }
         else if (v is List) { await p.setStringList(e.key, v.map((x) => x.toString()).toList()); }
       }
-      final nFiles = await _writeFiles(files);
-      final extra = nFiles > 0 ? ' ومعها $nFiles ملف تعليقات PDF.' : '';
+      final nFiles = await _writeFiles(files, groups: sel);
+      final extra = nFiles > 0 ? ' ومعها $nFiles ملف بيانات.' : '';
       _say((mode == 'replace'
               ? 'تم الاستبدال (${prefs.length} عنصرًا) بعد حفظ نسخة تلقائية على جهازك.'
               : 'تمت إضافة ${prefs.length} عنصرًا إلى بياناتك الحالية.') +

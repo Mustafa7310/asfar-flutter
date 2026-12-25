@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -20,6 +22,9 @@ import '../core/resume_card.dart';
 import 'library.dart' show pdfThumb;
 import 'book_viewer.dart' show parseEpub, opensInApp, BookViewerPage;
 import 'pdf_marks.dart' show PdfMarkViewer;
+import '../data/library_search.dart' show LibrarySearchHit;
+import '../data/library_texts.dart' show LibraryTexts;
+import 'library_search.dart' show LibrarySearchBar, LibrarySearchScreen;
 
 /// تبويب «كتبي»: بطاقة «كمّل من حيث وقفت»، ثم أزرار المكتبة، ثم البحث، ثم
 /// مكتبات المؤلفين (بصورة أو بحرف)، ثم الأقسام. ولكل مكتبة صفحتها: كتبها
@@ -145,6 +150,9 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
   }
 
   Future<void> _load() async {
+    // نصوص التفريغ والاقتباسات: تحديث صامت (مرة كل ٢٤ ساعة) من مصدره المعزول،
+    // وفشله لا يوقف الكتالوج ولا يُظهر خطأ.
+    unawaited(LibraryTexts.refresh());
     try {
       final c = await LibraryCatalog.load();
       final p = await LibraryCatalog.authorImages();
@@ -197,6 +205,141 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
     );
   }
 
+  LibraryBook? _bookById(String id) {
+    for (final l in (cat?.libraries ?? const <LibraryEntry>[])) {
+      for (final b in l.books) {
+        if (b.id == id) return b;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _openSearch() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: LibrarySearchScreen(onOpen: _openSearchHit),
+      ),
+    ));
+  }
+
+  /// فتح نتيجة بحث على صفحتها: PDF على الصفحة نفسها، والنص في قارئه.
+  Future<void> _openSearchHit(LibrarySearchHit h) async {
+    final b = _bookById(h.bookId);
+    if (b == null) {
+      // معرّفات الفهرس لا تطابق كتالوج الجهاز، فالفتح يتم على الملف المنشور
+      // (books-v1/books-v2/books-epub) عبر مانيفست الكتب، على الصفحة نفسها.
+      if (h.bookUrl.isEmpty) {
+        _note('هذا الكتاب غير متاح في كتالوج المكتبة الآن، ولا رابط منشور له.');
+        return;
+      }
+      if (!h.isPdf) {
+        _note('الكتاب منشور بصيغة نصية (${h.format}) — افتحه من المكتبة بعد تنزيله.');
+        return;
+      }
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            backgroundColor: AsfarPalette.bg,
+            appBar: AppBar(
+                backgroundColor: AsfarPalette.bg,
+                elevation: 0,
+                iconTheme: IconThemeData(color: AsfarPalette.text),
+                title: Text(h.bookTitle, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
+            body: PdfMarkViewer(
+              path: '',
+              url: h.bookUrl,
+              bookId: h.bookId,
+              title: h.bookTitle,
+              initialPage: h.page,
+              onPage: (_) {},
+            ),
+          ),
+        ),
+      ));
+      return;
+    }
+    final local = LibraryLocal.find(b.title);
+    if (h.isPdf) {
+      if (local != null) {
+        final file = await LibraryStore.getBlob('book', '${local['id']}');
+        if (file == null) return _note('الملف غير موجود على الجهاز.');
+        final fid = '${local['id']}', fname = '${local['name']}';
+        await LibraryLast.save(fid, fname, h.page);
+        if (!mounted) return;
+        await Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              backgroundColor: AsfarPalette.bg,
+              appBar: AppBar(
+                  backgroundColor: AsfarPalette.bg,
+                  elevation: 0,
+                  iconTheme: IconThemeData(color: AsfarPalette.text),
+                  title: Text(fname, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
+              body: PdfMarkViewer(
+                path: file.path,
+                bookId: fid,
+                title: fname,
+                initialPage: h.page,
+                onPage: (n) => LibraryLast.save(fid, fname, n),
+              ),
+            ),
+          ),
+        ));
+        return;
+      }
+      if (!b.hasLink) return _note('الملف محفوظ على القرص ولا رابط عام له بعد، فلا يُفتح على الصفحة من هنا.');
+      String url;
+      try {
+        url = await streamableUrl(b.link);
+      } catch (e) {
+        quietCatch(e);
+        _note('تعذّر تجهيز رابط الكتاب. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.');
+        return;
+      }
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            backgroundColor: AsfarPalette.bg,
+            appBar: AppBar(
+                backgroundColor: AsfarPalette.bg,
+                elevation: 0,
+                iconTheme: IconThemeData(color: AsfarPalette.text),
+                title: Text(b.title, style: TextStyle(fontSize: 14, color: AsfarPalette.text))),
+            body: PdfMarkViewer(
+              path: '',
+              url: url,
+              bookId: b.id,
+              title: b.title,
+              initialPage: h.page,
+              onPage: (_) {},
+            ),
+          ),
+        ),
+      ));
+      return;
+    }
+    // كتاب نصي: يُفتح في قارئه. الانتقال إلى الموضع نفسه داخل النص لم يُنفَّذ بعد.
+    if (local != null) {
+      final file = await LibraryStore.getBlob('book', '${local['id']}');
+      if (file == null) return _note('الملف غير موجود على الجهاز.');
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: BookViewerPage(path: file.path, title: '${local['name']}'),
+        ),
+      ));
+      return;
+    }
+    _note('هذا الكتاب غير منزَّل على الجهاز؛ نزّله من مكتبته ثم افتحه من النتيجة.');
+  }
+
   Widget _searchField() => TextField(
         style: TextStyle(fontSize: 13.5, color: AsfarPalette.text),
         decoration: InputDecoration(
@@ -228,6 +371,8 @@ class _LibraryCatalogScreenState extends State<LibraryCatalogScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
       if (widget.header != null) widget.header!,
       const SizedBox(height: 8),
+      LibrarySearchBar(onTap: _openSearch),
+      const SizedBox(height: 10),
       Row(children: [Expanded(child: _searchField()), const SizedBox(width: 8), _viewBtn()]),
       const SizedBox(height: 12),
       if (bookHits.isNotEmpty) ...[
@@ -401,6 +546,93 @@ Widget _icon(IconData i, String tip, VoidCallback onTap, {Color? color, bool tig
       constraints: BoxConstraints(minWidth: tight ? 24 : 34, minHeight: tight ? 27 : 34),
       visualDensity: VisualDensity.compact,
     );
+
+/// روابط جاهزة للبث بعد تتبّع التحويل (أرشيف الإنترنت يرد 302 على سيرفر عقدة).
+final Map<String, String> _streamUrls = {};
+
+/// الرابط النهائي الذي يمكن القراءة منه بالتدريج (Range).
+///
+/// أرشيف الإنترنت يرد 302 من archive.org/download إلى سيرفر عقدة (dn…ca.archive.org)،
+/// وقارئ الـPDF يحتاج الرابط النهائي مع بقاء هيدر Range. لذلك نتتبّع التحويل صراحةً
+/// (HEAD بلا followRedirects، ثم نأخذ Location)، ونتحقق بعدها بطلب أول بايت أن
+/// القراءة بأجزاء شغالة فعلًا. على الويب لا نعمل fetch (لا CORS من الأرشيف) ونُرجع
+/// الرابط كما هو ليفتحه المتصفح مباشرة.
+Future<String> streamableUrl(String url, {Duration timeout = const Duration(seconds: 20)}) async {
+  final src = url.trim();
+  if (kIsWeb || !src.startsWith('http')) return src;
+  final known = _streamUrls[src];
+  if (known != null) return known;
+  final client = http.Client();
+  try {
+    var cur = Uri.parse(src);
+    for (var hop = 0; hop < 5; hop++) {
+      final head = http.Request('HEAD', cur)..followRedirects = false;
+      final res = await client.send(head).timeout(timeout);
+      final loc = res.headers['location'] ?? '';
+      try {
+        await res.stream.drain<void>();
+      } catch (_) {}
+      if (res.statusCode >= 300 && res.statusCode < 400 && loc.isNotEmpty) {
+        cur = cur.resolve(loc);
+        continue;
+      }
+      if (res.statusCode != 200 && res.statusCode != 206) throw Exception('HTTP ${res.statusCode}');
+      final probe = http.Request('GET', cur)
+        ..followRedirects = false
+        ..headers['Range'] = 'bytes=0-0';
+      final pr = await client.send(probe).timeout(timeout);
+      try {
+        await pr.stream.drain<void>();
+      } catch (_) {}
+      if (pr.statusCode != 206 && pr.statusCode != 200) throw Exception('HTTP ${pr.statusCode}');
+      final finalUrl = cur.toString();
+      _streamUrls[src] = finalUrl;
+      return finalUrl;
+    }
+    throw Exception('too many redirects');
+  } finally {
+    client.close();
+  }
+}
+
+/// حجم الأجزاء الكلي من الكتالوج نفسه (بالبايت)، أو null إن لم تكن الأجزاء محدّدة الحجم.
+int? partsBytesOf(LibraryBook b) {
+  var n = 0;
+  for (final p in b.parts) {
+    if (p.bytes <= 0) return null;
+    n += p.bytes;
+  }
+  return n > 0 ? n : null;
+}
+
+/// تأكيد صريح قبل تنزيل كتاب على أجزاء: حجمه الكلي واضح، والتنزيل هو الإجراء
+/// الوحيد الذي يبدأ من هنا. لا يبدأ شيء قبل موافقته.
+Future<bool> confirmPartsDownload(BuildContext context, LibraryBook b) async {
+  final bytes = partsBytesOf(b);
+  final gb = bytes == null ? '' : (bytes / (1024 * 1024 * 1024)).toStringAsFixed(2);
+  final mb = bytes == null ? '' : (bytes / (1024 * 1024)).round().toString();
+  final size = bytes == null
+      ? (sizeLabel(b).isEmpty ? 'غير معروف الحجم' : sizeLabel(b))
+      : '$gb ج.ب ($mb م.ب)';
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: AsfarPalette.card,
+      title: Text('تنزيل كتاب على أجزاء', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+      content: Text(
+        '«${b.title}» مقسّم إلى ${b.parts.length} أجزاء، وحجمه الكلي $size.\n\n'
+        'لا يوجد له رابط واحد يمكن القراءة منه أونلاين، فالتنزيل الكامل هو الطريقة الوحيدة لفتحه، '
+        'ويحتاج مساحة على الهاتف ووقتًا بحسب سرعة النت.',
+        style: TextStyle(fontSize: 13, height: 1.8, color: AsfarPalette.text),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('تنزيل $size')),
+      ],
+    ),
+  );
+  return ok == true;
+}
 
 /// حجم الكتاب كما يُعرض على البطاقة؛ فراغ إذا لم يكن في الكتالوج حجم، فلا يُكتب رقم مخترع.
 String sizeLabel(LibraryBook b) {
@@ -691,6 +923,9 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
       _say('هذا الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.');
       return;
     }
+    // كتاب على أجزاء: لا يبدأ أي تنزيل قبل تأكيد صريح بحجمه الكلي.
+    if (b.hasParts && !await confirmPartsDownload(context, b)) return;
+    if (!mounted) return;
     setState(() => busy = b.id);
     try {
       final name = b.hasParts
@@ -933,8 +1168,8 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
     }
   }
 
-  /// فتح الكتاب: من الملف على الجهاز إن وُجد (بلا إنترنت)، وإلا يُنزَّل أولًا
-  /// داخل التطبيق ثم يُفتح في القارئ نفسه الذي تفتح به كتب الجهاز.
+  /// فتح الكتاب: من الملف على الجهاز إن وُجد (بلا إنترنت)، وإلا يُفتح **أونلاين**
+  /// من رابطه مباشرة بلا تنزيل. التنزيل إجراء منفصل اختياري (أيقونة التنزيل).
   Future<void> _open(BuildContext context, LibraryBook b) async {
     if (!b.openable) return;
     final local = LibraryLocal.find(b.title);
@@ -942,11 +1177,135 @@ class _LibraryEntryScreenState extends State<LibraryEntryScreen> {
       await _openLocal(local);
       return;
     }
-    if (b.hasLink || b.hasParts) {
+    if (b.hasLink) {
+      await _openOnline(b);
+      return;
+    }
+    if (b.hasParts) {
+      // ملف مقسّم أجزاء: لا رابط واحد يمكن القراءة منه بالتدريج، فيُنزَّل ويُلصق.
       await _download(b, open: true);
       return;
     }
     _say('الملف محفوظ على القرص ولا رابط عام له بعد، فالتنزيل من الجهاز أو من مكتبة المصدر.');
+  }
+
+  /// تجهيز الرابط النهائي مع شريط انتظار، وإعادة المحاولة عند الفشل.
+  /// لا تنزيل تلقائي في أي حالة: إما رابط جاهز للبث، أو رسالة وزر إعادة المحاولة.
+  Future<String?> _resolveWithUi(String url) async {
+    while (true) {
+      if (!mounted) return null;
+      showDialog<void>(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: false,
+        builder: (_) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            backgroundColor: AsfarPalette.card,
+            content: Row(mainAxisSize: MainAxisSize.min, children: [
+              const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2)),
+              const SizedBox(width: 14),
+              Text('يُجهَّز رابط الكتاب…', style: TextStyle(fontSize: 13, color: AsfarPalette.text)),
+            ]),
+          ),
+        ),
+      );
+      String? out;
+      Object? err;
+      try {
+        out = await streamableUrl(url);
+      } catch (e) {
+        err = e;
+      }
+      if (!mounted) return null;
+      Navigator.of(context, rootNavigator: true).pop();
+      if (out != null) return out;
+      if (err != null) quietCatch(err);
+      final again = await showDialog<bool>(
+        context: context,
+        useRootNavigator: true,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: AsfarPalette.card,
+          title: Text('تعذّر تجهيز رابط الكتاب', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+          content: Text('تحقق من الاتصال بالإنترنت ثم أعد المحاولة.',
+              style: TextStyle(fontSize: 13, height: 1.8, color: AsfarPalette.text)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('إعادة المحاولة')),
+          ],
+        ),
+      );
+      if (again != true) return null;
+    }
+  }
+
+  /// فتح كتاب كتالوج من رابطه بلا تنزيل كامل:
+  /// - PDF: يُفتح من الرابط بـ range وتحميل تدريجي، فالصفحات تُجلب عند الحاجة.
+  /// - epub/cbz/docx: أرشيفات مضغوطة لا تُقرأ بالتدريج، فتُجلب لملف مؤقت مرة واحدة
+  ///   (وهو تنزيل مؤقت لا يُحسب كتابًا منزَّلًا ولا يظهر في مكتبة الجهاز).
+  /// - غير ذلك: يُفتح في تطبيق آخر من رابطه.
+  Future<void> _openOnline(LibraryBook b) async {
+    final url = b.link.trim();
+    final name = b.title;
+    final ext = LibraryStore.ext(b.filename.trim().isNotEmpty ? b.filename : name);
+    final isPdf = ext == 'pdf' || b.format.trim().toLowerCase() == 'pdf';
+    if (isPdf) {
+      // الرابط النهائي قبل تمريره للقارئ: تتبّع تحويل أرشيف الإنترنت مع بقاء Range.
+      final ready = await _resolveWithUi(url);
+      if (ready == null || !mounted) return;
+      await LibraryLast.save(b.id, name, 1);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            backgroundColor: AsfarPalette.bg,
+            appBar: AppBar(
+              backgroundColor: AsfarPalette.bg,
+              elevation: 0,
+              iconTheme: IconThemeData(color: AsfarPalette.text),
+              title: Text(name, style: TextStyle(fontSize: 14, color: AsfarPalette.text)),
+            ),
+            body: PdfMarkViewer(
+              path: '',
+              url: ready,
+              bookId: b.id,
+              title: name,
+              initialPage: 1,
+              onPage: (n) => LibraryLast.save(b.id, name, n),
+            ),
+          ),
+        ),
+      ));
+      return;
+    }
+    if (!opensInApp(name)) {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      return;
+    }
+    setState(() => busy = b.id);
+    try {
+      final dir = Directory('${(await getTemporaryDirectory()).path}/online_books')..createSync(recursive: true);
+      final key = b.id.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_');
+      final f = File('${dir.path}/$key.$ext');
+      if (!await f.exists() || await f.length() == 0) {
+        final r = await http.get(Uri.parse(url)).timeout(const Duration(minutes: 3));
+        if (r.statusCode != 200 || r.bodyBytes.isEmpty) throw Exception('${r.statusCode}');
+        await f.writeAsBytes(r.bodyBytes, flush: true);
+      }
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: BookViewerPage(path: f.path, title: name),
+        ),
+      ));
+    } catch (e) {
+      quietCatch(e);
+      _say('تعذّر فتح الكتاب الآن. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.');
+    } finally {
+      if (mounted) setState(() => busy = '');
+    }
   }
 }
 

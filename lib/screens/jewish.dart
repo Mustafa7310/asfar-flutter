@@ -106,7 +106,7 @@ class _JewishScreenState extends State<JewishScreen> {
           await rmarks.pruneNotes(_passage(s));
         },
         onOpenNote: (k, label) async {
-          await showReaderMarkNote(context, noteKey: k, refLabel: label, verseText: s.text);
+          await showReaderMarkNote(context, noteKey: k, refLabel: label, verseText: s.text, headerTitle: 'ملاحظة على المقطع', section: 'jewish');
           if (mounted) setState(() {});
         },
       );
@@ -376,7 +376,14 @@ class _JewishScreenState extends State<JewishScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (work.collection && member == null) Text('اختر العمل من القائمة أعلاه.', style: TextStyle(color: AsfarPalette.muted)),
           if (loading) Center(child: Padding(padding: const EdgeInsets.all(30), child: CircularProgressIndicator(color: AsfarPalette.accent))),
-          if (error != null) Text(error!, style: TextStyle(color: AsfarPalette.muted)),
+          if (error != null)
+            Row(children: [
+              Expanded(child: Text(error!, style: TextStyle(color: AsfarPalette.muted))),
+              GestureDetector(
+                onTap: loading ? null : () => _loadText(),
+                child: Text('إعادة المحاولة', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AsfarPalette.accentText, decoration: TextDecoration.underline)),
+              ),
+            ]),
           if (!loading && error == null && v != null) ...[
             if (segs.isEmpty) Text('لا يوجد نص في هذا القسم لهذه النسخة.', style: TextStyle(color: AsfarPalette.muted)),
             if (langMode == 'both' && ver2 == null)
