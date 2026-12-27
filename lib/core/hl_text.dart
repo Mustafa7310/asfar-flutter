@@ -125,8 +125,11 @@ class HlText extends StatelessWidget {
     // الكتاب المقدس، السنة، التفاسير، الكنيسي، اليهودي، المقارنة) ترسم براسم
     // واحد، ولو كانت تكتب التمييز خلفيةً في نمط المقطع.
     final all = mergeRuns([...list, ...runsOf(spans)]);
+    // النصّ نفسه يبقى Text.rich في الحالتين: هو الذي يرسم الـWidgetSpan ويعمل
+    // من خلاله الضغط على رقم العدد (recognizer) والوصول الدلالي. التمييز لا
+    // يستبدله، بل يرسم صناديقه تحته.
     if (all.isEmpty) {
-      final plain = Text.rich(TextSpan(style: style, children: spans), textAlign: align);
+      final plain = Text.rich(TextSpan(style: style, children: stripped(spans, keepWidgets: true)), textAlign: align);
       if (onTapAt == null) return plain;
       final key = GlobalKey();
       return GestureDetector(
@@ -135,14 +138,14 @@ class HlText extends StatelessWidget {
           final ro = key.currentContext?.findRenderObject();
           if (ro is RenderParagraph) onTapAt!(ro.getPositionForOffset(d.localPosition).offset);
         },
-        child: Text.rich(TextSpan(style: style, children: spans), textAlign: align, key: key),
+        child: Text.rich(TextSpan(style: style, children: stripped(spans, keepWidgets: true)), textAlign: align, key: key),
       );
     }
     // التمييز يُرسم بحواف شبه دائرية: نصّ واحد يُخطَّط مرة واحدة (TextPainter)،
     // وتُرسم خلفياته من صناديق التخطيط نفسه، ثم يُرسم النص فوقها. فلا ينحرف
     // المربّع عن كلمته أبدًا، ويأخذ الحواف المدوّرة التي لا تقبلها خلفية النص.
     // الخلفيات تُشال من المقاطع قبل الرسم، فلا تُرسم مرتين (مستطيل فوق مستطيل).
-    return _HlPainted(spans: stripped(spans, keepWidgets: true), runs: all, align: align, style: style, onTapAt: onTapAt);
+    return _HlPainted(spans: spans, runs: all, align: align, style: style, onTapAt: onTapAt);
   }
 }
 
@@ -157,13 +160,22 @@ class _HlPainted extends StatelessWidget {
   final void Function(int charOffset)? onTapAt;
 
 
+  /// مقاطع القياس: بلا WidgetSpan. الـWidgetSpan لا يُقاس داخل TextPainter
+  /// مباشرة (يشترط أن يكون قد بُني في الشجرة، وإلا رَمى تأكيدًا يُسقط الشاشة —
+  /// وهو سبب اختفاء صفحة القراءة عند التمييز). شواهد الأعداد في القارئ عرضها
+  /// صفر، فاستبدالها بنصّ فارغ لا يغيّر التخطيط.
+  static List<InlineSpan> _measurable(List<InlineSpan> spans) => [
+        for (final s in spans)
+          if (s is WidgetSpan) const TextSpan(text: '') else s,
+      ];
+
   TextPainter _layout(BuildContext context, double maxWidth) {
     // النمط الفعّال كما يبنيه Text نفسه: النمط المحيط (DefaultTextStyle) ثم
     // النمط الممرَّر فوقه. بلا هذا الدمج كان الرسم يخرج بقياسات مختلفة عن النص
     // غير المميّز (تباعد حروف وخط من الثيم)، فيتزحزح النص لحظة تطبيق التمييز.
     final eff = DefaultTextStyle.of(context).style.merge(style);
     final tp = TextPainter(
-      text: TextSpan(style: eff, children: spans),
+      text: TextSpan(style: eff, children: _measurable(spans)),
       textAlign: align,
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
@@ -176,13 +188,18 @@ class _HlPainted extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (ctx, cons) {
       final tp = _layout(ctx, cons.maxWidth);
-      final painter = _RunPainter(tp, runs);
-      final paint = CustomPaint(size: tp.size, painter: painter);
-      if (onTapAt == null) return paint;
+      // النصّ الحقيقي يحدّد الحجم، والصناديق تُرسم تحته بنفس العرض بالضبط،
+      // فتخطيطهما واحد ولا ينحرف المربع عن كلمته.
+      final w = cons.maxWidth.isFinite ? cons.maxWidth : tp.size.width;
+      final stack = Stack(children: [
+        Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _BoxPainter(tp, runs)))),
+        SizedBox(width: w, child: Text.rich(TextSpan(style: style, children: HlText.stripped(spans, keepWidgets: true)), textAlign: align)),
+      ]);
+      if (onTapAt == null) return stack;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: (d) => onTapAt!(tp.getPositionForOffset(d.localPosition).offset),
-        child: paint,
+        child: stack,
       );
     });
   }
@@ -190,28 +207,6 @@ class _HlPainted extends StatelessWidget {
 
 /// نصف قطر مربّع التمييز.
 const double hlRadius = 6;
-
-/// حجم خط المقطع عند موضع حرف: يُقرأ من نمط المقطع نفسه.
-/// سطر القرآن ارتفاعه ٢٫٤ من حجم الخط، فصندوق السطر ٢٫٤em والنصّ داخله ١em
-/// تقريبًا؛ ولهذا كان الشريط يعلو فوق الحروف ويقصّها. الشريط الآن يُبنى من
-/// خط الأساس وحجم خط الكلمة، لا من صندوق السطر.
-double _fontSizeAt(InlineSpan root, int offset) {
-  var pos = 0;
-  double? fs;
-  void walk(InlineSpan s) {
-    if (s is! TextSpan) return;
-    final t = s.text ?? '';
-    final st = pos;
-    pos += t.length;
-    if (fs == null && offset >= st && offset < pos && s.style?.fontSize != null) fs = s.style!.fontSize;
-    for (final k in s.children ?? const <InlineSpan>[]) {
-      walk(k);
-    }
-  }
-
-  walk(root);
-  return fs ?? root.style?.fontSize ?? 16;
-}
 
 /// رقم السطر الذي يقع فيه الصندوق (بأكبر تقاطع رأسي).
 int _lineIndexOf(List<ui.LineMetrics> metrics, Rect b) {
@@ -232,7 +227,7 @@ int _lineIndexOf(List<ui.LineMetrics> metrics, Rect b) {
 
 /// يرسم خلفيات مدى التمييز. دالة واحدة يستخدمها الرسم على الشاشة والتصدير
 /// معاً، فلا يوجد مسار ثانٍ يقرّب الشكل:
-/// — ارتفاع الشريط من حجم خط الكلمة نفسها (٠٫٦em فوق مركزها و١٫٣٤em تحته)،
+/// — ارتفاع الشريط من مقاييس الخط الفعلي للحرف (علوّه ونزوله)،
 /// — يُقصّ إلى حدود سطرها فلا يغطي السطرين حوله (سطر القرآن ٢٫٤em)،
 /// — الدمج على كل سطر وحده: المقطع المنكسر يُرسم مربعاً لكل سطر،
 /// — والمتقارب أفقاً يلتحم في مربع واحد بلا خط فاصل.
@@ -280,20 +275,19 @@ void paintHlBoxes(Canvas canvas, TextPainter tp, List<({int start, int end, Colo
     if (r.end <= r.start) continue;
     final boxes = tp.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end));
     if (boxes.isEmpty) continue;
-    final fs = _fontSizeAt(tp.text ?? const TextSpan(), r.start);
     final lines = <int, List<Rect>>{};
     for (final b in boxes) {
       final key = _lineIndexOf(metrics, Rect.fromLTRB(b.left, b.top, b.right, b.bottom));
       final idx = key < 0 ? 0 : (key >= metrics.length ? metrics.length - 1 : key);
       double top, bottom, left, right;
       if (metrics.isNotEmpty) {
-        // الصندوق من خط الأساس لا من صندوق الحرف: ارتفاعه من مقاييس الخط نفسها
-        // (١٫١٢em فوق الأساس و٠٫٥٢em تحته) فيتوسّط كتلة الحروف ويغطي التشكيل،
-        // ويُقصّ إلى حدّي سطره رأسيًا وأفقيًا فلا يمتد فوق السطر ولا تحته ولا
-        // يخرج من عرضه — الارتفاع واحد في كل الأقسام لأي حجم خط أو ارتفاع سطر.
         final m = metrics[idx];
-        top = m.baseline - fs * 1.12;
-        bottom = m.baseline + fs * 0.52;
+        // الصندوق من صندوق الحرف نفسه (مقاييس الخط الفعلي الذي رُسم به الحرف)
+        // لا من نسبة ثابتة من حجم الخط: النسب الثابتة كانت مضبوطة على خط واحد،
+        // فأي خط آخر — خط النظام الاحتياطي على الجهاز، أو خط القرآن — يخرج
+        // مربّعه أعلى الحروف أو يقصّ ذيلها. مقاييس الخط تتبع الخط والحجم والتكبير.
+        top = b.top;
+        bottom = b.bottom;
         final lt = m.baseline - m.ascent, lb = m.baseline + m.descent;
         if (top < lt) top = lt;
         if (bottom > lb) bottom = lb;
@@ -326,17 +320,15 @@ void paintHlBoxes(Canvas canvas, TextPainter tp, List<({int start, int end, Colo
   }
 }
 
-class _RunPainter extends CustomPainter {
-  _RunPainter(this.tp, this.runs);
+/// يرسم صناديق التمييز وحدها: النصّ يرسمه Text.rich فوقها.
+class _BoxPainter extends CustomPainter {
+  _BoxPainter(this.tp, this.runs);
   final TextPainter tp;
   final List<({int start, int end, Color color})> runs;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    paintHlBoxes(canvas, tp, runs);
-    tp.paint(canvas, Offset.zero);
-  }
+  void paint(Canvas canvas, Size size) => paintHlBoxes(canvas, tp, runs);
 
   @override
-  bool shouldRepaint(covariant _RunPainter old) => old.tp != tp || old.runs != runs;
+  bool shouldRepaint(covariant _BoxPainter old) => old.tp != tp || old.runs != runs;
 }
