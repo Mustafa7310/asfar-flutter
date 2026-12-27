@@ -11,6 +11,8 @@ import 'dart:io';
 import 'dart:math' as m;
 import 'dart:typed_data';
 
+import 'query_words.dart';
+
 
 const magic = 'ASFARIDX1';
 
@@ -23,6 +25,8 @@ class PackHit {
   final String library;
   final int p0, p1;
   final List<int> pages;
+  final List<MatchReason> reasons;
+  final double coverage;
 
   const PackHit({
     required this.docid,
@@ -33,6 +37,8 @@ class PackHit {
     required this.p0,
     required this.p1,
     required this.pages,
+    this.reasons = const [],
+    this.coverage = 1,
   });
 }
 
@@ -125,6 +131,84 @@ class PackIndex {
 
   int get bookCount => books.length;
   List<String> get fields => _fields.keys.toList();
+
+  /// بحث بكلمات السؤال: لكل كلمة تُرجَّح أقوى مطابقة داخل الحزمة (حرفي ثم
+  /// جذعي ثم جذري)، فلا تُجمع مطابقتان للكلمة نفسها، ولا يُسقط لفظٌ غائب
+  /// البحث كله. الترتيب: تغطية السؤال^1.5 × BM25.
+  List<PackHit> searchWords(List<QueryWord> words, {int limit = 10, double minCoverage = 0}) {
+    final qw = <QueryWord>[];
+    final seen = <String>{};
+    for (final w in words) {
+      if (w.literal.isEmpty || !seen.add(w.literal)) continue;
+      qw.add(w);
+    }
+    if (qw.isEmpty) return const [];
+    final scores = <int, double>{};
+    final cov = <int, int>{};
+    final reasons = <int, List<MatchReason>>{};
+    for (final w in qw) {
+      final best = <int, ({double weight, double score, String how})>{};
+      void consider(String key, String field, double weight, String how) {
+        if (key.isEmpty) return;
+        final dict = _fields[field];
+        if (dict == null) return;
+        final entry = _lookup(dict, key);
+        if (entry == null) return;
+        final postings = _postings(dict, entry.off, entry.df);
+        if (postings.isEmpty) return;
+        final idf = m.log(1 + (n - entry.df + 0.5) / (entry.df + 0.5));
+        final avg = avgdl[field] ?? 1;
+        final dl = doclen[field] ?? const <int>[];
+        for (final p in postings) {
+          final cur = best[p.$1];
+          if (cur != null && cur.weight >= weight) continue;
+          final tf = p.$2;
+          final l = (p.$1 < dl.length ? dl[p.$1] : 0) == 0 ? 1 : dl[p.$1];
+          best[p.$1] = (
+            weight: weight,
+            score: idf * (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * l / avg)),
+            how: how,
+          );
+        }
+      }
+
+      consider(w.literal, 't', wLiteral, 'حرفي');
+      consider(w.stem, 's', wStem, 'جذعي');
+      consider(w.root, 'r', wRoot, 'جذري');
+      best.forEach((docid, c) {
+        scores[docid] = (scores[docid] ?? 0) + c.score;
+        cov[docid] = (cov[docid] ?? 0) + 1;
+        (reasons[docid] ??= <MatchReason>[]).add(MatchReason(w.word, c.how, c.weight));
+      });
+    }
+    final ranked = <({int doc, double score, double coverage})>[];
+    scores.forEach((docid, raw) {
+      final coverage = (cov[docid] ?? 0) / qw.length;
+      if (coverage < minCoverage) return;
+      ranked.add((doc: docid, score: m.pow(coverage, 1.5) * raw, coverage: coverage));
+    });
+    if (ranked.isEmpty) return const [];
+    ranked.sort((x, y) => y.score.compareTo(x.score));
+    final out = <PackHit>[];
+    for (final e in ranked.take(limit)) {
+      final c = chunks[e.doc];
+      final bookIdx = (c[0] as num).toInt();
+      final bk = books[bookIdx];
+      out.add(PackHit(
+        docid: e.doc,
+        score: double.parse(e.score.toStringAsFixed(4)),
+        bookId: '${bk['id'] ?? ''}',
+        title: '${bk['title'] ?? ''}',
+        library: '${bk['library'] ?? ''}',
+        p0: (c[1] as num).toInt(),
+        p1: (c[2] as num).toInt(),
+        pages: [for (final p in (c[3] as List)) (p as num).toInt()],
+        reasons: reasons[e.doc] ?? const [],
+        coverage: e.coverage,
+      ));
+    }
+    return out;
+  }
 
   /// بحث بمصطلحات (بعد التطبيع) في حقل واحد. تعيد فارغة لو أي مصطلح غير موجود.
   List<PackHit> search(List<String> terms, {String field = 't', int limit = 10}) {
