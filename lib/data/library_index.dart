@@ -12,18 +12,20 @@ import 'dart:isolate';
 
 import '../core/log.dart';
 import 'library_search.dart';
-import 'search_index/ar_norm.dart';
 import 'search_index/book_text.dart';
 import 'search_index/index_manifest.dart';
 import 'search_index/index_store.dart';
 import 'search_index/pack_index.dart';
+import 'search_index/query_words.dart';
 
 /// نتيجة خام من ملف مجمّع (قبل جلب النص).
 class RawHit {
   final String bookId, title, library;
   final List<int> pages;
   final double score;
-  final String tier; // exact | stem | root
+  final String tier; // exact | stem | root (أقوى مطابقة في الحزمة)
+  final String reason; // «طابق: … (حرفي/جذعي/جذري)»
+  final double coverage;
   const RawHit({
     required this.bookId,
     required this.title,
@@ -31,6 +33,8 @@ class RawHit {
     required this.pages,
     required this.score,
     required this.tier,
+    this.reason = '',
+    this.coverage = 1,
   });
 }
 
@@ -50,18 +54,16 @@ class LibraryIndexService implements LibrarySearchService {
       {LibrarySearchFilter filter = const LibrarySearchFilter(), int limit = 40}) async {
     final q = query.trim();
     if (q.isEmpty) return const [];
+    final words = queryWordsOf(q);
+    if (words.isEmpty) return const [];
     final norms = <String>[];
     final stems = <String>[];
     final roots = <String>[];
-    for (final w in arTokens(q)) {
-      final n = arNormalize(w);
-      if (n.isNotEmpty && !norms.contains(n)) norms.add(n);
-      final s = arStem(w);
-      if (s.isNotEmpty && !stems.contains(s)) stems.add(s);
-      final r = arRootKey(w);
-      if (r.isNotEmpty && !roots.contains(r)) roots.add(r);
+    for (final w in words) {
+      if (!norms.contains(w.literal)) norms.add(w.literal);
+      if (w.stem.isNotEmpty && !stems.contains(w.stem)) stems.add(w.stem);
+      if (w.root.isNotEmpty && !roots.contains(w.root)) roots.add(w.root);
     }
-    if (norms.isEmpty) return const [];
 
     final paths = <String>[];
     for (final a in manifest.aggregates) {
@@ -71,7 +73,7 @@ class LibraryIndexService implements LibrarySearchService {
     }
     if (paths.isEmpty) throw const LibrarySearchException('فهرس البحث غير منزّل');
 
-    final raw = await Isolate.run(() => searchPacks(paths, norms, stems, roots, candidates));
+    final raw = await Isolate.run(() => searchPacks(paths, words, candidates));
     if (raw.isEmpty) return const [];
     final books = await IndexStore.bookUrls();
 
@@ -107,6 +109,8 @@ class LibraryIndexService implements LibrarySearchService {
         matchEnd: hit.end,
         format: pub?.format ?? 'pdf',
         bookUrl: pub?.url ?? '',
+        reason: h.reason,
+        coverage: h.coverage,
       ));
     }
     return out;
@@ -127,7 +131,7 @@ class LibraryIndexService implements LibrarySearchService {
 }
 
 /// بحث خام في ملفات مجمّعة — دالة عليا لأنها تُنادى داخل isolate.
-List<RawHit> searchPacks(List<String> paths, List<String> norms, List<String> stems, List<String> roots, int limit) {
+List<RawHit> searchPacks(List<String> paths, List<QueryWord> words, int limit) {
   final out = <RawHit>[];
   for (final p in paths) {
     PackIndex idx;
@@ -137,24 +141,18 @@ List<RawHit> searchPacks(List<String> paths, List<String> norms, List<String> st
       quietCatch(e);
       continue;
     }
-    var hits = idx.search(norms, field: 't', limit: limit);
-    var tier = 'exact';
-    if (hits.isEmpty) {
-      hits = idx.search(stems, field: 's', limit: limit);
-      tier = 'stem';
-    }
-    if (hits.isEmpty) {
-      hits = idx.search(roots, field: 'r', limit: limit);
-      tier = 'root';
-    }
+    final hits = idx.searchWords(words, limit: limit);
     for (final h in hits) {
+      final best = h.reasons.isEmpty ? null : h.reasons.reduce((a, b) => a.weight >= b.weight ? a : b);
       out.add(RawHit(
         bookId: h.bookId,
         title: h.title,
         library: h.library,
         pages: h.pages,
         score: h.score,
-        tier: tier,
+        tier: switch (best?.how) { 'حرفي' => 'exact', 'جذعي' => 'stem', 'جذري' => 'root', _ => 'exact' },
+        reason: matchReasonLine(h.reasons),
+        coverage: h.coverage,
       ));
     }
   }

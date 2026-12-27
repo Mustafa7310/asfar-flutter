@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'library_online.dart';
+
 /// بحث داخل كتب المكتبة: طبقة خدمة واحدة، فلا تتغير الواجهة حين يُركَّب فهرس
 /// السيرفر الحقيقي، بل يتغير مصدر النتائج فقط.
 ///
@@ -28,6 +30,16 @@ class LibrarySearchHit {
   /// رابط الملف المنشور لفتح الكتاب على صفحته حين لا يكون الملف على الجهاز.
   final String bookUrl;
 
+  /// سبب المطابقة كما يُعرض للمستخدم: «طابق: الصلاة (حرفي)، صبر (جذر)».
+  final String reason;
+
+  /// نسبة كلمات السؤال التي طابقت في هذه الصفحة (٠–١). صفر = غير محسوبة.
+  final double coverage;
+
+  /// صفحات المستند المطابق في الفهرس (حزمة من الصفحات). [page] أولها،
+  /// والصفحة الدقيقة تُحدَّد من نصها.
+  final List<int> pages;
+
   const LibrarySearchHit({
     required this.bookId,
     required this.bookTitle,
@@ -39,6 +51,9 @@ class LibrarySearchHit {
     required this.matchEnd,
     this.format = 'pdf',
     this.bookUrl = '',
+    this.reason = '',
+    this.coverage = 0,
+    this.pages = const [],
   });
 
   bool get isPdf => format.toLowerCase() == 'pdf';
@@ -72,11 +87,33 @@ abstract class LibrarySearchService {
   Future<List<String>> authors();
 }
 
-/// الخدمة الحالية للتطبيق: تُركَّب بعد تنزيل فهرس البحث.
-/// قبل التنزيل تُرمى [LibrarySearchException] فتظهر حالة «الفهرس غير منزّل».
+/// الخدمة الحالية للتطبيق: الفهرس المنزَّل إن وُجد، وإلا البحث الأونلاين على
+/// الفهرس المقسّم — فالبحث يعمل بلا تنزيل، والتنزيل يبقى اختياريًا للأوفلاين.
 class LibrarySearch {
   static LibrarySearchService? service;
 
-  static LibrarySearchService get current =>
-      service ?? (throw const LibrarySearchException('فهرس البحث غير منزّل'));
+  static LibrarySearchService get current => service ?? online;
+
+  /// خدمة الأونلاين (تُبنى عند أول بحث، فلا يُقرأ ملف عند الإقلاع).
+  static LibrarySearchService online = _LazyOnline();
+
+  /// هل هناك فهرس منزَّل الآن؟
+  static bool get offlineReady => service != null;
+}
+
+/// تأخير بناء خدمة الأونلاين إلى أول استعمال.
+class _LazyOnline implements LibrarySearchService {
+  LibrarySearchService? _real;
+  LibrarySearchService get _s => _real ??= OnlineLibrarySearch();
+
+  @override
+  Future<List<LibrarySearchHit>> search(String query,
+          {LibrarySearchFilter filter = const LibrarySearchFilter(), int limit = 40}) =>
+      _s.search(query, filter: filter, limit: limit);
+
+  @override
+  Future<List<String>> libraries() => _s.libraries();
+
+  @override
+  Future<List<String>> authors() => _s.authors();
 }

@@ -100,3 +100,22 @@ class Downloader {
     }
   }
 }
+
+/// هل يخدم هذا الرابط نطاقات بايت (HTTP Range)؟ عليه يتوقف أن يُفتح الكتاب
+/// صفحةً صفحة بدل تنزيله كله: خوادم تدعم النطاقات تسمح بجلب ذيل الملف (جدول
+/// المراجع) ثم صفحاته عند الطلب، وخوادم لا تدعمها تُجبر العميل على الملف كاملًا.
+/// الفحص يطلب بايتًا واحدًا فقط، فلا يستهلك من بيانات المستخدم شيئًا يُذكر.
+Future<bool> httpSupportsRange(Uri url, {Duration timeout = const Duration(seconds: 8)}) async {
+  final c = http.Client();
+  try {
+    final req = http.Request('GET', url)..headers['Range'] = 'bytes=0-0';
+    final res = await c.send(req).timeout(timeout);
+    // 206 = نُفِّذ النطاق، ويُشترط معه content-range صريح.
+    if (res.statusCode == 206) return (res.headers['content-range'] ?? '').isNotEmpty;
+    return false;
+  } catch (_) {
+    return false;
+  } finally {
+    c.close();
+  }
+}

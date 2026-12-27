@@ -35,6 +35,9 @@ class WaraqaLog {
     }
   }
 
+  /// ملف السجل نفسه (نص عادي) للمشاركة.
+  static Future<File> file() => _file();
+
   static Future<String> read() async {
     try {
       final f = await _file();
@@ -227,6 +230,16 @@ class WaraqaEngine {
       throw const WaraqaError('محرك ورقة غير مثبت. ثبّته من تبويب التنزيلات ← الإضافات.');
     }
     final dir = await WaraqaInstall.modelDir();
+    return openFrom(dir.path);
+  }
+
+  /// فتح المحرك من مجلد نماذج معروف مسبقًا.
+  /// يُستعمل من isolate العامل: مسارات path_provider لا تعمل في خيط خلفي،
+  /// فيُحسب المجلد في الخيط الرئيسي ويُمرَّر نصًّا.
+  static Future<WaraqaEngine> openFrom(String dirPath) async {
+    if (_open != null) return _open!;
+    await WaraqaLog.add('بدء فتح المحرك من $dirPath');
+    final dir = Directory(dirPath);
     final DynamicLibrary dylib;
     try {
       dylib = DynamicLibrary.open('libwaraqa_ffi.so');
