@@ -1,7 +1,7 @@
 name: asfar
 description: Asfar (أسفار) native Android app.
 publish_to: none
-version: 0.16.8+29
+version: 0.16.9+30
 environment:
   sdk: ">=3.5.0 <4.0.0"
 dependencies:
@@ -62,4 +62,8 @@ flutter:
     - family: AsfarHebrew
       fonts:
         - asset: assets/fonts/AsfarHebrew.ttf
+    # خط قراءة النص المستخرج بالـOCR: نسخ عربي واضح (SIL OFL، الترخيص بجانبه).
+    - family: AsfarNaskh
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic.ttf
 
