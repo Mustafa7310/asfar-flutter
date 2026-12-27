@@ -34,7 +34,21 @@ void main() {
   });
 
   test('parseCompleteSimple handles the real HelloAO payload shape', () async {
-    final raw = await File('/tmp/g.json').readAsString();
+    // الحمولة الحقيقية لترجمة كاملة تقارب الميجابايتات، فلا تُحفظ في المستودع.
+    // تُقرأ من test/fixtures أو /tmp، وإن غابت يُتخطّى الاختبار بدل أن يفشل.
+    File? src;
+    for (final p in ['test/fixtures/helloao_complete.json', '/tmp/g.json']) {
+      final f = File(p);
+      if (f.existsSync()) {
+        src = f;
+        break;
+      }
+    }
+    if (src == null) {
+      markTestSkipped('لا حمولة HelloAO محلية (test/fixtures/helloao_complete.json أو /tmp/g.json)');
+      return;
+    }
+    final raw = await src.readAsString();
     final out = SearchEngine.parseCompleteSimple(jsonDecode(raw));
     expect(out.length, greaterThan(60));
     expect(out[1]![1]![1]!.isNotEmpty, true);

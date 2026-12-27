@@ -4,10 +4,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:asfar/data/search_engine.dart';
 
+/// عيّنة حقيقية من شارد SVD (تكوين ١:١–١٠) داخل المستودع، فلا يعتمد الاختبار
+/// على ملف مؤقت في /tmp. لو العيّنة غابت نرجع للملف المؤقت ثم نتخطّى.
+File? svdFixture() {
+  for (final p in ['test/fixtures/svd_gen.json', '/tmp/svd_gen.json']) {
+    final f = File(p);
+    if (f.existsSync()) return f;
+  }
+  return null;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('scanSvdMeaning finds normalized word and its Strong ids in a real SVD shard', () {
-    final body = File('/tmp/svd_gen.json').readAsStringSync();
+    final f = svdFixture();
+    if (f == null) return; // لا عيّنة: لا شيء نختبره
+    final body = f.readAsStringSync();
     final hits = scanSvdMeaning(body, 'الله'); // normalized query, no diacritics
     expect(hits, isNotEmpty);
     final gen11 = hits['Gen.1.1'];
@@ -19,7 +31,9 @@ void main() {
   });
 
   test('scanSvdMeaning matches vocalized spans against an unvocalized query', () {
-    final body = File('/tmp/svd_gen.json').readAsStringSync();
+    final f = svdFixture();
+    if (f == null) return;
+    final body = f.readAsStringSync();
     final hits = scanSvdMeaning(body, 'خلق'); // query unvocalized, shard has خَلَقَ
     expect(hits['Gen.1.1']!.$2, contains('H1254'));
   });

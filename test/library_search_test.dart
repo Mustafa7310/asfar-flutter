@@ -129,12 +129,14 @@ void main() {
     expect(one.every((h) => h.library == 'مكتبة المخطوطات'), isTrue);
   });
 
-  testWidgets('بلا فهرس: بطاقة تنزيل بالحجم وزر البدء', (t) async {
+  testWidgets('بلا فهرس منزَّل: البحث متاح أونلاين والتنزيل اختياري', (t) async {
     await t.pumpWidget(wrap(LibrarySearchScreen(onOpen: (_) {})));
     for (var i = 0; i < 6; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('فهرس البحث غير منزّل'), findsOneWidget);
+    // البحث يعمل بلا تنزيل، والبطاقة تعرض التنزيل كخيار للأوفلاين.
+    expect(find.text('البحث جاهز أونلاين'), findsOneWidget);
+    expect(find.textContaining('بلا أي تنزيل'), findsOneWidget);
     expect(find.textContaining('نزّل فهرس البحث'), findsOneWidget);
     expect(find.textContaining('م.ب'), findsWidgets, reason: 'الحجم مكتوب صريحًا');
   });
