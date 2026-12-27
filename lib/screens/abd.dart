@@ -27,6 +27,7 @@ import '../data/compare_export.dart';
 import 'compare_preview.dart';
 import 'home.dart' show svgIcon;
 import '../data/pack_schema.dart';
+import '../data/library_answer.dart';
 import '../data/packs.dart';
 import '../data/quran_repo.dart';
 import '../data/refs.dart';
@@ -204,6 +205,8 @@ class AbdConfig {
 
 class AbdPrefs {
   bool suggestions = true, readingSources = false, islamic = true, citation = true;
+  /// «الإجابة من مكتبتي»: الإجابة تُبنى من نصوص كتب المستخدم وحدها.
+  bool libraryOnly = false;
   String userName = '', assistantName = '', detail = 'balanced', level = 'متوسط', customInstructions = '';
   int font = 14;
   /// حد النص المرفق بالحروف (0 = الافتراضي بحسب المزوّد).
@@ -234,6 +237,7 @@ class AbdPrefs {
         r.textBudget = ((j['textBudget'] is num) ? asInt(j['textBudget']) : 0).clamp(0, 500000);
         r.level = levels.contains(j['level']) ? j['level'] : 'متوسط';
         r.readingSources = j['readingSources'] == true;
+        r.libraryOnly = j['libraryOnly'] == true;
         final c = '${j['customInstructions'] ?? ''}';
         r.customInstructions = c.length > 3000 ? c.substring(0, 3000) : c;
       }
@@ -263,6 +267,7 @@ class AbdPrefs {
           'textBudget': textBudget,
           'level': level,
           'readingSources': readingSources,
+          'libraryOnly': libraryOnly,
           'customInstructions': customInstructions,
         }));
     Map<String, dynamic> t = {};
@@ -1184,11 +1189,24 @@ class _AbdScreenState extends State<AbdScreen> {
     _toBottom();
     final lastUser = msgs.lastWhere((m) => m['role'] == 'user', orElse: () => {});
     final addon = activeAddon;
+    // «الإجابة من مكتبتي»: الشواهد من نصوص كتب المستخدم نفسها. لا شواهد ←
+    // اعتذار صريح بلا استدعاء النموذج، فلا يجيب من خارج المكتبة في هذا الوضع.
+    var passages = const <LibraryPassage>[];
+    if (prefs.libraryOnly) {
+      passages = await libraryPassages(_firstUserText());
+      if (passages.isEmpty) {
+        msgs.add({'role': 'assistant', 'content': libraryEmptyMessage});
+        if (mounted) setState(() { busy = false; status = 'الإجابة من مكتبتي — لا نتائج في المكتبة'; });
+        await _saveHistory(_firstUserText());
+        return;
+      }
+    }
     // إضافة موسومة search:true تجيب شواهدها من فهرس التطبيق نفسه، لا من ذاكرة النموذج.
     var evidence = (addon != null && addon.search) ? await _libraryEvidence(_firstUserText()) : '';
-    final sys = addon != null
+    var sys = addon != null
         ? addonSystem(addon, evidence: evidence) + AbdClient._questionFocus(_firstUserText())
         : PackStore.instance.injectPrompt(abdDynamicPrompt(prefs, track: '${lastUser['track44'] ?? 'general'}'), track: '${lastUser['track44'] ?? 'general'}');
+    if (passages.isNotEmpty) sys = '$sys\n\n${libraryPrompt(passages)}';
     final wire = <Map<String, dynamic>>[
       for (final m in msgs)
         {'role': m['role'], 'content': m['comparisonHTML'] != null ? _comparisonForModel(m['content'] is List ? (m['content'] as List).whereType<Map>().where((p) => p['type'] == 'text').map((p) => '${p['text'] ?? ''}').join('\n') : AiChat.textOf(m['content']), '${m['comparisonHTML']}') : _wireContent(m['content'])}
@@ -2332,6 +2350,7 @@ class _AbdScreenState extends State<AbdScreen> {
                     swRow('ذكر مصادر لزيادة الإطلاع', 'تجريبي: قسم مصادر في آخر كل رد علمي.', prefs.readingSources, () { prefs.readingSources = !prefs.readingSources; prefs.save(); setState(() {}); }),
                     swRow('تضمين المنظور والسياق الإسلامي', 'إبراز المقارنة الإسلامية والعقدية عند التفعيل.', prefs.islamic, () { prefs.islamic = !prefs.islamic; prefs.save(); setState(() {}); }),
                     swRow('التوثيق الصارم', 'الالتزام بصيغة (السفر إصحاح: فقرة) وعدم اختلاق الشواهد.', prefs.citation, () { prefs.citation = !prefs.citation; prefs.save(); setState(() {}); }),
+                    swRow('الإجابة من مكتبتي', 'يبحث في كتبك ويجيب من نصوصها فقط، ويذكر الكتاب والمؤلف والصفحة. لو لم يجد شيئًا قال ذلك.', prefs.libraryOnly, () { prefs.libraryOnly = !prefs.libraryOnly; prefs.save(); setState(() {}); }),
                     Padding(padding: const EdgeInsets.only(top: 8), child: Text('المرفقات تُختار من جهازك. لن تُرسل أي ملفات أو صور قبل إرفاقها وإرسال رسالتك.', style: TextStyle(fontSize: 10.5, height: 1.6, color: AsfarPalette.muted))),
                   ]),
                 ),
@@ -2843,6 +2862,7 @@ class _SettingsState extends State<_Settings> {
           if (v != null) { p.level = v; widget.onPrefs(); setState(() {}); }
         }),
         _checkRow('ذكر مصادر لزيادة الإطلاع', p.readingSources, () { p.readingSources = !p.readingSources; widget.onPrefs(); }, badge: 'تجريبي'),
+        _checkRow('الإجابة من مكتبتي', p.libraryOnly, () { p.libraryOnly = !p.libraryOnly; widget.onPrefs(); }),
         _label('قنوات يوتيوب لها أولوية في البحث عن المصادر (رابط قناة في كل سطر)'),
         _field(chans, lines: 3, ltr: true, hint: 'https://www.youtube.com/@channel', onChanged: (v) { p.channels = v.split('\n').map((e) => e.trim()).where((e) => e.isNotEmpty).toList(); widget.onPrefs(); }),
         _hint('تُرسل الروابط إلى المساعد ضمن الطلب ليبحث فيها أولًا. لا تضمن الأولوية ظهور حلقة بعينها.'),

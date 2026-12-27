@@ -14,6 +14,7 @@ import '../core/verse_marks.dart';
 import '../data/packs.dart';
 import '../data/compare_export.dart';
 import '../data/pdf_text_layer.dart';
+import '../data/downloader.dart' show httpSupportsRange;
 import 'pdf_redraw.dart';
 import 'home.dart' show svgIcon;
 import '../core/log.dart';
@@ -60,7 +61,9 @@ class _PageTextData {
   final PdfPageText? structured;
   final PdfPage? pageObj;
   final PdfPageTextLayer? rich;
-  const _PageTextData({required this.page, required this.body, this.note, this.structured, this.pageObj, this.rich});
+  /// نصّ الصفحة جاء من محرك OCR لا من طبقة نص الملف.
+  final bool fromOcr;
+  const _PageTextData({required this.page, required this.body, this.note, this.structured, this.pageObj, this.rich, this.fromOcr = false});
 }
 
 class _PageMarks {
@@ -239,10 +242,20 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   final _pageKeys = <int, GlobalKey>{};
 
   File? _file;
+  /// هل يخدم الرابط نطاقات بايت؟ null = لم يُفحص بعد. عليه يتوقف أن يُفتح
+  /// الكتاب صفحةً صفحة؛ ولو كان الخادم لا يدعمها نُعلنها للمستخدم بدل شريط
+  /// تحميل يبدو معلّقًا.
+  bool? _rangeOk;
+
   @override
   void initState() {
     super.initState();
     curPage = widget.initialPage;
+    if (widget.online) {
+      httpSupportsRange(Uri.parse(widget.url!)).then((ok) {
+        if (mounted) setState(() => _rangeOk = ok);
+      });
+    }
     _loadMarks();
     _loadNotedIds();
     _ocr.load().then((_) { if (mounted) setState(() {}); });
@@ -725,7 +738,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
         quietCatch(e);
       }
     }
-    final d = _PageTextData(page: pn, body: body, note: note, structured: t, pageObj: page, rich: rich);
+    final d = _PageTextData(page: pn, body: body, note: note, structured: t, pageObj: page, rich: rich, fromOcr: fromOcr);
     _pageTexts[pn] = body;
     return d;
   }
@@ -867,7 +880,8 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
               d.body,
               textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
               textAlign: rtl ? TextAlign.right : TextAlign.left,
-              style: TextStyle(fontSize: 16, height: 1.95, color: _pageFg),
+              // نصّ مقروء: خط نسخ عربي واضح وحجم وتباعد مريحان، والنص كامل بلا قصّ.
+              style: d.fromOcr ? ocrReadStyle.copyWith(color: _pageFg) : TextStyle(fontSize: 16, height: 1.95, color: _pageFg),
             ),
           );
         }
@@ -980,10 +994,52 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
         _showOcrSheet(pn, text);
       }
     } catch (e) {
-      _toast(e is OcrFailure ? e.message : 'تعذر استخراج النص: $e');
+      // رسالة عربية دائمًا: لا يُعرض نصّ خطأ إنجليزي للمستخدم، ولا توقف
+      // الصفحة التالية لأن الخطأ محصور بهذه الصفحة وحدها.
+      _ocrFailed(e is OcrFailure ? e.message : 'تعذر استخراج نص هذه الصفحة. جرّب صفحة أخرى أو أعد المحاولة.');
     } finally {
       if (mounted) setState(() => busy = false);
     }
+  }
+
+  /// فشل التحويل: الرسالة العربية ومعها زر يشارك سجل محرك القراءة كملف،
+  /// فلا يبحث المستخدم عن ملف في مجلدات التطبيق ولا يصف الخطأ بكلامه.
+  void _ocrFailed(String message) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AsfarPalette.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('تعذر تحويل الصفحة إلى نص', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
+            const SizedBox(height: 8),
+            Text(message, style: TextStyle(fontSize: 13, height: 1.7, color: AsfarPalette.muted)),
+            const SizedBox(height: 14),
+            Row(children: [
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(c);
+                    try {
+                      await shareOcrLog();
+                    } catch (_) {
+                      _toast('تعذر فتح المشاركة على هذا الجهاز.');
+                    }
+                  },
+                  icon: const Icon(Icons.ios_share, size: 18),
+                  label: const Text('ابعت سجل OCR'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: TextButton(onPressed: () => Navigator.pop(c), child: const Text('حسنًا'))),
+            ]),
+          ]),
+        ),
+      ),
+    );
   }
 
   void _showOcrSheet(int pn, String text) {
@@ -1013,7 +1069,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
                 child: SelectableText(
                   text,
                   textDirection: _arabicRatio(text) >= .3 ? TextDirection.rtl : TextDirection.ltr,
-                  style: TextStyle(fontSize: 15, height: 1.9, color: AsfarPalette.text),
+                  style: ocrReadStyle.copyWith(color: AsfarPalette.text),
                 ),
               ),
             ),
@@ -1111,6 +1167,12 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
         SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.6, value: pct)),
         const SizedBox(height: 10),
         Text('يُفتح من الإنترنت… $mb$all م.ب', style: TextStyle(fontSize: 12, color: AsfarPalette.muted)),
+        if (_rangeOk == false)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 24, right: 24),
+            child: Text('الخادم لا يدعم الفتح صفحةً صفحة، فيُنزَّل الكتاب كاملًا قبل العرض.',
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 11, height: 1.6, color: AsfarPalette.muted)),
+          ),
       ]),
     );
   }

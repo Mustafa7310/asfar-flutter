@@ -230,7 +230,19 @@ class CompareScreenState extends State<CompareScreen> {
     final spans = <InlineSpan>[];
     final runs = <({int start, int end, Color color})>[];
     final starts = <int>[];
+    // النصّ يُبنى مقطعًا واحدًا لكل لون مختلف فقط (لا مقطع لكل كلمة): تقطيع النص
+    // إلى كلمات يفتح حدًّا للشكل بين كل كلمتين، فيُشكَّل كل جزء وحده ويختار
+    // المحرّك خطًا احتياطيًا مختلفًا، فيتغيّر العرض ويتزحزح النص عند التمييز.
+    // بلا اختلاف في اللون يبقى النصّ مقطعًا واحدًا مطابقًا للنصّ غير المميّز.
+    final buf = StringBuffer();
     var pos = 0;
+    var curDiff = false;
+    void flush() {
+      if (buf.isEmpty) return;
+      spans.add(TextSpan(text: buf.toString(), style: curDiff ? style.copyWith(color: const Color(0xFFFFB380)) : style));
+      buf.clear();
+    }
+
     for (var k = 0; k < ws.length; k++) {
       starts.add(pos);
       final diff = isDiff?.call(k) ?? false;
@@ -240,14 +252,19 @@ class CompareScreenState extends State<CompareScreen> {
       } else if (diff) {
         runs.add((start: pos, end: pos + ws[k].length, color: const Color(0x2EFF6B00)));
       }
-      spans.add(TextSpan(text: ws[k], style: diff ? style.copyWith(color: const Color(0xFFFFB380)) : style));
+      if (diff != curDiff) {
+        flush();
+        curDiff = diff;
+      }
+      buf.write(ws[k]);
       pos += ws[k].length;
       // مسافة بين الكلمات فقط: مسافة زائدة بعد آخر كلمة تغيّر كسر السطر فتزحزح النص.
       if (k < ws.length - 1) {
-        spans.add(TextSpan(text: ' ', style: style));
+        buf.write(' ');
         pos += 1;
       }
     }
+    flush();
     void Function(int)? tap;
     if (onTap != null) {
       tap = (off) {
@@ -276,10 +293,13 @@ class CompareScreenState extends State<CompareScreen> {
     final hl = highlights['${v.api}|$bookIdx|$chapter|$n'] ?? const <int, String>{};
     if (refText == null) {
       final ws = shown.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      // المسار المميّز وغير المميّز يرسمان النصّ نفسه بالضبط (كلمات بمسافة واحدة)،
+      // فلا يتغيّر كسر السطر ولا موضع النصّ لحظة تطبيق التمييز.
+      final flat = ws.join(' ');
       if (highlightMode || inspectorMode) {
         return _hlVerse(ws: ws, hl: hl, style: style, onTap: (k) => inspectorMode ? _inspect(v, n, ws, k) : _toggleHl(v, n, k));
       }
-      if (hl.isEmpty) return Text(shown, style: style);
+      if (hl.isEmpty) return Text(flat, style: style);
       return _hlVerse(ws: ws, hl: hl, style: style);
     }
     final words = diffWords(hideTashkeel ? stripTashkeel(refText) : refText, shown, v.lang == 'ar');

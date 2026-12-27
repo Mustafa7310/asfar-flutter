@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/log.dart';
+import '../core/ocr.dart';
 import '../core/file_names.dart';
 import '../core/theme.dart';
 import '../data/packs.dart';
@@ -519,6 +520,25 @@ class _PacksTabState extends State<PacksTab> {
                 ]),
               ),
               const SizedBox(width: 12),
+              // سجل محرك القراءة: زر صغير في بطاقة إضافة OCR نفسها، فيصل
+              // السجل بضغطة من مكان الإضافة لا من إعدادات مخفية.
+              if (p.kind == 'ocr' && _installed(p.id)) ...[
+                GestureDetector(
+                  onTap: () async {
+                    try {
+                      await shareOcrLog();
+                    } catch (_) {
+                      if (mounted) _say('تعذر فتح المشاركة على هذا الجهاز.');
+                    }
+                  },
+                  child: Container(
+                    width: 34, height: 34, alignment: Alignment.center,
+                    decoration: BoxDecoration(color: AsfarPalette.inset, borderRadius: BorderRadius.circular(10)),
+                    child: Icon(Icons.ios_share, size: 17, color: AsfarPalette.text),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               _iconTile(p),
             ]),
           ),

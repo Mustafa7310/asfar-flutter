@@ -548,7 +548,25 @@ Widget _icon(IconData i, String tip, VoidCallback onTap, {Color? color, bool tig
     );
 
 /// روابط جاهزة للبث بعد تتبّع التحويل (أرشيف الإنترنت يرد 302 على سيرفر عقدة).
-final Map<String, String> _streamUrls = {};
+/// روابط البثّ النهائية بعد تتبّع التحويل، ومتى حُصل عليها.
+/// مهم: روابط GitHub Releases تتحوّل إلى رابط موقّع على release-assets.githubusercontent.com
+/// وصلاحيته ساعة واحدة (وسم se في الرابط). تخزينه بلا تاريخ كان يجعل الكتاب
+/// يُفتح على رابط منتهٍ بعد ساعة، فيقف التحميل عند جزء صغير ثم يفشل.
+final Map<String, ({String url, DateTime at})> _streamUrls = {};
+const _streamTtl = Duration(minutes: 15);
+
+/// هل انتهت صلاحية رابط موقّع؟ يُقرأ وسم se (وقت انتهاء UTC) إن وُجد.
+bool streamUrlExpired(String url, {DateTime? now}) {
+  try {
+    final se = Uri.parse(url).queryParameters['se'];
+    if (se == null || se.isEmpty) return false;
+    final end = DateTime.tryParse(se);
+    if (end == null) return false;
+    return (now ?? DateTime.now().toUtc()).isAfter(end.subtract(const Duration(minutes: 2)));
+  } catch (_) {
+    return false;
+  }
+}
 
 /// الرابط النهائي الذي يمكن القراءة منه بالتدريج (Range).
 ///
@@ -561,7 +579,11 @@ Future<String> streamableUrl(String url, {Duration timeout = const Duration(seco
   final src = url.trim();
   if (kIsWeb || !src.startsWith('http')) return src;
   final known = _streamUrls[src];
-  if (known != null) return known;
+  if (known != null &&
+      DateTime.now().difference(known.at) < _streamTtl &&
+      !streamUrlExpired(known.url)) {
+    return known.url;
+  }
   final client = http.Client();
   try {
     var cur = Uri.parse(src);
@@ -586,7 +608,7 @@ Future<String> streamableUrl(String url, {Duration timeout = const Duration(seco
       } catch (_) {}
       if (pr.statusCode != 206 && pr.statusCode != 200) throw Exception('HTTP ${pr.statusCode}');
       final finalUrl = cur.toString();
-      _streamUrls[src] = finalUrl;
+      _streamUrls[src] = (url: finalUrl, at: DateTime.now());
       return finalUrl;
     }
     throw Exception('too many redirects');

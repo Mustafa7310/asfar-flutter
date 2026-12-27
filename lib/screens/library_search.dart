@@ -74,7 +74,8 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
   @override
   void initState() {
     super.initState();
-    svc = widget.service;
+    // البحث يعمل من أول لحظة: الفهرس المنزَّل إن وُجد، وإلا الفهرس الأونلاين.
+    svc = widget.service ?? LibrarySearch.current;
     if (widget.initialQuery.trim().length >= 2) _run(widget.initialQuery);
     _boot();
   }
@@ -322,7 +323,8 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
 
   Widget _body() {
     if (preparing) return _progressCard();
-    if (svc == null) return _downloadCard();
+    // بطاقة التنزيل تظهر قبل أول بحث (فرصة للأوفلاين) ولا تحجب البحث نفسه.
+    if (!LibrarySearch.offlineReady && submitted.isEmpty && !loading) return _downloadCard();
     if (loading) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -424,13 +426,13 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.manage_search_rounded, size: 38, color: AsfarPalette.muted),
           const SizedBox(height: 12),
-          Text('فهرس البحث غير منزّل',
+          Text('البحث جاهز أونلاين',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AsfarPalette.text)),
           const SizedBox(height: 10),
           Text(
-            'للبحث داخل نصوص $books كتابًا، ينزل فهرس البحث مرة واحدة: **$size** '
-            '(${manifest?.aggregates.length ?? 11} ملفًا). يُفضَّل الواي فاي. '
-            'بعد التنزيل يعمل البحث بلا إنترنت.',
+            'اكتب كلمتك وابحث الآن داخل نصوص $books كتابًا بلا أي تنزيل. '
+            'ولو أردت البحث بلا إنترنت، نزّل الفهرس مرة واحدة: $size '
+            '(${manifest?.aggregates.length ?? 11} ملفًا)، ويُفضَّل الواي فاي.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, height: 1.9, color: AsfarPalette.muted),
           ),
@@ -561,6 +563,13 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+            if (h.reason.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(h.reason,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, height: 1.5, color: AsfarPalette.accentText)),
+            ],
             const SizedBox(height: 8),
             _snippet(h),
             const SizedBox(height: 10),
