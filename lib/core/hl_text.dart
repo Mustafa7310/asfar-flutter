@@ -191,9 +191,36 @@ class _HlPainted extends StatelessWidget {
       // النصّ الحقيقي يحدّد الحجم، والصناديق تُرسم تحته بنفس العرض بالضبط،
       // فتخطيطهما واحد ولا ينحرف المربع عن كلمته.
       final w = cons.maxWidth.isFinite ? cons.maxWidth : tp.size.width;
+      // النصّ يُرسم بنفس مُعِدّات المرسام حرفًا بحرف: النمط الفعّال بعد دمج
+      // DefaultTextStyle، والاتجاه، والتكبير، واللغة. أي فرق في واحدة منها
+      // (وكان أظهرها اللغة: المرسام يأخذ لغة التطبيق وText يأخذ بلا لغة)
+      // يغيّر اختيار الخط وقياسات الحروف، فتتزحزح المربّعات عن كلماتها.
+      final eff = DefaultTextStyle.of(ctx).style.merge(style);
+      final dir = Directionality.of(ctx);
+      final scaler = MediaQuery.textScalerOf(ctx);
+      final loc = Localizations.maybeLocaleOf(ctx);
+      // المربّعات تُرسم من **تخطيط النصّ المرسوم نفسه**: المرسام يقرأ
+      // RenderParagraph الحقيقي وقت الرسم ويأخذ صناديق الحروف منه، فلا يوجد
+      // تخطيط ثانٍ يمكن أن يختلف (عرض أو اتجاه أو لغة أو تكبير أو خط احتياطي)،
+      // وهو ما كان يزحزح المربّع عن كلمته في صفحة المقارنة.
+      final textKey = GlobalKey();
       final stack = Stack(children: [
-        Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _BoxPainter(tp, runs)))),
-        SizedBox(width: w, child: Text.rich(TextSpan(style: style, children: HlText.stripped(spans, keepWidgets: true)), textAlign: align)),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(painter: _BoxPainter(tp, runs, textKey: textKey)),
+          ),
+        ),
+        SizedBox(
+          width: w,
+          child: RichText(
+            key: textKey,
+            text: TextSpan(style: eff, children: HlText.stripped(spans, keepWidgets: true)),
+            textAlign: align,
+            textDirection: dir,
+            textScaler: scaler,
+            locale: loc,
+          ),
+        ),
       ]);
       if (onTapAt == null) return stack;
       return GestureDetector(
@@ -207,6 +234,13 @@ class _HlPainted extends StatelessWidget {
 
 /// نصف قطر مربّع التمييز.
 const double hlRadius = 6;
+
+/// فراغ الوصلة الذي يُغطّى بين صندوقين بنفس اللون على السطر نفسه (عرض مسافة
+/// تقريبًا في مقاسات القراءة)، فلا يظهر خط فاصل بين كلمتين متجاورتين.
+const double _joinGap = 9;
+
+/// بروز المربّع حول الحروف من كل جهة.
+const double _boxPad = 2;
 
 /// رقم السطر الذي يقع فيه الصندوق (بأكبر تقاطع رأسي).
 int _lineIndexOf(List<ui.LineMetrics> metrics, Rect b) {
@@ -308,7 +342,7 @@ void paintHlBoxes(Canvas canvas, TextPainter tp, List<({int start, int end, Colo
       var cur = line.first;
       for (var i = 1; i < line.length; i++) {
         final n = line[i];
-        if (n.left <= cur.right + 1.5) {
+        if (n.left <= cur.right + _joinGap) {
           cur = Rect.fromLTRB(cur.left, n.top < cur.top ? n.top : cur.top, n.right > cur.right ? n.right : cur.right, n.bottom > cur.bottom ? n.bottom : cur.bottom);
         } else {
           drawBox(cur, paint);
@@ -320,15 +354,65 @@ void paintHlBoxes(Canvas canvas, TextPainter tp, List<({int start, int end, Colo
   }
 }
 
-/// يرسم صناديق التمييز وحدها: النصّ يرسمه Text.rich فوقها.
+/// يرسم صناديق التمييز وحدها: النصّ يرسمه RichText فوقها، والصناديق تُقرأ من
+/// تخطيط ذلك النصّ نفسه (RenderParagraph) وقت الرسم، فلا تنفصل عنه أبدًا.
 class _BoxPainter extends CustomPainter {
-  _BoxPainter(this.tp, this.runs);
+  _BoxPainter(this.tp, this.runs, {this.textKey});
   final TextPainter tp;
   final List<({int start, int end, Color color})> runs;
+  final GlobalKey? textKey;
 
   @override
-  void paint(Canvas canvas, Size size) => paintHlBoxes(canvas, tp, runs);
+  void paint(Canvas canvas, Size size) {
+    final ro = textKey?.currentContext?.findRenderObject();
+    if (ro is RenderParagraph && ro.hasSize) {
+      final drawn = _paintFromParagraph(canvas, ro);
+      if (drawn) return;
+    }
+    paintHlBoxes(canvas, tp, runs);
+  }
+
+  /// يرسم كل مدى من صناديق الحروف الحقيقية للنصّ المرسوم. يعيد false لو لم
+  /// يعطِ النصّ المرسوم أي صندوق (فيرجع الراسم إلى تخطيطه).
+  /// الدمج: مديّان متجاوران بنفس اللون يفصلهما فراغ (مسافة بين كلمتين) يصيران
+  /// مدى واحدًا قبل الرسم، ثم تُدمج صناديقه على كل سطر في مستطيل متصل — فكلمة
+  /// كلمة أثناء السحب تُرسم مربّعًا واحدًا لا مربّعات منفصلة.
+  bool _paintFromParagraph(Canvas canvas, RenderParagraph ro) {
+    var any = false;
+    final plain = ro.text.toPlainText();
+    final merged = mergeAcrossSpaces(runs, plain);
+    for (final r in merged) {
+      if (r.end <= r.start) continue;
+      final list = ro.getBoxesForSelection(TextSelection(baseOffset: r.start, extentOffset: r.end));
+      if (list.isEmpty) continue;
+      any = true;
+      final paint = Paint()..color = r.color;
+      // الدمج على كل سطر وحده: المقطع المنكسر يُرسم مربّعًا لكل سطر.
+      final perLine = <int, List<Rect>>{};
+      for (final b in list) {
+        final top = b.top.floor();
+        perLine.putIfAbsent(top, () => []).add(Rect.fromLTRB(b.left, b.top, b.right, b.bottom));
+      }
+      for (final line in perLine.values) {
+        line.sort((a, b) => a.left.compareTo(b.left));
+        var cur = line.first;
+        for (var i = 1; i < line.length; i++) {
+          final n = line[i];
+          // فراغ الوصلة يُغطّى: صندوقان بنفس اللون على سطر واحد يلتحمان
+          // ما دام بينهما فراغ مسافة أو أقل، بلا خط فاصل ولا بروز.
+          if (n.left <= cur.right + _joinGap) {
+            cur = Rect.fromLTRB(cur.left, n.top < cur.top ? n.top : cur.top, n.right > cur.right ? n.right : cur.right, n.bottom > cur.bottom ? n.bottom : cur.bottom);
+          } else {
+            canvas.drawRRect(RRect.fromRectAndRadius(cur.inflate(_boxPad), const Radius.circular(hlRadius)), paint);
+            cur = n;
+          }
+        }
+        canvas.drawRRect(RRect.fromRectAndRadius(cur.inflate(_boxPad), const Radius.circular(hlRadius)), paint);
+      }
+    }
+    return any;
+  }
 
   @override
-  bool shouldRepaint(covariant _BoxPainter old) => old.tp != tp || old.runs != runs;
+  bool shouldRepaint(covariant _BoxPainter old) => true;
 }

@@ -54,14 +54,18 @@ class VerseMarks {
   /// The page's verse popover shows exactly these four color buttons plus «إزالة».
   static const colorOrder = ['yellow', 'green', 'blue', 'red'];
 
-  /// Swatch order in the note window (أصفر، أحمر، أخضر، أزرق) with solid swatch colors.
+  /// Swatch order in the note window (أصفر، أحمر، أخضر، أزرق).
   static const swatchOrder = ['yellow', 'red', 'green', 'blue'];
-  static const swatchColors = <String, Color>{
-    'yellow': Color(0xFFFFDC46),
-    'red': Color(0xFFEB6969),
-    'green': Color(0xFF69BE82),
-    'blue': Color(0xFF699BE1),
-  };
+
+  /// لون الرقاقة هو **نفس** لون التمييز المرسوم، من اللوحة الواحدة بلا نسخة
+  /// ثانية: كانت هنا درجات باهتة (أخضر ٠x69BE82) تُرسم أخضر مشبعًا (٠x22C55E)،
+  /// فيختار المستخدم لونًا ويظهر غيره. الرقاقة الآن تُرسم بالشفافية نفسها فوق
+  /// خلفية البطاقة، فما تراه هو ما يُرسم.
+  static Color swatchColor(String name, Color background) {
+    final c = palette[name];
+    if (c == null) return background;
+    return Color.alphaBlend(c.withValues(alpha: highlightAlpha), background);
+  }
 
   /// لون رقم الآية صاحبة الملاحظة: اللون المعاكس للون الثيم المميز (يختلف حسب الثيم).
   static Color noteIndicator(Color accent) {
@@ -872,7 +876,7 @@ class _VerseActionCardState extends State<_VerseActionCard> {
                                   height: 32,
                                   margin: const EdgeInsetsDirectional.only(end: 4),
                                   decoration: BoxDecoration(
-                                    color: VerseMarks.swatchColors[name],
+                                    color: VerseMarks.swatchColor(name, AsfarPalette.card),
                                     borderRadius: BorderRadius.circular(9),
                                     border: highlight == name ? Border.all(color: AsfarPalette.text, width: 2) : null,
                                   ),

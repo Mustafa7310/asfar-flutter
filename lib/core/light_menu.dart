@@ -11,16 +11,14 @@ Future<T?> showLightMenu<T>(
   T? selected,
   double width = 190,
 }) {
-  final box = anchor.findRenderObject() as RenderBox;
-  final topLeft = box.localToGlobal(Offset.zero);
-  final size = box.size;
   final screen = MediaQuery.of(anchor).size;
   final rtl = Directionality.of(anchor) == TextDirection.rtl;
+  final spot = _anchorSpot(anchor, screen);
   final itemsH = items.length * 44.0 + 12;
-  final below = topLeft.dy + size.height + 6;
+  final below = spot.dy + 6;
   final fitsBelow = below + itemsH < screen.height - 12;
-  final top = fitsBelow ? below : (topLeft.dy - 6 - itemsH).clamp(12.0, screen.height);
-  var left = rtl ? topLeft.dx + size.width - width : topLeft.dx;
+  final top = fitsBelow ? below : (spot.dy - 6 - itemsH).clamp(12.0, screen.height);
+  var left = rtl ? spot.dx - width : spot.dx;
   left = left.clamp(8.0, screen.width - width - 8);
   return showGeneralDialog<T>(
     context: anchor,
@@ -61,6 +59,21 @@ Future<T?> showLightMenu<T>(
       ]),
     ),
   );
+}
+
+/// نقطة خروج القائمة: زر صغير محدَّد، أو آخر لمسة إن كان السياق الممرَّر
+/// سياق الشاشة كلها (وهو ما كان يرمي القائمة إلى أعلى الشاشة).
+Offset _anchorSpot(BuildContext anchor, Size screen) {
+  final ro = anchor.findRenderObject();
+  if (ro is RenderBox && ro.hasSize && ro.attached) {
+    final size = ro.size;
+    final wholePage = size.width >= screen.width * .92 && size.height >= screen.height * .5;
+    if (!wholePage) {
+      final o = ro.localToGlobal(Offset.zero);
+      return Offset(o.dx + size.width, o.dy + size.height);
+    }
+  }
+  return LastTap.pos;
 }
 
 /// آخر نقطة لمس في التطبيق؛ تُستعمل لفتح القائمة الخفيفة بجانب الزر الذي ضُغط.
