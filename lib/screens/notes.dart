@@ -348,7 +348,7 @@ class _NotesScreenState extends State<NotesScreen> {
                     child: Container(
                       width: 26, height: 26, margin: const EdgeInsets.symmetric(horizontal: 3),
                       decoration: BoxDecoration(
-                        color: VerseMarks.swatchColors[c],
+                        color: VerseMarks.swatchColor(c, AsfarPalette.card),
                         shape: BoxShape.circle,
                         border: color == c ? Border.all(color: AsfarPalette.text, width: 2) : null,
                       ),

@@ -1210,7 +1210,7 @@ class _QuranVersePanelState extends State<QuranVersePanel> {
                         onTap: () => _setColor(name),
                         child: Container(
                           width: 32, height: 32, margin: const EdgeInsetsDirectional.only(end: 6),
-                          decoration: BoxDecoration(color: VerseMarks.swatchColors[name], borderRadius: BorderRadius.circular(8), border: Border.all(color: highlights[k] == name ? AsfarPalette.text : Colors.transparent, width: 2)),
+                          decoration: BoxDecoration(color: VerseMarks.swatchColor(name, AsfarPalette.card), borderRadius: BorderRadius.circular(8), border: Border.all(color: highlights[k] == name ? AsfarPalette.text : Colors.transparent, width: 2)),
                         ),
                       ),
                     ),

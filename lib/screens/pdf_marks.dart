@@ -15,6 +15,7 @@ import '../data/packs.dart';
 import '../data/compare_export.dart';
 import '../data/pdf_text_layer.dart';
 import '../data/downloader.dart' show httpSupportsRange;
+import '../data/pdf_stream.dart';
 import 'pdf_redraw.dart';
 import 'home.dart' show svgIcon;
 import '../core/log.dart';
@@ -247,6 +248,14 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
   /// تحميل يبدو معلّقًا.
   bool? _rangeOk;
 
+  /// تنزيل متوازٍ للكتب غير المُهيّأة للعرض التدريجي: يُفتح من القرص عند
+  /// اكتماله، والتقدّم يُعرض بالبايت والسرعة والمتبقي.
+  File? _streamed;
+  bool _fetching = false;
+  bool _fetchFailed = false;
+  int _got = 0, _total = 0;
+  double _speed = 0;
+
   @override
   void initState() {
     super.initState();
@@ -255,6 +264,7 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
       httpSupportsRange(Uri.parse(widget.url!)).then((ok) {
         if (mounted) setState(() => _rangeOk = ok);
       });
+      _startStreamed();
     }
     _loadMarks();
     _loadNotedIds();
@@ -1157,6 +1167,36 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     );
   }
 
+  /// ينزّل الكتاب بثمانية نطاقات متوازية ويحفظه، ثم يعرضه من القرص.
+  Future<void> _startStreamed() async {
+    if (_fetching) return;
+    _fetching = true;
+    try {
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/online_books/${widget.bookId}.pdf');
+      final out = await PdfFetch.fetch(
+        widget.url!,
+        out: f,
+        onProgress: (done, total, speed) {
+          if (!mounted) return;
+          setState(() {
+            _got = done;
+            _total = total;
+            _speed = speed;
+          });
+        },
+      );
+      if (!mounted) return;
+      if (out == null) {
+        setState(() { _fetching = false; _fetchFailed = true; });
+        return;
+      }
+      setState(() { _streamed = out; _fetching = false; });
+    } catch (_) {
+      if (mounted) setState(() { _fetching = false; _fetchFailed = true; });
+    }
+  }
+
   /// شريط تحميل عربي أثناء فتح الكتاب أونلاين (بالميغابايت إن عُرف الحجم).
   Widget _loadBanner(BuildContext c, int done, int? total) {
     final pct = (total != null && total > 0) ? (done / total).clamp(0.0, 1.0) : null;
@@ -1195,6 +1235,23 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
     );
   }
 
+  Widget _streamBanner() {
+    final pct = _total > 0 ? (_got / _total).clamp(0.0, 1.0) : null;
+    final got = (_got / (1024 * 1024)).toStringAsFixed(1);
+    final all = (_total / (1024 * 1024)).toStringAsFixed(1);
+    final left = _speed > 0 && _total > _got ? ((_total - _got) / _speed).ceil() : null;
+    final speed = (_speed / (1024 * 1024)).toStringAsFixed(1);
+    return Center(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 2.6, value: pct)),
+        const SizedBox(height: 12),
+        Text('يُنزَّل الكتاب… $got من $all م.ب', style: TextStyle(fontSize: 12.5, color: AsfarPalette.text)),
+        const SizedBox(height: 4),
+        Text('$speed م.ب/ث${left != null ? ' · باقي ${left}s' : ''}', style: TextStyle(fontSize: 11.5, color: AsfarPalette.muted)),
+      ]),
+    );
+  }
+
   Widget _viewer(bool drawing) {
     final params = PdfViewerParams(
       backgroundColor: _paneBg,
@@ -1213,8 +1270,14 @@ class _PdfMarkViewerState extends State<PdfMarkViewer> {
         return false;
       },
     );
+    final streamed = _streamed;
+    if (widget.online && streamed != null) {
+      // الملف نزل بالتوازي: يُفتح من القرص فورًا.
+      return PdfViewer.file(streamed.path, key: ValueKey('q-stream-$_reload'), controller: ctrl, params: params);
+    }
+    if (widget.online && _fetching && !_fetchFailed) return _streamBanner();
     if (widget.online) {
-      // range + تحميل تدريجي: الصفحات تُجلب عند الحاجة بدل انتظار الملف كله.
+      // احتياط: range + تحميل تدريجي لو تعذّر التنزيل المتوازي.
       return PdfViewer.uri(
         Uri.parse(widget.url!),
         key: ValueKey('q-online-$_reload'),
